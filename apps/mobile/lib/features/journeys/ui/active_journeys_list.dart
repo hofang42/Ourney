@@ -90,7 +90,8 @@ class _ActiveJourneysListState extends State<ActiveJourneysList> {
     final sharedTitle = journeysWithSharedTitle(widget.journeys);
     final showTools =
         widget.journeys.length >= journeyFindToolsThreshold ||
-        _query.isFiltering;
+        _query.isFiltering ||
+        _query.sort != JourneySort.recent;
     final types = journeyTypesPresent(entries, UiTypeBadge.ids);
     // A filter whose type disappeared (journey ended) stays clearable.
     if (_query.typeId case final t? when !types.contains(t)) types.add(t);
@@ -303,7 +304,7 @@ class _FilterBar extends StatelessWidget {
         key: const ValueKey('journeys-sort'),
         label: sortLabel,
         semanticHint: l10n.journeys_listSort,
-        glyph: OurneyIcon(
+        trailing: OurneyIcon(
           name: 'chevron-down',
           size: 16,
           flat: true,
@@ -315,24 +316,27 @@ class _FilterBar extends StatelessWidget {
     return SingleChildScrollView(
       key: const ValueKey('journeys-filter-bar'),
       scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(
-        children: [
-          sort,
-          if (chips.isNotEmpty)
-            Container(
-              width: UiBorder.thin,
-              height: 28,
-              margin: const EdgeInsets.symmetric(horizontal: UiSpace.sm),
-              color: ui.border,
-            ),
-          for (var i = 0; i < chips.length; i++) ...[
-            if (i > 0) const SizedBox(width: UiSpace.sm),
-            chips[i],
+      clipBehavior: Clip.hardEdge,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: UiShadow.small),
+        child: Row(
+          children: [
+            sort,
+            if (chips.isNotEmpty)
+              Container(
+                width: UiBorder.thin,
+                height: 28,
+                margin: const EdgeInsets.symmetric(horizontal: UiSpace.sm),
+                color: ui.border,
+              ),
+            for (var i = 0; i < chips.length; i++) ...[
+              if (i > 0) const SizedBox(width: UiSpace.sm),
+              chips[i],
+            ],
+            // Room for the last chip's hard shadow.
+            const SizedBox(width: UiShadow.small),
           ],
-          // Room for the last chip's hard shadow.
-          const SizedBox(width: UiShadow.small),
-        ],
+        ),
       ),
     );
   }

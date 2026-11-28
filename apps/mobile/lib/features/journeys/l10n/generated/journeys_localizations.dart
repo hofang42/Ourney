@@ -3773,7 +3773,7 @@ abstract class JourneysL10n {
   /// No description provided for @journeys_listSearchClear.
   ///
   /// In vi, this message translates to:
-  /// **'Xoá tìm kiếm'**
+  /// **'Xóa tìm kiếm'**
   String get journeys_listSearchClear;
 
   /// No description provided for @journeys_listFilterAll.
@@ -3841,6 +3841,12 @@ abstract class JourneysL10n {
   /// In vi, this message translates to:
   /// **'{count, plural, other{{count} hành trình}}'**
   String journeys_listCount(int count);
+
+  /// Spoken snap action for a specific journey; append its start date for duplicate titles.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp hôm nay cho {title}'**
+  String journeys_snapTodayFor(String title);
 }
 
 class _JourneysL10nDelegate extends LocalizationsDelegate<JourneysL10n> {

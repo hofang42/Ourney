@@ -2236,7 +2236,7 @@
   "@journeys_listSearch": {
     "description": "Hub search field label (shown from 5 running journeys)."
   },
-  "journeys_listSearchClear": "Xoá tìm kiếm",
+  "journeys_listSearchClear": "Xóa tìm kiếm",
   "journeys_listFilterAll": "Tất cả",
   "journeys_listSort": "Sắp xếp",
   "@journeys_listSort": {
@@ -2283,6 +2283,15 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "journeys_snapTodayFor": "Chụp hôm nay cho {title}",
+  "@journeys_snapTodayFor": {
+    "description": "Spoken snap action for a specific journey; append its start date for duplicate titles.",
+    "placeholders": {
+      "title": {
+        "type": "String"
       }
     }
   }

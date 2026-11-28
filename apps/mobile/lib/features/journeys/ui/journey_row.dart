@@ -180,13 +180,21 @@ class JourneyRow extends ConsumerWidget {
             ?since,
             ?statusText,
           ].join(', '),
-          snapLabel: l10n.journeys_snapToday,
+          snapLabel: [
+            l10n.journeys_snapTodayFor(journey.title),
+            ?since,
+          ].join(', '),
           photo: latest == null
               ? null
               : JourneyPhoto(
                   checkIn: latest,
                   cacheWidth: 200,
-                  fallback: ColoredBox(color: UiTypeBadge.pastelFor(typeId)),
+                  fallback: ColoredBox(
+                    color: UiTypeBadge.pastelFor(typeId),
+                    child: Center(
+                      child: OurneyIcon(name: 'type-$typeId', size: 28),
+                    ),
+                  ),
                 ),
           meta: [
             if (streak != null)

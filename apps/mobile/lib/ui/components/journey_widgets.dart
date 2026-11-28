@@ -578,6 +578,7 @@ class UiJourneyListRow extends StatelessWidget {
   final VoidCallback? onSnap;
 
   static const double _thumb = 56;
+  static const double _metaRunSpacing = 2;
   static const double _trailing = UiSize.tap;
 
   @override
@@ -604,8 +605,8 @@ class UiJourneyListRow extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  right: -5,
-                  bottom: -5,
+                  right: -UiSpace.xs,
+                  bottom: -UiSpace.xs,
                   child: UiTypeBadge(type: type, size: 24),
                 ),
               ],
@@ -644,10 +645,10 @@ class UiJourneyListRow extends StatelessWidget {
                   ),
                 ),
                 if (meta.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: UiSpace.xs),
                   Wrap(
-                    spacing: 10,
-                    runSpacing: 2,
+                    spacing: UiSpace.sm,
+                    runSpacing: _metaRunSpacing,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: meta,
                   ),
@@ -655,7 +656,7 @@ class UiJourneyListRow extends StatelessWidget {
                 if (progress case final p?) ...[
                   const SizedBox(height: UiSpace.sm),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(UiRadius.capsule),
                     child: UiProgressBar(
                       value: p.clamp(0.0, 1.0),
                       color: UiTypeBadge.pastelFor(type),
@@ -689,7 +690,7 @@ class UiJourneyListRow extends StatelessWidget {
       ),
     );
     final card = UiCard(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      padding: const EdgeInsets.all(UiSpace.md),
       onPressed: onTap,
       semanticLabel: semanticLabel,
       child: body,
@@ -702,7 +703,7 @@ class UiJourneyListRow extends StatelessWidget {
             : Semantics(container: true, label: semanticLabel, child: card),
         if (showSnap)
           Positioned(
-            right: 12,
+            right: UiSpace.md,
             top: 0,
             bottom: 0,
             child: Center(

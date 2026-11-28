@@ -2212,7 +2212,7 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_listSearch => 'Tìm hành trình';
 
   @override
-  String get journeys_listSearchClear => 'Xoá tìm kiếm';
+  String get journeys_listSearchClear => 'Xóa tìm kiếm';
 
   @override
   String get journeys_listFilterAll => 'Tất cả';
@@ -2258,5 +2258,10 @@ class JourneysL10nVi extends JourneysL10n {
       other: '$count hành trình',
     );
     return '$_temp0';
+  }
+
+  @override
+  String journeys_snapTodayFor(String title) {
+    return 'Chụp hôm nay cho $title';
   }
 }

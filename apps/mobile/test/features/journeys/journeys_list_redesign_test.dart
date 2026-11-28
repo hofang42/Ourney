@@ -31,7 +31,7 @@ _J _j(
   kind: kind,
 );
 
-Future<void> _pumpHub(
+Future<JourneysHarness> _pumpHub(
   WidgetTester tester,
   List<_J> fx, {
   Locale locale = const Locale('vi'),
@@ -47,7 +47,7 @@ Future<void> _pumpHub(
         durationDays: 30,
       ),
   ];
-  await pumpJourneys(
+  return pumpJourneys(
     tester,
     locale: locale,
     journeys: FakeJourneyRepository(
@@ -194,6 +194,21 @@ void main() {
     final label = tester.widget<UiJourneyListRow>(_row('e1')).semanticLabel;
     expect(label, contains('Daily English, Học · Ngày 7/30'));
     expect(label, contains('Từ 10/10'));
+    final semantics = tester.ensureSemantics();
+    try {
+      for (final (id, date) in [('e1', '10/10'), ('e2', '2/10')]) {
+        final snap = find.descendant(
+          of: _row(id),
+          matching: find.byKey(const ValueKey('journey-list-row-snap')),
+        );
+        expect(
+          tester.getSemantics(snap).label,
+          'Chụp hôm nay cho Daily English, Từ $date',
+        );
+      }
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets('search folds diacritics and shows the count', (tester) async {
@@ -280,6 +295,103 @@ void main() {
     expect(_y(tester, 'c6'), lessThan(_y(tester, 'w1')));
   });
 
+  testWidgets('chosen sort stays visible when five journeys become four', (
+    tester,
+  ) async {
+    final h = await _pumpHub(tester, [
+      _j('z', 'Zulu'),
+      _j('b', 'Bravo'),
+      _j('a', 'Alpha'),
+      _j('c', 'Charlie'),
+      _j('d', 'Delta'),
+    ]);
+    await tester.tap(find.byKey(const ValueKey('journeys-sort')));
+    await _frames(tester);
+    await tester.tap(find.byKey(const ValueKey('journeys-sort-name')));
+    await _frames(tester);
+    expect(find.byKey(const ValueKey('journeys-sort-recent')), findsNothing);
+    await h.journeys.end('d');
+    await _frames(tester);
+    expect(find.byType(UiJourneyListRow), findsNWidgets(4));
+    final sort = find.byKey(const ValueKey('journeys-sort'));
+    expect(tester.widget<UiChip>(sort).label, 'Tên A-Z');
+    expect(_y(tester, 'a'), lessThan(_y(tester, 'z')));
+    await tester.ensureVisible(sort);
+    await _frames(tester);
+    await tester.tap(sort);
+    await _frames(tester);
+    await tester.tap(find.byKey(const ValueKey('journeys-sort-recent')));
+    await _frames(tester);
+    expect(find.byKey(const ValueKey('journeys-sort')), findsNothing);
+  });
+
+  testWidgets('selected type stays clearable after its last journey ends', (
+    tester,
+  ) async {
+    final h = await _pumpHub(tester, [
+      _j('w', 'Workout', template: TemplateId.workout30),
+      _j('a', 'Alpha'),
+      _j('b', 'Bravo'),
+      _j('c', 'Charlie'),
+      _j('d', 'Delta'),
+    ]);
+    final chip = find.byKey(const ValueKey('journeys-type-workout'));
+    await tester.ensureVisible(chip);
+    await _frames(tester);
+    await tester.tap(chip);
+    await _frames(tester);
+    await h.journeys.end('w');
+    await _frames(tester);
+    expect(tester.widget<UiChip>(chip).selected, isTrue);
+    expect(
+      find.byKey(const ValueKey('journeys-list-no-match')),
+      findsOneWidget,
+    );
+    await tester.tap(chip);
+    await _frames(tester);
+    expect(find.byType(UiJourneyListRow), findsNWidgets(4));
+    expect(find.byKey(const ValueKey('journeys-list-search')), findsNothing);
+  });
+
+  testWidgets('clear filters preserves the chosen sort', (tester) async {
+    await _pumpHub(tester, [
+      _j('z', 'Zulu'),
+      _j('b', 'Bravo'),
+      _j('a', 'Alpha'),
+      _j('c', 'Charlie'),
+      _j('w', 'Workout', template: TemplateId.workout30),
+    ]);
+    await tester.tap(find.byKey(const ValueKey('journeys-sort')));
+    await _frames(tester);
+    await tester.tap(find.byKey(const ValueKey('journeys-sort-name')));
+    await _frames(tester);
+    final chip = find.byKey(const ValueKey('journeys-type-workout'));
+    await tester.ensureVisible(chip);
+    await _frames(tester);
+    await tester.tap(chip);
+    await tester.enterText(
+      find.byKey(const ValueKey('journeys-list-search')),
+      'no match',
+    );
+    await _frames(tester);
+    await tester.tap(find.byKey(const ValueKey('journeys-list-clear')));
+    await _frames(tester);
+    expect(find.byType(UiJourneyListRow), findsNWidgets(5));
+    expect(tester.widget<UiChip>(chip).selected, isFalse);
+    final search = tester.widget<TextField>(
+      find.byKey(const ValueKey('journeys-list-search')),
+    );
+    expect(search.controller!.text, isEmpty);
+    expect(
+      tester.widget<UiChip>(find.byKey(const ValueKey('journeys-sort'))).label,
+      'Tên A-Z',
+    );
+    expect(_y(tester, 'a'), lessThan(_y(tester, 'b')));
+    expect(_y(tester, 'b'), lessThan(_y(tester, 'c')));
+    expect(_y(tester, 'c'), lessThan(_y(tester, 'w')));
+    expect(_y(tester, 'w'), lessThan(_y(tester, 'z')));
+  });
+
   for (final b in Brightness.values) {
     testWidgets('360dp at 1.35x does not overflow (${b.name})', (tester) async {
       await _pumpHub(tester, [
@@ -307,7 +419,7 @@ void main() {
   testWidgets('English copy', (tester) async {
     await _pumpHub(tester, _twelve, locale: const Locale('en'));
     expect(find.text('Search journeys'), findsOneWidget);
-    expect(find.text('To check in today · 8'), findsOneWidget);
+    expect(find.text('Still to check in · 8'), findsOneWidget);
     expect(find.text('Done today · 4'), findsOneWidget);
     expect(find.text('Study · Day 5 of 30'), findsNWidgets(2));
   });

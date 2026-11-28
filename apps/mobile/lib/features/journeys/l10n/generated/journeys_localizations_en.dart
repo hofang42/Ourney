@@ -2466,7 +2466,7 @@ class JourneysL10nEn extends JourneysL10n {
 
   @override
   String journeys_listPending(int n) {
-    return 'To check in today · $n';
+    return 'Still to check in · $n';
   }
 
   @override
@@ -2494,5 +2494,10 @@ class JourneysL10nEn extends JourneysL10n {
       one: '1 journey',
     );
     return '$_temp0';
+  }
+
+  @override
+  String journeys_snapTodayFor(String title) {
+    return 'Snap today for $title';
   }
 }

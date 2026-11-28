@@ -1709,7 +1709,7 @@
   "journeys_listSortRecent": "Recent",
   "journeys_listSortEnding": "Ending soon",
   "journeys_listSortName": "Name A-Z",
-  "journeys_listPending": "To check in today · {n}",
+  "journeys_listPending": "Still to check in · {n}",
   "@journeys_listPending": {
     "placeholders": {
       "n": {
@@ -1740,6 +1740,15 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "journeys_snapTodayFor": "Snap today for {title}",
+  "@journeys_snapTodayFor": {
+    "description": "Spoken snap action for a specific journey; append its start date for duplicate titles.",
+    "placeholders": {
+      "title": {
+        "type": "String"
       }
     }
   }
