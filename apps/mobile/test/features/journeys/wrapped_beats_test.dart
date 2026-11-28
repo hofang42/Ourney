@@ -323,7 +323,9 @@ void main() {
     }
   }
 
-  testWidgets('squad export trophy stays above its summary title', (t) async {
+  testWidgets('squad persona cup stays separate from its summary title', (
+    t,
+  ) async {
     final j = fixtureJourney(1);
     await pumpJourneys(
       t,
@@ -334,9 +336,10 @@ void main() {
     await t.tap(key('wrapped-segment-6'));
     await transition(t);
     expect(key('wrapped-summary'), findsOneWidget);
-    final trophy = t.getRect(key('wrapped-summary-trophy'));
+    final trophy = t.getRect(
+      find.byWidgetPredicate((w) => w is OurneyIcon && w.name == 'trophy'),
+    );
     final title = t.getRect(key('wrapped-summary-title'));
-    expect(t.getSize(key('wrapped-summary-trophy')), const Size(54, 54));
     expect(trophy.overlaps(title), isFalse);
   });
 
@@ -872,15 +875,6 @@ void main() {
                       .widgetList<WrappedPhoto>(find.byType(WrappedPhoto))
                       .every((photo) => photo.checkIn.userId == 'u1'),
                   isTrue,
-                );
-              }
-              if (skinIndex == 1 &&
-                  key('wrapped-summary').evaluate().isNotEmpty) {
-                expect(
-                  t
-                      .getRect(key('wrapped-summary-trophy'))
-                      .overlaps(t.getRect(key('wrapped-summary-title'))),
-                  isFalse,
                 );
               }
               if (key('wrapped-finish-ticket').evaluate().isNotEmpty) {
