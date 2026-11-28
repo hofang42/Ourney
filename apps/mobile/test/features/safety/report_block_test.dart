@@ -236,7 +236,7 @@ void main() {
       final c = await pumpSignedInApp(tester, repo: repo);
       await goTo(tester, c, SafetyPaths.reportUser('u2', name: 'Lan'));
       expect(byKey('safety-report-screen'), findsOneWidget);
-      expect(find.text('Báo cáo người dùng'), findsOneWidget);
+      expect(find.text('báo cáo người dùng.'), findsOneWidget);
       await tester.tap(byKey('safety-reason-other'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(byKey('safety-report-submit'));

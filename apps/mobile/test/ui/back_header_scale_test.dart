@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/ui/components/bars.dart';
 import 'package:ourney/ui/theme.dart';
@@ -76,4 +77,34 @@ void main() {
       expect(sub.top, greaterThanOrEqualTo(title.bottom - 0.5));
     });
   }
+
+  testWidgets('a long title shrinks to fit before it ellipsizes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<double> sizeOf(String title) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: OurneyTheme.build(Brightness.light),
+          home: Scaffold(
+            body: UiBackHeader(onBack: () {}, backLabel: 'Back', title: title),
+          ),
+        ),
+      );
+      return tester.widget<Text>(find.text(title)).style!.fontSize!;
+    }
+
+    expect(await sizeOf('cài đặt.'), 27);
+    // The test font draws every glyph 1em wide: 13 glyphs overflow the
+    // ~300dp title slot at 27 but fit at 20-23.
+    final long = await sizeOf('mời bạn mới a.');
+    expect(long, lessThan(27));
+    expect(long, greaterThanOrEqualTo(20));
+    final para = tester.renderObject<RenderParagraph>(
+      find.text('mời bạn mới a.'),
+    );
+    expect(para.didExceedMaxLines, isFalse);
+  });
 }

@@ -1,6 +1,8 @@
 {
   "@@locale": "vi",
   "social_friendsTitle": "Bạn bè",
+  "social_friendsScreenTitle": "bạn bè.",
+  "@social_friendsScreenTitle": {"description": "Header of the friends screen (SCR-80): lowercase with a trailing period, like other screen headings."},
   "@social_friendsTitle": {"description": "Title of the friends screen (SCR-80) and the friends list heading."},
   "social_friendsSubtitle": "{count, plural, other{{count} người bạn}} · chỉ bạn thấy",
   "@social_friendsSubtitle": {
@@ -26,6 +28,8 @@
   "social_emptyFriendsTitle": "Chia sẻ hành trình với những người đã ở đó",
   "@social_emptyFriendsTitle": {"description": "Empty friends screen title."},
   "social_addFriends": "Thêm bạn",
+  "social_addFriendsScreenTitle": "thêm bạn.",
+  "@social_addFriendsScreenTitle": {"description": "Header of the add friends screen (SCR-81)."},
   "@social_addFriends": {"description": "Title of SCR-81 and the empty-state call to action."},
   "social_message": "Nhắn tin",
   "@social_message": {"description": "Friend sheet action opening the conversation."},
@@ -101,7 +105,7 @@
   "@social_errorNotFound": {"description": "Error not_found."},
   "social_errorBlocked": "Không thể kết bạn với người này",
   "@social_errorBlocked": {"description": "Error blocked (also invite link from a blocked person)."},
-  "social_inviteTitle": "Lời mời kết bạn",
+  "social_inviteTitle": "lời mời kết bạn.",
   "@social_inviteTitle": {"description": "Title of the invite deep link screen (/f/:token)."},
   "social_inviteAccepting": "Đang kết bạn…",
   "@social_inviteAccepting": {"description": "Invite deep link: in progress."},

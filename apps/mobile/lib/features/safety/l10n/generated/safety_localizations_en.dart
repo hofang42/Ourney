@@ -54,6 +54,12 @@ class SafetyL10nEn extends SafetyL10n {
   String get safety_reportUserTitle => 'Report user';
 
   @override
+  String get safety_reportCheckInPageTitle => 'report check-in.';
+
+  @override
+  String get safety_reportUserPageTitle => 'report user.';
+
+  @override
   String get safety_reportPrompt =>
       'What\'s wrong? Reports are confidential: the person won\'t know it was you.';
 

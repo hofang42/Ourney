@@ -182,6 +182,18 @@ abstract class SafetyL10n {
   /// **'Báo cáo người dùng'**
   String get safety_reportUserTitle;
 
+  /// Header of the full-screen check-in report page.
+  ///
+  /// In vi, this message translates to:
+  /// **'báo cáo check-in.'**
+  String get safety_reportCheckInPageTitle;
+
+  /// Header of the full-screen user report page.
+  ///
+  /// In vi, this message translates to:
+  /// **'báo cáo người dùng.'**
+  String get safety_reportUserPageTitle;
+
   /// Prompt above the report reasons.
   ///
   /// In vi, this message translates to:
