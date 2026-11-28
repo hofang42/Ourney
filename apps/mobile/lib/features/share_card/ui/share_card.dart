@@ -93,6 +93,9 @@ class ShareCard extends StatelessWidget {
     this.couplePhotos,
     this.skinId = 'minimal',
     this.hideBrand = false,
+    this.wrappedTitle,
+    this.wrappedWeights,
+    this.wrappedFirstDay,
     super.key,
   });
 
@@ -114,6 +117,14 @@ class ShareCard extends StatelessWidget {
   /// Hide the brand wordmark (the "Ẩn chữ ourney" switch).
   final bool hideBrand;
 
+  /// Wrapped supplies its attendance-aware copy and only real photo tiles.
+  final String? wrappedTitle;
+  final String? wrappedWeights;
+
+  /// Wrapped: the journey day of the oldest photo (the last slot), shown
+  /// under it where a card pairs Day 01 with Day N.
+  final int? wrappedFirstDay;
+
   @override
   Widget build(BuildContext context) {
     final l10n = ShareCardL10n.of(context);
@@ -132,6 +143,9 @@ class ShareCard extends StatelessWidget {
       couplePhotos: couplePhotos,
       skinId: skinId,
       hideBrand: hideBrand,
+      wrappedTitle: wrappedTitle,
+      wrappedWeights: wrappedWeights,
+      wrappedFirstDay: wrappedFirstDay,
       width: width,
       height: height,
       locale: Localizations.localeOf(context).toLanguageTag(),
@@ -176,6 +190,9 @@ class _Ctx {
     required this.couplePhotos,
     required this.skinId,
     required this.hideBrand,
+    required this.wrappedTitle,
+    required this.wrappedWeights,
+    required this.wrappedFirstDay,
     required this.width,
     required this.height,
     required this.locale,
@@ -190,6 +207,13 @@ class _Ctx {
   final List<ImageProvider?>? couplePhotos;
   final String skinId;
   final bool hideBrand;
+  final String? wrappedTitle;
+  final String? wrappedWeights;
+  final int? wrappedFirstDay;
+  bool get wrapped => wrappedTitle != null;
+  int get availablePhotos => (photo == null ? 0 : 1) + gallery.length;
+  Key get titleKey =>
+      ValueKey(wrapped ? 'wrapped-summary-title' : 'share-card-title');
   final double width;
   final double height;
   final String locale;
@@ -212,6 +236,10 @@ class _Ctx {
 
   /// The photo for slot [i]: the chosen photo first, then the gallery.
   ImageProvider? photoAt(int i) {
+    if (wrapped) {
+      final list = [?photo, ...gallery];
+      return i >= 0 && i < list.length ? list[i] : null;
+    }
     if (i == 0 && photo != null) return photo;
     final list = [
       for (final g in gallery)
@@ -240,7 +268,7 @@ class _Ctx {
       bottom: topStory ? null : height * (story ? 0.395 : 0.04),
       child: IgnorePointer(
         child: UiCompactWordmark(
-          key: const ValueKey('share-card-logo'),
+          key: ValueKey(wrapped ? 'wrapped-brand' : 'share-card-logo'),
           size: width * 0.215,
         ),
       ),
@@ -328,7 +356,7 @@ class _CardPhoto extends StatelessWidget {
             key: primary ? const ValueKey('share-card-photo') : null,
             image: image!,
             fit: BoxFit.cover,
-            gaplessPlayback: coupleSlot == null,
+            gaplessPlayback: !ctx.wrapped && coupleSlot == null,
             excludeFromSemantics: true,
             errorBuilder: (context, error, stack) => fallback,
             // The export captures the same boundary as the preview.
@@ -375,7 +403,7 @@ class _QuietCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = ctx.content;
-    final metric = ctx.metric;
+    final metric = ctx.wrappedWeights ?? ctx.metric;
     const ink = Color(0xFF0F172A);
     final padBlock = ctx.width * (ctx.story ? 0.13 : 0.18);
     final label = UiText.body(
@@ -384,6 +412,35 @@ class _QuietCard extends StatelessWidget {
       height: 1.4,
       color: ink,
     );
+    final pairFirst = ctx.wrapped && metric == null && ctx.availablePhotos >= 2;
+    Widget portrait(ImageProvider? image, int day, {bool primary = false}) =>
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 2 / 3,
+              child: _CardPhoto(
+                ctx: ctx,
+                image: image,
+                primary: primary,
+                radius: 8,
+                gradient: const [Color(0xFFD5E7DF), Color(0xFFF4EEE5)],
+                glyphColor: const Color(0xFF53605B),
+                glyphSize: 40,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              ctx.l10n.share_card_dayLabel(day),
+              key: primary
+                  ? const ValueKey('share-card-day')
+                  : const ValueKey('wrapped-first-day'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: label,
+            ),
+          ],
+        );
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: Color(0xFFFFFFFF),
@@ -411,52 +468,51 @@ class _QuietCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Wrapped without a metric: the empty column holds the
+                      // Day 01 photo, so the card is really Day 01 vs Day N.
+                      if (pairFirst) ...[
+                        Expanded(
+                          child: portrait(
+                            ctx.photoAt(ctx.availablePhotos - 1),
+                            ctx.wrappedFirstDay ?? 1,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            AspectRatio(
-                              aspectRatio: 2 / 3,
-                              child: _CardPhoto(
-                                ctx: ctx,
-                                image: ctx.photoAt(0),
-                                primary: true,
-                                radius: 8,
-                                gradient: const [
-                                  Color(0xFFD5E7DF),
-                                  Color(0xFFF4EEE5),
-                                ],
-                                glyphColor: const Color(0xFF53605B),
-                                glyphSize: 40,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              ctx.l10n.share_card_dayLabel(c.dayNumber),
-                              key: const ValueKey('share-card-day'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: label,
-                            ),
-                          ],
+                        child: portrait(
+                          ctx.photoAt(0),
+                          c.dayNumber,
+                          primary: true,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: metric == null
-                            ? const SizedBox.shrink()
-                            : Text(
-                                metric,
-                                key: const ValueKey('share-card-weight-metric'),
-                                style: label,
-                              ),
-                      ),
+                      if (!pairFirst) ...[
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: metric == null
+                              ? const SizedBox.shrink()
+                              : Text(
+                                  metric,
+                                  key: ValueKey(
+                                    ctx.wrapped
+                                        ? 'wrapped-weights'
+                                        : 'share-card-weight-metric',
+                                  ),
+                                  style: label,
+                                ),
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    ctx.l10n.share_card_steadyDays(c.number),
-                    key: const ValueKey('share-card-caption'),
+                    ctx.wrappedTitle ??
+                        ctx.l10n.share_card_steadyDays(c.number),
+                    key: ctx.wrapped
+                        ? ctx.titleKey
+                        : const ValueKey('share-card-caption'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: label.copyWith(fontWeight: FontWeight.w400),
                   ),
                 ],
@@ -536,31 +592,50 @@ class _SquadCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    ctx.l10n.share_card_attended(
-                      c.completedDays,
-                      ctx.total,
-                      c.dayNumber,
-                    ),
-                    key: const ValueKey('share-card-title'),
+                    ctx.wrappedTitle ??
+                        ctx.l10n.share_card_attended(
+                          c.completedDays,
+                          ctx.total,
+                          c.dayNumber,
+                        ),
+                    key: ctx.titleKey,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: heading,
                   ),
                   const SizedBox(height: 13),
-                  Row(
-                    children: [
-                      Expanded(child: tile(0)),
-                      const SizedBox(width: 8),
-                      Expanded(child: tile(1)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(child: tile(2)),
-                      const SizedBox(width: 8),
-                      Expanded(child: tile(3)),
-                    ],
-                  ),
+                  if (ctx.wrapped)
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (
+                          var i = 0;
+                          i < math.min(4, ctx.availablePhotos);
+                          i++
+                        )
+                          SizedBox(width: (ctx.width - 46) / 2, child: tile(i)),
+                      ],
+                    )
+                  else ...[
+                    Row(
+                      children: [
+                        Expanded(child: tile(0)),
+                        const SizedBox(width: 8),
+                        Expanded(child: tile(1)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(child: tile(2)),
+                        const SizedBox(width: 8),
+                        Expanded(child: tile(3)),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 13),
                   Center(
                     child: Transform.rotate(
@@ -634,17 +709,20 @@ class _MemoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = ctx.content;
-    final total = math.min(ctx.story ? 24 : 20, math.max(ctx.total, 1));
+    final total = ctx.wrapped
+        ? math.min(ctx.story ? 24 : 20, ctx.availablePhotos)
+        : math.min(ctx.story ? 24 : 20, math.max(ctx.total, 1));
     final shot = math.min(c.photoCount, total);
     final cols = total == 1 ? 1 : (total <= 4 ? 2 : (total <= 9 ? 3 : 4));
-    final slots = ((total + cols - 1) ~/ cols) * cols;
+    final slots = ctx.wrapped ? total : ((total + cols - 1) ~/ cols) * cols;
     final title = keepNumberWithUnit(
-      titleStatesLength(c.title)
-          ? c.title.toUpperCase()
-          : ctx.l10n.share_card_tripPosterTitle(
-              ctx.total,
-              c.title.toUpperCase(),
-            ),
+      ctx.wrappedTitle ??
+          (titleStatesLength(c.title)
+              ? c.title.toUpperCase()
+              : ctx.l10n.share_card_tripPosterTitle(
+                  ctx.total,
+                  c.title.toUpperCase(),
+                )),
     );
     return DecoratedBox(
       decoration: const BoxDecoration(
@@ -676,7 +754,7 @@ class _MemoryCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    key: const ValueKey('share-card-title'),
+                    key: ctx.titleKey,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
@@ -814,8 +892,14 @@ class _CoupleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = ctx.content;
-    final count = ctx.format.coupleTileCount;
-    final cols = ctx.story ? 6 : 4;
+    final count = ctx.wrapped
+        ? math.min(ctx.format.coupleTileCount, ctx.availablePhotos)
+        : ctx.format.coupleTileCount;
+    final cols = ctx.wrapped
+        ? math.max(1, math.min(count, ctx.story ? 6 : 4))
+        : ctx.story
+        ? 6
+        : 4;
     final photos = ctx.couplePhotos;
     const ink = Color(0xFF261F22);
     return DecoratedBox(
@@ -846,11 +930,14 @@ class _CoupleCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    ctx.l10n.share_card_coupleTitle(
-                      math.max(c.dayNumber, 1),
-                      c.photoCount,
-                    ),
-                    key: const ValueKey('share-card-title'),
+                    ctx.wrappedTitle ??
+                        ctx.l10n.share_card_coupleTitle(
+                          math.max(c.dayNumber, 1),
+                          c.photoCount,
+                        ),
+                    key: ctx.titleKey,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: _heading(
                       'Playfair Display',
@@ -910,6 +997,7 @@ class _FlexerCard extends StatelessWidget {
 
   static const _lime = Color(0xFF3DE88C);
   static const _coral = Color(0xFFFF7B54);
+  static const _wrappedBarWidth = 8.0;
 
   @override
   Widget build(BuildContext context) {
@@ -919,6 +1007,20 @@ class _FlexerCard extends StatelessWidget {
         ? List<bool>.filled(math.min(math.max(c.dayNumber, 1), 21), true)
         : c.activity;
     final metric = ctx.metric?.toUpperCase();
+    final dayOnly =
+        ctx.wrapped && metric == null && c.headline == ShareCardHeadline.day;
+    final bar = <Widget>[
+      for (var i = 0; i < activity.length; i++)
+        FractionallySizedBox(
+          heightFactor: !activity[i] ? 0.35 : (i % 3 == 2 ? 0.67 : 0.9),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: activity[i] ? _lime : _coral,
+              borderRadius: BorderRadius.circular(UiRadius.capsule),
+            ),
+          ),
+        ),
+    ];
     return ClipRect(
       child: DecoratedBox(
         decoration: const BoxDecoration(color: Color(0xFF11131A)),
@@ -948,8 +1050,14 @@ class _FlexerCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Wrapped shows the day once: "NGÀY 7", not 7 over it.
                       Text(
-                        metric ?? '${c.number}',
+                        metric ??
+                            (dayOnly
+                                ? ctx.l10n
+                                      .share_card_dayLabel(c.dayNumber)
+                                      .toUpperCase()
+                                : '${c.number}'),
                         key: const ValueKey('share-card-number'),
                         maxLines: 1,
                         style: _heading(
@@ -960,15 +1068,16 @@ class _FlexerCard extends StatelessWidget {
                           color: const Color(0xFFFFFFFF),
                         ),
                       ),
-                      Text(
-                        ctx.l10n.share_card_dayLabel(c.dayNumber),
-                        key: const ValueKey('share-card-day'),
-                        style: UiText.body(
-                          size: 12,
-                          height: 1.4,
-                          color: const Color(0xFFFFFFFF),
+                      if (!dayOnly)
+                        Text(
+                          ctx.l10n.share_card_dayLabel(c.dayNumber),
+                          key: const ValueKey('share-card-day'),
+                          style: UiText.body(
+                            size: 12,
+                            height: 1.4,
+                            color: const Color(0xFFFFFFFF),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -979,26 +1088,21 @@ class _FlexerCard extends StatelessWidget {
               right: 8,
               bottom: h * 0.19,
               height: 55,
+              // Wrapped makes this the hero, so a short journey keeps thin
+              // centred bars (about 8 px) instead of a few stretched pills.
               child: Row(
+                key: ctx.wrapped ? const ValueKey('wrapped-flexer-bars') : null,
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  for (var i = 0; i < activity.length; i++) ...[
+                  for (var i = 0; i < bar.length; i++) ...[
                     if (i > 0) const SizedBox(width: 3),
-                    Expanded(
-                      child: FractionallySizedBox(
-                        heightFactor: !activity[i]
-                            ? 0.35
-                            : (i % 3 == 2 ? 0.67 : 0.9),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: activity[i] ? _lime : _coral,
-                            borderRadius: BorderRadius.circular(
-                              UiRadius.capsule,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    if (ctx.wrapped)
+                      Flexible(
+                        child: SizedBox(width: _wrappedBarWidth, child: bar[i]),
+                      )
+                    else
+                      Expanded(child: bar[i]),
                   ],
                 ],
               ),
@@ -1008,8 +1112,11 @@ class _FlexerCard extends StatelessWidget {
               right: 0,
               bottom: h * 0.12,
               child: Text(
-                ctx.l10n.share_card_activeDays(c.completedDays),
-                key: const ValueKey('share-card-caption'),
+                ctx.wrappedTitle ??
+                    ctx.l10n.share_card_activeDays(c.completedDays),
+                key: ctx.wrapped
+                    ? ctx.titleKey
+                    : const ValueKey('share-card-caption'),
                 textAlign: TextAlign.center,
                 style: _heading(
                   'Barlow Condensed',
@@ -1063,8 +1170,11 @@ class _MinimalCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '$line1\n${ctx.l10n.share_card_minimalRate(pct)}',
-                    key: const ValueKey('share-card-title'),
+                    ctx.wrappedTitle ??
+                        '$line1\n${ctx.l10n.share_card_minimalRate(pct)}',
+                    key: ctx.titleKey,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: _heading(
                       'Space Grotesk',

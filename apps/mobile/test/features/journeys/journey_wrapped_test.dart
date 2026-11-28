@@ -16,11 +16,13 @@ import 'package:ourney/features/journeys/journeys_paths.dart';
 import 'package:ourney/features/journeys/l10n/generated/journeys_localizations.dart';
 import 'package:ourney/features/journeys/ui/journey_photo.dart';
 import 'package:ourney/features/journeys/ui/wrapped/journey_wrapped_screen.dart';
+import 'package:ourney/features/journeys/ui/wrapped/wrapped_cards.dart';
 import 'package:ourney/features/journeys/ui/wrapped/wrapped_visuals.dart';
 import 'package:ourney/features/profile/settings_providers.dart';
 import 'package:ourney/features/share_card/data/share_card_exporter.dart';
 import 'package:ourney/features/share_card/data/share_card_providers.dart';
 import 'package:ourney/features/share_card/domain/share_card_content.dart';
+import 'package:ourney/features/share_card/ui/share_card.dart';
 import 'package:ourney/features/sharing/data/sharing_providers.dart'
     show shareStateProvider;
 import 'package:ourney/features/social/data/social_providers.dart'
@@ -672,6 +674,18 @@ void main() {
           find.descendant(of: boundary, matching: _key('wrapped-weights')),
           showWeights ? findsOneWidget : findsNothing,
         );
+        await tester.ensureVisible(find.text('Ticket'));
+        await tester.tap(find.text('Ticket'));
+        await _pumpTransition(tester);
+        expect(
+          find.descendant(of: boundary, matching: _key('wrapped-weights')),
+          showWeights ? findsOneWidget : findsNothing,
+        );
+        final ticket = tester.widget<WrappedExportCard>(
+          find.byType(WrappedExportCard),
+        );
+        expect(ticket.blur, isTrue);
+        expect(ticket.hideKg, !showWeights);
         await tester.ensureVisible(_key('wrapped-share'));
         await tester.tap(_key('wrapped-share'));
         await _pumpTransition(tester);
@@ -822,13 +836,9 @@ void main() {
         );
         await _jumpToSummary(tester);
 
-        final film = _key('wrapped-memory-film');
-        expect(film, findsOneWidget);
-        final photos = find.descendant(
-          of: film,
-          matching: find.byType(JourneyPhoto),
-        );
-        expect(photos, findsNothing);
+        WrappedExportCard card() =>
+            tester.widget<WrappedExportCard>(find.byType(WrappedExportCard));
+        expect(card().exportPhotos, isEmpty);
         pendingShareState.add(
           JourneyShareState(
             journeyId: j.id,
@@ -843,15 +853,16 @@ void main() {
           ),
         );
         await _pumpTransition(tester);
-        final renderedPhotos = tester
-            .widgetList<JourneyPhoto>(photos)
-            .map((w) => w.checkIn.id)
-            .toList();
-        expect(renderedPhotos, [visiblePhoto.id]);
-        final blurFilter = tester.widget<ImageFiltered>(
-          find.descendant(of: film, matching: find.byType(ImageFiltered)),
+        expect(card().exportPhotos.map((c) => c.id), [visiblePhoto.id]);
+        expect(tester.widget<ShareCard>(find.byType(ShareCard)).blur, isTrue);
+        await tester.tap(find.text('Ticket'));
+        await _pumpTransition(tester);
+        expect(card().exportPhotos.map((c) => c.id), [visiblePhoto.id]);
+        final rendered = tester.widgetList<WrappedPhoto>(
+          find.byType(WrappedPhoto),
         );
-        expect(blurFilter.enabled, isTrue);
+        expect(rendered.map((p) => p.checkIn.id), [visiblePhoto.id]);
+        expect(rendered.every((p) => p.blur), isTrue);
       },
     );
 
@@ -886,6 +897,9 @@ void main() {
           ],
         );
         await _jumpToSummary(tester);
+        await tester.tap(find.text('Ticket'));
+        await _pumpTransition(tester);
+        expect(find.text(secretTitle), findsNothing);
         await tester.ensureVisible(_key('wrapped-share'));
         await tester.tap(_key('wrapped-share'));
         await _pumpTransition(tester);

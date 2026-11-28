@@ -304,3 +304,42 @@ List<CheckIn> _samplePhotos(List<CheckIn> photos, int max) {
       photos[(i * (photos.length - 1) / (max - 1)).round()],
   ];
 }
+
+/// RLS-filtered group totals. Missing roster data never implies full attendance.
+///
+/// A count describes the group only when it covers 2 or more people, so a
+/// partial roster or history (only the caller's rows) yields 0, not a claim.
+/// Members in [blockedIds] are left out of both counts.
+class WrappedGroupStats {
+  const WrappedGroupStats({this.participants = 0, this.togetherDays = 0});
+
+  factory WrappedGroupStats.compute({
+    required Journey journey,
+    required LocalDate lastDay,
+    required Iterable<CheckIn> checkIns,
+    required Set<String> memberIds,
+    Set<String> blockedIds = const {},
+  }) {
+    final roster = memberIds.difference(blockedIds);
+    final byDate = <LocalDate, Set<String>>{};
+    for (final c in checkIns) {
+      if (c.journeyId != journey.id ||
+          blockedIds.contains(c.userId) ||
+          c.localDate.isBefore(journey.startDate) ||
+          c.localDate.isAfter(lastDay)) {
+        continue;
+      }
+      (byDate[c.localDate] ??= {}).add(c.userId);
+    }
+    final participants = {for (final ids in byDate.values) ...ids}.length;
+    return WrappedGroupStats(
+      participants: participants >= 2 ? participants : 0,
+      togetherDays: roster.length >= 2
+          ? byDate.values.where((ids) => ids.containsAll(roster)).length
+          : 0,
+    );
+  }
+
+  final int participants;
+  final int togetherDays;
+}
