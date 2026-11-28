@@ -24,6 +24,8 @@ class AppDock extends ConsumerStatefulWidget {
     required this.onSelect,
     this.shutter,
     this.compact = false,
+    this.swipeTarget,
+    this.swipeT = 0,
     super.key,
   });
 
@@ -41,6 +43,22 @@ class AppDock extends ConsumerStatefulWidget {
 
   /// E4 scroll-driven compact state (ignored when [shutter] is set).
   final bool compact;
+
+  /// Tab a shell swipe is heading to (a branch index), so the selection
+  /// capsule follows the finger. Null when no swipe is in progress.
+  final int? swipeTarget;
+
+  /// Swipe progress towards [swipeTarget], `0..1`.
+  final double swipeT;
+
+  /// Position of a tab in the dock's item order (the camera is not an item).
+  static int? itemIndexOf(int tab) => switch (tab) {
+    journeysIndex => 0,
+    groupsIndex => 1,
+    activityIndex => 2,
+    profileIndex => 3,
+    _ => null,
+  };
 
   @override
   ConsumerState<AppDock> createState() => _AppDockState();
@@ -123,6 +141,10 @@ class _AppDockState extends ConsumerState<AppDock> {
       snapKey: const ValueKey('dock-snap-pill'),
       onSnap: () => widget.onSelect(AppDock.captureIndex),
       onShutterLongPress: _openWheel,
+      dragItemIndex: widget.swipeTarget == null
+          ? null
+          : AppDock.itemIndexOf(widget.swipeTarget!),
+      dragT: widget.swipeT,
       left: item(
         'dock-journeys',
         'journeys',

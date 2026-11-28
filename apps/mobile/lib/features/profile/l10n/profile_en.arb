@@ -186,5 +186,9 @@
   "profile_password_savedSet": "Password set.",
   "profile_password_savedChanged": "Password updated.",
   "profile_password_show": "Show password",
-  "profile_password_hide": "Hide password"
+  "profile_password_hide": "Hide password",
+  "profile_discardTitle": "Discard your changes?",
+  "profile_discardBody": "You haven't saved your profile edits. Leaving now loses them.",
+  "profile_discardConfirm": "Discard changes",
+  "profile_discardKeep": "Keep editing"
 }

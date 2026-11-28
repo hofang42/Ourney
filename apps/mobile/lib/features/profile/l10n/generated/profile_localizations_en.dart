@@ -587,4 +587,17 @@ class ProfileL10nEn extends ProfileL10n {
 
   @override
   String get profile_password_hide => 'Hide password';
+
+  @override
+  String get profile_discardTitle => 'Discard your changes?';
+
+  @override
+  String get profile_discardBody =>
+      'You haven\'t saved your profile edits. Leaving now loses them.';
+
+  @override
+  String get profile_discardConfirm => 'Discard changes';
+
+  @override
+  String get profile_discardKeep => 'Keep editing';
 }

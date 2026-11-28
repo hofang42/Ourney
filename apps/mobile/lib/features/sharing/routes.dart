@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../ui/motion.dart' show uiPage;
 import 'ui/follow_journey_screen.dart';
 import 'ui/insights_screen.dart';
 import 'ui/share_journey_sheet.dart';
@@ -17,34 +18,47 @@ import 'ui/story_editor_screen.dart';
 final List<RouteBase> sharingRoutes = [
   GoRoute(
     path: '/sharing/:journeyId',
-    builder: (context, state) =>
-        ShareJourneyScreen(journeyId: state.pathParameters['journeyId']!),
+    pageBuilder: uiPage(
+      (context, state) =>
+          ShareJourneyScreen(journeyId: state.pathParameters['journeyId']!),
+    ),
     routes: [
       GoRoute(
         path: 'story',
-        builder: (context, state) =>
-            StoryEditorScreen(journeyId: state.pathParameters['journeyId']!),
+        pageBuilder: uiPage(
+          (context, state) =>
+              StoryEditorScreen(journeyId: state.pathParameters['journeyId']!),
+        ),
       ),
       GoRoute(
         path: 'insights',
-        builder: (context, state) =>
-            InsightsScreen(journeyId: state.pathParameters['journeyId']!),
+        pageBuilder: uiPage(
+          (context, state) =>
+              InsightsScreen(journeyId: state.pathParameters['journeyId']!),
+        ),
       ),
     ],
   ),
   GoRoute(
     path: '/shared/:journeyId',
-    builder: (context, state) =>
-        SharedJourneyScreen.byId(journeyId: state.pathParameters['journeyId']!),
+    pageBuilder: uiPage(
+      (context, state) => SharedJourneyScreen.byId(
+        journeyId: state.pathParameters['journeyId']!,
+      ),
+    ),
   ),
   GoRoute(
     path: '/p/:token',
-    builder: (context, state) =>
-        SharedJourneyScreen.byToken(token: state.pathParameters['token']!),
+    pageBuilder: uiPage(
+      (context, state) =>
+          SharedJourneyScreen.byToken(token: state.pathParameters['token']!),
+    ),
   ),
   GoRoute(
     path: '/follow/:journeyId',
-    builder: (context, state) =>
-        FollowJourneyScreen(journeyId: state.pathParameters['journeyId']!),
+    pageBuilder: uiPage(
+      (context, state) =>
+          FollowJourneyScreen(journeyId: state.pathParameters['journeyId']!),
+    ),
   ),
 ];

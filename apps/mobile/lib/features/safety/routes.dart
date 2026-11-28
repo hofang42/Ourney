@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_routes.dart';
+import '../../ui/motion.dart' show uiPage;
 import 'safety_paths.dart';
 import 'ui/blocked_users_screen.dart';
 import 'ui/contact_screen.dart';
@@ -17,46 +18,55 @@ import 'ui/safety_hub_screen.dart';
 final List<RouteBase> safetyRoutes = [
   GoRoute(
     path: AppRoutes.safety,
-    builder: (context, state) => const SafetyHubScreen(),
+    pageBuilder: uiPage((context, state) => const SafetyHubScreen()),
     routes: [
       GoRoute(
         path: 'eula',
-        builder: (context, state) =>
-            const LegalScreen(document: LegalDocument.eula),
+        pageBuilder: uiPage(
+          (context, state) => const LegalScreen(document: LegalDocument.eula),
+        ),
       ),
       GoRoute(
         path: 'privacy',
-        builder: (context, state) =>
-            const LegalScreen(document: LegalDocument.privacy),
+        pageBuilder: uiPage(
+          (context, state) =>
+              const LegalScreen(document: LegalDocument.privacy),
+        ),
       ),
       GoRoute(
         path: 'contact',
-        builder: (context, state) => const ContactScreen(),
+        pageBuilder: uiPage((context, state) => const ContactScreen()),
       ),
       GoRoute(
         path: 'blocked',
-        builder: (context, state) => const BlockedUsersScreen(),
+        pageBuilder: uiPage((context, state) => const BlockedUsersScreen()),
       ),
       GoRoute(
         path: 'report/checkin/:checkInId',
-        builder: (context, state) => ReportScreen(
-          checkInId: state.pathParameters['checkInId'],
-          userId: state.uri.queryParameters[SafetyPaths.userIdParam],
-          name: state.uri.queryParameters[SafetyPaths.nameParam],
+        pageBuilder: uiPage(
+          (context, state) => ReportScreen(
+            checkInId: state.pathParameters['checkInId'],
+            userId: state.uri.queryParameters[SafetyPaths.userIdParam],
+            name: state.uri.queryParameters[SafetyPaths.nameParam],
+          ),
         ),
       ),
       GoRoute(
         path: 'report/user/:userId',
-        builder: (context, state) => ReportScreen(
-          userId: state.pathParameters['userId'],
-          name: state.uri.queryParameters[SafetyPaths.nameParam],
+        pageBuilder: uiPage(
+          (context, state) => ReportScreen(
+            userId: state.pathParameters['userId'],
+            name: state.uri.queryParameters[SafetyPaths.nameParam],
+          ),
         ),
       ),
       GoRoute(
         path: 'block/:userId',
-        builder: (context, state) => BlockUserScreen(
-          userId: state.pathParameters['userId']!,
-          name: state.uri.queryParameters[SafetyPaths.nameParam],
+        pageBuilder: uiPage(
+          (context, state) => BlockUserScreen(
+            userId: state.pathParameters['userId']!,
+            name: state.uri.queryParameters[SafetyPaths.nameParam],
+          ),
         ),
       ),
     ],

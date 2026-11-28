@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:animations/animations.dart';
+import 'package:flutter/cupertino.dart' show CupertinoRouteTransitionMixin;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart'
     show
@@ -334,6 +335,7 @@ class _UiTransitionPage<T> extends CustomTransitionPage<T> {
     required super.transitionDuration,
     required super.reverseTransitionDuration,
     required this.initiallyReduced,
+    required this.kind,
     super.key,
     super.name,
     super.arguments,
@@ -347,6 +349,7 @@ class _UiTransitionPage<T> extends CustomTransitionPage<T> {
   });
 
   final bool initiallyReduced;
+  final UiPageTransition kind;
 
   @override
   Route<T> createRoute(BuildContext context) {
@@ -358,10 +361,13 @@ class _UiTransitionPage<T> extends CustomTransitionPage<T> {
 }
 
 class _UiTransitionPageRoute<T> extends PageRoute<T> {
-  _UiTransitionPageRoute(this._page, {required this.reduced})
-    : super(settings: _page);
+  _UiTransitionPageRoute(_UiTransitionPage<T> page, {required this.reduced})
+    : super(settings: page);
 
-  final _UiTransitionPage<T> _page;
+  // Read the current page, not the one the route was created with: go_router
+  // updates the page in place when only the query changes (same key), e.g.
+  // `/profile/setup?from=...` after a redirect.
+  _UiTransitionPage<T> get _page => settings as _UiTransitionPage<T>;
   final bool reduced;
 
   @override
@@ -410,12 +416,65 @@ class _UiTransitionPageRoute<T> extends PageRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => _page.transitionsBuilder(
-    context,
-    animation,
-    secondaryAnimation,
-    child,
-  );
+  ) {
+    if (Theme.of(context).platform == TargetPlatform.iOS &&
+        !UiMotion.reduced(context) &&
+        (_page.kind == UiPageTransition.sharedZ ||
+            _page.kind == UiPageTransition.sharedX)) {
+      // iOS pushes use the native slide and its edge-swipe back, like the
+      // theme's MaterialPage routes, so the page follows the finger.
+      return CupertinoRouteTransitionMixin.buildPageTransitions<T>(
+        this,
+        context,
+        animation,
+        secondaryAnimation,
+        child,
+      );
+    }
+    return _page.transitionsBuilder(
+      context,
+      animation,
+      secondaryAnimation,
+      UiBackSwipe.wrapRoute(this, context, child),
+    );
+  }
+}
+
+/// iOS edge-swipe back for a page whose transition is not the Cupertino
+/// slide (a fade, a slide-up sheet, any page under Reduce Motion).
+///
+/// Wraps the page in Flutter's own back-gesture detector by calling
+/// [CupertinoRouteTransitionMixin.buildPageTransitions] with a settled
+/// animation: that adds the 20dp leading-edge drag zone but no slide of its
+/// own. The drag drives the route's animation, so the page's own transition
+/// follows the finger and a release past half way pops it. The detector
+/// honours [PageRoute.popGestureEnabled]: it stays off on the first route,
+/// mid-transition, and when a `PopScope(canPop: false)` guards the page, so
+/// unsaved-changes guards keep their confirm on the back button. No-op off
+/// iOS.
+abstract final class UiBackSwipe {
+  /// Wraps [child] for the [PageRoute] that owns [context] (use it in a
+  /// `PageRouteBuilder.transitionsBuilder`).
+  static Widget wrap(BuildContext context, Widget child) {
+    final route = ModalRoute.of(context);
+    return route is PageRoute ? wrapRoute(route, context, child) : child;
+  }
+
+  /// Wraps [child] for [route].
+  static Widget wrapRoute<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Widget child,
+  ) {
+    if (Theme.of(context).platform != TargetPlatform.iOS) return child;
+    return CupertinoRouteTransitionMixin.buildPageTransitions<T>(
+      route,
+      context,
+      kAlwaysCompleteAnimation,
+      kAlwaysDismissedAnimation,
+      child,
+    );
+  }
 }
 
 /// GoRouter page transition kinds.
@@ -475,6 +534,7 @@ CustomTransitionPage<T> buildUiPage<T>({
               : UiMotion.reducedFade)
         : reverseTransitionDuration,
     initiallyReduced: initiallyReduced,
+    kind: kind,
     child: child,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (UiMotion.reduced(context)) {
@@ -518,6 +578,24 @@ CustomTransitionPage<T> buildUiPage<T>({
     },
   );
 }
+
+/// `GoRoute.pageBuilder` for a plain pushed screen: [buildUiPage] with
+/// [kind] (the forward push by default). Use it instead of `builder:`.
+///
+/// go_router 18 builds `builder:` routes with a `NoTransitionPage` in this
+/// app (no transition, no iOS back swipe): its app-type check looks for
+/// `material_ui`'s `MaterialApp`, not the `flutter/material.dart` one we
+/// use. Tab roots keep `builder:`, they are never pushed.
+GoRouterPageBuilder uiPage(
+  GoRouterWidgetBuilder builder, {
+  UiPageTransition kind = UiPageTransition.sharedZ,
+}) =>
+    (context, state) => buildUiPage<void>(
+      context: context,
+      state: state,
+      kind: kind,
+      child: builder(context, state),
+    );
 
 /// Stack layout for [UiFadeThroughSwitcher] and [UiDirectionalSwitcher] that
 /// lays out all children with loosened constraints (like `StackFit.loose`)

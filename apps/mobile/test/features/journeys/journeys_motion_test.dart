@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:animations/animations.dart';
 import 'package:clock/clock.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -278,6 +279,10 @@ void main() {
 
           // 1. Start overscroll pull from top.
           final gesture = await tester.startGesture(const Offset(195, 220));
+          // The shell's tab swipe shares the gesture arena, so the list wins
+          // the drag only once it passes the touch slop (that movement is
+          // dropped), as when the pull starts on any button.
+          await gesture.moveBy(const Offset(0, kTouchSlop + 1));
           await gesture.moveBy(const Offset(0, 45));
           await tester.pump();
           expect(_key('ui-refresh-badge'), findsOneWidget);
@@ -314,6 +319,7 @@ void main() {
             haptics.clear();
             final beforeReducedRefresh = repo.watchActiveCalls;
             final gReduced = await tester.startGesture(const Offset(195, 220));
+            await gReduced.moveBy(const Offset(0, kTouchSlop + 1));
             await gReduced.moveBy(const Offset(0, 95));
             await tester.pump();
             expect(haptics, ['HapticFeedbackType.selectionClick']);

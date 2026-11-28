@@ -635,5 +635,21 @@
   "profile_password_hide": "Ẩn mật khẩu",
   "@profile_password_hide": {
     "description": "Semantics for hide password toggle."
+  },
+  "profile_discardTitle": "Bỏ các thay đổi?",
+  "@profile_discardTitle": {
+    "description": "Confirmation title when leaving unsaved profile edits."
+  },
+  "profile_discardBody": "Bạn đã sửa hồ sơ nhưng chưa lưu. Rời đi bây giờ sẽ mất các thay đổi đó.",
+  "@profile_discardBody": {
+    "description": "Explains that leaving loses unsaved profile edits."
+  },
+  "profile_discardConfirm": "Bỏ thay đổi",
+  "@profile_discardConfirm": {
+    "description": "Destructive action to discard profile edits and leave."
+  },
+  "profile_discardKeep": "Sửa tiếp",
+  "@profile_discardKeep": {
+    "description": "Cancel discarding and continue editing the profile."
   }
 }

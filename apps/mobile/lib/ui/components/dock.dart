@@ -375,8 +375,20 @@ class UiDock extends StatelessWidget {
     this.onShutterLongPress,
     this.reduceTransparency = false,
     this.liquid = false,
+    this.dragItemIndex,
+    this.dragT = 0,
     super.key,
   });
+
+  /// Tab the selection capsule is being dragged towards (a shell tab
+  /// swipe), as an index into `[left, ...extraLeft, ...extraRight, right]`.
+  /// Null when no swipe is in progress.
+  final int? dragItemIndex;
+
+  /// How far the swipe has travelled towards [dragItemIndex], `0..1`. The
+  /// capsule sits between the active tab and that tab in proportion. Ignored
+  /// under Reduce Motion (the capsule jumps when the tab changes).
+  final double dragT;
 
   /// Real shader Liquid Glass (ADR 0003) is skipped under `flutter test` and on
   /// web; widget tests get the blurred-capsule path.
@@ -460,11 +472,13 @@ class UiDock extends StatelessWidget {
       1,
       math.max(leftItems.length, rightItems.length),
     );
-    final activeSlotIndex = activeItemIndex < 0
+    int slotOf(int itemIndex) => itemIndex < 0 || itemIndex >= items.length
         ? -1
-        : (activeItemIndex < leftItems.length
-              ? activeItemIndex
-              : tabsPerSide + (activeItemIndex - leftItems.length));
+        : (itemIndex < leftItems.length
+              ? itemIndex
+              : tabsPerSide + (itemIndex - leftItems.length));
+    final activeSlotIndex = slotOf(activeItemIndex);
+    final dragSlotIndex = slotOf(dragItemIndex ?? -1);
     final bottomGap = math.max(bottom, _E4.minBottomInset) + _E4.bottomExtra;
     final pillFill = accent ?? ui.accent;
     final fgOnAccent = onAccent ?? ui.onBrand;
@@ -636,6 +650,8 @@ class UiDock extends StatelessWidget {
                   activeIndex: activeSlotIndex,
                   slotCount: 2 * tabsPerSide,
                   compactT: effCompactT,
+                  dragSlot: camera ? -1 : dragSlotIndex,
+                  dragT: dragT,
                   builder: (context, slotWeights, selectionRectBuilder) {
                     final geo = UiDockGeometry.compute(
                       width: width,
@@ -883,11 +899,21 @@ class _DockSelectionSlide extends StatefulWidget {
     required this.slotCount,
     required this.compactT,
     required this.builder,
+    this.dragSlot = -1,
+    this.dragT = 0,
   });
 
   final int activeIndex;
   final int slotCount;
   final double compactT;
+
+  /// Slot a tab swipe is pulling the capsule towards (`-1` when none).
+  final int dragSlot;
+
+  /// Swipe progress towards [dragSlot], `0..1`.
+  final double dragT;
+
+  bool get dragging => dragSlot >= 0 && dragSlot != activeIndex && dragT > 0;
   final Widget Function(
     BuildContext context,
     List<double> slotWeights,
@@ -965,6 +991,47 @@ class _DockSelectionSlideState extends State<_DockSelectionSlide>
     );
   }
 
+  bool activeIndexWasDragged(_DockSelectionSlide oldWidget) =>
+      oldWidget.dragSlot == widget.activeIndex;
+
+  /// Weights for a capsule `w.dragT` of the way from `w.activeIndex` to
+  /// `w.dragSlot`.
+  List<double> _dragWeights(_DockSelectionSlide w, int count) {
+    final from = _unitWeights(w.activeIndex, count);
+    final to = _unitWeights(w.dragSlot, count);
+    final t = w.dragT.clamp(0.0, 1.0);
+    return List<double>.generate(
+      count,
+      (i) => lerpDouble(from[i], to[i], t)!,
+    );
+  }
+
+  Rect _weightedRect(
+    UiDockGeometry g,
+    List<double> weights,
+    List<double> settledCapsuleWidths,
+    double cx,
+  ) {
+    var expandedW = 0.0;
+    var weightSum = 0.0;
+    for (
+      var i = 0;
+      i < weights.length && i < settledCapsuleWidths.length;
+      i++
+    ) {
+      expandedW += weights[i] * settledCapsuleWidths[i];
+      weightSum += weights[i];
+    }
+    final resolvedExpandedW = weightSum > 0
+        ? expandedW / weightSum
+        : g.capsuleWidth;
+    return g.selectionRectAt(
+      cx,
+      widget.compactT,
+      expandedWidth: resolvedExpandedW,
+    );
+  }
+
   AnimationController _ensureController() {
     var ctrl = _ctrl;
     if (ctrl != null) return ctrl;
@@ -1004,7 +1071,11 @@ class _DockSelectionSlideState extends State<_DockSelectionSlide>
         _fromWeights = _unitWeights(_toSlot, count);
         return;
       }
-      _fromWeights = (_ctrl?.isAnimating ?? false)
+      _fromWeights = oldWidget.dragging && activeIndexWasDragged(oldWidget)
+          // A tab swipe already carried the capsule most of the way: finish
+          // from where the finger left it instead of replaying the slide.
+          ? _dragWeights(oldWidget, count)
+          : (_ctrl?.isAnimating ?? false)
           ? _currentWeights(count)
           : _unitWeights(oldWidget.activeIndex, count);
       _toSlot = widget.activeIndex;
@@ -1026,7 +1097,26 @@ class _DockSelectionSlideState extends State<_DockSelectionSlide>
     final ctrl = _ctrl;
     final curved = _curved;
     final count = widget.slotCount;
-    if (UiMotion.reduced(context) ||
+    final reduced = UiMotion.reduced(context);
+    if (!reduced && widget.dragging) {
+      final weights = _dragWeights(widget, count);
+      final t = widget.dragT.clamp(0.0, 1.0);
+      return widget.builder(
+        context,
+        weights,
+        (g, settledCapsuleWidths) => _weightedRect(
+          g,
+          weights,
+          settledCapsuleWidths,
+          lerpDouble(
+            _slotX(g, widget.activeIndex),
+            _slotX(g, widget.dragSlot),
+            t,
+          )!,
+        ),
+      );
+    }
+    if (reduced ||
         ctrl == null ||
         curved == null ||
         !ctrl.isAnimating) {
@@ -1045,27 +1135,16 @@ class _DockSelectionSlideState extends State<_DockSelectionSlide>
       animation: curved,
       builder: (context, _) {
         final weights = _clampedSlotWeights(count);
-        return widget.builder(context, weights, (g, settledCapsuleWidths) {
-          final cx = lerpDouble(_startX(g), _endX(g), curved.value)!;
-          var expandedW = 0.0;
-          var weightSum = 0.0;
-          for (
-            var i = 0;
-            i < weights.length && i < settledCapsuleWidths.length;
-            i++
-          ) {
-            expandedW += weights[i] * settledCapsuleWidths[i];
-            weightSum += weights[i];
-          }
-          final resolvedExpandedW = weightSum > 0
-              ? expandedW / weightSum
-              : g.capsuleWidth;
-          return g.selectionRectAt(
-            cx,
-            widget.compactT,
-            expandedWidth: resolvedExpandedW,
-          );
-        });
+        return widget.builder(
+          context,
+          weights,
+          (g, settledCapsuleWidths) => _weightedRect(
+            g,
+            weights,
+            settledCapsuleWidths,
+            lerpDouble(_startX(g), _endX(g), curved.value)!,
+          ),
+        );
       },
     );
   }

@@ -187,8 +187,10 @@ abstract final class OurneyTheme {
           TargetPlatform.iOS: ReducedMotionAwareTransitionsBuilder(
             CupertinoPageTransitionsBuilder(),
           ),
+          // Android 14+ predictive back: the page follows the system back
+          // gesture; buttons and programmatic pops keep FadeForwards.
           TargetPlatform.android: ReducedMotionAwareTransitionsBuilder(
-            FadeForwardsPageTransitionsBuilder(),
+            PredictiveBackPageTransitionsBuilder(),
           ),
         },
       ),
@@ -231,7 +233,8 @@ abstract final class OurneyTheme {
 }
 
 /// Uses [platform] transitions normally and a plain fade when the OS asks
-/// for reduced motion.
+/// for reduced motion. The fade keeps the iOS edge-swipe back
+/// ([UiBackSwipe]): the swipe is direct manipulation, not decoration.
 class ReducedMotionAwareTransitionsBuilder extends PageTransitionsBuilder {
   const ReducedMotionAwareTransitionsBuilder(this.platform);
 
@@ -268,7 +271,10 @@ class ReducedMotionAwareTransitionsBuilder extends PageTransitionsBuilder {
     Widget child,
   ) {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-      return FadeTransition(opacity: animation, child: child);
+      return FadeTransition(
+        opacity: animation,
+        child: UiBackSwipe.wrapRoute(route, context, child),
+      );
     }
     return platform.buildTransitions(
       route,

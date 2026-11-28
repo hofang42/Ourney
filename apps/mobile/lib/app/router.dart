@@ -60,10 +60,12 @@ GoRouter createRouter({
         branches: [
           StatefulShellBranch(
             initialLocation: AppRoutes.journeys,
+            preload: true,
             routes: FeatureRoutes.journeysTab,
           ),
           StatefulShellBranch(
             initialLocation: AppRoutes.groups,
+            preload: true,
             routes: FeatureRoutes.groupsTab,
           ),
           StatefulShellBranch(
@@ -72,10 +74,12 @@ GoRouter createRouter({
           ),
           StatefulShellBranch(
             initialLocation: AppRoutes.inbox,
+            preload: true,
             routes: FeatureRoutes.activityTab,
           ),
           StatefulShellBranch(
             initialLocation: AppRoutes.profile,
+            preload: true,
             routes: FeatureRoutes.profileTab,
           ),
         ],
