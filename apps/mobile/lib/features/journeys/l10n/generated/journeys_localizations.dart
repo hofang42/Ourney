@@ -3727,6 +3727,120 @@ abstract class JourneysL10n {
   /// In vi, this message translates to:
   /// **'Ngày {day} · {date}'**
   String journeys_dayCaptionDate(int day, String date);
+
+  /// Journey type name: filter chip and hub row subtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm cân'**
+  String get journeys_type_weight;
+
+  /// No description provided for @journeys_type_study.
+  ///
+  /// In vi, this message translates to:
+  /// **'Học'**
+  String get journeys_type_study;
+
+  /// No description provided for @journeys_type_trip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Du lịch'**
+  String get journeys_type_trip;
+
+  /// No description provided for @journeys_type_couple.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cặp đôi'**
+  String get journeys_type_couple;
+
+  /// No description provided for @journeys_type_workout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tập luyện'**
+  String get journeys_type_workout;
+
+  /// No description provided for @journeys_type_custom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự đặt'**
+  String get journeys_type_custom;
+
+  /// Hub search field label (shown from 5 running journeys).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm hành trình'**
+  String get journeys_listSearch;
+
+  /// No description provided for @journeys_listSearchClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tìm kiếm'**
+  String get journeys_listSearchClear;
+
+  /// No description provided for @journeys_listFilterAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get journeys_listFilterAll;
+
+  /// Spoken name of the hub sort button.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp xếp'**
+  String get journeys_listSort;
+
+  /// No description provided for @journeys_listSortRecent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gần nhất'**
+  String get journeys_listSortRecent;
+
+  /// No description provided for @journeys_listSortEnding.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp xong'**
+  String get journeys_listSortEnding;
+
+  /// No description provided for @journeys_listSortName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên A-Z'**
+  String get journeys_listSortName;
+
+  /// Hub list group: running journeys without today's photo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần check-in hôm nay · {n}'**
+  String journeys_listPending(int n);
+
+  /// Hub list group: running journeys with today's photo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xong hôm nay · {n}'**
+  String journeys_listDone(int n);
+
+  /// Hub list when search or type filter hides every journey.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có hành trình nào khớp.'**
+  String get journeys_listNoMatch;
+
+  /// No description provided for @journeys_listClearFilters.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ lọc'**
+  String get journeys_listClearFilters;
+
+  /// Start date on hub rows whose title another journey shares.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ {date}'**
+  String journeys_listSince(String date);
+
+  /// Spoken count of journeys left after search or filter.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, other{{count} hành trình}}'**
+  String journeys_listCount(int count);
 }
 
 class _JourneysL10nDelegate extends LocalizationsDelegate<JourneysL10n> {

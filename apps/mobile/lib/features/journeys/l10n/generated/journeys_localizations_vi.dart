@@ -2189,4 +2189,74 @@ class JourneysL10nVi extends JourneysL10n {
   String journeys_dayCaptionDate(int day, String date) {
     return 'Ngày $day · $date';
   }
+
+  @override
+  String get journeys_type_weight => 'Giảm cân';
+
+  @override
+  String get journeys_type_study => 'Học';
+
+  @override
+  String get journeys_type_trip => 'Du lịch';
+
+  @override
+  String get journeys_type_couple => 'Cặp đôi';
+
+  @override
+  String get journeys_type_workout => 'Tập luyện';
+
+  @override
+  String get journeys_type_custom => 'Tự đặt';
+
+  @override
+  String get journeys_listSearch => 'Tìm hành trình';
+
+  @override
+  String get journeys_listSearchClear => 'Xoá tìm kiếm';
+
+  @override
+  String get journeys_listFilterAll => 'Tất cả';
+
+  @override
+  String get journeys_listSort => 'Sắp xếp';
+
+  @override
+  String get journeys_listSortRecent => 'Gần nhất';
+
+  @override
+  String get journeys_listSortEnding => 'Sắp xong';
+
+  @override
+  String get journeys_listSortName => 'Tên A-Z';
+
+  @override
+  String journeys_listPending(int n) {
+    return 'Cần check-in hôm nay · $n';
+  }
+
+  @override
+  String journeys_listDone(int n) {
+    return 'Đã xong hôm nay · $n';
+  }
+
+  @override
+  String get journeys_listNoMatch => 'Không có hành trình nào khớp.';
+
+  @override
+  String get journeys_listClearFilters => 'Bỏ lọc';
+
+  @override
+  String journeys_listSince(String date) {
+    return 'Từ $date';
+  }
+
+  @override
+  String journeys_listCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hành trình',
+    );
+    return '$_temp0';
+  }
 }

@@ -2222,5 +2222,68 @@
         "type": "String"
       }
     }
+  },
+  "journeys_type_weight": "Giảm cân",
+  "@journeys_type_weight": {
+    "description": "Journey type name: filter chip and hub row subtitle."
+  },
+  "journeys_type_study": "Học",
+  "journeys_type_trip": "Du lịch",
+  "journeys_type_couple": "Cặp đôi",
+  "journeys_type_workout": "Tập luyện",
+  "journeys_type_custom": "Tự đặt",
+  "journeys_listSearch": "Tìm hành trình",
+  "@journeys_listSearch": {
+    "description": "Hub search field label (shown from 5 running journeys)."
+  },
+  "journeys_listSearchClear": "Xoá tìm kiếm",
+  "journeys_listFilterAll": "Tất cả",
+  "journeys_listSort": "Sắp xếp",
+  "@journeys_listSort": {
+    "description": "Spoken name of the hub sort button."
+  },
+  "journeys_listSortRecent": "Gần nhất",
+  "journeys_listSortEnding": "Sắp xong",
+  "journeys_listSortName": "Tên A-Z",
+  "journeys_listPending": "Cần check-in hôm nay · {n}",
+  "@journeys_listPending": {
+    "description": "Hub list group: running journeys without today's photo.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_listDone": "Đã xong hôm nay · {n}",
+  "@journeys_listDone": {
+    "description": "Hub list group: running journeys with today's photo.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_listNoMatch": "Không có hành trình nào khớp.",
+  "@journeys_listNoMatch": {
+    "description": "Hub list when search or type filter hides every journey."
+  },
+  "journeys_listClearFilters": "Bỏ lọc",
+  "journeys_listSince": "Từ {date}",
+  "@journeys_listSince": {
+    "description": "Start date on hub rows whose title another journey shares.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_listCount": "{count, plural, other{{count} hành trình}}",
+  "@journeys_listCount": {
+    "description": "Spoken count of journeys left after search or filter.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

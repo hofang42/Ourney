@@ -1,0 +1,339 @@
+import 'package:flutter/material.dart';
+import 'package:ourney_core/ourney_core.dart';
+
+import '../../../ui/ui.dart';
+import '../domain/journey_list_query.dart';
+import '../domain/journey_progress.dart';
+import '../l10n/generated/journeys_localizations.dart';
+import 'journey_row.dart';
+
+/// The hub's running journeys (hub list redesign, 2026-11-29).
+///
+/// Compact rows grouped by today's status: journeys that still need today's
+/// check-in first, then the ones done today, each sorted by [JourneySort].
+/// From [journeyFindToolsThreshold] journeys a search field, type chips (only
+/// types that are present) and a sort menu appear above the rows.
+class ActiveJourneysList extends StatefulWidget {
+  const ActiveJourneysList({
+    required this.journeys,
+    required this.progress,
+    required this.trailing,
+    this.rowWrapper,
+    super.key,
+  });
+
+  final List<Journey> journeys;
+
+  /// Progress of the journeys whose check-ins have loaded, by journey id.
+  final Map<String, JourneyProgress> progress;
+
+  /// Shown after the rows (the "new journey" card).
+  final Widget trailing;
+
+  /// Wraps each row (entrance stagger); [index] counts rows in display order.
+  final Widget Function(Journey journey, int index, Widget row)? rowWrapper;
+
+  @override
+  State<ActiveJourneysList> createState() => _ActiveJourneysListState();
+}
+
+class _ActiveJourneysListState extends State<ActiveJourneysList> {
+  final _search = TextEditingController();
+  JourneyListQuery _query = const JourneyListQuery();
+  bool _sortOpen = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  JourneyListEntry _entry(JourneysL10n l10n, Journey j) {
+    final p = widget.progress[j.id];
+    final typeId = journeyTypeId(j);
+    LocalDate? last;
+    for (final d in p?.checkInsByDate.keys ?? const <LocalDate>[]) {
+      if (last == null || d.isAfter(last)) last = d;
+    }
+    final total = p?.totalDays;
+    return JourneyListEntry(
+      journey: j,
+      typeId: typeId,
+      typeLabel: journeyTypeLabel(l10n, typeId),
+      lastActivity: last ?? j.startDate,
+      todayDone: p?.checkedInToday,
+      daysLeft: p == null || total == null
+          ? null
+          : (total - p.dayNumber).clamp(0, total),
+    );
+  }
+
+  void _setQuery(JourneyListQuery q) => setState(() => _query = q);
+
+  void _clearFilters() {
+    _search.clear();
+    _setQuery(_query.cleared());
+  }
+
+  String _sortLabel(JourneysL10n l10n, JourneySort s) => switch (s) {
+    JourneySort.recent => l10n.journeys_listSortRecent,
+    JourneySort.endingSoon => l10n.journeys_listSortEnding,
+    JourneySort.name => l10n.journeys_listSortName,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = JourneysL10n.of(context);
+    final ui = context.ui;
+    final entries = [for (final j in widget.journeys) _entry(l10n, j)];
+    final sections = applyJourneyListQuery(entries, _query);
+    final sharedTitle = journeysWithSharedTitle(widget.journeys);
+    final showTools =
+        widget.journeys.length >= journeyFindToolsThreshold ||
+        _query.isFiltering;
+    final types = journeyTypesPresent(entries, UiTypeBadge.ids);
+    // A filter whose type disappeared (journey ended) stays clearable.
+    if (_query.typeId case final t? when !types.contains(t)) types.add(t);
+    final grouped = sections.pending.isNotEmpty && sections.done.isNotEmpty;
+
+    var index = 0;
+    Widget row(JourneyListEntry e) {
+      final r = JourneyRow(
+        key: ValueKey('hub-row-${e.journey.id}'),
+        journey: e.journey,
+        showStartDate: sharedTitle.contains(e.journey.id),
+      );
+      final i = index++;
+      return widget.rowWrapper?.call(e.journey, i, r) ?? r;
+    }
+
+    Widget heading(String key, String text) => Padding(
+      key: ValueKey(key),
+      padding: const EdgeInsets.only(top: UiSpace.xs, bottom: UiSpace.sm),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: UiText.body(
+            size: 13,
+            weight: FontWeight.w700,
+            height: 1.4,
+            color: ui.inkMuted,
+          ),
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showTools) ...[
+          UiTextField(
+            fieldKey: const ValueKey('journeys-list-search'),
+            label: l10n.journeys_listSearch,
+            hint: l10n.journeys_listSearch,
+            showLabel: false,
+            controller: _search,
+            pill: true,
+            textInputAction: TextInputAction.search,
+            leading: OurneyIcon(
+              name: 'search',
+              size: 20,
+              flat: true,
+              color: ui.inkMuted,
+            ),
+            trailing: _query.text.isEmpty
+                ? null
+                : UiIconButton(
+                    key: const ValueKey('journeys-list-search-clear'),
+                    glyph: const OurneyIcon(
+                      name: 'close',
+                      size: 18,
+                      flat: true,
+                    ),
+                    label: l10n.journeys_listSearchClear,
+                    onPressed: () {
+                      _search.clear();
+                      _setQuery(_query.copyWith(text: ''));
+                    },
+                  ),
+            onChanged: (t) => _setQuery(_query.copyWith(text: t)),
+          ),
+          const SizedBox(height: UiSpace.sm),
+          _FilterBar(
+            sortLabel: _sortLabel(l10n, _query.sort),
+            sortOpen: _sortOpen,
+            onSortToggle: () => setState(() => _sortOpen = !_sortOpen),
+            onSortClose: () => setState(() => _sortOpen = false),
+            sortMenu: UiMenuSurface(
+              width: 220,
+              children: [
+                for (final (s, glyph) in const [
+                  (JourneySort.recent, 'clock'),
+                  (JourneySort.endingSoon, 'flag'),
+                  (JourneySort.name, 'edit'),
+                ])
+                  UiMenuItem(
+                    key: ValueKey('journeys-sort-${s.name}'),
+                    glyph: s == _query.sort ? 'check' : glyph,
+                    label: _sortLabel(l10n, s),
+                    onPressed: () {
+                      _sortOpen = false;
+                      _setQuery(_query.copyWith(sort: s));
+                    },
+                  ),
+              ],
+            ),
+            chips: [
+              if (types.length > 1 || _query.typeId != null) ...[
+                UiChip(
+                  key: const ValueKey('journeys-type-all'),
+                  label: l10n.journeys_listFilterAll,
+                  selected: _query.typeId == null,
+                  // The resting state stays quiet; only a real filter fills.
+                  fillWhenSelected: false,
+                  onPressed: () =>
+                      _setQuery(_query.copyWith(typeId: () => null)),
+                ),
+                for (final t in types)
+                  UiChip(
+                    key: ValueKey('journeys-type-$t'),
+                    label: journeyTypeLabel(l10n, t),
+                    glyph: UiTypeBadge(type: t, size: 22),
+                    selected: _query.typeId == t,
+                    onPressed: () => _setQuery(
+                      _query.copyWith(
+                        typeId: () => _query.typeId == t ? null : t,
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+          if (_query.isFiltering)
+            Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: UiSpace.sm),
+                child: Text(
+                  l10n.journeys_listCount(sections.length),
+                  key: const ValueKey('journeys-list-count'),
+                  style: UiText.body(
+                    size: 12,
+                    weight: FontWeight.w600,
+                    height: 1.4,
+                    color: ui.inkMuted,
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: UiSpace.md),
+        ],
+        if (sections.isEmpty)
+          Padding(
+            key: const ValueKey('journeys-list-no-match'),
+            padding: const EdgeInsets.symmetric(vertical: UiSpace.xl),
+            child: Column(
+              children: [
+                Text(
+                  l10n.journeys_listNoMatch,
+                  textAlign: TextAlign.center,
+                  style: UiText.body(size: 15, height: 1.4, color: ui.inkMuted),
+                ),
+                const SizedBox(height: UiSpace.sm),
+                UiTextAction(
+                  key: const ValueKey('journeys-list-clear'),
+                  label: l10n.journeys_listClearFilters,
+                  onPressed: _clearFilters,
+                ),
+              ],
+            ),
+          )
+        else ...[
+          if (grouped)
+            heading(
+              'journeys-group-pending',
+              l10n.journeys_listPending(sections.pending.length),
+            ),
+          for (final e in sections.pending) row(e),
+          if (grouped) ...[
+            const SizedBox(height: UiSpace.xs),
+            heading(
+              'journeys-group-done',
+              l10n.journeys_listDone(sections.done.length),
+            ),
+          ],
+          for (final e in sections.done) row(e),
+        ],
+        widget.trailing,
+      ],
+    );
+  }
+}
+
+/// Sort button, then the type chips, on one horizontally scrolling line.
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({
+    required this.sortLabel,
+    required this.sortOpen,
+    required this.onSortToggle,
+    required this.onSortClose,
+    required this.sortMenu,
+    required this.chips,
+  });
+
+  final String sortLabel;
+  final bool sortOpen;
+  final VoidCallback onSortToggle;
+  final VoidCallback onSortClose;
+  final Widget sortMenu;
+  final List<Widget> chips;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = JourneysL10n.of(context);
+    final ui = context.ui;
+    final sort = UiMenuAnchor(
+      open: sortOpen,
+      onClose: onSortClose,
+      menu: sortMenu,
+      anchor: UiChip(
+        key: const ValueKey('journeys-sort'),
+        label: sortLabel,
+        semanticHint: l10n.journeys_listSort,
+        glyph: OurneyIcon(
+          name: 'chevron-down',
+          size: 16,
+          flat: true,
+          color: ui.ink,
+        ),
+        onPressed: onSortToggle,
+      ),
+    );
+    return SingleChildScrollView(
+      key: const ValueKey('journeys-filter-bar'),
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        children: [
+          sort,
+          if (chips.isNotEmpty)
+            Container(
+              width: UiBorder.thin,
+              height: 28,
+              margin: const EdgeInsets.symmetric(horizontal: UiSpace.sm),
+              color: ui.border,
+            ),
+          for (var i = 0; i < chips.length; i++) ...[
+            if (i > 0) const SizedBox(width: UiSpace.sm),
+            chips[i],
+          ],
+          // Room for the last chip's hard shadow.
+          const SizedBox(width: UiShadow.small),
+        ],
+      ),
+    );
+  }
+}

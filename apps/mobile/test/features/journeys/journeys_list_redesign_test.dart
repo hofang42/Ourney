@@ -1,0 +1,289 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ourney/ui/ui.dart';
+import 'package:ourney_core/ourney_core.dart';
+
+import 'journeys_fakes.dart';
+
+/// One running journey of the hub list fixture.
+typedef _J = ({
+  String id,
+  String title,
+  TemplateId template,
+  int day,
+  bool done,
+  JourneyKind kind,
+});
+
+_J _j(
+  String id,
+  String title, {
+  TemplateId template = TemplateId.custom,
+  int day = 5,
+  bool done = false,
+  JourneyKind kind = JourneyKind.solo,
+}) => (
+  id: id,
+  title: title,
+  template: template,
+  day: day,
+  done: done,
+  kind: kind,
+);
+
+Future<void> _pumpHub(
+  WidgetTester tester,
+  List<_J> fx, {
+  Locale locale = const Locale('vi'),
+}) async {
+  final js = [
+    for (final f in fx)
+      testJourney(
+        id: f.id,
+        title: f.title,
+        templateId: f.template,
+        kind: f.kind,
+        startDate: testToday.addDays(-(f.day - 1)),
+        durationDays: 30,
+      ),
+  ];
+  await pumpJourneys(
+    tester,
+    locale: locale,
+    journeys: FakeJourneyRepository(
+      journeys: js,
+      memberships: {for (final j in js) j.id: testMembership(j)},
+    ),
+    checkIns: FakeCheckInRepository([
+      for (final f in fx) ...[
+        testCheckIn(f.id, testToday.addDays(-1)),
+        if (f.done) testCheckIn(f.id, testToday),
+      ],
+    ]),
+  );
+}
+
+Future<void> _frames(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Finder _row(String id) => find.byKey(ValueKey('journey-card-$id'));
+
+double _y(WidgetTester tester, String id) => tester.getTopLeft(_row(id)).dy;
+
+final _twelve = [
+  _j('w1', 'Chạy bộ sáng', template: TemplateId.workout30, done: true),
+  _j('w2', 'Gym với hội', template: TemplateId.workout30),
+  _j('s1', 'Daily English', template: TemplateId.englishDaily),
+  _j('s2', 'IELTS 7.0', template: TemplateId.englishDaily, done: true),
+  _j('t1', 'Đà Lạt tháng 10', template: TemplateId.travel),
+  _j('l1', 'Ăn sạch 30 ngày', template: TemplateId.weightLoss),
+  _j('c1', 'Đọc 10 trang', day: 9),
+  _j('c2', 'Cây sen đá', done: true),
+  _j('c3', 'Thiền 5 phút'),
+  _j('c4', 'Viết nhật ký', done: true),
+  _j('c5', 'Uống đủ nước'),
+  _j('c6', 'Ngủ trước 23h'),
+];
+
+void main() {
+  testWidgets('rows that still need today come first, done ones after', (
+    tester,
+  ) async {
+    await _pumpHub(tester, [
+      _j('a', 'Sáng nay đã chụp', done: true),
+      _j('b', 'Chưa chụp 1'),
+      _j('c', 'Chưa chụp 2'),
+    ]);
+
+    expect(find.byKey(const ValueKey('journeys-group-pending')), findsOne);
+    expect(find.text('Cần check-in hôm nay · 2'), findsOneWidget);
+    expect(find.text('Đã xong hôm nay · 1'), findsOneWidget);
+    expect(_y(tester, 'b'), lessThan(_y(tester, 'a')));
+    expect(_y(tester, 'c'), lessThan(_y(tester, 'a')));
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('journeys-group-done'))).dy,
+      lessThan(_y(tester, 'a')),
+    );
+    // Done rows carry a check, not a snap button.
+    expect(
+      find.descendant(
+        of: _row('a'),
+        matching: find.byKey(const ValueKey('journey-list-row-done')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('hub-row-a')),
+        matching: find.byKey(const ValueKey('journey-list-row-snap')),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('hub-row-b')),
+        matching: find.byKey(const ValueKey('journey-list-row-snap')),
+      ),
+      findsOneWidget,
+    );
+    // Under five journeys there is nothing to search.
+    expect(find.byKey(const ValueKey('journeys-list-search')), findsNothing);
+  });
+
+  testWidgets('a single group has no group headings', (tester) async {
+    await _pumpHub(tester, [_j('a', 'Một'), _j('b', 'Hai')]);
+    expect(find.byKey(const ValueKey('journeys-group-pending')), findsNothing);
+    expect(find.byKey(const ValueKey('journeys-group-done')), findsNothing);
+  });
+
+  testWidgets('same-name journeys show type, day and start date', (
+    tester,
+  ) async {
+    await _pumpHub(tester, [
+      _j('e1', 'Daily English', template: TemplateId.englishDaily, day: 7),
+      _j(
+        'e2',
+        'Daily English',
+        template: TemplateId.englishDaily,
+        day: 15,
+        kind: JourneyKind.group,
+      ),
+      _j('w', 'Weight loss', template: TemplateId.weightLoss),
+    ]);
+
+    expect(find.text('Học · Ngày 7/30'), findsOneWidget);
+    expect(find.text('Học · Ngày 15/30'), findsOneWidget);
+    expect(find.byKey(const ValueKey('journey-since-e1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('journey-since-e2')), findsOneWidget);
+    expect(find.text('Từ 10/10'), findsOneWidget);
+    expect(find.text('Từ 2/10'), findsOneWidget);
+    expect(find.byKey(const ValueKey('journey-since-w')), findsNothing);
+    // Privacy tells the solo one from the group one.
+    expect(
+      find.descendant(of: _row('e2'), matching: find.text('Nhóm')),
+      findsOneWidget,
+    );
+    final label = tester.widget<UiJourneyListRow>(_row('e1')).semanticLabel;
+    expect(label, contains('Daily English, Học · Ngày 7/30'));
+    expect(label, contains('Từ 10/10'));
+  });
+
+  testWidgets('search folds diacritics and shows the count', (tester) async {
+    await _pumpHub(tester, _twelve);
+    final search = find.byKey(const ValueKey('journeys-list-search'));
+    expect(search, findsOneWidget);
+
+    await tester.enterText(search, 'doc');
+    await _frames(tester);
+    expect(_row('c1'), findsOneWidget);
+    expect(_row('w1'), findsNothing);
+    expect(find.text('1 hành trình'), findsOneWidget);
+
+    // Type names are searchable too.
+    await tester.enterText(search, 'du lich');
+    await _frames(tester);
+    expect(_row('t1'), findsOneWidget);
+    expect(_row('c1'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('journeys-list-search-clear')));
+    await _frames(tester);
+    expect(_row('w1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('journeys-list-count')), findsNothing);
+  });
+
+  testWidgets('type chips list present types and filter the rows', (
+    tester,
+  ) async {
+    await _pumpHub(tester, _twelve);
+    // Only types present: no couple chip.
+    for (final t in ['weight', 'study', 'trip', 'workout', 'custom']) {
+      expect(find.byKey(ValueKey('journeys-type-$t')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('journeys-type-couple')), findsNothing);
+
+    final chip = find.byKey(const ValueKey('journeys-type-workout'));
+    await tester.ensureVisible(chip);
+    await _frames(tester);
+    await tester.tap(chip);
+    await _frames(tester);
+    expect(_row('w1'), findsOneWidget);
+    expect(_row('w2'), findsOneWidget);
+    expect(_row('s1'), findsNothing);
+    // Still grouped: w2 needs today, w1 is done.
+    expect(_y(tester, 'w2'), lessThan(_y(tester, 'w1')));
+    expect(tester.widget<UiChip>(chip).selected, isTrue);
+
+    // Tapping the selected chip again shows every type.
+    await tester.tap(chip);
+    await _frames(tester);
+    expect(_row('s1'), findsOneWidget);
+  });
+
+  testWidgets('no match shows a message and clears in one tap', (tester) async {
+    await _pumpHub(tester, _twelve);
+    await tester.enterText(
+      find.byKey(const ValueKey('journeys-list-search')),
+      'yoga',
+    );
+    await _frames(tester);
+    expect(find.text('Không có hành trình nào khớp.'), findsOneWidget);
+    expect(find.text('0 hành trình'), findsOneWidget);
+    expect(find.byType(UiJourneyListRow), findsNothing);
+    // The new-journey card stays reachable.
+    expect(find.byKey(const ValueKey('journeys-new-card')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('journeys-list-clear')));
+    await _frames(tester);
+    expect(find.byType(UiJourneyListRow), findsNWidgets(12));
+    expect(find.text('yoga'), findsNothing);
+  });
+
+  testWidgets('sort by name reorders inside each group', (tester) async {
+    await _pumpHub(tester, _twelve);
+    await tester.tap(find.byKey(const ValueKey('journeys-sort')));
+    await _frames(tester);
+    await tester.tap(find.byKey(const ValueKey('journeys-sort-name')));
+    await _frames(tester);
+    expect(find.text('Tên A-Z'), findsOneWidget);
+    // Pending, A-Z: Ăn sạch, Đà Lạt, Daily English (đ folds to d).
+    expect(_y(tester, 'l1'), lessThan(_y(tester, 't1')));
+    expect(_y(tester, 't1'), lessThan(_y(tester, 's1')));
+    // Done group still after every pending row.
+    expect(_y(tester, 'c6'), lessThan(_y(tester, 'w1')));
+  });
+
+  for (final b in Brightness.values) {
+    testWidgets('360dp at 1.35x does not overflow (${b.name})', (tester) async {
+      await _pumpHub(tester, [
+        ..._twelve,
+        _j('long', 'Một hành trình có cái tên rất dài để thử cắt chữ ệ ữ ấ'),
+        _j('long2', 'Một hành trình có cái tên rất dài để thử cắt chữ ệ ữ ấ'),
+      ]);
+      tester.view.physicalSize = const Size(360, 2400);
+      tester.platformDispatcher.platformBrightnessTestValue = b;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _frames(tester);
+      expect(tester.takeException(), isNull);
+      final search = find.byKey(const ValueKey('journeys-list-search'));
+      await tester.enterText(search, 'mot hanh trinh');
+      await _frames(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(UiJourneyListRow), findsNWidgets(2));
+      final row = tester.getRect(_row('long'));
+      expect(row.right, lessThanOrEqualTo(360));
+    });
+  }
+
+  testWidgets('English copy', (tester) async {
+    await _pumpHub(tester, _twelve, locale: const Locale('en'));
+    expect(find.text('Search journeys'), findsOneWidget);
+    expect(find.text('To check in today · 8'), findsOneWidget);
+    expect(find.text('Done today · 4'), findsOneWidget);
+    expect(find.text('Study · Day 5 of 30'), findsNWidgets(2));
+  });
+}

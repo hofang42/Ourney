@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../../app/app_routes.dart';
@@ -41,6 +42,13 @@ class JourneyPrivacy extends StatelessWidget {
     };
     return UiPrivacyTag(type: type, label: label, color: color);
   }
+
+  /// The privacy word, for a parent's spoken label.
+  String label(JourneysL10n l10n) => switch (journey.visibility) {
+    JourneyVisibility.private => l10n.journeys_privacyPrivate,
+    JourneyVisibility.link => l10n.journeys_privacyLink,
+    JourneyVisibility.group => l10n.journeys_privacyGroup,
+  };
 }
 
 /// V2 type id (`UiTypeBadge`) of a journey.
@@ -55,15 +63,33 @@ String journeyTypeId(Journey journey) {
   };
 }
 
-/// One journey row on the hub. Running journeys with a fixed length are a V2
-/// [UiJourneyCard] (type badge, day x/total, streak, snap button); open-ended,
-/// ended and archived ones keep the compact V1.0 `.journey-row`): 66dp thumbnail (latest
-/// photo, or the journey icon on its style paper), title, style dot + name,
-/// then streak, today status (icon + word, not color only) and visibility.
+/// Localized name of a V2 type id (see [journeyTypeId]).
+String journeyTypeLabel(JourneysL10n l10n, String typeId) => switch (typeId) {
+  'weight' => l10n.journeys_type_weight,
+  'study' => l10n.journeys_type_study,
+  'trip' => l10n.journeys_type_trip,
+  'couple' => l10n.journeys_type_couple,
+  'workout' => l10n.journeys_type_workout,
+  _ => l10n.journeys_type_custom,
+};
+
+/// One journey row on the hub. Running journeys are a compact
+/// [UiJourneyListRow] (hub list redesign 2026-11-29): latest photo or type
+/// badge, title, type and day, streak, privacy and, when another journey
+/// shares the title, the start date; a snap button until today is done.
+/// Ended and archived ones keep the V1.0 `.journey-row`: 66dp thumbnail,
+/// title, style dot + name, then today status and visibility.
 class JourneyRow extends ConsumerWidget {
-  const JourneyRow({required this.journey, super.key});
+  const JourneyRow({
+    required this.journey,
+    this.showStartDate = false,
+    super.key,
+  });
 
   final Journey journey;
+
+  /// Adds "Since 12/10" so two journeys with one title can be told apart.
+  final bool showStartDate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -104,25 +130,86 @@ class JourneyRow extends ConsumerWidget {
       context.push(AppRoutes.journey(journey.id));
     }
 
-    if (active && progress != null && progress.totalDays != null) {
+    if (active) {
+      final meta = UiText.body(
+        size: 12,
+        weight: FontWeight.w600,
+        height: 1.35,
+        color: ui.inkMuted,
+      );
       final typeId = journeyTypeId(journey);
+      final typeLabel = journeyTypeLabel(l10n, typeId);
+      final total = progress?.totalDays;
+      final since = showStartDate
+          ? l10n.journeys_listSince(
+              DateFormat.Md(Localizations.localeOf(context).toLanguageTag())
+                  .format(
+                    DateTime(
+                      journey.startDate.year,
+                      journey.startDate.month,
+                      journey.startDate.day,
+                    ),
+                  ),
+            )
+          : null;
+      final privacy = JourneyPrivacy(journey: journey);
+      // No flame at 0: the streak shows what is kept, never what was lost.
+      final streak =
+          progress != null &&
+              progress.showStreak &&
+              progress.summary.current > 0
+          ? progress.summary.current
+          : null;
+      final subtitle = [
+        typeLabel,
+        ?dayText,
+        if (journey.origin == JourneyOrigin.imported) l10n.journeys_imported,
+      ].join(' · ');
       return Padding(
         padding: const EdgeInsets.only(bottom: UiSpace.md),
-        child: UiJourneyCard(
+        child: UiJourneyListRow(
           key: ValueKey('journey-card-${journey.id}'),
           title: journey.title,
           type: typeId,
-          day: progress.dayNumber,
-          totalDays: progress.totalDays!,
-          streak: progress.summary.current,
-          todayDone: done,
+          subtitle: subtitle,
+          semanticLabel: [
+            journey.title,
+            subtitle,
+            if (streak != null) l10n.journeys_cardStreak(streak),
+            privacy.label(l10n),
+            ?since,
+            ?statusText,
+          ].join(', '),
           snapLabel: l10n.journeys_snapToday,
-          dayLabel: l10n.journeys_dayOf(
-            progress.dayNumber,
-            progress.totalDays!,
-          ),
-          streakLabel: l10n.journeys_cardStreak(progress.summary.current),
-          showStreak: progress.showStreak,
+          photo: latest == null
+              ? null
+              : JourneyPhoto(
+                  checkIn: latest,
+                  cacheWidth: 200,
+                  fallback: ColoredBox(color: UiTypeBadge.pastelFor(typeId)),
+                ),
+          meta: [
+            if (streak != null)
+              _Meta(
+                key: ValueKey('journey-streak-${journey.id}'),
+                icon: 'flame',
+                text: '$streak',
+                style: meta.copyWith(color: ui.ink),
+              ),
+            privacy,
+            if (since != null)
+              _Meta(
+                key: ValueKey('journey-since-${journey.id}'),
+                icon: 'calendar',
+                text: since,
+                style: meta,
+                flat: true,
+              ),
+          ],
+          progress: progress == null || total == null
+              ? null
+              : progress.dayNumber / total,
+          todayDone: done,
           onTap: open,
           onSnap: () {
             unawaited(
@@ -203,6 +290,7 @@ class _Meta extends StatelessWidget {
     required this.icon,
     required this.text,
     required this.style,
+    this.flat = false,
     super.key,
   });
 
@@ -210,12 +298,20 @@ class _Meta extends StatelessWidget {
   final String text;
   final TextStyle style;
 
+  /// One-colour glyph in the text colour, for quiet details.
+  final bool flat;
+
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        OurneyIcon(name: icon, size: 14),
+        OurneyIcon(
+          name: icon,
+          size: 14,
+          flat: flat,
+          color: flat ? style.color : null,
+        ),
         const SizedBox(width: 3),
         Text(text, style: style),
       ],
