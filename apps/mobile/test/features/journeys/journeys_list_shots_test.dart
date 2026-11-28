@@ -286,6 +286,7 @@ Future<void> _scrollToList(WidgetTester tester) async {
 }
 
 Future<void> _shot(WidgetTester tester, String name) async {
+  expect(tester.takeException(), isNull, reason: name);
   final view = tester.binding.renderViews.first;
   final layer = view.debugLayer! as OffsetLayer;
   final size = view.size;

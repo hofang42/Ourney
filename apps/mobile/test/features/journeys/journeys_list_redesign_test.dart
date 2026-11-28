@@ -129,6 +129,14 @@ void main() {
       ),
       findsOneWidget,
     );
+    final snap = tester.getSize(
+      find.descendant(
+        of: find.byKey(const ValueKey('hub-row-b')),
+        matching: find.byKey(const ValueKey('journey-list-row-snap')),
+      ),
+    );
+    expect(snap.width, greaterThanOrEqualTo(48));
+    expect(snap.height, greaterThanOrEqualTo(48));
     // Under five journeys there is nothing to search.
     expect(find.byKey(const ValueKey('journeys-list-search')), findsNothing);
   });
@@ -137,6 +145,23 @@ void main() {
     await _pumpHub(tester, [_j('a', 'Một'), _j('b', 'Hai')]);
     expect(find.byKey(const ValueKey('journeys-group-pending')), findsNothing);
     expect(find.byKey(const ValueKey('journeys-group-done')), findsNothing);
+  });
+
+  testWidgets('a journey with no check-ins hides the zero streak', (
+    tester,
+  ) async {
+    final journey = testJourney(id: 'new', title: 'Bắt đầu đọc');
+    await pumpJourneys(
+      tester,
+      journeys: FakeJourneyRepository(
+        journeys: [journey],
+        memberships: {journey.id: testMembership(journey)},
+      ),
+      checkIns: FakeCheckInRepository(),
+    );
+    expect(_row('new'), findsOneWidget);
+    expect(find.byKey(const ValueKey('journey-streak-new')), findsNothing);
+    expect(find.byKey(const ValueKey('journey-list-row-snap')), findsOneWidget);
   });
 
   testWidgets('same-name journeys show type, day and start date', (
