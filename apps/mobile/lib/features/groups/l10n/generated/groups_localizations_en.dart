@@ -13,6 +13,9 @@ class GroupsL10nEn extends GroupsL10n {
   String get groups_title => 'Squad';
 
   @override
+  String get groups_screenTitle => 'squad.';
+
+  @override
   String get groups_joinWithCode => 'Join with code';
 
   @override
@@ -41,7 +44,7 @@ class GroupsL10nEn extends GroupsL10n {
   }
 
   @override
-  String get groups_joinTitle => 'Join a squad';
+  String get groups_joinTitle => 'join a squad.';
 
   @override
   String get groups_joinCodeLabel => 'Invite code';
@@ -234,7 +237,7 @@ class GroupsL10nEn extends GroupsL10n {
   String get groups_actionBlock => 'Block';
 
   @override
-  String get groups_inviteTitle => 'Invite friends';
+  String get groups_inviteTitle => 'invite friends.';
 
   @override
   String get groups_inviteMessage =>

@@ -1,6 +1,10 @@
 {
   "@@locale": "vi",
   "groups_title": "Nhóm",
+  "groups_screenTitle": "nhóm.",
+  "@groups_screenTitle": {
+    "description": "Top-bar heading of the Squad tab and the group screen fallback: lowercase with a trailing period, like the other tab headings."
+  },
   "@groups_title": {
     "description": "Title of the groups feature's main screen."
   },
@@ -40,7 +44,7 @@
       }
     }
   },
-  "groups_joinTitle": "Tham gia nhóm",
+  "groups_joinTitle": "tham gia nhóm.",
   "groups_joinCodeLabel": "Mã mời",
   "groups_joinCodeHint": "8 chữ cái hoặc chữ số",
   "groups_joinInvalidCode": "Mã mời gồm đúng 8 chữ cái hoặc chữ số.",
@@ -175,7 +179,7 @@
   "@groups_actionBlock": {
     "description": "Member menu entry; the flow belongs to the safety feature."
   },
-  "groups_inviteTitle": "Mời bạn bè",
+  "groups_inviteTitle": "mời bạn bè.",
   "groups_inviteMessage": "Gửi mã hoặc link cho bạn bè. Nhóm tối đa 10 người.",
   "groups_copyCode": "Sao chép mã",
   "groups_copied": "Đã sao chép mã mời.",

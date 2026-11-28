@@ -14,6 +14,8 @@
   "safety_hubHowToReportBody": "Open a squad journey, tap the menu button (three dots) on a member's card and choose \"Report\" (reports the photo shown on the card, or the person if there is none) or \"Block\". Content you report is hidden on your device right away.",
   "safety_reportCheckInTitle": "Report check-in",
   "safety_reportUserTitle": "Report user",
+  "safety_reportCheckInPageTitle": "report check-in.",
+  "safety_reportUserPageTitle": "report user.",
   "safety_reportPrompt": "What's wrong? Reports are confidential: the person won't know it was you.",
   "safety_reasonSpam": "Spam or scam",
   "safety_reasonNudity": "Nudity or sexual content",

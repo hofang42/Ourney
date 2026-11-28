@@ -3680,6 +3680,36 @@ abstract class JourneysL10n {
   /// **'Chỉ giữ ảnh'**
   String get journeys_keepPhotoOnly;
 
+  /// No description provided for @journeys_wrapped_photoCard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thẻ ảnh'**
+  String get journeys_wrapped_photoCard;
+
+  /// No description provided for @journeys_wrapped_ticketCard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé'**
+  String get journeys_wrapped_ticketCard;
+
+  /// No description provided for @journeys_wrapped_watchAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lại câu chuyện'**
+  String get journeys_wrapped_watchAgain;
+
+  /// No description provided for @journeys_wrapped_sigSquadPeople.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} người cùng check-in trong chặng này'**
+  String journeys_wrapped_sigSquadPeople(int n);
+
+  /// No description provided for @journeys_wrapped_sigSquadTogether.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} ngày cả nhóm cùng check-in'**
+  String journeys_wrapped_sigSquadTogether(int n);
+
   /// No description provided for @journeys_dayAddCaption.
   ///
   /// In vi, this message translates to:

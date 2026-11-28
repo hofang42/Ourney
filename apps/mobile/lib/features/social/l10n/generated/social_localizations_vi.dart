@@ -13,6 +13,9 @@ class SocialL10nVi extends SocialL10n {
   String get social_friendsTitle => 'Bạn bè';
 
   @override
+  String get social_friendsScreenTitle => 'bạn bè.';
+
+  @override
   String social_friendsSubtitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -52,6 +55,9 @@ class SocialL10nVi extends SocialL10n {
 
   @override
   String get social_addFriends => 'Thêm bạn';
+
+  @override
+  String get social_addFriendsScreenTitle => 'thêm bạn.';
 
   @override
   String get social_message => 'Nhắn tin';
@@ -156,7 +162,7 @@ class SocialL10nVi extends SocialL10n {
   String get social_errorBlocked => 'Không thể kết bạn với người này';
 
   @override
-  String get social_inviteTitle => 'Lời mời kết bạn';
+  String get social_inviteTitle => 'lời mời kết bạn.';
 
   @override
   String get social_inviteAccepting => 'Đang kết bạn…';
