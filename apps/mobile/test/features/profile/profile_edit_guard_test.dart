@@ -158,6 +158,12 @@ void main() {
           await _headerBack(tester);
         }
         expect(byKey('profile-discard-sheet'), findsOneWidget);
+        expect(
+          find.text(
+            "You haven't saved your profile edits. Leaving now loses them.",
+          ),
+          findsOneWidget,
+        );
         await tester.tap(find.text('Keep editing'));
         await _frames(tester);
         expect(router.state.uri.path, '/profile/edit');

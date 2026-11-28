@@ -7,6 +7,7 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
+import '../../../app/shell_branch_scope.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../../feedback/data/feedback_providers.dart';
@@ -46,6 +47,18 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   final Set<String> _seen = {};
   final Set<String> _markedShippedIds = {};
   bool _autoRead = false;
+  bool _active = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A peek animates the neighbour, but only a selected, current route counts
+    // as opening Activity. Dependency changes rebuild the feed on selection.
+    _active =
+        ShellBranchScope.isCurrentOf(context) &&
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+  }
 
   Future<void> _act(String key, Future<void> Function() action) async {
     _hasPlayedInitialEntrance = true;
@@ -276,7 +289,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     ];
     final shippedRequests =
         ref.watch(shippedRequestNotificationsProvider).asData?.value ??
-            const <ShippedRequestNotification>[];
+        const <ShippedRequestNotification>[];
     final newShares = countsAsync.value?.newShares ?? 0;
 
     final showInvites = _filter != InboxFilter.replies;
@@ -395,10 +408,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       for (final i in items)
         if (!isToday(i.at) && !isThisWeek(i.at)) i,
     ]..sort((a, b) => b.at!.compareTo(a.at!));
-    if (!_autoRead && items.isNotEmpty) {
-      _autoRead = true;
+    if (_active && !_autoRead && items.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || !_active || _autoRead) return;
+        _autoRead = true;
         setState(() => _seen.addAll([for (final i in items) i.id]));
       });
     }
@@ -406,10 +419,12 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       for (final n in shippedRequests)
         if (!n.seen && !_markedShippedIds.contains(n.requestId)) n.requestId,
     ];
-    if (unseenShippedIds.isNotEmpty) {
-      _markedShippedIds.addAll(unseenShippedIds);
+    if (_active && unseenShippedIds.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || !_active) return;
+        unseenShippedIds.removeWhere(_markedShippedIds.contains);
+        if (unseenShippedIds.isEmpty) return;
+        _markedShippedIds.addAll(unseenShippedIds);
         setState(() {
           for (final id in unseenShippedIds) {
             _seen.add('fr:$id');

@@ -1124,25 +1124,25 @@ abstract class ProfileL10n {
   /// **'Ẩn mật khẩu'**
   String get profile_password_hide;
 
-  /// No description provided for @profile_discardTitle.
+  /// Confirmation title when leaving unsaved profile edits.
   ///
   /// In vi, this message translates to:
   /// **'Bỏ các thay đổi?'**
   String get profile_discardTitle;
 
-  /// No description provided for @profile_discardBody.
+  /// Explains that leaving loses unsaved profile edits.
   ///
   /// In vi, this message translates to:
-  /// **'Những thay đổi hồ sơ của bạn chưa được lưu.'**
+  /// **'Bạn đã sửa hồ sơ nhưng chưa lưu. Rời đi bây giờ sẽ mất các thay đổi đó.'**
   String get profile_discardBody;
 
-  /// No description provided for @profile_discardConfirm.
+  /// Destructive action to discard profile edits and leave.
   ///
   /// In vi, this message translates to:
   /// **'Bỏ thay đổi'**
   String get profile_discardConfirm;
 
-  /// No description provided for @profile_discardKeep.
+  /// Cancel discarding and continue editing the profile.
   ///
   /// In vi, this message translates to:
   /// **'Sửa tiếp'**

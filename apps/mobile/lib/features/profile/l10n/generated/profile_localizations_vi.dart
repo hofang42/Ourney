@@ -591,7 +591,7 @@ class ProfileL10nVi extends ProfileL10n {
 
   @override
   String get profile_discardBody =>
-      'Những thay đổi hồ sơ của bạn chưa được lưu.';
+      'Bạn đã sửa hồ sơ nhưng chưa lưu. Rời đi bây giờ sẽ mất các thay đổi đó.';
 
   @override
   String get profile_discardConfirm => 'Bỏ thay đổi';

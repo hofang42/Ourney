@@ -14,6 +14,7 @@ import '../ui/ui.dart';
 import 'app_dock.dart';
 import 'app_routes.dart';
 import 'providers.dart';
+import 'shell_branch_scope.dart';
 
 /// Bottom shell: Journeys · Squad · [Capture] · Activity · Profile, drawn by [AppDock]. Branch
 /// order = tab order, so branch 2 (Capture) is the center button and the
@@ -308,8 +309,10 @@ class _ShellSwipeRecognizer extends HorizontalDragGestureRecognizer {
 ///
 /// Under a [ShellSwipeScope] it also pages between the tabs of
 /// [AppShell.swipeOrder] with a horizontal drag: the current tab follows the
-/// finger and the neighbour slides in beside it (kept onstage but frozen and
-/// untouchable until the switch). Releasing past [commitFraction] of the
+/// finger and the neighbour slides in beside it (animated but untouchable
+/// until the switch). Preloaded roots must gate view side effects on
+/// [ShellBranchScope], since first build does not mean first view.
+/// Releasing past [commitFraction] of the
 /// width, or flinging faster than [flingVelocity], switches tabs; anything
 /// else springs back. Each branch keeps its navigator and state. No swipe
 /// starts within [edgeGuard] (or the system gesture inset) of either edge,
@@ -384,6 +387,7 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
 
   /// A switch was asked for and the router has not rebuilt us yet.
   bool _committing = false;
+  bool _settlingCommit = false;
   Timer? _commitFallback;
   bool _silent = false;
   double _width = 0.0;
@@ -464,6 +468,7 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
   /// progress is cleared after the frame.
   void _resetSwipe() {
     _generation++;
+    _settlingCommit = false;
     _gestureGeneration = null;
     _silent = true;
     _swipe
@@ -517,7 +522,9 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
 
   bool _allowStart(PointerDownEvent event) {
     final scope = _scope;
-    if (scope == null || !scope.enabled || _committing) return false;
+    if (scope == null || !scope.enabled || _committing || _settlingCommit) {
+      return false;
+    }
     if (!(_route?.isCurrent ?? true)) return false;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return false;
@@ -601,6 +608,7 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
         value != 0 &&
         (far || fastToward(value)) &&
         !flungBack) {
+      _settlingCommit = true;
       _settle(value.sign, () => _commit(target, generation));
     } else {
       _settle(0.0, null);
@@ -608,7 +616,7 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
   }
 
   void _onCancel() {
-    if (!_valid(_gestureGeneration)) return;
+    if (_settlingCommit || !_valid(_gestureGeneration)) return;
     _reducedDrag = 0.0;
     if (!_reduced) _settle(0.0, null);
   }
@@ -637,6 +645,7 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
   void _commit(int target, int? generation) {
     if (!_valid(generation)) return;
     _committing = true;
+    _settlingCommit = false;
     unawaited(UiHaptics.selection());
     _scope?.onCommit(target);
     // If the router does not switch (e.g. a redirect), spring back.
@@ -654,31 +663,34 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
     final animated = !reduced && current;
     return Offstage(
       offstage: !current && i != revealed,
-      child: TickerMode(
-        enabled: current,
-        child: IgnorePointer(
-          ignoring: !current,
-          child: ExcludeSemantics(
-            excluding: !current,
-            child: FadeTransition(
-              opacity: animated ? _curved : kAlwaysCompleteAnimation,
-              child: AnimatedBuilder(
-                animation: reduced ? kAlwaysCompleteAnimation : _motion,
-                child: widget.children[i],
-                builder: (context, child) {
-                  final v = _swipe.value;
-                  var dx = 0.0;
-                  if (animated) dx = (1.0 - _curved.value) * _slideDx;
-                  if (!reduced) {
-                    if (current) dx += v * _width;
-                    if (i == revealed) dx += (v - _side) * _width;
-                  }
-                  return Transform.translate(
-                    key: ValueKey('shell-branch-translate-$i'),
-                    offset: Offset(dx, 0.0),
-                    child: child,
-                  );
-                },
+      child: ShellBranchScope(
+        current: current,
+        child: TickerMode(
+          enabled: current || i == revealed,
+          child: IgnorePointer(
+            ignoring: !current,
+            child: ExcludeSemantics(
+              excluding: !current,
+              child: FadeTransition(
+                opacity: animated ? _curved : kAlwaysCompleteAnimation,
+                child: AnimatedBuilder(
+                  animation: reduced ? kAlwaysCompleteAnimation : _motion,
+                  child: widget.children[i],
+                  builder: (context, child) {
+                    final v = _swipe.value;
+                    var dx = 0.0;
+                    if (animated) dx = (1.0 - _curved.value) * _slideDx;
+                    if (!reduced) {
+                      if (current) dx += v * _width;
+                      if (i == revealed) dx += (v - _side) * _width;
+                    }
+                    return Transform.translate(
+                      key: ValueKey('shell-branch-translate-$i'),
+                      offset: Offset(dx, 0.0),
+                      child: child,
+                    );
+                  },
+                ),
               ),
             ),
           ),

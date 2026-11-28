@@ -593,7 +593,7 @@ class ProfileL10nEn extends ProfileL10n {
 
   @override
   String get profile_discardBody =>
-      'Your profile edits haven\'t been saved yet.';
+      'You haven\'t saved your profile edits. Leaving now loses them.';
 
   @override
   String get profile_discardConfirm => 'Discard changes';

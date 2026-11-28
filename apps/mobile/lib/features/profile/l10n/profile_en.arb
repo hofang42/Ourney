@@ -188,7 +188,7 @@
   "profile_password_show": "Show password",
   "profile_password_hide": "Hide password",
   "profile_discardTitle": "Discard your changes?",
-  "profile_discardBody": "Your profile edits haven't been saved yet.",
+  "profile_discardBody": "You haven't saved your profile edits. Leaving now loses them.",
   "profile_discardConfirm": "Discard changes",
   "profile_discardKeep": "Keep editing"
 }

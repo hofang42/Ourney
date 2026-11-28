@@ -2,15 +2,50 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ourney/app/app_dock.dart';
 import 'package:ourney/app/app_shell.dart';
-import 'package:ourney/app/router.dart' show createRouter;
+import 'package:ourney/app/providers.dart';
+import 'package:ourney/app/router.dart' show createRouter, routerProvider;
+import 'package:ourney/features/groups/data/groups_providers.dart';
 import 'package:ourney/features/groups/ui/groups_list_screen.dart';
 import 'package:ourney/ui/ui.dart';
+import 'package:ourney_core/ourney_core.dart';
 
+import '../features/feedback/feature_requests_test.dart'
+    show FakeFeatureRequestRepository;
 import '../features/journeys/journeys_fakes.dart';
+import '../features/social/social_fakes.dart' as social;
+import 'test_helpers.dart';
+
+/// Real router and shell from a cold launch, with bounded startup pumps.
+Future<GoRouter> _pumpProduction(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+  social.SocialFakes? socialFakes,
+}) async {
+  _phone(tester);
+  final container = await pumpOurneyApp(
+    tester,
+    config: testBackendConfig,
+    auth: FakeAuthRepository(userId: 'u1'),
+    overrides: [
+      ...(socialFakes ?? social.SocialFakes()).overrides,
+      journeyRepositoryProvider.overrideWithValue(FakeJourneyRepository()),
+      checkInRepositoryProvider.overrideWithValue(FakeCheckInRepository()),
+      routerProvider.overrideWith((ref) {
+        final router = createRouter(initialLocation: '/journeys');
+        ref.onDispose(router.dispose);
+        return router;
+      }),
+      ...overrides,
+    ],
+  );
+  await _settle(tester);
+  return container.read(routerProvider);
+}
 
 /// Bounded settle: transitions here run well under 600ms.
 Future<void> _settle(WidgetTester tester) async {
@@ -79,7 +114,13 @@ class _CounterState extends State<_Counter> {
               ],
             ),
           ),
-        const Expanded(child: SizedBox.expand()),
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _n++),
+            child: const SizedBox.expand(),
+          ),
+        ),
       ],
     ),
   );
@@ -308,6 +349,22 @@ Future<void> _androidBackGesture(WidgetTester tester) async {
 
 void main() {
   group('Tab swipe', () {
+    testWidgets('a touch during commit settle does not cancel the switch', (
+      tester,
+    ) async {
+      final router = await _pumpShell(tester);
+      await _fling(tester, _mid, -130);
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(_path(router), '/journeys');
+      expect(_branchDx(tester, AppShell.journeysIndex), lessThan(-120));
+      expect(_branchDx(tester, AppShell.journeysIndex), greaterThan(-200));
+      // Compete with a real tap target, as a card/button does in the app.
+      // An empty surface lets the drag recognizer win the tap and re-commit.
+      await tester.tapAt(_mid);
+      await _settle(tester);
+      expect(_path(router), '/groups');
+    });
+
     testWidgets('a fling pages between tabs, skips the camera and keeps each '
         "tab's state", (tester) async {
       final router = await _pumpShell(tester);
@@ -667,6 +724,108 @@ void main() {
   });
 
   group('Real app', () {
+    for (final swipe in [false, true]) {
+      testWidgets('Activity stays unread through preload and a cancelled peek; '
+          '${swipe ? "swipe commit" : "dock selection"} marks it seen', (
+        tester,
+      ) async {
+        final repo = FakeFeatureRequestRepository(
+          shippedNotifications: [
+            ShippedRequestNotification(
+              requestId: 'shipped',
+              title: 'Camera timer',
+              category: FeatureRequestCategory.camera,
+              isAuthor: false,
+              shippedAt: DateTime.now().toUtc(),
+              createdAt: DateTime.now().toUtc(),
+              seen: false,
+            ),
+          ],
+        );
+        final router = await _pumpProduction(
+          tester,
+          socialFakes: social.SocialFakes(
+            friends: social.FakeFriendRepository([social.request('khoa')]),
+          ),
+          overrides: [featureRequestRepositoryProvider.overrideWithValue(repo)],
+        );
+        Finder dots({bool offstage = false}) =>
+            find.byKey(const ValueKey('unread-dot'), skipOffstage: !offstage);
+        expect(repo.markedSeenCalls, isEmpty);
+        // The muted feed switcher may still hold its skeleton offstage. The
+        // first preview below must reveal both dots without consuming them.
+        expect(
+          find.byKey(const ValueKey('inbox-screen'), skipOffstage: false),
+          findsOneWidget,
+        );
+
+        router.go('/groups');
+        await _settle(tester);
+        final g = await tester.startGesture(_mid);
+        for (var i = 0; i < 5; i++) {
+          await g.moveBy(const Offset(-20, 0));
+          await tester.pump(const Duration(milliseconds: 40));
+        }
+        expect(dots(), findsNWidgets(2));
+        expect(repo.markedSeenCalls, isEmpty);
+        await g.cancel();
+        await _settle(tester);
+        expect(dots(offstage: true), findsNWidgets(2));
+        expect(repo.markedSeenCalls, isEmpty);
+
+        if (swipe) {
+          await _fling(tester, _mid, -180);
+        } else {
+          await tester.tap(find.byKey(const ValueKey('dock-activity')));
+        }
+        await _settle(tester);
+        expect(_path(router), '/inbox');
+        expect(dots(), findsNothing);
+        expect(repo.markedSeenCalls, [
+          ['shipped'],
+        ]);
+        router.go('/groups');
+        await _settle(tester);
+        router.go('/inbox');
+        await _settle(tester);
+        expect(repo.markedSeenCalls, [
+          ['shipped'],
+        ]);
+      });
+    }
+
+    testWidgets('first Squad swipe paints its active group card mid-drag', (
+      tester,
+    ) async {
+      await _pumpProduction(
+        tester,
+        overrides: [
+          groupJourneysProvider.overrideWith(
+            (ref) => Stream.value([
+              testJourney(id: 'group', kind: JourneyKind.group),
+            ]),
+          ),
+        ],
+      );
+      final g = await tester.startGesture(_mid);
+      for (var i = 0; i < 5; i++) {
+        await g.moveBy(const Offset(-20, 0));
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      final stagger = find.byKey(const ValueKey('squad-stagger-group'));
+      expect(stagger, findsOneWidget);
+      final fades = find.descendant(
+        of: stagger,
+        matching: find.byType(FadeTransition),
+      );
+      expect(fades, findsWidgets);
+      for (final fade in tester.widgetList<FadeTransition>(fades)) {
+        expect(fade.opacity.value, greaterThan(0));
+      }
+      await g.cancel();
+      await _settle(tester);
+    });
+
     test('only swipeable production branches preload', () {
       final router = createRouter();
       addTearDown(router.dispose);
