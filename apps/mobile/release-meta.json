@@ -4,22 +4,22 @@
     "ios": "1.0.0"
   },
   "recommended": {
-    "android": "1.2.6",
-    "ios": "1.2.6"
+    "android": "1.2.7",
+    "ios": "1.2.7"
   },
   "force_on_major": true,
   "notes": {
     "vi": [
-      "Tổng kết hành trình mới: ảnh đầu tiên, bức tường ảnh mỗi ngày, con số thật của hành trình và tấm vé về đích bạn tự đóng dấu",
-      "Chạy bộ và giảm cân có màn nhật ký ảnh mới, quãng đường và nhịp chạy trung bình hiện rõ hơn",
-      "Kể lại hành trình: viết chú thích cho từng ảnh, chuỗi ngày chỉ tính từ các lần check-in thật",
-      "iPhone cài bản tự ký: chọn hành trình cho tiện ích ngay trong app. Nếu tiện ích trống, gỡ ra thêm lại hoặc khởi động lại máy"
+      "Vuốt từ cạnh trái để quay lại, vuốt ngang để chuyển giữa Hành trình, Nhóm, Hoạt động và Hồ sơ",
+      "Danh sách hành trình gọn hơn: hành trình chưa check-in hôm nay nằm trên cùng. Có từ 5 hành trình thì có thêm ô tìm, sắp xếp và lọc theo loại",
+      "Camera: mỗi hành trình hiện tên riêng, hành trình đã check-in hôm nay có dấu nhỏ",
+      "Tổng kết hành trình có thêm kiểu Vé và Thẻ ảnh, kèm số ngày cả nhóm cùng check-in"
     ],
     "en": [
-      "New journey recap: your first photo, a wall of every day, real numbers from the journey, and a finish ticket you stamp yourself",
-      "Running and weight journeys get a new photo log, with clearer distance and average pace",
-      "Retell a journey: add a caption to each photo, and streaks count only real check-ins",
-      "iPhone sideloaded builds: pick each widget journey inside the app. If a widget is blank, remove and re-add it or restart the phone"
+      "Swipe from the left edge to go back, and swipe sideways to move between Journeys, Squad, Activity and Profile",
+      "A tidier journeys list: journeys still to check in today come first. With 5 or more journeys you also get search, sort and type filters",
+      "Camera: each journey shows its name, and a small mark tells you which ones you already checked in today",
+      "Journey recap adds Ticket and Photo card styles, with the days your whole squad checked in together"
     ]
   }
 }
