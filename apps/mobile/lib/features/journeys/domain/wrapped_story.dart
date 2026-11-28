@@ -62,6 +62,7 @@ List<WrappedBeat> wrappedBeatsFor(
   WrappedStats stats, {
   required String localeName,
   int reactionCount = 0,
+  WrappedGroupStats group = const WrappedGroupStats(),
 }) {
   String date(LocalDate value) => formatWrappedDate(value, localeName);
   final start = journey.startDate;
@@ -78,6 +79,7 @@ List<WrappedBeat> wrappedBeatsFor(
     stats,
     date,
     reactionCount,
+    group,
   );
   return [
     WrappedBeat(
@@ -151,6 +153,7 @@ WrappedBeat? _signatureBeat(
   WrappedStats stats,
   String Function(LocalDate) date,
   int reactionCount,
+  WrappedGroupStats group,
 ) {
   final lines = <String>[];
   WrappedSignatureKind? kind;
@@ -164,6 +167,14 @@ WrappedBeat? _signatureBeat(
         lines.add(l10n.journeys_wrapped_sigQuietMood(stats.moodLightDays));
       }
     case PersonaSkinId.accountabilitySquad:
+      if (journey.kind == JourneyKind.group) {
+        if (group.participants > 0) {
+          lines.add(l10n.journeys_wrapped_sigSquadPeople(group.participants));
+        }
+        if (group.togetherDays > 0) {
+          lines.add(l10n.journeys_wrapped_sigSquadTogether(group.togetherDays));
+        }
+      }
       if (stats.minutesTotal > 0) {
         kind = WrappedSignatureKind.minutes;
         lines.add(

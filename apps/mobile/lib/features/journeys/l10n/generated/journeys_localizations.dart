@@ -3679,6 +3679,204 @@ abstract class JourneysL10n {
   /// In vi, this message translates to:
   /// **'Chỉ giữ ảnh'**
   String get journeys_keepPhotoOnly;
+
+  /// No description provided for @journeys_wrapped_photoCard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thẻ ảnh'**
+  String get journeys_wrapped_photoCard;
+
+  /// No description provided for @journeys_wrapped_ticketCard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé'**
+  String get journeys_wrapped_ticketCard;
+
+  /// No description provided for @journeys_wrapped_watchAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lại câu chuyện'**
+  String get journeys_wrapped_watchAgain;
+
+  /// No description provided for @journeys_wrapped_sigSquadPeople.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} người cùng check-in trong chặng này'**
+  String journeys_wrapped_sigSquadPeople(int n);
+
+  /// No description provided for @journeys_wrapped_sigSquadTogether.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} ngày cả nhóm cùng check-in'**
+  String journeys_wrapped_sigSquadTogether(int n);
+
+  /// No description provided for @journeys_dayAddCaption.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm chú thích'**
+  String get journeys_dayAddCaption;
+
+  /// No description provided for @journeys_dayEditCaption.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa chú thích'**
+  String get journeys_dayEditCaption;
+
+  /// No description provided for @journeys_captionSheetTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chú thích'**
+  String get journeys_captionSheetTitle;
+
+  /// No description provided for @journeys_captionSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu'**
+  String get journeys_captionSave;
+
+  /// No description provided for @journeys_captionContentPolicy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chú thích này có từ chưa phù hợp. Bạn sửa lại vài chữ, hoặc chỉ giữ ảnh.'**
+  String get journeys_captionContentPolicy;
+
+  /// No description provided for @journeys_captionOffline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần có mạng để sửa chú thích này. Chữ bạn viết vẫn còn đây.'**
+  String get journeys_captionOffline;
+
+  /// No description provided for @journeys_captionPublicHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chú thích sẽ hiện trên trang chia sẻ.'**
+  String get journeys_captionPublicHint;
+
+  /// No description provided for @journeys_dayCaptionDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày {day} · {date}'**
+  String journeys_dayCaptionDate(int day, String date);
+
+  /// Journey type name: filter chip and hub row subtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm cân'**
+  String get journeys_type_weight;
+
+  /// No description provided for @journeys_type_study.
+  ///
+  /// In vi, this message translates to:
+  /// **'Học'**
+  String get journeys_type_study;
+
+  /// No description provided for @journeys_type_trip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Du lịch'**
+  String get journeys_type_trip;
+
+  /// No description provided for @journeys_type_couple.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cặp đôi'**
+  String get journeys_type_couple;
+
+  /// No description provided for @journeys_type_workout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tập luyện'**
+  String get journeys_type_workout;
+
+  /// No description provided for @journeys_type_custom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự đặt'**
+  String get journeys_type_custom;
+
+  /// Hub search field label (shown from 5 running journeys).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm hành trình'**
+  String get journeys_listSearch;
+
+  /// No description provided for @journeys_listSearchClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa tìm kiếm'**
+  String get journeys_listSearchClear;
+
+  /// No description provided for @journeys_listFilterAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get journeys_listFilterAll;
+
+  /// Spoken name of the hub sort button.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp xếp'**
+  String get journeys_listSort;
+
+  /// No description provided for @journeys_listSortRecent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gần nhất'**
+  String get journeys_listSortRecent;
+
+  /// No description provided for @journeys_listSortEnding.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp xong'**
+  String get journeys_listSortEnding;
+
+  /// No description provided for @journeys_listSortName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên A-Z'**
+  String get journeys_listSortName;
+
+  /// Hub list group: running journeys without today's photo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần check-in hôm nay · {n}'**
+  String journeys_listPending(int n);
+
+  /// Hub list group: running journeys with today's photo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xong hôm nay · {n}'**
+  String journeys_listDone(int n);
+
+  /// Hub list when search or type filter hides every journey.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có hành trình nào khớp.'**
+  String get journeys_listNoMatch;
+
+  /// No description provided for @journeys_listClearFilters.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ lọc'**
+  String get journeys_listClearFilters;
+
+  /// Start date on hub rows whose title another journey shares.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ {date}'**
+  String journeys_listSince(String date);
+
+  /// Spoken count of journeys left after search or filter.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, other{{count} hành trình}}'**
+  String journeys_listCount(int count);
+
+  /// Spoken snap action for a specific journey; append its start date for duplicate titles.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp hôm nay cho {title}'**
+  String journeys_snapTodayFor(String title);
 }
 
 class _JourneysL10nDelegate extends LocalizationsDelegate<JourneysL10n> {

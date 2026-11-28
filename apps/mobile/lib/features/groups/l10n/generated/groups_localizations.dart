@@ -104,6 +104,12 @@ abstract class GroupsL10n {
   /// **'Nhóm'**
   String get groups_title;
 
+  /// Top-bar heading of the Squad tab and the group screen fallback: lowercase with a trailing period, like the other tab headings.
+  ///
+  /// In vi, this message translates to:
+  /// **'nhóm.'**
+  String get groups_screenTitle;
+
   /// Button opening the manual invite-code entry (FR-D1).
   ///
   /// In vi, this message translates to:
@@ -155,7 +161,7 @@ abstract class GroupsL10n {
   /// No description provided for @groups_joinTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Tham gia nhóm'**
+  /// **'tham gia nhóm.'**
   String get groups_joinTitle;
 
   /// No description provided for @groups_joinCodeLabel.
@@ -491,7 +497,7 @@ abstract class GroupsL10n {
   /// No description provided for @groups_inviteTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Mời bạn bè'**
+  /// **'mời bạn bè.'**
   String get groups_inviteTitle;
 
   /// No description provided for @groups_inviteMessage.

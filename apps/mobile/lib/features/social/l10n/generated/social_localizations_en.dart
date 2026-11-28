@@ -13,6 +13,9 @@ class SocialL10nEn extends SocialL10n {
   String get social_friendsTitle => 'Friends';
 
   @override
+  String get social_friendsScreenTitle => 'friends.';
+
+  @override
   String social_friendsSubtitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -53,6 +56,9 @@ class SocialL10nEn extends SocialL10n {
 
   @override
   String get social_addFriends => 'Add friends';
+
+  @override
+  String get social_addFriendsScreenTitle => 'add friends.';
 
   @override
   String get social_message => 'Message';
@@ -157,7 +163,7 @@ class SocialL10nEn extends SocialL10n {
   String get social_errorBlocked => 'You can\'t add this person';
 
   @override
-  String get social_inviteTitle => 'Friend invite';
+  String get social_inviteTitle => 'friend invite.';
 
   @override
   String get social_inviteAccepting => 'Adding friend…';

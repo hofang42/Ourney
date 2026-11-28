@@ -18,7 +18,8 @@ void main() {
       final bar = tester.widget<UiTopBar>(
         find.byKey(const ValueKey('squad-top-bar')),
       );
-      expect(bar.title, 'Squad');
+      // Lowercase + trailing period, like the other tab headings.
+      expect(bar.title, 'squad.');
       expect(bar.eyebrow, isNull);
       expect(bar.titleSize, 27, reason: 'default size, like the other tabs');
       expect(bar.leading, isNull);
@@ -33,9 +34,10 @@ void main() {
         find.byKey(const ValueKey('dock-groups')),
       );
       expect(dockLabel.label, 'Squad');
+      // Same word; the header uses the tab heading form ("squad.").
       expect(
         tester.widget<UiTopBar>(find.byType(UiTopBar)).title,
-        dockLabel.label,
+        '${dockLabel.label.toLowerCase()}.',
       );
       expect(find.text('no squads yet.'), findsOneWidget);
       expect(
@@ -47,13 +49,13 @@ void main() {
       );
     });
 
-    testWidgets('vi: dock and header are both "Nhóm"', (tester) async {
+    testWidgets('vi: dock says "Nhóm", header says "nhóm."', (tester) async {
       await pumpGroups(tester, locale: const Locale('vi'));
       final dock = tester.getSemantics(
         find.byKey(const ValueKey('dock-groups')),
       );
       expect(dock.label, 'Nhóm');
-      expect(tester.widget<UiTopBar>(find.byType(UiTopBar)).title, 'Nhóm');
+      expect(tester.widget<UiTopBar>(find.byType(UiTopBar)).title, 'nhóm.');
       expect(find.text('chưa có nhóm nào.'), findsOneWidget);
     });
   });

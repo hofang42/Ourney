@@ -54,6 +54,12 @@ class SafetyL10nVi extends SafetyL10n {
   String get safety_reportUserTitle => 'Báo cáo người dùng';
 
   @override
+  String get safety_reportCheckInPageTitle => 'báo cáo check-in.';
+
+  @override
+  String get safety_reportUserPageTitle => 'báo cáo người dùng.';
+
+  @override
   String get safety_reportPrompt =>
       'Có chuyện gì vậy? Báo cáo được giữ kín, người bị báo cáo sẽ không biết là bạn.';
 

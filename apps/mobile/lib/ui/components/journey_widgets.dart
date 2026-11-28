@@ -530,6 +530,214 @@ class UiJourneyCard extends StatelessWidget {
   }
 }
 
+/// Compact hub row of a running journey (V2 hub list, 2026-11-29): a 56dp
+/// thumbnail (latest photo with the type sticker on its corner, or the type
+/// badge alone), title, one [subtitle] line (type and day), small [meta]
+/// items (streak, privacy, start date) and an optional day progress bar.
+///
+/// Until today is done a 48dp snap button sits on the right as a sibling
+/// control with its own semantics; once done a check sticker takes its place.
+class UiJourneyListRow extends StatelessWidget {
+  const UiJourneyListRow({
+    required this.title,
+    required this.type,
+    required this.subtitle,
+    required this.semanticLabel,
+    required this.snapLabel,
+    this.photo,
+    this.meta = const [],
+    this.progress,
+    this.todayDone = false,
+    this.onTap,
+    this.onSnap,
+    super.key,
+  });
+
+  final String title;
+
+  /// A type id (`weight`...`custom`), see [UiTypeBadge].
+  final String type;
+  final String subtitle;
+
+  /// Full spoken label of the row (title, subtitle, meta and today status).
+  final String semanticLabel;
+
+  /// Semantics label of the snap button.
+  final String snapLabel;
+
+  /// Latest photo, cropped to the square thumbnail. Null shows the badge.
+  final Widget? photo;
+
+  /// Small inline items under the subtitle; they wrap at large text sizes.
+  final List<Widget> meta;
+
+  /// Day progress `0..1`; null hides the bar (open-ended journeys).
+  final double? progress;
+  final bool todayDone;
+  final VoidCallback? onTap;
+  final VoidCallback? onSnap;
+
+  static const double _thumb = 56;
+  static const double _metaRunSpacing = 2;
+  static const double _trailing = UiSize.tap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ui = context.ui;
+    final showSnap = !todayDone;
+    final thumb = photo == null
+        ? UiTypeBadge(type: type, size: _thumb)
+        : SizedBox.square(
+            dimension: _thumb,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: Container(
+                    foregroundDecoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(UiRadius.thumb + 2),
+                      border: ui.stickerBorder(UiBorder.thin),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(UiRadius.thumb + 2),
+                      child: photo,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: -UiSpace.xs,
+                  bottom: -UiSpace.xs,
+                  child: UiTypeBadge(type: type, size: 24),
+                ),
+              ],
+            ),
+          );
+    final body = ExcludeSemantics(
+      child: Row(
+        children: [
+          thumb,
+          const SizedBox(width: UiSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: UiText.body(
+                    size: 16,
+                    weight: FontWeight.w700,
+                    height: 1.35,
+                    color: ui.ink,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: UiText.body(
+                    size: 13,
+                    weight: FontWeight.w500,
+                    height: 1.4,
+                    color: ui.inkMuted,
+                  ),
+                ),
+                if (meta.isNotEmpty) ...[
+                  const SizedBox(height: UiSpace.xs),
+                  Wrap(
+                    spacing: UiSpace.sm,
+                    runSpacing: _metaRunSpacing,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: meta,
+                  ),
+                ],
+                if (progress case final p?) ...[
+                  const SizedBox(height: UiSpace.sm),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(UiRadius.capsule),
+                    child: UiProgressBar(
+                      value: p.clamp(0.0, 1.0),
+                      color: UiTypeBadge.pastelFor(type),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: UiSpace.sm),
+          SizedBox(
+            width: _trailing,
+            child: todayDone
+                ? Center(
+                    child: Container(
+                      key: const ValueKey('journey-list-row-done'),
+                      width: 32,
+                      height: 32,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: ui.successSoft,
+                        shape: BoxShape.circle,
+                        border: ui.stickerBorder(UiBorder.thin),
+                      ),
+                      child: const OurneyIcon(name: 'check', size: 18),
+                    ),
+                  )
+                : null,
+          ),
+        ],
+      ),
+    );
+    final card = UiCard(
+      padding: const EdgeInsets.all(UiSpace.md),
+      onPressed: onTap,
+      semanticLabel: semanticLabel,
+      child: body,
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        onTap != null
+            ? card
+            : Semantics(container: true, label: semanticLabel, child: card),
+        if (showSnap)
+          Positioned(
+            right: UiSpace.md,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: UiPressable(
+                key: const ValueKey('journey-list-row-snap'),
+                onPressed: onSnap,
+                semanticLabel: snapLabel,
+                excludeChildSemantics: true,
+                centerChild: true,
+                shadowOffset: UiShadow.tiny,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: ui.brand,
+                    shape: BoxShape.circle,
+                    border: ui.stickerBorder(),
+                  ),
+                  child: OurneyIcon(
+                    name: 'camera',
+                    size: 24,
+                    color: ui.onBrand,
+                    inkColor: ui.onBrand,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// Kind of a [UiStateCard].
 enum UiStateCardKind { empty, offline, error, loading }
 

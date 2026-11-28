@@ -1677,5 +1677,98 @@
       }
     }
   },
-  "journeys_keepPhotoOnly": "Keep photo only"
+  "journeys_keepPhotoOnly": "Keep photo only",
+  "journeys_wrapped_photoCard": "Photo card",
+  "journeys_wrapped_ticketCard": "Ticket",
+  "journeys_wrapped_watchAgain": "Watch the story again",
+  "journeys_wrapped_sigSquadPeople": "{n, plural, =1{1 person} other{{n} people}} checked in on this journey",
+  "@journeys_wrapped_sigSquadPeople": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_wrapped_sigSquadTogether": "{n, plural, =1{1 day} other{{n} days}} everyone checked in",
+  "@journeys_wrapped_sigSquadTogether": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_dayAddCaption": "Add caption",
+  "journeys_dayEditCaption": "Edit caption",
+  "journeys_captionSheetTitle": "Caption",
+  "journeys_captionSave": "Save",
+  "journeys_captionContentPolicy": "Some words in this caption aren't allowed. Change a few words, or keep just the photo.",
+  "journeys_captionOffline": "You need a connection to edit this caption. Your text is still here.",
+  "journeys_captionPublicHint": "The caption will show on your share page.",
+  "journeys_dayCaptionDate": "Day {day} · {date}",
+  "@journeys_dayCaptionDate": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_type_weight": "Weight loss",
+  "journeys_type_study": "Study",
+  "journeys_type_trip": "Travel",
+  "journeys_type_couple": "Couple",
+  "journeys_type_workout": "Workout",
+  "journeys_type_custom": "Custom",
+  "journeys_listSearch": "Search journeys",
+  "journeys_listSearchClear": "Clear search",
+  "journeys_listFilterAll": "All",
+  "journeys_listSort": "Sort",
+  "journeys_listSortRecent": "Recent",
+  "journeys_listSortEnding": "Ending soon",
+  "journeys_listSortName": "Name A-Z",
+  "journeys_listPending": "Still to check in · {n}",
+  "@journeys_listPending": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_listDone": "Done today · {n}",
+  "@journeys_listDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_listNoMatch": "No journeys match.",
+  "journeys_listClearFilters": "Clear filters",
+  "journeys_listSince": "Since {date}",
+  "@journeys_listSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_listCount": "{count, plural, one{1 journey} other{{count} journeys}}",
+  "@journeys_listCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_snapTodayFor": "Snap today for {title}",
+  "@journeys_snapTodayFor": {
+    "description": "Spoken snap action for a specific journey; append its start date for duplicate titles.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

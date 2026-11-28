@@ -142,17 +142,20 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       padBottom: 0,
       child: Column(
         children: [
-          UiTopBar(
-            title: l10n.social_activityTitle,
-            leading: context.canPop()
-                ? UiIconButton(
-                    key: const ValueKey('social-back'),
-                    glyph: const OurneyIcon(name: 'back', flat: true),
-                    label: MaterialLocalizations.of(context).backButtonTooltip,
-                    onPressed: () => socialBack(context),
-                  )
-                : null,
-          ),
+          // Same pattern as Profile: a Dock root tab gets the plain title
+          // bar; a pushed copy gets the back header.
+          if (context.canPop())
+            UiBackHeader(
+              key: const ValueKey('social-back'),
+              onBack: () => socialBack(context),
+              backLabel: MaterialLocalizations.of(context).backButtonTooltip,
+              title: l10n.social_activityTitle,
+            )
+          else
+            UiTopBar(
+              key: const ValueKey('inbox-top-bar'),
+              title: l10n.social_activityTitle,
+            ),
           Expanded(
             child: localOnly
                 ? Padding(

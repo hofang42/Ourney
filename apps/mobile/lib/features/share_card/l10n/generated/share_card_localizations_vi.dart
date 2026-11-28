@@ -10,7 +10,7 @@ class ShareCardL10nVi extends ShareCardL10n {
   ShareCardL10nVi([String locale = 'vi']) : super(locale);
 
   @override
-  String get share_card_title => 'Chia sẻ';
+  String get share_card_title => 'chia sẻ.';
 
   @override
   String get share_card_sizeLabel => 'Cỡ thẻ';

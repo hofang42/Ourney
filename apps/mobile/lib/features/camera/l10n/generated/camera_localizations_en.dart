@@ -123,16 +123,24 @@ class CameraL10nEn extends CameraL10n {
   String get camera_pickerEmpty => 'No journey matches your search.';
 
   @override
-  String get camera_pickerNotShot => 'Not shot today';
+  String get camera_pickerNotShot => 'Not checked in today';
 
   @override
-  String get camera_pickerShot => 'Shot today';
+  String get camera_pickerShot => 'Checked in today';
 
   @override
   String get camera_pickerEnded => 'Ended';
 
   @override
   String get camera_pickerPinned => 'Pinned';
+
+  @override
+  String get camera_pickerAll => 'All';
+
+  @override
+  String camera_pickerDay(int day) {
+    return 'Day $day';
+  }
 
   @override
   String camera_allJourneysCount(int count) {

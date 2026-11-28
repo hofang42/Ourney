@@ -2160,4 +2160,127 @@ class JourneysL10nVi extends JourneysL10n {
 
   @override
   String get journeys_keepPhotoOnly => 'Chỉ giữ ảnh';
+
+  @override
+  String get journeys_wrapped_photoCard => 'Thẻ ảnh';
+
+  @override
+  String get journeys_wrapped_ticketCard => 'Vé';
+
+  @override
+  String get journeys_wrapped_watchAgain => 'Xem lại câu chuyện';
+
+  @override
+  String journeys_wrapped_sigSquadPeople(int n) {
+    return '$n người cùng check-in trong chặng này';
+  }
+
+  @override
+  String journeys_wrapped_sigSquadTogether(int n) {
+    return '$n ngày cả nhóm cùng check-in';
+  }
+
+  @override
+  String get journeys_dayAddCaption => 'Thêm chú thích';
+
+  @override
+  String get journeys_dayEditCaption => 'Sửa chú thích';
+
+  @override
+  String get journeys_captionSheetTitle => 'Chú thích';
+
+  @override
+  String get journeys_captionSave => 'Lưu';
+
+  @override
+  String get journeys_captionContentPolicy =>
+      'Chú thích này có từ chưa phù hợp. Bạn sửa lại vài chữ, hoặc chỉ giữ ảnh.';
+
+  @override
+  String get journeys_captionOffline =>
+      'Cần có mạng để sửa chú thích này. Chữ bạn viết vẫn còn đây.';
+
+  @override
+  String get journeys_captionPublicHint =>
+      'Chú thích sẽ hiện trên trang chia sẻ.';
+
+  @override
+  String journeys_dayCaptionDate(int day, String date) {
+    return 'Ngày $day · $date';
+  }
+
+  @override
+  String get journeys_type_weight => 'Giảm cân';
+
+  @override
+  String get journeys_type_study => 'Học';
+
+  @override
+  String get journeys_type_trip => 'Du lịch';
+
+  @override
+  String get journeys_type_couple => 'Cặp đôi';
+
+  @override
+  String get journeys_type_workout => 'Tập luyện';
+
+  @override
+  String get journeys_type_custom => 'Tự đặt';
+
+  @override
+  String get journeys_listSearch => 'Tìm hành trình';
+
+  @override
+  String get journeys_listSearchClear => 'Xóa tìm kiếm';
+
+  @override
+  String get journeys_listFilterAll => 'Tất cả';
+
+  @override
+  String get journeys_listSort => 'Sắp xếp';
+
+  @override
+  String get journeys_listSortRecent => 'Gần nhất';
+
+  @override
+  String get journeys_listSortEnding => 'Sắp xong';
+
+  @override
+  String get journeys_listSortName => 'Tên A-Z';
+
+  @override
+  String journeys_listPending(int n) {
+    return 'Cần check-in hôm nay · $n';
+  }
+
+  @override
+  String journeys_listDone(int n) {
+    return 'Đã xong hôm nay · $n';
+  }
+
+  @override
+  String get journeys_listNoMatch => 'Không có hành trình nào khớp.';
+
+  @override
+  String get journeys_listClearFilters => 'Bỏ lọc';
+
+  @override
+  String journeys_listSince(String date) {
+    return 'Từ $date';
+  }
+
+  @override
+  String journeys_listCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hành trình',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String journeys_snapTodayFor(String title) {
+    return 'Chụp hôm nay cho $title';
+  }
 }

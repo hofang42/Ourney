@@ -10,12 +10,17 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../app/providers.dart'
-    show appConfigProvider, sharingRepositoryProvider;
+    show
+        appConfigProvider,
+        sharingRepositoryProvider,
+        sharedPreferencesProvider;
 import '../../../../data/group_daily_checkins_provider.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../personas/persona_contract.dart';
 import '../../../../ui/ui.dart';
 import '../../../camera/capture_services.dart' show appSettingsOpenerProvider;
+import '../../../groups/data/groups_providers.dart'
+    show groupBlockedIdsProvider;
 import '../../../profile/settings_providers.dart'
     show blurPhotosOnShareProvider, hideWeightOnShareProvider;
 import '../../../share_card/data/share_card_exporter.dart'
@@ -37,14 +42,12 @@ import '../../../sharing/data/sharing_providers.dart' show shareStateProvider;
 import '../../data/journey_reaction_count_provider.dart';
 import '../../data/journeys_providers.dart';
 import '../../domain/journey_progress.dart';
-import '../../domain/journey_title.dart';
-import '../../domain/run_stats.dart' show isRunJourney;
 import '../../domain/wrapped_story.dart';
 import '../../journeys_paths.dart';
 import '../../l10n/generated/journeys_localizations.dart';
 import '../journey_errors.dart';
 import 'wrapped_beats.dart';
-import 'wrapped_visuals.dart';
+import 'wrapped_cards.dart';
 
 /// Builds the text caption shared from the Wrapped summary sheet (DE-17).
 ///
@@ -172,7 +175,49 @@ class JourneyWrappedScreen extends ConsumerWidget {
     final reactions = journey.kind == JourneyKind.group
         ? ref.watch(journeyReactionCountProvider(journey.id)).asData?.value
         : null;
+    final squad =
+        journey.kind == JourneyKind.group &&
+        personaSkinOf(journey) == PersonaSkinId.accountabilitySquad;
+    final groupPhotos = squad
+        ? ref.watch(groupAllCheckInsSafeProvider(journey.id)).asData?.value
+        : null;
+    // Server roster first; the local cache only once the server has answered
+    // without rows (offline or error), as `groupDailySnapshotProvider` does.
+    // Until then the roster is empty and "everyone" days stay 0.
+    final serverMembers = squad
+        ? ref.watch(groupMembersTodaySafeProvider(journey.id)).asData?.value
+        : null;
+    final cachedMembers =
+        squad && serverMembers != null && serverMembers.isEmpty
+        ? ref.watch(groupCachedMembersSafeProvider(journey.id)).asData?.value
+        : null;
+    final members = serverMembers != null && serverMembers.isNotEmpty
+        ? serverMembers
+        : cachedMembers;
+    final group = groupPhotos == null
+        ? const WrappedGroupStats()
+        : WrappedGroupStats.compute(
+            journey: journey,
+            lastDay: JourneyProgress.compute(
+              journey: journey,
+              membership: null,
+              checkIns: [...groupPhotos, ...checkIns],
+              now: ref.watch(journeysNowProvider),
+            ).lastDay,
+            checkIns: [...groupPhotos, ...checkIns],
+            memberIds: {
+              for (final member in members ?? const <MemberToday>[])
+                member.userId,
+            },
+            blockedIds: ref.watch(groupBlockedIdsProvider).value ?? const {},
+          );
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final seenKey = 'journeys.wrappedSeen.${journey.id}';
     return _WrappedBody(
+      key: ValueKey(journey.id),
+      initiallySeen: prefs.getBool(seenKey) ?? false,
+      onSeen: () => unawaited(prefs.setBool(seenKey, true)),
+      group: group,
       journey: journey,
       stats: WrappedStats.from(progress),
       reactionCount: reactions ?? 0,
@@ -193,9 +238,16 @@ class _WrappedBody extends StatefulWidget {
     required this.journey,
     required this.stats,
     this.reactionCount = 0,
+    required this.initiallySeen,
+    required this.onSeen,
+    required this.group,
+    super.key,
   });
 
   final int reactionCount;
+  final bool initiallySeen;
+  final VoidCallback onSeen;
+  final WrappedGroupStats group;
 
   final Journey journey;
   final WrappedStats stats;
@@ -216,6 +268,7 @@ class _WrappedBodyState extends State<_WrappedBody>
   bool _holding = false;
   bool _paused = false;
   bool _showPhotos = false;
+  bool _initialized = false;
   List<WrappedBeat> _beats = const [];
   _Ratio _ratio = _Ratio.story;
   bool _hideKg = true;
@@ -300,6 +353,7 @@ class _WrappedBodyState extends State<_WrappedBody>
       _direction = dir >= 0 ? 1 : -1;
       _page = next;
     });
+    if (next == count) widget.onSeen();
     _restartSegmentTimer(reduced: reduced, storyCount: count);
   }
 
@@ -311,6 +365,7 @@ class _WrappedBodyState extends State<_WrappedBody>
       _direction = next >= _page ? 1 : -1;
       _page = next;
     });
+    if (next == count) widget.onSeen();
     _restartSegmentTimer(reduced: reduced, storyCount: count);
   }
 
@@ -325,6 +380,7 @@ class _WrappedBodyState extends State<_WrappedBody>
       widget.stats,
       localeName: l10n.localeName,
       reactionCount: widget.reactionCount,
+      group: widget.group,
     );
     return _beats.length;
   }
@@ -332,6 +388,10 @@ class _WrappedBodyState extends State<_WrappedBody>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      if (widget.initiallySeen) _page = _currentStoryCount();
+    }
     _syncSegmentTimer(
       reduced: UiMotion.reduced(context),
       storyCount: _currentStoryCount(),
@@ -381,6 +441,7 @@ class _WrappedBodyState extends State<_WrappedBody>
       widget.stats,
       localeName: l10n.localeName,
       reactionCount: widget.reactionCount,
+      group: widget.group,
     );
     _beats = pages;
     _page = _page.clamp(0, pages.length);
@@ -489,6 +550,10 @@ class _WrappedBodyState extends State<_WrappedBody>
                               ratio: _ratio,
                               hideKg: _hideKg,
                               hideBrand: _hideBrand,
+                              onReplay: () {
+                                _paused = false;
+                                _jumpTo(0, pages.length);
+                              },
                               onRatio: (r) {
                                 if (_ratio != r) {
                                   unawaited(UiHaptics.selection());
@@ -713,6 +778,7 @@ class _Summary extends ConsumerStatefulWidget {
     required this.onRatio,
     required this.onHideKg,
     required this.onHideBrand,
+    required this.onReplay,
     super.key,
   });
 
@@ -725,6 +791,7 @@ class _Summary extends ConsumerStatefulWidget {
   final ValueChanged<_Ratio> onRatio;
   final VoidCallback onHideKg;
   final ValueChanged<bool> onHideBrand;
+  final VoidCallback onReplay;
 
   /// "65.2 kg - 62.0 kg" from the first and last logged metric, if any.
   static String? _weights(
@@ -747,6 +814,7 @@ class _SummaryState extends ConsumerState<_Summary> {
   final _boundaryKey = GlobalKey();
   final _shareButtonKey = GlobalKey();
   bool _exporting = false;
+  WrappedCardLayout _layout = WrappedCardLayout.photo;
 
   Journey get journey => widget.journey;
   PersonaSkinId get skin => widget.skin;
@@ -937,12 +1005,27 @@ class _SummaryState extends ConsumerState<_Summary> {
       }
     }
 
-    final summaryTitle = wrappedSummaryTitle(l10n, journey, skin, stats);
     return SingleChildScrollView(
       key: const ValueKey('wrapped-summary'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          UiSegmented<WrappedCardLayout>(
+            key: const ValueKey('wrapped-layout'),
+            segments: [
+              UiSegment(
+                value: WrappedCardLayout.photo,
+                label: l10n.journeys_wrapped_photoCard,
+              ),
+              UiSegment(
+                value: WrappedCardLayout.ticket,
+                label: l10n.journeys_wrapped_ticketCard,
+              ),
+            ],
+            value: _layout,
+            onChanged: (value) => setState(() => _layout = value),
+          ),
+          const SizedBox(height: UiSpace.md),
           UiSegmented<_Ratio>(
             segments: const [
               UiSegment(value: _Ratio.story, label: '9:16'),
@@ -993,67 +1076,32 @@ class _SummaryState extends ConsumerState<_Summary> {
                 child: MediaQuery.withNoTextScaling(
                   child: RepaintBoundary(
                     key: _boundaryKey,
-                    child: SizedBox.fromSize(
-                      size: format.logicalSize,
-                      child: ColoredBox(
-                        color: ui.surface,
-                        child: Padding(
-                          padding: const EdgeInsets.all(UiSpace.xl),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              Flexible(
-                                flex: 3,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: SizedBox(
-                                    width: 280,
-                                    child: WrappedVisual(
-                                      skin: skin,
-                                      stats: stats,
-                                      page: 3,
-                                      isRun: isRunJourney(journey),
-                                      blurPhotos:
-                                          quiet ||
-                                          (membership?.blurMedia ?? false) ||
-                                          blurPhotosOnShare,
-                                      exporting: true,
-                                      hiddenPhotoIds: hiddenPhotoIds,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                skin == PersonaSkinId.memoryCollectors
-                                    ? keepNumberWithUnit(summaryTitle)
-                                    : summaryTitle,
-                                key: const ValueKey('wrapped-summary-title'),
-                                textAlign: TextAlign.center,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: UiText.h2(
-                                  color: ui.ink,
-                                  size: 20,
-                                ).copyWith(height: 1.35),
-                              ),
-                              if (exportWeights != null)
-                                Text(
-                                  exportWeights,
-                                  key: const ValueKey('wrapped-weights'),
-                                  style: UiText.muted(
-                                    color: ui.ink,
-                                    size: 16,
-                                  ).copyWith(height: 1.4),
-                                ),
-                              if (!hideBrand)
-                                const UiCompactWordmark(
-                                  key: ValueKey('wrapped-brand'),
-                                  size: 84,
-                                ),
-                            ],
+                    child: WrappedExportCard(
+                      journey: journey,
+                      skin: skin,
+                      stats: stats,
+                      layout: _layout,
+                      format: format,
+                      blur:
+                          quiet ||
+                          (membership?.blurMedia ?? false) ||
+                          blurPhotosOnShare,
+                      hiddenPhotoIds: hiddenPhotoIds,
+                      hideKg: exportWeights == null,
+                      hideTitle:
+                          ((quiet ||
+                                  isWeightMetric(journey) ||
+                                  journey.hideMetricDefault) &&
+                              membership == null) ||
+                          shareMetricHidden(
+                            journey,
+                            membership,
+                            forceHideMetric: quiet && hideKg,
+                            hideWeight: ref.watch(hideWeightOnShareProvider),
                           ),
-                        ),
-                      ),
+                      hideBrand: hideBrand,
+                      membership: membership,
+                      weights: exportWeights,
                     ),
                   ),
                 ),
@@ -1121,6 +1169,12 @@ class _SummaryState extends ConsumerState<_Summary> {
             label: l10n.journeys_wrapped_editCard,
             glyph: const OurneyIcon(name: 'pencil', size: 18, flat: true),
             onPressed: openShare,
+          ),
+          const SizedBox(height: UiSpace.sm),
+          UiButton.secondary(
+            key: const ValueKey('wrapped-watch-again'),
+            label: l10n.journeys_wrapped_watchAgain,
+            onPressed: widget.onReplay,
           ),
           const SizedBox(height: UiSpace.xl),
         ],

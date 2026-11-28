@@ -2395,4 +2395,140 @@ class JourneysL10nEn extends JourneysL10n {
 
   @override
   String get journeys_keepPhotoOnly => 'Keep photo only';
+
+  @override
+  String get journeys_wrapped_photoCard => 'Photo card';
+
+  @override
+  String get journeys_wrapped_ticketCard => 'Ticket';
+
+  @override
+  String get journeys_wrapped_watchAgain => 'Watch the story again';
+
+  @override
+  String journeys_wrapped_sigSquadPeople(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n people',
+      one: '1 person',
+    );
+    return '$_temp0 checked in on this journey';
+  }
+
+  @override
+  String journeys_wrapped_sigSquadTogether(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '1 day',
+    );
+    return '$_temp0 everyone checked in';
+  }
+
+  @override
+  String get journeys_dayAddCaption => 'Add caption';
+
+  @override
+  String get journeys_dayEditCaption => 'Edit caption';
+
+  @override
+  String get journeys_captionSheetTitle => 'Caption';
+
+  @override
+  String get journeys_captionSave => 'Save';
+
+  @override
+  String get journeys_captionContentPolicy =>
+      'Some words in this caption aren\'t allowed. Change a few words, or keep just the photo.';
+
+  @override
+  String get journeys_captionOffline =>
+      'You need a connection to edit this caption. Your text is still here.';
+
+  @override
+  String get journeys_captionPublicHint =>
+      'The caption will show on your share page.';
+
+  @override
+  String journeys_dayCaptionDate(int day, String date) {
+    return 'Day $day · $date';
+  }
+
+  @override
+  String get journeys_type_weight => 'Weight loss';
+
+  @override
+  String get journeys_type_study => 'Study';
+
+  @override
+  String get journeys_type_trip => 'Travel';
+
+  @override
+  String get journeys_type_couple => 'Couple';
+
+  @override
+  String get journeys_type_workout => 'Workout';
+
+  @override
+  String get journeys_type_custom => 'Custom';
+
+  @override
+  String get journeys_listSearch => 'Search journeys';
+
+  @override
+  String get journeys_listSearchClear => 'Clear search';
+
+  @override
+  String get journeys_listFilterAll => 'All';
+
+  @override
+  String get journeys_listSort => 'Sort';
+
+  @override
+  String get journeys_listSortRecent => 'Recent';
+
+  @override
+  String get journeys_listSortEnding => 'Ending soon';
+
+  @override
+  String get journeys_listSortName => 'Name A-Z';
+
+  @override
+  String journeys_listPending(int n) {
+    return 'Still to check in · $n';
+  }
+
+  @override
+  String journeys_listDone(int n) {
+    return 'Done today · $n';
+  }
+
+  @override
+  String get journeys_listNoMatch => 'No journeys match.';
+
+  @override
+  String get journeys_listClearFilters => 'Clear filters';
+
+  @override
+  String journeys_listSince(String date) {
+    return 'Since $date';
+  }
+
+  @override
+  String journeys_listCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count journeys',
+      one: '1 journey',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String journeys_snapTodayFor(String title) {
+    return 'Snap today for $title';
+  }
 }
