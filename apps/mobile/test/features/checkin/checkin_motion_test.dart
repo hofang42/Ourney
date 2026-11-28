@@ -10,7 +10,7 @@ import 'package:ourney/features/camera/camera_session.dart';
 import 'package:ourney/features/camera/capture_overlays.dart';
 import 'package:ourney/features/camera/capture_services.dart';
 import 'package:ourney/features/camera/routes.dart';
-import 'package:ourney/features/camera/widgets/journey_disc_strip.dart';
+import 'package:ourney/features/camera/widgets/journey_picker_strip.dart';
 import 'package:ourney/features/checkin/captured_photo.dart';
 import 'package:ourney/features/checkin/checkin_clock.dart';
 import 'package:ourney/features/checkin/checkin_progress.dart';
@@ -22,6 +22,12 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/test_helpers.dart';
 import 'fakes.dart';
+
+/// Text in the camera's journey chip (the strip tiles carry names too).
+Finder _chipText(String text) => find.descendant(
+  of: find.byKey(const ValueKey('capture-journey-chip')),
+  matching: find.textContaining(text),
+);
 
 Widget _overlayHost(
   Widget child, {
@@ -42,9 +48,7 @@ Widget _overlayHost(
       child: appChild!,
     ),
     home: Scaffold(
-      body: Center(
-        child: SizedBox(width: 240, height: 320, child: child),
-      ),
+      body: Center(child: SizedBox(width: 240, height: 320, child: child)),
     ),
   );
 }
@@ -91,142 +95,148 @@ void main() {
     return calls;
   }
 
-  group('Moment #1a & #1b — Camera Shutter Flash & Viewfinder -> Compose UiHero', () {
-    testWidgets(
-      '3-point pump choreography on shutter flash (30ms attack -> 140ms decay) and UiHero borderRadius flight (32dp -> 20dp)',
-      (tester) async {
-        final haptics = recordHaptics();
-        final camera = FakeCameraSession();
-        final prefs = await testPrefs({CameraPrefs.permissionAsked: true});
-        final container = ProviderContainer(
-          overrides: [
-            ...baseOverrides(
-              prefs: prefs,
-              journeys: FakeJourneyRepository(
-                journeys: [testJourney(templateId: TemplateId.weightLoss)],
+  group(
+    'Moment #1a & #1b — Camera Shutter Flash & Viewfinder -> Compose UiHero',
+    () {
+      testWidgets(
+        '3-point pump choreography on shutter flash (30ms attack -> 140ms decay) and UiHero borderRadius flight (32dp -> 20dp)',
+        (tester) async {
+          final haptics = recordHaptics();
+          final camera = FakeCameraSession();
+          final prefs = await testPrefs({CameraPrefs.permissionAsked: true});
+          final container = ProviderContainer(
+            overrides: [
+              ...baseOverrides(
+                prefs: prefs,
+                journeys: FakeJourneyRepository(
+                  journeys: [testJourney(templateId: TemplateId.weightLoss)],
+                ),
+                checkIns: FakeCheckInRepository(),
               ),
-              checkIns: FakeCheckInRepository(),
+              cameraSessionFactoryProvider.overrideWithValue(() => camera),
+              galleryPickerProvider.overrideWithValue(FakeGalleryPicker()),
+              appSettingsOpenerProvider.overrideWithValue(FakeSettingsOpener()),
+              photoCompressorProvider.overrideWithValue(FakePhotoCompressor()),
+              checkinClockProvider.overrideWithValue(FakeCheckinClock()),
+            ],
+          );
+          addTearDown(container.dispose);
+
+          await tester.pumpWidget(
+            routedTestApp(
+              container: container,
+              routes: [...cameraRoutes, ...checkinRoutes],
+              initialLocation: '/capture',
+              log: RouteLog(),
             ),
-            cameraSessionFactoryProvider.overrideWithValue(() => camera),
-            galleryPickerProvider.overrideWithValue(FakeGalleryPicker()),
-            appSettingsOpenerProvider.overrideWithValue(FakeSettingsOpener()),
-            photoCompressorProvider.overrideWithValue(FakePhotoCompressor()),
-            checkinClockProvider.overrideWithValue(FakeCheckinClock()),
-          ],
-        );
-        addTearDown(container.dispose);
+          );
+          await tester.pumpAndSettle();
 
-        await tester.pumpWidget(
-          routedTestApp(
-            container: container,
-            routes: [...cameraRoutes, ...checkinRoutes],
-            initialLocation: '/capture',
-            log: RouteLog(),
-          ),
-        );
-        await tester.pumpAndSettle();
+          double flashOpacity() => tester
+              .widget<FadeTransition>(
+                find.byKey(const ValueKey('capture-shutter-flash')),
+              )
+              .opacity
+              .value;
 
-        double flashOpacity() => tester
-            .widget<FadeTransition>(
-              find.byKey(const ValueKey('capture-shutter-flash')),
-            )
-            .opacity
-            .value;
+          expect(flashOpacity(), 0.0);
 
-        expect(flashOpacity(), 0.0);
+          // 1. Start (t = 0ms): tap shutter -> fires shutterMedium haptic.
+          await tester.tap(find.byKey(const ValueKey('capture-shutter')));
+          await tester.pump();
+          expect(haptics, contains('HapticFeedbackType.mediumImpact'));
 
-        // 1. Start (t = 0ms): tap shutter -> fires shutterMedium haptic.
-        await tester.tap(find.byKey(const ValueKey('capture-shutter')));
-        await tester.pump();
-        expect(haptics, contains('HapticFeedbackType.mediumImpact'));
+          // 2. Peak attack (t = 30ms) & mid-flight Hero shuttle (t = 90ms):
+          await tester.pump(const Duration(milliseconds: 30));
+          expect(flashOpacity(), closeTo(0.88, 0.05));
 
-        // 2. Peak attack (t = 30ms) & mid-flight Hero shuttle (t = 90ms):
-        await tester.pump(const Duration(milliseconds: 30));
-        expect(flashOpacity(), closeTo(0.88, 0.05));
+          // Latch reverse ticker start time, then advance 60ms into the 140ms decay.
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 60));
+          expect(flashOpacity(), greaterThan(0.0));
+          expect(flashOpacity(), lessThan(0.88));
 
-        // Latch reverse ticker start time, then advance 60ms into the 140ms decay.
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 60));
-        expect(flashOpacity(), greaterThan(0.0));
-        expect(flashOpacity(), lessThan(0.88));
+          // Shared-element UiHero shuttle is in flight with interpolated borderRadius (between 20 and 32).
+          final shuttle = find.byKey(const ValueKey('ui-hero-shuttle'));
+          expect(shuttle, findsOneWidget);
+          final shuttleClip = tester.widget<ClipRRect>(
+            find
+                .descendant(of: shuttle, matching: find.byType(ClipRRect))
+                .first,
+          );
+          final midRadius =
+              (shuttleClip.borderRadius as BorderRadius).topLeft.x;
+          expect(midRadius, greaterThan(UiRadius.card));
+          expect(midRadius, lessThan(UiRadius.viewfinder));
 
-        // Shared-element UiHero shuttle is in flight with interpolated borderRadius (between 20 and 32).
-        final shuttle = find.byKey(const ValueKey('ui-hero-shuttle'));
-        expect(shuttle, findsOneWidget);
-        final shuttleClip = tester.widget<ClipRRect>(
-          find.descendant(of: shuttle, matching: find.byType(ClipRRect)).first,
-        );
-        final midRadius = (shuttleClip.borderRadius as BorderRadius).topLeft.x;
-        expect(midRadius, greaterThan(UiRadius.card));
-        expect(midRadius, lessThan(UiRadius.viewfinder));
+          // 3. Settled: Hero lands in CheckinScreen with zero active tickers.
+          await tester.pumpAndSettle();
+          expect(shuttle, findsNothing);
+          expect(find.byKey(const ValueKey('checkin-retake')), findsOneWidget);
+          expect(tester.binding.transientCallbackCount, 0);
+        },
+      );
 
-        // 3. Settled: Hero lands in CheckinScreen with zero active tickers.
-        await tester.pumpAndSettle();
-        expect(shuttle, findsNothing);
-        expect(find.byKey(const ValueKey('checkin-retake')), findsOneWidget);
-        expect(tester.binding.transientCallbackCount, 0);
-      },
-    );
+      testWidgets(
+        'Reduce Motion parity: skips shutter flash peak (<= 0.25 alpha) and disables Hero flight shuttle',
+        (tester) async {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(
+                disableAnimations: true,
+                reduceMotion: true,
+              );
+          addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-    testWidgets(
-      'Reduce Motion parity: skips shutter flash peak (<= 0.25 alpha) and disables Hero flight shuttle',
-      (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(
-              disableAnimations: true,
-              reduceMotion: true,
-            );
-        addTearDown(tester.platformDispatcher.clearAllTestValues);
-
-        final camera = FakeCameraSession();
-        final prefs = await testPrefs({CameraPrefs.permissionAsked: true});
-        final container = ProviderContainer(
-          overrides: [
-            ...baseOverrides(
-              prefs: prefs,
-              journeys: FakeJourneyRepository(
-                journeys: [testJourney(templateId: TemplateId.weightLoss)],
+          final camera = FakeCameraSession();
+          final prefs = await testPrefs({CameraPrefs.permissionAsked: true});
+          final container = ProviderContainer(
+            overrides: [
+              ...baseOverrides(
+                prefs: prefs,
+                journeys: FakeJourneyRepository(
+                  journeys: [testJourney(templateId: TemplateId.weightLoss)],
+                ),
+                checkIns: FakeCheckInRepository(),
               ),
-              checkIns: FakeCheckInRepository(),
+              cameraSessionFactoryProvider.overrideWithValue(() => camera),
+              galleryPickerProvider.overrideWithValue(FakeGalleryPicker()),
+              appSettingsOpenerProvider.overrideWithValue(FakeSettingsOpener()),
+              photoCompressorProvider.overrideWithValue(FakePhotoCompressor()),
+              checkinClockProvider.overrideWithValue(FakeCheckinClock()),
+            ],
+          );
+          addTearDown(container.dispose);
+
+          await tester.pumpWidget(
+            routedTestApp(
+              container: container,
+              routes: [...cameraRoutes, ...checkinRoutes],
+              initialLocation: '/capture',
+              log: RouteLog(),
             ),
-            cameraSessionFactoryProvider.overrideWithValue(() => camera),
-            galleryPickerProvider.overrideWithValue(FakeGalleryPicker()),
-            appSettingsOpenerProvider.overrideWithValue(FakeSettingsOpener()),
-            photoCompressorProvider.overrideWithValue(FakePhotoCompressor()),
-            checkinClockProvider.overrideWithValue(FakeCheckinClock()),
-          ],
-        );
-        addTearDown(container.dispose);
+          );
+          await tester.pumpAndSettle();
 
-        await tester.pumpWidget(
-          routedTestApp(
-            container: container,
-            routes: [...cameraRoutes, ...checkinRoutes],
-            initialLocation: '/capture',
-            log: RouteLog(),
-          ),
-        );
-        await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('capture-shutter')));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 30));
 
-        await tester.tap(find.byKey(const ValueKey('capture-shutter')));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 30));
+          final flash = tester.widget<FadeTransition>(
+            find.byKey(
+              const ValueKey('capture-shutter-flash'),
+              skipOffstage: false,
+            ),
+          );
+          expect(flash.opacity.value, lessThanOrEqualTo(0.25));
+          expect(find.byKey(const ValueKey('ui-hero-shuttle')), findsNothing);
 
-        final flash = tester.widget<FadeTransition>(
-          find.byKey(
-            const ValueKey('capture-shutter-flash'),
-            skipOffstage: false,
-          ),
-        );
-        expect(flash.opacity.value, lessThanOrEqualTo(0.25));
-        expect(find.byKey(const ValueKey('ui-hero-shuttle')), findsNothing);
-
-        await tester.pump(const Duration(milliseconds: 160));
-        expect(find.byKey(const ValueKey('checkin-retake')), findsOneWidget);
-        expect(tester.binding.transientCallbackCount, 0);
-      },
-    );
-  });
+          await tester.pump(const Duration(milliseconds: 160));
+          expect(find.byKey(const ValueKey('checkin-retake')), findsOneWidget);
+          expect(tester.binding.transientCallbackCount, 0);
+        },
+      );
+    },
+  );
 
   group('Moment #1c — Compose Caption Focus Morph', () {
     final photo = CapturedPhoto(
@@ -268,9 +278,7 @@ void main() {
         final previewSizeBox = find.byKey(
           const ValueKey('checkin-preview-size'),
         );
-        final thumbSizeBox = find.byKey(
-          const ValueKey('checkin-thumb-size'),
-        );
+        final thumbSizeBox = find.byKey(const ValueKey('checkin-thumb-size'));
         final initialPreviewHeight = tester.getSize(previewSizeBox).height;
         expect(initialPreviewHeight, greaterThan(200.0));
         expect(tester.getSize(thumbSizeBox).width, 0.0);
@@ -280,13 +288,12 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('checkin-caption')));
         await tester.pump(); // Focus microtask -> setState
         await tester.pump(); // Rebuild AnimatedSwitcher with typing=true
-        await tester.pump(const Duration(milliseconds: 16)); // Latch Ticker startTime
+        await tester.pump(
+          const Duration(milliseconds: 16),
+        ); // Latch Ticker startTime
 
         // Only ONE caption TextField is ever mounted during transition.
-        expect(
-          find.byKey(const ValueKey('checkin-caption')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const ValueKey('checkin-caption')), findsOneWidget);
 
         // 2. Mid-flight (t = 100ms of 220ms UiMotion.medium): both vertical preview
         // and horizontal thumbnail morph simultaneously in a single 220ms pass.
@@ -327,11 +334,17 @@ void main() {
         expect(tester.getSize(thumbSizeBox).width, greaterThan(0.0));
         expect(tester.getSize(thumbSizeBox).width, lessThan(84.0));
         expect(tester.getSize(previewSizeBox).height, greaterThan(0.0));
-        expect(tester.getSize(previewSizeBox).height, lessThan(initialPreviewHeight));
+        expect(
+          tester.getSize(previewSizeBox).height,
+          lessThan(initialPreviewHeight),
+        );
 
         await tester.pump(const Duration(milliseconds: 130));
         expect(tester.getSize(thumbSizeBox).width, 0.0);
-        expect(tester.getSize(previewSizeBox).height, closeTo(initialPreviewHeight, 0.5));
+        expect(
+          tester.getSize(previewSizeBox).height,
+          closeTo(initialPreviewHeight, 0.5),
+        );
         expect(tester.binding.transientCallbackCount, 0);
       },
     );
@@ -512,10 +525,7 @@ void main() {
         );
 
         await tester.pump(const Duration(milliseconds: 400));
-        expect(
-          find.byKey(const ValueKey('ui-stamp-slam-scale')),
-          findsNothing,
-        );
+        expect(find.byKey(const ValueKey('ui-stamp-slam-scale')), findsNothing);
         expect(
           find.byKey(const ValueKey('ui-streak-flame-scale')),
           findsNothing,
@@ -824,10 +834,7 @@ void main() {
             .transform
             .storage[0];
         expect(bannerScale, greaterThan(1.0));
-        expect(
-          haptics,
-          equals(<String>['HapticFeedbackType.mediumImpact']),
-        );
+        expect(haptics, equals(<String>['HapticFeedbackType.mediumImpact']));
 
         // 3. At t = 620ms (past 540ms streak lock-in & 550ms second haptic beat, inside 520..780ms Share highlight pulse):
         // ONLY the 550ms lightImpact beat added (zero 540ms selectionClick collision).
@@ -1144,9 +1151,7 @@ void main() {
           expect(camera.starts, 2);
 
           // B. Horizontal viewfinder swipe: left fling (+1 direction) vs right fling (-1 direction)
-          final chipOriginX = tester
-              .getTopLeft(find.textContaining('Chạy bộ'))
-              .dx;
+          final chipOriginX = tester.getTopLeft(_chipText('Chạy bộ')).dx;
 
           await tester.fling(
             find.byKey(const ValueKey('capture-preview')),
@@ -1156,15 +1161,13 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 60));
 
-          final incomingJ2MidX = tester
-              .getTopLeft(find.textContaining('Đà Lạt'))
-              .dx;
+          final incomingJ2MidX = tester.getTopLeft(_chipText('Đà Lạt')).dx;
           expect(incomingJ2MidX - chipOriginX, greaterThan(0.0));
           expect(incomingJ2MidX - chipOriginX, lessThanOrEqualTo(10.0));
 
           await tester.pumpAndSettle();
           expect(
-            tester.getTopLeft(find.textContaining('Đà Lạt')).dx,
+            tester.getTopLeft(_chipText('Đà Lạt')).dx,
             closeTo(chipOriginX, 0.1),
           );
           // Camera session never restarted during journey swipe!
@@ -1179,9 +1182,7 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 60));
 
-          final incomingJ1MidX = tester
-              .getTopLeft(find.textContaining('Chạy bộ'))
-              .dx;
+          final incomingJ1MidX = tester.getTopLeft(_chipText('Chạy bộ')).dx;
           expect(incomingJ1MidX - chipOriginX, lessThan(0.0));
           expect(incomingJ1MidX - chipOriginX, greaterThanOrEqualTo(-10.0));
 
@@ -1193,7 +1194,7 @@ void main() {
     );
 
     testWidgets(
-      'JourneyDiscStrip Soft Neo-Brutalism press physics: selected disc translates onto stationary shadow and unselected disc translates flat without 0.96 scale-down',
+      'JourneyPickerStrip press physics: every tile translates flat by less than UiShadow.tiny, never scales to 0.96 and draws no hard shadow',
       (tester) async {
         final j1 = testJourney(id: 'j1', title: 'Chạy bộ');
         final j2 = testJourney(
@@ -1205,10 +1206,10 @@ void main() {
         await tester.pumpWidget(
           _overlayHost(
             Center(
-              child: JourneyDiscStrip(
+              child: JourneyPickerStrip(
                 journeys: [j1, j2],
-                total: 2,
                 selectedId: 'j1',
+                now: testNowUtc,
                 onSelect: (_) {},
                 onOpenAll: () {},
               ),
@@ -1216,74 +1217,48 @@ void main() {
           ),
         );
 
-        final selectedDisc = find.byKey(const ValueKey('journey-chip-j1'));
-        final unselectedDisc = find.byKey(const ValueKey('journey-chip-j2'));
-
-        // Selected disc has a stationary shadow outside the translated layer and zero scale wrapper.
-        expect(
-          find.descendant(
-            of: selectedDisc,
-            matching: find.byKey(const ValueKey('ui-pressable-static-shadow')),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: selectedDisc,
-            matching: find.byKey(const ValueKey('ui-pressable-surface-scale')),
-          ),
-          findsNothing,
-        );
-
-        final selectedGesture = await tester.startGesture(
-          tester.getCenter(selectedDisc),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 55));
-        final selectedTx = tester
-            .widget<Transform>(
-              find.descendant(
-                of: selectedDisc,
-                matching: find.byKey(
-                  const ValueKey('ui-pressable-surface-translate'),
-                ),
+        for (final id in ['j1', 'j2']) {
+          final tile = find.byKey(ValueKey('journey-chip-$id'));
+          // The camera bg is black: a black hard shadow would be invisible,
+          // so the tiles carry none and the ring marks the selection.
+          expect(
+            find.descendant(
+              of: tile,
+              matching: find.byKey(
+                const ValueKey('ui-pressable-static-shadow'),
               ),
-            )
-            .transform
-            .getTranslation();
-        expect(selectedTx.x, greaterThan(0.0));
-        expect(selectedTx.x, lessThan(UiShadow.tiny));
-        await selectedGesture.up();
-        await tester.pumpAndSettle();
-
-        // Unselected bordered disc translates flat (pressOffset: 2dp) and never shrinks to 0.96.
-        expect(
-          find.descendant(
-            of: unselectedDisc,
-            matching: find.byKey(const ValueKey('ui-pressable-surface-scale')),
-          ),
-          findsNothing,
-        );
-        final unselectedGesture = await tester.startGesture(
-          tester.getCenter(unselectedDisc),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 55));
-        final unselectedTx = tester
-            .widget<Transform>(
-              find.descendant(
-                of: unselectedDisc,
-                matching: find.byKey(
-                  const ValueKey('ui-pressable-surface-translate'),
-                ),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.descendant(
+              of: tile,
+              matching: find.byKey(
+                const ValueKey('ui-pressable-surface-scale'),
               ),
-            )
-            .transform
-            .getTranslation();
-        expect(unselectedTx.x, greaterThan(0.0));
-        expect(unselectedTx.x, lessThan(UiShadow.tiny));
-        await unselectedGesture.up();
-        await tester.pumpAndSettle();
+            ),
+            findsNothing,
+          );
+          final gesture = await tester.startGesture(tester.getCenter(tile));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 55));
+          final tx = tester
+              .widget<Transform>(
+                find.descendant(
+                  of: tile,
+                  matching: find.byKey(
+                    const ValueKey('ui-pressable-surface-translate'),
+                  ),
+                ),
+              )
+              .transform
+              .getTranslation();
+          expect(tx.x, greaterThan(0.0), reason: id);
+          expect(tx.x, lessThan(UiShadow.tiny), reason: id);
+          await gesture.up();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+        }
         expect(tester.binding.transientCallbackCount, 0);
       },
     );
@@ -1365,9 +1340,7 @@ void main() {
             );
             await tester.pumpAndSettle();
 
-            final chipOriginX = tester
-                .getTopLeft(find.textContaining('Chạy bộ'))
-                .dx;
+            final chipOriginX = tester.getTopLeft(_chipText('Chạy bộ')).dx;
 
             // Tap framing grid toggle -> fires selection haptic.
             haptics.clear();
@@ -1394,7 +1367,7 @@ void main() {
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 60));
             expect(
-              tester.getTopLeft(find.textContaining('Đà Lạt')).dx,
+              tester.getTopLeft(_chipText('Đà Lạt')).dx,
               closeTo(chipOriginX, 0.1),
             );
             await tester.pumpAndSettle();

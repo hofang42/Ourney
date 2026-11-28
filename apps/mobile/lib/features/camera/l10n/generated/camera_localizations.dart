@@ -305,13 +305,13 @@ abstract class CameraL10n {
   /// No description provided for @camera_pickerNotShot.
   ///
   /// In vi, this message translates to:
-  /// **'Chưa chụp hôm nay'**
+  /// **'Chưa check-in hôm nay'**
   String get camera_pickerNotShot;
 
   /// No description provided for @camera_pickerShot.
   ///
   /// In vi, this message translates to:
-  /// **'Đã chụp hôm nay'**
+  /// **'Đã check-in hôm nay'**
   String get camera_pickerShot;
 
   /// No description provided for @camera_pickerEnded.
@@ -325,6 +325,18 @@ abstract class CameraL10n {
   /// In vi, this message translates to:
   /// **'Đã ghim'**
   String get camera_pickerPinned;
+
+  /// Name under the last tile of the camera journey strip; it opens the searchable list of all journeys.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get camera_pickerAll;
+
+  /// Day of a journey in the camera journey strip: the tile name when two journeys share a title, and part of each tile's screen-reader label.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày {day}'**
+  String camera_pickerDay(int day);
 
   /// No description provided for @camera_allJourneysCount.
   ///

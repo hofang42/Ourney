@@ -122,16 +122,24 @@ class CameraL10nVi extends CameraL10n {
   String get camera_pickerEmpty => 'Không có hành trình nào khớp.';
 
   @override
-  String get camera_pickerNotShot => 'Chưa chụp hôm nay';
+  String get camera_pickerNotShot => 'Chưa check-in hôm nay';
 
   @override
-  String get camera_pickerShot => 'Đã chụp hôm nay';
+  String get camera_pickerShot => 'Đã check-in hôm nay';
 
   @override
   String get camera_pickerEnded => 'Đã kết thúc';
 
   @override
   String get camera_pickerPinned => 'Đã ghim';
+
+  @override
+  String get camera_pickerAll => 'Tất cả';
+
+  @override
+  String camera_pickerDay(int day) {
+    return 'Ngày $day';
+  }
 
   @override
   String camera_allJourneysCount(int count) {

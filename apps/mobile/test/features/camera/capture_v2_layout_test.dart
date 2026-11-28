@@ -1,18 +1,19 @@
 // Bug #5 (device, 2026-11-15): camera rebuilt to the Figma V2 camera and
-// design-v2 bugs.md A1. Discs are image-only and the top chip names the
-// selected journey in full with its day ("Name · Ngày N", never "...") and
-// opens the picker once. The 2026-11-20 redesign dropped the title block and
-// the latest-photo thumb.
+// design-v2 bugs.md A1. The top chip names the selected journey in full with
+// its day ("Name · Ngày N", never "...") and opens the picker once. The
+// 2026-11-20 redesign dropped the title block and the latest-photo thumb; the
+// 2026-11-29 picker redesign gave every journey tile a one-line name.
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/features/camera/camera_providers.dart';
 import 'package:ourney/features/camera/camera_session.dart';
 import 'package:ourney/features/camera/capture_services.dart';
 import 'package:ourney/features/camera/routes.dart';
-import 'package:ourney/features/camera/widgets/journey_disc_strip.dart';
+import 'package:ourney/features/camera/widgets/journey_picker_strip.dart';
 import 'package:ourney/ui/ui.dart';
 import 'package:ourney_core/ourney_core.dart';
 
@@ -23,6 +24,12 @@ const _long = 'Một hành trình có tên rất dài để thử xem có bị c
 
 void main() {
   late FakeCameraSession camera;
+
+  Future<void> frames(WidgetTester tester) async {
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
 
   Future<void> pump(
     WidgetTester tester, {
@@ -61,7 +68,7 @@ void main() {
         brightness: brightness,
       ),
     );
-    await tester.pumpAndSettle();
+    await frames(tester);
   }
 
   /// Camera texts (outside the shared dock) cut because they did not fit.
@@ -91,7 +98,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets('${brightness.name}: a long name is shown in full, '
-        'discs carry no text', (tester) async {
+        'each tile names its journey on one line', (tester) async {
       await withClock(Clock.fixed(testNowUtc), () async {
         await pump(
           tester,
@@ -111,25 +118,34 @@ void main() {
           findsOneWidget,
         );
         expect(find.byKey(const ValueKey('capture-title')), findsNothing);
-        // The chip may end in an ellipsis (decision 2026-11-22); nothing else
-        // is cut and the full name stays in the semantics label.
+        // The chip and the one-line tile names may end in an ellipsis
+        // (decisions 2026-11-22 and 2026-11-29); the full name stays in the
+        // semantics label.
         expect(
-          cutTexts(tester).where((c) => !c.contains('capture-journey-chip')),
+          cutTexts(tester).where(
+            (c) =>
+                !c.contains('capture-journey-chip') &&
+                !c.startsWith('$_long @') &&
+                !c.startsWith('Học tiếng Anh @'),
+          ),
           isEmpty,
         );
         expect(
           find.bySemanticsLabel(RegExp('${RegExp.escape(_long)}.*')),
           findsWidgets,
         );
-        // Discs are images: no Text inside a journey disc.
-        for (final id in ['j1', 'j2']) {
-          expect(
-            find.descendant(
-              of: find.byKey(ValueKey('journey-chip-$id')),
-              matching: find.byType(Text),
-            ),
-            findsNothing,
+        // Each tile shows its name on one line under the sticker.
+        for (final (id, name) in [('j1', _long), ('j2', 'Học tiếng Anh')]) {
+          final label = tester.widget<Text>(
+            find
+                .descendant(
+                  of: find.byKey(ValueKey('journey-chip-$id')),
+                  matching: find.byType(Text),
+                )
+                .first,
           );
+          expect(label.data, name);
+          expect(label.maxLines, 1);
         }
       });
     });
@@ -147,7 +163,7 @@ void main() {
         testJourney(id: 'j2', title: 'Học tiếng Anh'),
       ],
     );
-    await tester.pumpAndSettle();
+    await frames(tester);
     expect(tester.takeException(), isNull);
     final chip = tester.getSize(
       find.byKey(const ValueKey('capture-journey-chip')),
@@ -166,7 +182,7 @@ void main() {
       ],
     );
     await tester.tap(find.byKey(const ValueKey('journey-chip-j2')));
-    await tester.pumpAndSettle();
+    await frames(tester);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('capture-journey-chip')),
@@ -175,6 +191,63 @@ void main() {
       findsOneWidget,
     );
     expect(camera.starts, 1, reason: 'switching journey never restarts');
+  });
+
+  testWidgets('selection haptic fires once; reselecting is a no-op', (
+    tester,
+  ) async {
+    final haptics = <Object?>[];
+    UiHaptics.enabled = true;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          haptics.add(call.arguments);
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      );
+      UiHaptics.enabled = true;
+    });
+    await pump(
+      tester,
+      journeys: [
+        testJourney(),
+        testJourney(id: 'j2', title: 'English'),
+      ],
+    );
+    haptics.clear();
+    await tester.tap(find.byKey(const ValueKey('journey-chip-j2')));
+    await frames(tester);
+    expect(haptics, ['HapticFeedbackType.selectionClick']);
+    await tester.tap(find.byKey(const ValueKey('journey-chip-j2')));
+    await frames(tester);
+    expect(haptics, ['HapticFeedbackType.selectionClick']);
+    expect(camera.starts, 1);
+  });
+
+  testWidgets('duplicate-title detail does not stretch the library control', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      textScale: 1.35,
+      size: const Size(360, 844),
+      journeys: [
+        testJourney(title: 'Daily English'),
+        testJourney(id: 'j2', title: 'Daily English'),
+      ],
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('capture-gallery'))).height,
+      56,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the name chip opens the picker sheet exactly once', (
@@ -188,10 +261,10 @@ void main() {
       ],
     );
     await tester.tap(find.byKey(const ValueKey('capture-journey-chip')));
-    await tester.pumpAndSettle();
+    await frames(tester);
     expect(find.byKey(const ValueKey('journey-picker-search')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('journey-picker-j2')));
-    await tester.pumpAndSettle();
+    await frames(tester);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('capture-journey-chip')),
@@ -201,23 +274,27 @@ void main() {
     );
   });
 
-  testWidgets('six journeys: four discs plus "All (6)"', (tester) async {
+  testWidgets('six journeys: six tiles plus "All" in a scrolling strip', (
+    tester,
+  ) async {
     await pump(
       tester,
       journeys: [
         for (var i = 1; i <= 6; i++) testJourney(id: 'j$i', title: 'J$i'),
       ],
     );
-    expect(find.byKey(const ValueKey('journey-picker-open')), findsOneWidget);
-    var discs = 0;
     for (var i = 1; i <= 6; i++) {
-      if (find.byKey(ValueKey('journey-chip-j$i')).evaluate().isNotEmpty) {
-        discs++;
-      }
+      expect(find.byKey(ValueKey('journey-chip-j$i')), findsOneWidget);
     }
-    expect(discs, kCameraQuickDiscs);
+    expect(find.byKey(const ValueKey('journey-strip-scroll')), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.byKey(const ValueKey('journey-picker-open')),
+      find.byKey(const ValueKey('journey-strip-scroll')),
+      const Offset(-120, 0),
+    );
+    await frames(tester);
     await tester.tap(find.byKey(const ValueKey('journey-picker-open')));
-    await tester.pumpAndSettle();
+    await frames(tester);
     expect(find.byKey(const ValueKey('journey-picker-search')), findsOneWidget);
   });
 
@@ -240,24 +317,24 @@ void main() {
     });
   });
 
-  group('quickCameraJourneys (SDS §8.8)', () {
+  group('journeyStripOrder', () {
     final all = [for (var i = 1; i <= 7; i++) testJourney(id: 'j$i')];
 
-    test('keeps every journey when five fit', () {
-      expect(
-        quickCameraJourneys(all.take(5).toList(), selectedId: null),
-        hasLength(5),
-      );
+    test('keeps every journey', () {
+      expect(journeyStripOrder(all), hasLength(7));
     });
 
-    test('pinned, then not shot, then shot; selected stays visible', () {
-      final quick = quickCameraJourneys(
-        all,
-        selectedId: 'j7',
-        pinnedIds: const {'j5'},
-        shotTodayIds: const {'j1', 'j2'},
-      );
-      expect(quick.map((j) => j.id), ['j5', 'j3', 'j4', 'j7']);
+    test('pinned first, then list order; check-ins never reorder', () {
+      final order = journeyStripOrder(all, pinnedIds: const {'j5', 'j2'});
+      expect(order.map((j) => j.id), [
+        'j2',
+        'j5',
+        'j1',
+        'j3',
+        'j4',
+        'j6',
+        'j7',
+      ]);
     });
   });
 }
