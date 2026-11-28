@@ -1677,5 +1677,24 @@
       }
     }
   },
-  "journeys_keepPhotoOnly": "Keep photo only"
+  "journeys_keepPhotoOnly": "Keep photo only",
+  "journeys_wrapped_photoCard": "Photo card",
+  "journeys_wrapped_ticketCard": "Ticket",
+  "journeys_wrapped_watchAgain": "Watch the story again",
+  "journeys_wrapped_sigSquadPeople": "{n, plural, =1{1 person} other{{n} people}} checked in on this journey",
+  "@journeys_wrapped_sigSquadPeople": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_wrapped_sigSquadTogether": "{n, plural, =1{1 day} other{{n} days}} everyone checked in",
+  "@journeys_wrapped_sigSquadTogether": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

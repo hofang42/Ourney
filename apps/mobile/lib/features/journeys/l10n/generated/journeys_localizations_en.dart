@@ -2395,4 +2395,35 @@ class JourneysL10nEn extends JourneysL10n {
 
   @override
   String get journeys_keepPhotoOnly => 'Keep photo only';
+
+  @override
+  String get journeys_wrapped_photoCard => 'Photo card';
+
+  @override
+  String get journeys_wrapped_ticketCard => 'Ticket';
+
+  @override
+  String get journeys_wrapped_watchAgain => 'Watch the story again';
+
+  @override
+  String journeys_wrapped_sigSquadPeople(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n people',
+      one: '1 person',
+    );
+    return '$_temp0 checked in on this journey';
+  }
+
+  @override
+  String journeys_wrapped_sigSquadTogether(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '1 day',
+    );
+    return '$_temp0 everyone checked in';
+  }
 }

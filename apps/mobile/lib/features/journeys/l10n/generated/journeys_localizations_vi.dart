@@ -2160,4 +2160,23 @@ class JourneysL10nVi extends JourneysL10n {
 
   @override
   String get journeys_keepPhotoOnly => 'Chỉ giữ ảnh';
+
+  @override
+  String get journeys_wrapped_photoCard => 'Thẻ ảnh';
+
+  @override
+  String get journeys_wrapped_ticketCard => 'Vé';
+
+  @override
+  String get journeys_wrapped_watchAgain => 'Xem lại câu chuyện';
+
+  @override
+  String journeys_wrapped_sigSquadPeople(int n) {
+    return '$n người cùng check-in trong chặng này';
+  }
+
+  @override
+  String journeys_wrapped_sigSquadTogether(int n) {
+    return '$n ngày cả nhóm cùng check-in';
+  }
 }
