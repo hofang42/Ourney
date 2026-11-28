@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:clock/clock.dart';
@@ -27,7 +28,7 @@ import 'journey_picker_sheet.dart';
 import 'l10n/generated/camera_localizations.dart';
 import 'widgets/camera_panels.dart';
 import 'widgets/camera_top_bar.dart';
-import 'widgets/journey_disc_strip.dart';
+import 'widgets/journey_picker_strip.dart';
 import 'widgets/viewfinder_extras.dart';
 
 enum _Phase { idle, prePrompt, starting, ready, failure }
@@ -37,7 +38,7 @@ enum _Phase { idle, prePrompt, starting, ready, failure }
 /// the 2026-11-20 camera redesign: a top bar with the journey chip
 /// ("Name · Day N") and the tools (flash FR-C2, grid, ghost guide for the
 /// quiet persona), a large 3:4 viewfinder inset by 8dp (streak chip, status
-/// pill, persona guides), one controls row (library, journey discs FR-C3,
+/// pill, persona guides), one controls row (library, journey strip FR-C3,
 /// lens switch), then the dark camera dock with the hero shutter. One shared
 /// camera for all personas: the persona only changes the accent. Pieces live
 /// in `widgets/` and `capture_journey_data.dart`. Transient state ("Flash:
@@ -115,15 +116,17 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   );
   late final Animation<double> _flashOpacity = TweenSequence<double>([
     TweenSequenceItem<double>(
-      tween: Tween<double>(begin: 0.0, end: 0.88).chain(
-        CurveTween(curve: UiCurves.easeOutStrong),
-      ),
+      tween: Tween<double>(
+        begin: 0.0,
+        end: 0.88,
+      ).chain(CurveTween(curve: UiCurves.easeOutStrong)),
       weight: 30,
     ),
     TweenSequenceItem<double>(
-      tween: Tween<double>(begin: 0.88, end: 0.0).chain(
-        CurveTween(curve: UiCurves.easeOutStrong),
-      ),
+      tween: Tween<double>(
+        begin: 0.88,
+        end: 0.0,
+      ).chain(CurveTween(curve: UiCurves.easeOutStrong)),
       weight: 140,
     ),
   ]).animate(_flashCtrl);
@@ -463,11 +466,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     }
   }
 
-  void _selectJourney(
-    String id, {
-    List<Journey>? list,
-    int? direction,
-  }) {
+  void _selectJourney(String id, {List<Journey>? list, int? direction}) {
     var nextDir = direction;
     if (nextDir == null && list != null && _selectedJourneyId != null) {
       final oldIdx = list.indexWhere((j) => j.id == _selectedJourneyId);
@@ -852,7 +851,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   }
 
   /// Camera layout: top bar (journey chip + tools), the viewfinder, one
-  /// controls row (library, disc strip, lens switch), then the camera dock
+  /// controls row (library, journey strip, lens switch), then the camera dock
   /// with the hero shutter.
   Widget _buildCamera(
     BuildContext context,
@@ -904,52 +903,41 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         Padding(
           padding: EdgeInsets.symmetric(horizontal: gutter),
           child: SizedBox(
-            height: 56,
+            height: list.length < 2
+                ? 56
+                : math.max(56, journeyStripHeight(context, journeys: list)),
             child: Row(
               children: [
-                Tooltip(
-                  message: l10n.camera_gallery,
-                  child: UiLibraryThumb(
-                    key: const ValueKey('capture-gallery'),
-                    label: l10n.camera_gallery,
-                    onPressed: selected == null || _busy
-                        ? null
-                        : () => _pickFromLibrary(selected),
+                SizedBox(
+                  height: 56,
+                  child: Tooltip(
+                    message: l10n.camera_gallery,
+                    child: UiLibraryThumb(
+                      key: const ValueKey('capture-gallery'),
+                      label: l10n.camera_gallery,
+                      onPressed: selected == null || _busy
+                          ? null
+                          : () => _pickFromLibrary(selected),
+                    ),
                   ),
                 ),
                 const SizedBox(width: UiSpace.xs),
                 Expanded(
                   child: list.length < 2
                       ? const SizedBox(height: UiSize.tap)
-                      : LayoutBuilder(
-                          builder: (context, box) {
-                            // As many discs as fit; the last slot becomes the
-                            // "All (N)" disc when there are more journeys.
-                            final slots = (box.maxWidth / kCameraDiscSlot)
-                                .floor()
-                                .clamp(2, kCameraQuickDiscs + 1);
-                            return Center(
-                              child: JourneyDiscStrip(
-                                journeys: quickCameraJourneys(
-                                  list,
-                                  selectedId: selected?.id,
-                                  pinnedIds: pinned,
-                                  shotTodayIds: shot,
-                                  maxDiscs: slots,
-                                ),
-                                total: list.length,
-                                selectedId: selected?.id,
-                                accent: style?.accent,
-                                pinnedIds: pinned,
-                                shotTodayIds: shot,
-                                onSelect: (id) {
-                                  unawaited(UiHaptics.selection());
-                                  _selectJourney(id, list: list);
-                                },
-                                onOpenAll: () => _openPicker(list, selected),
-                              ),
-                            );
+                      : JourneyPickerStrip(
+                          journeys: journeyStripOrder(list, pinnedIds: pinned),
+                          selectedId: selected?.id,
+                          now: clock.now().toUtc(),
+                          accent: style?.accent,
+                          pinnedIds: pinned,
+                          shotTodayIds: shot,
+                          onSelect: (id) {
+                            if (id == selected?.id) return;
+                            unawaited(UiHaptics.selection());
+                            _selectJourney(id, list: list);
                           },
+                          onOpenAll: () => _openPicker(list, selected),
                         ),
                 ),
                 const SizedBox(width: UiSpace.xs),
@@ -1057,9 +1045,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
               child: ClipRect(
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                  child: ColoredBox(
-                    color: UiCamera.bg.withValues(alpha: 0.72),
-                  ),
+                  child: ColoredBox(color: UiCamera.bg.withValues(alpha: 0.72)),
                 ),
               ),
             ),
@@ -1161,10 +1147,7 @@ class _DraftCue extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xD9111114),
         borderRadius: BorderRadius.circular(UiRadius.capsule),
-        border: Border.all(
-          color: UiCamera.outline,
-          width: UiBorder.standard,
-        ),
+        border: Border.all(color: UiCamera.outline, width: UiBorder.standard),
         boxShadow: const [
           BoxShadow(
             color: UiCamera.shadow,
@@ -1215,11 +1198,7 @@ class _DraftCue extends StatelessWidget {
               ),
             ),
           ),
-          Container(
-            width: 1,
-            height: 24,
-            color: UiCamera.dockBorder,
-          ),
+          Container(width: 1, height: 24, color: UiCamera.dockBorder),
           Tooltip(
             message: discardLabel,
             child: UiPressable(

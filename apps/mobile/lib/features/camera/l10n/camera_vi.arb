@@ -83,10 +83,23 @@
   "camera_pickerTitle": "Tất cả hành trình",
   "camera_pickerSearch": "Tìm hành trình",
   "camera_pickerEmpty": "Không có hành trình nào khớp.",
-  "camera_pickerNotShot": "Chưa chụp hôm nay",
-  "camera_pickerShot": "Đã chụp hôm nay",
+  "camera_pickerNotShot": "Chưa check-in hôm nay",
+  "camera_pickerShot": "Đã check-in hôm nay",
   "camera_pickerEnded": "Đã kết thúc",
   "camera_pickerPinned": "Đã ghim",
+  "camera_pickerAll": "Tất cả",
+  "@camera_pickerAll": {
+    "description": "Name under the last tile of the camera journey strip; it opens the searchable list of all journeys."
+  },
+  "camera_pickerDay": "Ngày {day}",
+  "@camera_pickerDay": {
+    "description": "Day of a journey in the camera journey strip: the tile name when two journeys share a title, and part of each tile's screen-reader label.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
   "camera_allJourneysCount": "Tất cả hành trình ({count})",
   "@camera_allJourneysCount": {
     "placeholders": {
