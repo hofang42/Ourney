@@ -269,7 +269,10 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('capture-gallery')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('checkin-from-library')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('checkin-from-library')),
+        findsOneWidget,
+      );
       await tester.enterText(caption, 'Ảnh thư viện');
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
@@ -304,9 +307,8 @@ void main() {
         tester,
         compose: true,
         overrides: [
-          checkinJourneyProvider(
-            'j1',
-          ).overrideWith((ref) => Stream.fromFuture(pending.future)),
+          checkinJourneyProvider('j1')
+              .overrideWith((ref) => Stream.fromFuture(pending.future)),
         ],
       );
       final files = container.read(draftFilesProvider) as FakeDraftFiles;
@@ -559,7 +561,11 @@ void main() {
     journeys = FakeJourneyRepository(
       journeys: [
         testJourney(id: 'j1', title: 'Đang chạy'),
-        testJourney(id: 'j-ended', title: 'Đã xong', status: JourneyStatus.ended),
+        testJourney(
+          id: 'j-ended',
+          title: 'Đã xong',
+          status: JourneyStatus.ended,
+        ),
       ],
     );
     await pump(tester);

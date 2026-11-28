@@ -98,13 +98,9 @@ class _CaptureSkinOverlayState extends State<CaptureSkinOverlay> {
     if (widget.partnerPhotoFile != null) {
       final partner = _partner(context);
       if (skinOverlay == null) return partner;
-      return Stack(
-        fit: StackFit.expand,
-        children: [skinOverlay, partner],
-      );
+      return Stack(fit: StackFit.expand, children: [skinOverlay, partner]);
     }
-    return skinOverlay ??
-        const SizedBox.shrink(key: ValueKey('overlay-none'));
+    return skinOverlay ?? const SizedBox.shrink(key: ValueKey('overlay-none'));
   }
 
   Widget _partner(BuildContext context) {
@@ -112,10 +108,12 @@ class _CaptureSkinOverlayState extends State<CaptureSkinOverlay> {
     if (file == null) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, constraints) {
-        final maxW =
-            constraints.maxWidth.isFinite ? constraints.maxWidth : 240.0;
-        final maxH =
-            constraints.maxHeight.isFinite ? constraints.maxHeight : 320.0;
+        final maxW = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 240.0;
+        final maxH = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : 320.0;
         return Stack(
           fit: StackFit.expand,
           children: [_pip(context, file, maxW, maxH)],
@@ -124,21 +122,17 @@ class _CaptureSkinOverlayState extends State<CaptureSkinOverlay> {
     );
   }
 
-  Widget _pip(
-    BuildContext context,
-    String file,
-    double maxW,
-    double maxH,
-  ) {
+  Widget _pip(BuildContext context, String file, double maxW, double maxH) {
     final l10n = CameraL10n.of(context);
     final morphDuration = UiMotion.of(context, UiMotion.sheetEnter);
     final textDirection = Directionality.of(context);
-    final targetRadius = (_enlarged
-            ? const BorderRadiusDirectional.horizontal(
-                start: Radius.circular(UiRadius.viewfinder),
-              )
-            : BorderRadiusDirectional.circular(UiRadius.thumb))
-        .resolve(textDirection);
+    final targetRadius =
+        (_enlarged
+                ? const BorderRadiusDirectional.horizontal(
+                    start: Radius.circular(UiRadius.viewfinder),
+                  )
+                : BorderRadiusDirectional.circular(UiRadius.thumb))
+            .resolve(textDirection);
     final image = Image.file(
       File(file),
       key: const ValueKey('overlay-partner-photo'),
@@ -152,10 +146,7 @@ class _CaptureSkinOverlayState extends State<CaptureSkinOverlay> {
       duration: morphDuration,
       curve: UiCurves.drawer,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: UiCamera.bg,
-        borderRadius: targetRadius,
-      ),
+      decoration: BoxDecoration(color: UiCamera.bg, borderRadius: targetRadius),
       foregroundDecoration: BoxDecoration(
         borderRadius: targetRadius,
         border: Border.all(

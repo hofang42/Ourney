@@ -41,10 +41,19 @@
   "camera_pickerTitle": "All journeys",
   "camera_pickerSearch": "Search journeys",
   "camera_pickerEmpty": "No journey matches your search.",
-  "camera_pickerNotShot": "Not shot today",
-  "camera_pickerShot": "Shot today",
+  "camera_pickerNotShot": "Not checked in today",
+  "camera_pickerShot": "Checked in today",
   "camera_pickerEnded": "Ended",
   "camera_pickerPinned": "Pinned",
+  "camera_pickerAll": "All",
+  "camera_pickerDay": "Day {day}",
+  "@camera_pickerDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
   "camera_allJourneysCount": "All journeys ({count})",
   "@camera_allJourneysCount": {
     "placeholders": {

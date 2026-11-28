@@ -202,8 +202,7 @@ class _FitText extends StatelessWidget {
   final String text;
   final Color color;
 
-  static final Map<_FitCacheKey, double> _sizeCache =
-      <_FitCacheKey, double>{};
+  static final Map<_FitCacheKey, double> _sizeCache = <_FitCacheKey, double>{};
 
   TextStyle _style(double size) => UiText.body(
     size: size,
