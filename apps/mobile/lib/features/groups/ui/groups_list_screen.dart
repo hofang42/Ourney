@@ -112,7 +112,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
           // default size, no eyebrow.
           UiTopBar(
             key: const ValueKey('squad-top-bar'),
-            title: l10n.groups_title,
+            title: l10n.groups_screenTitle,
           ),
           const SizedBox(height: UiSpace.lg),
           if (scroll) body else Expanded(child: UiFillScroll(child: body)),

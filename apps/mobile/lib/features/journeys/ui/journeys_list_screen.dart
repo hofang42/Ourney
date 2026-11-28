@@ -324,9 +324,9 @@ class _HubHeader extends ConsumerWidget {
       ),
       actions: [
         if (onAdd != null)
-          UiIconButton(
+          UiBarIconButton(
             key: const ValueKey('journeys-new'),
-            glyph: const OurneyIcon(name: 'plus', size: 24),
+            glyph: const OurneyIcon(name: 'plus', size: 21),
             label: l10n.journeys_addJourney,
             onPressed: onAdd,
           ),

@@ -104,6 +104,12 @@ abstract class SocialL10n {
   /// **'Bạn bè'**
   String get social_friendsTitle;
 
+  /// Header of the friends screen (SCR-80): lowercase with a trailing period, like other screen headings.
+  ///
+  /// In vi, this message translates to:
+  /// **'bạn bè.'**
+  String get social_friendsScreenTitle;
+
   /// Friends screen subtitle: friend count, visible only to the account owner (S4).
   ///
   /// In vi, this message translates to:
@@ -169,6 +175,12 @@ abstract class SocialL10n {
   /// In vi, this message translates to:
   /// **'Thêm bạn'**
   String get social_addFriends;
+
+  /// Header of the add friends screen (SCR-81).
+  ///
+  /// In vi, this message translates to:
+  /// **'thêm bạn.'**
+  String get social_addFriendsScreenTitle;
 
   /// Friend sheet action opening the conversation.
   ///
@@ -359,7 +371,7 @@ abstract class SocialL10n {
   /// Title of the invite deep link screen (/f/:token).
   ///
   /// In vi, this message translates to:
-  /// **'Lời mời kết bạn'**
+  /// **'lời mời kết bạn.'**
   String get social_inviteTitle;
 
   /// Invite deep link: in progress.

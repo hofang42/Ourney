@@ -26,8 +26,8 @@ class ReportScreen extends StatelessWidget {
     return SafetyPage(
       pageKey: const ValueKey('safety-report-screen'),
       title: checkInId != null
-          ? l10n.safety_reportCheckInTitle
-          : l10n.safety_reportUserTitle,
+          ? l10n.safety_reportCheckInPageTitle
+          : l10n.safety_reportUserPageTitle,
       onBack: () => closeOr(context, AppRoutes.capture, false),
       child: ReportForm(
         checkInId: checkInId,

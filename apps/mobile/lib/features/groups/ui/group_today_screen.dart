@@ -98,7 +98,7 @@ class GroupTodayScreen extends ConsumerWidget {
           UiBackHeader(
             onBack: () => _back(context),
             backLabel: backLabel,
-            title: title ?? l10n.groups_title,
+            title: title ?? l10n.groups_screenTitle,
           ),
           Expanded(child: UiFillScroll(child: body)),
         ],

@@ -20,7 +20,7 @@ class AddFriendsScreen extends ConsumerWidget {
     final l10n = SocialL10n.of(context);
     return SocialScaffold(
       key: const ValueKey('add-friends-screen'),
-      title: l10n.social_addFriends,
+      title: l10n.social_addFriendsScreenTitle,
       body: const SocialListBody(
         children: [
           SizedBox(height: 18),
