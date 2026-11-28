@@ -13,6 +13,9 @@ class GroupsL10nVi extends GroupsL10n {
   String get groups_title => 'Nhóm';
 
   @override
+  String get groups_screenTitle => 'nhóm.';
+
+  @override
   String get groups_joinWithCode => 'Nhập mã mời';
 
   @override
@@ -41,7 +44,7 @@ class GroupsL10nVi extends GroupsL10n {
   }
 
   @override
-  String get groups_joinTitle => 'Tham gia nhóm';
+  String get groups_joinTitle => 'tham gia nhóm.';
 
   @override
   String get groups_joinCodeLabel => 'Mã mời';
@@ -233,7 +236,7 @@ class GroupsL10nVi extends GroupsL10n {
   String get groups_actionBlock => 'Chặn';
 
   @override
-  String get groups_inviteTitle => 'Mời bạn bè';
+  String get groups_inviteTitle => 'mời bạn bè.';
 
   @override
   String get groups_inviteMessage =>

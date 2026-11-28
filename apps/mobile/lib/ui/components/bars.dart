@@ -257,13 +257,7 @@ class UiBackHeader extends StatelessWidget {
                   if (title != null)
                     Semantics(
                       header: true,
-                      child: Text(
-                        title!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: titleStyle,
-                      ),
+                      child: _FitTitle(title!, style: titleStyle),
                     ),
                   if (subtitle != null)
                     Text(
@@ -306,13 +300,7 @@ class UiBackHeader extends StatelessWidget {
                   child: title != null
                       ? Semantics(
                           header: true,
-                          child: Text(
-                            title!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: titleStyle,
-                          ),
+                          child: _FitTitle(title!, style: titleStyle),
                         )
                       : const SizedBox.shrink(),
                 ),
@@ -332,6 +320,52 @@ class UiBackHeader extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// One-line centred header title that steps its font size down (to
+/// [_minSize]) so a long title such as "điều khoản sử dụng." fits before it
+/// ellipsizes. Short titles keep the full 27dp size.
+class _FitTitle extends StatelessWidget {
+  const _FitTitle(this.text, {required this.style});
+
+  static const double _minSize = 20;
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var resolved = style;
+        final base = style.fontSize ?? 27;
+        if (constraints.hasBoundedWidth && base > _minSize) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          if (width > constraints.maxWidth) {
+            final fitted = base * constraints.maxWidth / width;
+            resolved = style.copyWith(
+              fontSize: fitted.clamp(_minSize, base).floorToDouble(),
+            );
+          }
+        }
+        return Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: resolved,
+        );
+      },
     );
   }
 }

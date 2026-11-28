@@ -92,7 +92,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
 
     return SocialScaffold(
       key: const ValueKey('friends-screen'),
-      title: l10n.social_friendsTitle,
+      title: l10n.social_friendsScreenTitle,
       subtitle: list == null
           ? null
           : l10n.social_friendsSubtitle(friends.length),

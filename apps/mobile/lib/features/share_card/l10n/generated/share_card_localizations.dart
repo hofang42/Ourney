@@ -101,7 +101,7 @@ abstract class ShareCardL10n {
   /// Title of the share_card feature's main screen.
   ///
   /// In vi, this message translates to:
-  /// **'Chia sẻ'**
+  /// **'chia sẻ.'**
   String get share_card_title;
 
   /// Label of the story/feed size toggle.

@@ -53,6 +53,14 @@
     "description": "Title of the report sheet for a check-in."
   },
   "safety_reportUserTitle": "Báo cáo người dùng",
+  "safety_reportCheckInPageTitle": "báo cáo check-in.",
+  "@safety_reportCheckInPageTitle": {
+    "description": "Header of the full-screen check-in report page."
+  },
+  "safety_reportUserPageTitle": "báo cáo người dùng.",
+  "@safety_reportUserPageTitle": {
+    "description": "Header of the full-screen user report page."
+  },
   "@safety_reportUserTitle": {
     "description": "Title of the report sheet for a user."
   },

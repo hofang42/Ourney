@@ -10,7 +10,7 @@ class ShareCardL10nEn extends ShareCardL10n {
   ShareCardL10nEn([String locale = 'en']) : super(locale);
 
   @override
-  String get share_card_title => 'Share';
+  String get share_card_title => 'share.';
 
   @override
   String get share_card_sizeLabel => 'Card size';
