@@ -19,6 +19,8 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../personas/persona_contract.dart';
 import '../../../../ui/ui.dart';
 import '../../../camera/capture_services.dart' show appSettingsOpenerProvider;
+import '../../../groups/data/groups_providers.dart'
+    show groupBlockedIdsProvider;
 import '../../../profile/settings_providers.dart'
     show blurPhotosOnShareProvider, hideWeightOnShareProvider;
 import '../../../share_card/data/share_card_exporter.dart'
@@ -179,9 +181,19 @@ class JourneyWrappedScreen extends ConsumerWidget {
     final groupPhotos = squad
         ? ref.watch(groupAllCheckInsSafeProvider(journey.id)).asData?.value
         : null;
-    final members = squad
+    // Server roster first; the local cache only once the server has answered
+    // without rows (offline or error), as `groupDailySnapshotProvider` does.
+    // Until then the roster is empty and "everyone" days stay 0.
+    final serverMembers = squad
+        ? ref.watch(groupMembersTodaySafeProvider(journey.id)).asData?.value
+        : null;
+    final cachedMembers =
+        squad && serverMembers != null && serverMembers.isEmpty
         ? ref.watch(groupCachedMembersSafeProvider(journey.id)).asData?.value
         : null;
+    final members = serverMembers != null && serverMembers.isNotEmpty
+        ? serverMembers
+        : cachedMembers;
     final group = groupPhotos == null
         ? const WrappedGroupStats()
         : WrappedGroupStats.compute(
@@ -197,6 +209,7 @@ class JourneyWrappedScreen extends ConsumerWidget {
               for (final member in members ?? const <MemberToday>[])
                 member.userId,
             },
+            blockedIds: ref.watch(groupBlockedIdsProvider).value ?? const {},
           );
     final prefs = ref.watch(sharedPreferencesProvider);
     final seenKey = 'journeys.wrappedSeen.${journey.id}';

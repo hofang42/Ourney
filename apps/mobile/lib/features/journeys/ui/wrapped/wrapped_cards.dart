@@ -5,6 +5,7 @@ import 'package:ourney_core/ourney_core.dart';
 import '../../../../ui/ui.dart';
 import '../../../share_card/domain/share_card_content.dart';
 import '../../../share_card/ui/share_card.dart';
+import '../../domain/journey_title.dart';
 import '../../domain/wrapped_story.dart';
 import '../../l10n/generated/journeys_localizations.dart';
 import '../journey_photo.dart';
@@ -72,8 +73,13 @@ class WrappedExportCard extends ConsumerWidget {
         weights: hideKg ? null : weights,
       );
     }
+    // Newest first, and the oldest always stays in the last slot, so a card
+    // that pairs Day 01 with Day N (quiet) gets the real first photo.
+    final slots = photos.length > 20
+        ? [...photos.reversed.take(19), photos.first]
+        : photos.reversed.toList();
     final images = <ImageProvider>[
-      for (final photo in photos.reversed.take(20))
+      for (final photo in slots)
         ?JourneyPhoto.watchThumbnail(photo, ref, cacheWidth: 480),
     ];
     final content = ShareCardContent.from(
@@ -117,6 +123,9 @@ class WrappedExportCard extends ConsumerWidget {
                 hideBrand: hideBrand,
                 wrappedTitle: title,
                 wrappedWeights: hideKg ? null : weights,
+                wrappedFirstDay: photos.isEmpty
+                    ? null
+                    : journey.startDate.daysUntil(photos.first.localDate) + 1,
               ),
             ),
           ),
@@ -263,9 +272,11 @@ class _TicketCard extends StatelessWidget {
                         if (!hideTitle || stats.days > 0)
                           Text(
                             hideTitle
-                                ? l10n.journeys_wrapped_finishCount(
-                                    stats.days,
-                                    stats.moments,
+                                ? keepNumberWithUnit(
+                                    l10n.journeys_wrapped_finishCount(
+                                      stats.days,
+                                      stats.moments,
+                                    ),
                                   )
                                 : journey.title,
                             key: hideTitle
@@ -292,9 +303,11 @@ class _TicketCard extends StatelessWidget {
                         const SizedBox(height: 8),
                         if (!hideTitle && stats.days > 0)
                           Text(
-                            l10n.journeys_wrapped_finishCount(
-                              stats.days,
-                              stats.moments,
+                            keepNumberWithUnit(
+                              l10n.journeys_wrapped_finishCount(
+                                stats.days,
+                                stats.moments,
+                              ),
                             ),
                             key: const ValueKey('wrapped-summary-title'),
                             maxLines: 2,

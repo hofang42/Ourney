@@ -49,16 +49,30 @@ void main() {
         testCheckIn('other', d, userId: 'other'),
         testCheckIn(j.id, d.addDays(8), userId: 'future'),
       ];
-      WrappedGroupStats compute(Set<String> ids) => WrappedGroupStats.compute(
+      WrappedGroupStats compute(
+        Set<String> ids, {
+        Iterable<CheckIn>? checkIns,
+        Set<String> blocked = const {},
+      }) => WrappedGroupStats.compute(
         journey: j,
         lastDay: d.addDays(6),
-        checkIns: photos,
+        checkIns: checkIns ?? photos,
         memberIds: ids,
+        blockedIds: blocked,
       );
       expect(compute({'u1', 'u2'}).participants, 2);
       expect(compute({'u1', 'u2'}).togetherDays, 1);
       expect(compute({'u1', 'u2', 'u3'}).togetherDays, 0);
       expect(compute({}).togetherDays, 0);
+      // A one-member roster (partial cache) never claims "everyone".
+      expect(compute({'u1'}).togetherDays, 0);
+      // Only the caller's own rows: one person is not a group count.
+      final mine = photos.where((c) => c.userId == 'u1');
+      expect(compute({'u1', 'u2'}, checkIns: mine).participants, 0);
+      // Blocked members drop out of both counts.
+      final blocked = compute({'u1', 'u2'}, blocked: {'u2'});
+      expect(blocked.participants, 0);
+      expect(blocked.togetherDays, 0);
       for (final locale in ['en', 'vi']) {
         final beats = wrappedBeatsFor(
           lookupJourneysL10n(Locale(locale)),
@@ -77,7 +91,7 @@ void main() {
   );
 
   testWidgets(
-    'group signature watches safe history and cached roster without minutes',
+    'group signature watches safe history and server roster without minutes',
     (t) async {
       final j = fixtureJourney(1);
       final own = testCheckIn(j.id, j.startDate);
@@ -91,7 +105,7 @@ void main() {
         extraOverrides: [
           groupAllCheckInsSafeProvider(j.id)
               .overrideWith((_) => Stream.value([own, partner])),
-          groupCachedMembersSafeProvider(j.id).overrideWith(
+          groupMembersTodaySafeProvider(j.id).overrideWith(
             (_) => Stream.value(const [
               MemberToday(
                 userId: 'u1',
@@ -113,6 +127,42 @@ void main() {
       expect(key('wrapped-beat-signature'), findsOneWidget);
       expect(find.text('2 people checked in on this journey'), findsOneWidget);
       expect(find.textContaining('1 day everyone checked in'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a one-member roster shows no group lines on the signature beat',
+    (t) async {
+      final j = fixtureJourney(1);
+      final own = testCheckIn(j.id, j.startDate);
+      const me = MemberToday(
+        userId: 'u1',
+        displayName: 'An',
+        role: MemberRole.owner,
+      );
+      await pumpJourneys(
+        t,
+        locale: const Locale('en'),
+        location: JourneysPaths.wrapped(j.id),
+        journeys: FakeJourneyRepository(journeys: [j]),
+        checkIns: FakeCheckInRepository([own]),
+        extraOverrides: [
+          groupAllCheckInsSafeProvider(j.id)
+              .overrideWith((_) => Stream.value([own])),
+          groupMembersTodaySafeProvider(j.id)
+              .overrideWith((_) => Stream.value(const [])),
+          groupCachedMembersSafeProvider(j.id)
+              .overrideWith((_) => Stream.value(const [me])),
+        ],
+      );
+      await transition(t);
+      final count = segments().evaluate().length;
+      for (var i = 0; i < count; i++) {
+        await t.tap(key('wrapped-segment-$i'));
+        await transition(t);
+        expect(find.textContaining('everyone checked in'), findsNothing);
+        expect(find.textContaining('checked in on this journey'), findsNothing);
+      }
     },
   );
 
@@ -252,6 +302,41 @@ void main() {
                 expect(photoCard.content.headline, ShareCardHeadline.day);
                 expect(photoCard.blur, skin == 0);
                 expect(photoCard.content.metricValue, isNull);
+                if (skin == 0) {
+                  // Day 01 vs Day N: the oldest photo fills the empty
+                  // metric column, blurred like the Day N portrait.
+                  expect(photoCard.wrappedFirstDay, 1);
+                  expect(key('wrapped-first-day'), findsOneWidget);
+                  expect(
+                    t.widget<Text>(key('wrapped-first-day')).data,
+                    'NGÀY 1',
+                  );
+                  expect(
+                    find.descendant(
+                      of: find.byType(ShareCard),
+                      matching: find.byType(ImageFiltered),
+                    ),
+                    findsNWidgets(2),
+                  );
+                }
+                if (skin == 4) {
+                  // Thin centred bars, one per day, and the day shown once.
+                  final bars = find.descendant(
+                    of: key('wrapped-flexer-bars'),
+                    matching: find.byType(FractionallySizedBox),
+                  );
+                  expect(bars, findsNWidgets(7));
+                  // Card-local width, before the export FittedBox scales it.
+                  for (final e in bars.evaluate()) {
+                    final w = (e.renderObject! as RenderBox).size.width;
+                    expect(w, lessThanOrEqualTo(8.01));
+                  }
+                  expect(
+                    t.widget<Text>(key('share-card-number')).data,
+                    'NGÀY 7',
+                  );
+                  expect(key('share-card-day'), findsNothing);
+                }
                 if (skin == 2 || skin == 3) {
                   expect(photoCard.content.photoCount, 3);
                   final grid = t.widget<GridView>(
