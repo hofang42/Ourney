@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ourney/app/app_dock.dart';
 import 'package:ourney/app/app_shell.dart';
+import 'package:ourney/app/router.dart' show createRouter;
+import 'package:ourney/features/groups/ui/groups_list_screen.dart';
 import 'package:ourney/ui/ui.dart';
 
 import '../features/journeys/journeys_fakes.dart';
@@ -93,6 +97,8 @@ class _Host extends StatefulWidget {
 }
 
 class _HostState extends State<_Host> {
+  bool _blocked = false;
+  void blockSwipes() => setState(() => _blocked = true);
   final _progress = ValueNotifier<ShellSwipeProgress?>(null);
 
   @override
@@ -110,6 +116,7 @@ class _HostState extends State<_Host> {
   @override
   Widget build(BuildContext context) => ShellSwipeScope(
     enabled:
+        !_blocked &&
         widget.shell.currentIndex != AppShell.captureIndex &&
         AppShell.tabRootPaths.contains(widget.path),
     onCommit: widget.shell.goBranch,
@@ -124,6 +131,7 @@ GoRouter _shellRouter(List<ShellSwipeProgress?> log) {
     Widget child, [
     List<RouteBase>? kids,
   ]) => StatefulShellBranch(
+    preload: path != '/capture',
     routes: [
       GoRoute(path: path, builder: (_, _) => child, routes: kids ?? const []),
     ],
@@ -352,6 +360,12 @@ void main() {
         _branchDx(tester, AppShell.groupsIndex),
         closeTo(_width - 100, 0.5),
       );
+      expect(find.text('groups:0'), findsOneWidget);
+      final destination = tester.getRect(
+        find.byKey(const ValueKey('tab-groups')),
+      );
+      expect(destination.left, lessThan(_width));
+      expect(destination.right, greaterThan(0));
       expect(
         log.whereType<ShellSwipeProgress>().last.target,
         AppShell.groupsIndex,
@@ -366,6 +380,63 @@ void main() {
       expect(_branchDx(tester, AppShell.journeysIndex), 0);
       expect(log.last, isNull);
     });
+
+    for (final duringSettle in [false, true]) {
+      testWidgets('same-branch navigation survives a swipe during '
+          '${duringSettle ? "settling" : "dragging"}', (tester) async {
+        final router = await _pumpShell(tester);
+        final g = await tester.startGesture(_mid);
+        for (var i = 0; i < 9; i++) {
+          await g.moveBy(const Offset(-20, 0));
+          await tester.pump(const Duration(milliseconds: 30));
+        }
+        if (duringSettle) {
+          await g.up();
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        router.go('/journeys/detail');
+        await tester.pump();
+        if (!duringSettle) {
+          await g.moveBy(const Offset(-60, 0));
+          await g.up();
+        }
+        await _settle(tester);
+        expect(_path(router), '/journeys/detail');
+        expect(find.text('detail:0'), findsOneWidget);
+        expect(_branchDx(tester, AppShell.journeysIndex), 0);
+      });
+    }
+
+    for (final overlay in [false, true]) {
+      testWidgets(
+        'settling is invalidated by ${overlay ? "root coverage" : "scope disable"}',
+        (tester) async {
+          final log = <ShellSwipeProgress?>[];
+          final router = await _pumpShell(tester, log: log);
+          await _fling(tester, _mid, -180);
+          await tester.pump(const Duration(milliseconds: 20));
+          if (overlay) {
+            unawaited(
+              showDialog<void>(
+                context: tester.element(find.byType(_Host)),
+                builder: (_) => const AlertDialog(content: Text('overlay')),
+              ),
+            );
+          } else {
+            tester.state<_HostState>(find.byType(_Host)).blockSwipes();
+          }
+          await _settle(tester);
+          expect(_path(router), '/journeys');
+          expect(_branchDx(tester, AppShell.journeysIndex), 0);
+          expect(log.last, isNull);
+          if (overlay) {
+            expect(find.text('overlay'), findsOneWidget);
+            Navigator.of(tester.element(find.text('overlay'))).pop();
+            await _settle(tester);
+          }
+        },
+      );
+    }
 
     testWidgets('no switch from inside a horizontal scroller or the screen '
         'edges', (tester) async {
@@ -596,6 +667,44 @@ void main() {
   });
 
   group('Real app', () {
+    test('only swipeable production branches preload', () {
+      final router = createRouter();
+      addTearDown(router.dispose);
+      final shell = router.configuration.routes.first as StatefulShellRoute;
+      expect(shell.branches.map((branch) => branch.preload), [
+        true,
+        true,
+        false,
+        true,
+        true,
+      ]);
+    });
+
+    testWidgets('fresh production router reveals Squad content mid-drag', (
+      tester,
+    ) async {
+      await pumpJourneys(tester);
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+      await tester.pump();
+      expect(find.byType(GroupsListScreen), findsNothing);
+      final g = await tester.startGesture(const Offset(210, 900));
+      for (var i = 0; i < 5; i++) {
+        await g.moveBy(const Offset(-20, 0));
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      expect(find.byType(GroupsListScreen), findsOneWidget);
+      final content = find.descendant(
+        of: find.byType(GroupsListScreen),
+        matching: find.byType(Text),
+      );
+      expect(content, findsWidgets);
+      final rect = tester.getRect(find.byType(GroupsListScreen));
+      expect(rect.left, lessThan(420));
+      expect(rect.right, greaterThan(0));
+      await g.cancel();
+      await _settle(tester);
+    });
+
     testWidgets('swiping the Journeys tab opens Squad and back', (
       tester,
     ) async {

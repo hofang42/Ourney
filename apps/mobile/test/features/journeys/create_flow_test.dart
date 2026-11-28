@@ -653,29 +653,28 @@ void _dnaGroup() {
   group('Create step 2 DNA questions', () {
     testWidgets(
       'weight loss: goal and weight, then the form without a ghost prompt',
-      (
-      tester,
-    ) async {
-      await _open(tester);
-      await _tap(tester, 'template-weight_loss');
-      expect(_key('dna-page-goal'), findsOneWidget);
-      expect(find.text('Question 1/2'), findsOneWidget);
-      // Next is a no-op until a card is chosen.
-      await _tap(tester, 'create-next');
-      expect(_key('dna-page-goal'), findsOneWidget);
-      await _tap(tester, 'dna-choice-goal-keep');
-      await _tap(tester, 'create-next');
-      expect(_key('dna-page-weight'), findsOneWidget);
-      expect(find.text('70'), findsOneWidget);
-      expect(_key('dna-hide-weight'), findsOneWidget);
-      await _tap(tester, 'create-next');
-      expect(_key('dna-page-ghost'), findsNothing);
-      expect(_key('dna-ghost-silhouette'), findsNothing);
-      expect(_key('journey-title'), findsOneWidget);
-      expect(_stepLabel(tester), 'Step 2/5');
-      await _tap(tester, 'create-back');
-      expect(_key('dna-page-weight'), findsOneWidget);
-    });
+      (tester) async {
+        await _open(tester);
+        await _tap(tester, 'template-weight_loss');
+        expect(_key('dna-page-goal'), findsOneWidget);
+        expect(find.text('Question 1/2'), findsOneWidget);
+        // Next is a no-op until a card is chosen.
+        await _tap(tester, 'create-next');
+        expect(_key('dna-page-goal'), findsOneWidget);
+        await _tap(tester, 'dna-choice-goal-keep');
+        await _tap(tester, 'create-next');
+        expect(_key('dna-page-weight'), findsOneWidget);
+        expect(find.text('70'), findsOneWidget);
+        expect(_key('dna-hide-weight'), findsOneWidget);
+        await _tap(tester, 'create-next');
+        expect(_key('dna-page-ghost'), findsNothing);
+        expect(_key('dna-ghost-silhouette'), findsNothing);
+        expect(_key('journey-title'), findsOneWidget);
+        expect(_stepLabel(tester), 'Step 2/5');
+        await _tap(tester, 'create-back');
+        expect(_key('dna-page-weight'), findsOneWidget);
+      },
+    );
 
     testWidgets('travel: place, dates set the journey length, film', (
       tester,
@@ -870,21 +869,20 @@ void _dnaGroup() {
       },
     );
 
-    testWidgets(
-      '/journeys/new?who=group preselects Squad on step 3 (DE-20)',
-      (tester) async {
-        final h = await pumpJourneys(
-          tester,
-          location: '${AppRoutes.journeyNew}?who=group',
-          locale: const Locale('en'),
-          config: testBackendConfig,
-          userId: 'u1',
-        );
-        await _pick(tester, 'template-workout_30');
-        await finish(tester);
-        expect(h.journeys.created.single.kind, JourneyKind.group);
-      },
-    );
+    testWidgets('/journeys/new?who=group preselects Squad on step 3 (DE-20)', (
+      tester,
+    ) async {
+      final h = await pumpJourneys(
+        tester,
+        location: '${AppRoutes.journeyNew}?who=group',
+        locale: const Locale('en'),
+        config: testBackendConfig,
+        userId: 'u1',
+      );
+      await _pick(tester, 'template-workout_30');
+      await finish(tester);
+      expect(h.journeys.created.single.kind, JourneyKind.group);
+    });
 
     testWidgets(
       'UX-14: /journeys/new?who=group&invite=nam shows friend note on Step 3 & Step 5 and auto-sends invite on submit',
@@ -914,7 +912,11 @@ void _dnaGroup() {
 
         await _tap(tester, 'journey-create');
         expect(h.journeys.created.single.kind, JourneyKind.group);
-        expect(invites.calls, ['send:${h.journeys.journeys.last.id}']);
+        // Squad is preloaded and reads pending invitations before creation.
+        expect(invites.calls, [
+          'pending',
+          'send:${h.journeys.journeys.last.id}',
+        ]);
       },
     );
 
@@ -943,7 +945,8 @@ void _dnaGroup() {
 
         final journeyId = h.journeys.journeys.last.id;
         expect(h.journeys.created.single.kind, JourneyKind.group);
-        expect(invites.calls, ['send:$journeyId']);
+        // Squad is preloaded and reads pending invitations before creation.
+        expect(invites.calls, ['pending', 'send:$journeyId']);
         expect(platform.failedKeys, [journeyStartingWeightPrefKey(journeyId)]);
         expect(
           await platform.getBool(

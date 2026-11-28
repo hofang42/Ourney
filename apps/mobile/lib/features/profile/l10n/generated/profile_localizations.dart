@@ -1123,6 +1123,30 @@ abstract class ProfileL10n {
   /// In vi, this message translates to:
   /// **'Ẩn mật khẩu'**
   String get profile_password_hide;
+
+  /// No description provided for @profile_discardTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ các thay đổi?'**
+  String get profile_discardTitle;
+
+  /// No description provided for @profile_discardBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Những thay đổi hồ sơ của bạn chưa được lưu.'**
+  String get profile_discardBody;
+
+  /// No description provided for @profile_discardConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ thay đổi'**
+  String get profile_discardConfirm;
+
+  /// No description provided for @profile_discardKeep.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa tiếp'**
+  String get profile_discardKeep;
 }
 
 class _ProfileL10nDelegate extends LocalizationsDelegate<ProfileL10n> {

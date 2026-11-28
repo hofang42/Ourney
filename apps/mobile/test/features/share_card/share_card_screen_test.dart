@@ -120,7 +120,9 @@ void main() {
       ],
     );
 
-    expect(media.requested, [eligible.photoPath]);
+    // Preloading Journeys reads its latest private thumbnail; the share card
+    // still resolves only the eligible main photo (also checked in tiles below).
+    expect(media.requested, [hidden.thumbPath, eligible.photoPath]);
     expect(find.text('7 DAYS TOGETHER · 1 MOMENT'), findsNWidgets(2));
     expect(find.text('This card shows only your photos.'), findsOneWidget);
     expect(_key('share-card-photo-eligible'), findsNothing);
@@ -148,7 +150,7 @@ void main() {
     expect(harness.sharer.shared.single.text, isNot(contains(testToken)));
     expect(_key('share-card-couple-placeholder-0'), findsOneWidget);
     expect(_key('share-card-couple-placeholder-1'), findsOneWidget);
-    expect(media.requested, [eligible.photoPath]);
+    expect(media.requested, [hidden.thumbPath, eligible.photoPath]);
   });
 
   for (final (locale, title) in [

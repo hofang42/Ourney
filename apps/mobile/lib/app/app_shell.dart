@@ -370,6 +370,9 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
   ShellSwipeScope? _scope;
   ModalRoute<Object?>? _route;
   bool _reduced = false;
+  GoRouter? _router;
+  int _generation = 0;
+  int? _gestureGeneration;
 
   /// Branch the swipe is revealing, and the side its content moves to
   /// (`-1` = left, so the neighbour comes in from the right).
@@ -388,8 +391,24 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final oldScope = _scope;
+    final oldRoute = _route;
     _scope = ShellSwipeScope.maybeOf(context);
     _route = ModalRoute.of(context);
+    final router = GoRouter.maybeOf(context);
+    if (router != _router) {
+      _router?.routeInformationProvider.removeListener(_navigationChanged);
+      _router?.routerDelegate.removeListener(_navigationChanged);
+      _router = router;
+      _router?.routeInformationProvider.addListener(_navigationChanged);
+      _router?.routerDelegate.addListener(_navigationChanged);
+      _resetSwipe();
+    }
+    if (oldScope?.enabled != _scope?.enabled ||
+        oldRoute != _route ||
+        !_eligible) {
+      _resetSwipe();
+    }
     _reduced = UiMotion.reduced(context);
     if (_reduced && _ctrl.isAnimating) {
       _ctrl.stop();
@@ -432,6 +451,8 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
 
   @override
   void dispose() {
+    _router?.routeInformationProvider.removeListener(_navigationChanged);
+    _router?.routerDelegate.removeListener(_navigationChanged);
     _commitFallback?.cancel();
     _swipe.dispose();
     _curved.dispose();
@@ -442,6 +463,8 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
   /// Drops the swipe without touching the dock during a build; the dock's
   /// progress is cleared after the frame.
   void _resetSwipe() {
+    _generation++;
+    _gestureGeneration = null;
     _silent = true;
     _swipe
       ..stop()
@@ -450,10 +473,27 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
     _target = null;
     _reducedDrag = 0.0;
     final scope = _scope;
+    final generation = _generation;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || generation != _generation) return;
       scope?.progress.value = null;
     });
   }
+
+  void _navigationChanged() {
+    // Listen to every navigation, including same-branch/query changes and
+    // root overlays. Invalidate synchronously, before a settle can commit.
+    _resetSwipe();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  bool get _eligible =>
+      (_scope?.enabled ?? false) && (_route?.isCurrent ?? true);
+
+  bool _valid(int? generation) =>
+      mounted && generation != null && generation == _generation && _eligible;
 
   void _reportProgress() {
     if (_silent) return;
@@ -498,15 +538,18 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
         return false;
       }
     }
+    _gestureGeneration = ++_generation;
     return true;
   }
 
   void _onStart(DragStartDetails _) {
+    if (!_valid(_gestureGeneration)) return;
     _swipe.stop();
     _reducedDrag = 0.0;
   }
 
   void _onUpdate(DragUpdateDetails d) {
+    if (!_valid(_gestureGeneration)) return;
     final delta = d.primaryDelta ?? 0.0;
     if (_reduced) {
       _reducedDrag += delta;
@@ -532,6 +575,8 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
   }
 
   void _onEnd(DragEndDetails d) {
+    final generation = _gestureGeneration;
+    if (!_valid(generation)) return;
     final velocity = d.primaryVelocity ?? 0.0;
     bool fastToward(double offset) =>
         velocity.abs() > UiShellBranchContainer.flingVelocity &&
@@ -541,7 +586,9 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
       _reducedDrag = 0.0;
       final target = drag == 0 ? null : _neighbour(movedLeft: drag < 0);
       final far = drag.abs() > _width * UiShellBranchContainer.commitFraction;
-      if (target != null && (far || fastToward(drag))) _commit(target);
+      if (target != null && (far || fastToward(drag))) {
+        _commit(target, generation);
+      }
       return;
     }
     final value = _swipe.value;
@@ -554,18 +601,20 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
         value != 0 &&
         (far || fastToward(value)) &&
         !flungBack) {
-      _settle(value.sign, () => _commit(target));
+      _settle(value.sign, () => _commit(target, generation));
     } else {
       _settle(0.0, null);
     }
   }
 
   void _onCancel() {
+    if (!_valid(_gestureGeneration)) return;
     _reducedDrag = 0.0;
     if (!_reduced) _settle(0.0, null);
   }
 
   void _settle(double end, VoidCallback? onDone) {
+    final generation = _generation;
     final full = UiMotion.medium.inMilliseconds;
     final ms = (full * (end - _swipe.value).abs()).round().clamp(90, full);
     _swipe
@@ -575,7 +624,7 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
           curve: UiCurves.easeOutStrong,
         )
         .then((_) {
-          if (!mounted) return;
+          if (!_valid(generation)) return;
           if (end == 0.0) {
             if (_target != null) setState(() => _target = null);
             _scope?.progress.value = null;
@@ -585,7 +634,8 @@ class _UiShellBranchContainerState extends State<UiShellBranchContainer>
         });
   }
 
-  void _commit(int target) {
+  void _commit(int target, int? generation) {
+    if (!_valid(generation)) return;
     _committing = true;
     unawaited(UiHaptics.selection());
     _scope?.onCommit(target);

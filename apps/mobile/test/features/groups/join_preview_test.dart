@@ -25,7 +25,8 @@ void main() {
       expect(find.text('Hoi IELTS'), findsOneWidget);
       expect(find.text('5 of 10 people'), findsOneWidget);
       expect(find.text('Day 21 of 30'), findsOneWidget);
-      expect(invites.calls, ['preview:$code']);
+      // Preloading Squad reads pending invitations before the join preview.
+      expect(invites.calls, ['pending', 'preview:$code']);
       expect(h.groups.calls, isEmpty, reason: 'previewing must not join');
 
       await tester.tap(submit());
@@ -34,7 +35,9 @@ void main() {
       expect(h.location, '/groups/g1');
     });
 
-    testWidgets('no lookup until 8 characters are typed', (tester) async {
+    testWidgets('no preview lookup until 8 characters are typed', (
+      tester,
+    ) async {
       final invites = FakeGroupInviteRepository(preview: groupPreview());
       await pumpGroups(tester, location: '/join', invites: invites);
       await tester.enterText(
@@ -42,14 +45,16 @@ void main() {
         'abcd',
       );
       await tester.pump();
-      expect(invites.calls, isEmpty);
+      // The preloaded Squad tab fetches invitations, but no code preview yet.
+      expect(invites.calls, ['pending']);
       expect(find.byKey(const ValueKey('groups-join-preview')), findsNothing);
       await tester.enterText(
         find.byKey(const ValueKey('groups-join-code')),
         'abcd1234',
       );
       await tester.pumpAndSettle();
-      expect(invites.calls, ['preview:$code']);
+      // Preloading Squad reads pending invitations before the join preview.
+      expect(invites.calls, ['pending', 'preview:$code']);
       expect(find.byKey(const ValueKey('groups-join-preview')), findsOneWidget);
     });
 

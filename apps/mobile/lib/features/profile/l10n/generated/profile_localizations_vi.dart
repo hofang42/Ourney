@@ -585,4 +585,17 @@ class ProfileL10nVi extends ProfileL10n {
 
   @override
   String get profile_password_hide => 'Ẩn mật khẩu';
+
+  @override
+  String get profile_discardTitle => 'Bỏ các thay đổi?';
+
+  @override
+  String get profile_discardBody =>
+      'Những thay đổi hồ sơ của bạn chưa được lưu.';
+
+  @override
+  String get profile_discardConfirm => 'Bỏ thay đổi';
+
+  @override
+  String get profile_discardKeep => 'Sửa tiếp';
 }

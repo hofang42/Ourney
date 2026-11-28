@@ -635,5 +635,9 @@
   "profile_password_hide": "Ẩn mật khẩu",
   "@profile_password_hide": {
     "description": "Semantics for hide password toggle."
-  }
+  },
+  "profile_discardTitle": "Bỏ các thay đổi?",
+  "profile_discardBody": "Những thay đổi hồ sơ của bạn chưa được lưu.",
+  "profile_discardConfirm": "Bỏ thay đổi",
+  "profile_discardKeep": "Sửa tiếp"
 }

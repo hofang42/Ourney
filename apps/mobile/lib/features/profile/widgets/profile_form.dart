@@ -13,6 +13,8 @@ import '../l10n/generated/profile_localizations.dart';
 import '../profile_providers.dart';
 import '../username_availability.dart';
 
+typedef ProfileFormStatus = ({bool dirty, bool saving});
+
 /// Username + display name + optional avatar (FR-A2) for "edit profile".
 /// (First-sign-in setup has its own screen, `ProfileSetupScreen`.)
 ///
@@ -25,10 +27,12 @@ class ProfileForm extends ConsumerStatefulWidget {
     required this.submitLabel,
     required this.onSaved,
     this.initial,
+    this.status,
     super.key,
   });
 
   final Profile? initial;
+  final ValueNotifier<ProfileFormStatus>? status;
   final String submitLabel;
   final VoidCallback onSaved;
 
@@ -42,7 +46,23 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   late final TextEditingController _username;
   late final TextEditingController _displayName;
   Uint8List? _picked;
-  bool _saving = false;
+  bool _savingValue = false;
+  bool get _saving => _savingValue;
+  set _saving(bool value) {
+    _savingValue = value;
+    _reportStatus();
+  }
+
+  void _reportStatus() {
+    widget.status?.value = (
+      dirty:
+          _picked != null ||
+          _username.text != (widget.initial?.username ?? '') ||
+          _displayName.text != (widget.initial?.displayName ?? ''),
+      saving: _saving,
+    );
+  }
+
   bool _submitted = false;
   bool _edited = false;
   final _usernameAvailability = UsernameAvailabilityCheck();
@@ -55,6 +75,8 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     _displayName = TextEditingController(
       text: widget.initial?.displayName ?? '',
     );
+    _username.addListener(_reportStatus);
+    _displayName.addListener(_reportStatus);
   }
 
   @override
@@ -145,6 +167,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
       _edited = true;
       if (_error == _FormError.avatar) _error = null;
     });
+    _reportStatus();
   }
 
   Future<void> _save() async {
