@@ -374,8 +374,11 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                   ? Duration.zero
                   : const Duration(milliseconds: 180),
               pageBuilder: (_, _, _) => DayPhotoFullscreen(checkIn: photo),
-              transitionsBuilder: (_, animation, _, child) =>
-                  FadeTransition(opacity: animation, child: child),
+              transitionsBuilder: (context, animation, _, child) =>
+                  FadeTransition(
+                    opacity: animation,
+                    child: UiBackSwipe.wrap(context, child),
+                  ),
             ),
           ),
         );

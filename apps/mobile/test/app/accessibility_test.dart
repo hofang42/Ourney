@@ -109,13 +109,17 @@ void main() {
       await tester.tap(find.text('go'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(
+      // No slide: the only SlideTransitions are the settled ones that carry
+      // the iOS edge-swipe back detector (UiBackSwipe), parked at zero.
+      final slides = tester.widgetList<SlideTransition>(
         find.ancestor(
           of: find.text('next'),
           matching: find.byType(SlideTransition),
         ),
-        findsNothing,
       );
+      for (final slide in slides) {
+        expect(slide.position.value, Offset.zero);
+      }
       expect(
         find.ancestor(
           of: find.text('next'),

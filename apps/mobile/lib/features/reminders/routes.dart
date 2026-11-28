@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_routes.dart';
+import '../../ui/motion.dart' show uiPage;
 import 'ui/reminders_screen.dart';
 
 /// Reminders (C3). Full-screen settings page at `/reminders` (FR-G1, FR-G2).
@@ -14,6 +15,6 @@ import 'ui/reminders_screen.dart';
 final List<RouteBase> remindersRoutes = [
   GoRoute(
     path: AppRoutes.reminders,
-    builder: (context, state) => const RemindersScreen(),
+    pageBuilder: uiPage((context, state) => const RemindersScreen()),
   ),
 ];

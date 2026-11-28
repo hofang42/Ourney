@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -163,6 +164,9 @@ void main() {
         tester.getRect(card).topRight - const Offset(8, -30),
       );
       await tester.pump();
+      // The shell's tab swipe shares the gesture arena, so the tap reports
+      // its down after kPressTimeout, as inside any scroll view.
+      await tester.pump(kPressTimeout);
       await tester.pump(const Duration(milliseconds: 55));
       expect(translation(tester, card).dx, greaterThan(0));
       await g.up();

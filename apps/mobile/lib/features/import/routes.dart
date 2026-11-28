@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_routes.dart';
+import '../../ui/motion.dart' show uiPage;
 import 'ui/import_flow_screen.dart';
 
 /// Retell a past journey: photos, timeline check, details, durable saving.
@@ -11,7 +12,7 @@ import 'ui/import_flow_screen.dart';
 final List<RouteBase> importRoutes = [
   GoRoute(
     path: AppRoutes.importJourney,
-    builder: (context, state) => const ImportFlowScreen(),
+    pageBuilder: uiPage((context, state) => const ImportFlowScreen()),
   ),
   GoRoute(
     path: AppRoutes.retell,

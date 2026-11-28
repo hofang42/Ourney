@@ -6,6 +6,7 @@ import '../../app/app_routes.dart';
 import '../../app/navigator_keys.dart';
 import '../../app/providers.dart';
 import '../../app/redirect.dart' show safeFrom;
+import '../../ui/motion.dart' show uiPage;
 import 'profile_edit_screen.dart';
 import 'profile_screen.dart';
 import 'profile_setup_screen.dart';
@@ -31,18 +32,22 @@ final List<RouteBase> profileRoutes = [
       GoRoute(
         path: 'edit',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _BackendOnly(ProfileEditScreen()),
+        pageBuilder: uiPage(
+          (context, state) => const _BackendOnly(ProfileEditScreen()),
+        ),
       ),
       GoRoute(
         path: 'settings',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const SettingsScreen(),
+        pageBuilder: uiPage((context, state) => const SettingsScreen()),
       ),
       GoRoute(
         path: 'setup',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) =>
-            _BackendOnly(ProfileSetupScreen(from: safeFrom(state.uri))),
+        pageBuilder: uiPage(
+          (context, state) =>
+              _BackendOnly(ProfileSetupScreen(from: safeFrom(state.uri))),
+        ),
       ),
     ],
   ),
