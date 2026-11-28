@@ -85,11 +85,23 @@ void main() {
       expect(find.text('Active · 2'), findsOneWidget);
       expect(find.text('Shelf'), findsOneWidget);
       expect(find.byKey(const ValueKey('journey-card-j1')), findsOneWidget);
-      // j1 (14 days) is a V2 journey card; the open-ended one a compact row.
-      expect(find.byType(UiJourneyCard), findsOneWidget);
-      expect(find.text('Day 7 of 14'), findsOneWidget);
-      expect(find.textContaining('· Day 7'), findsOneWidget); // open j2
-      expect(find.text('Not yet'), findsOneWidget);
+      // Both running journeys are compact hub rows (2026-11-29 redesign):
+      // type, then the day; the open-ended one has no total.
+      expect(find.byType(UiJourneyListRow), findsNWidgets(2));
+      expect(find.text('Workout · Day 7 of 14'), findsOneWidget);
+      expect(find.text('Travel · Day 7'), findsOneWidget); // open j2
+      // j2 still needs today: its row leads and carries the "Not yet" status.
+      final j2 = tester.widget<UiJourneyListRow>(
+        find.byKey(const ValueKey('journey-card-j2')),
+      );
+      expect(j2.todayDone, isFalse);
+      expect(j2.semanticLabel, endsWith('Not yet'));
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('journey-card-j2'))).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('journey-card-j1'))).dy,
+        ),
+      );
       expect(find.byType(UiStreakHero), findsOneWidget);
       expect(find.text('2 days logged'), findsOneWidget);
       expect(find.text('3 days logged'), findsNothing);
@@ -245,7 +257,10 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('hub-segment-active')));
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('journeys-empty')), findsNothing);
-        expect(find.byKey(const ValueKey('hub-segment-shared')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('hub-segment-shared')),
+          findsOneWidget,
+        );
 
         await tester.ensureVisible(
           find.byKey(const ValueKey('hub-segment-shared')),
@@ -425,7 +440,9 @@ void main() {
       final hero = tester.widget<UiStreakHero>(find.byType(UiStreakHero));
       expect(hero.state, UiStreakHeroState.done);
       expect(find.byKey(const ValueKey('journeys-all-done')), findsOneWidget);
-      final card = tester.widget<UiJourneyCard>(find.byType(UiJourneyCard));
+      final card = tester.widget<UiJourneyListRow>(
+        find.byType(UiJourneyListRow),
+      );
       expect(card.todayDone, isTrue);
     });
   });

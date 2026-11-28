@@ -18,9 +18,9 @@ import '../data/create_progress.dart';
 import '../data/journeys_providers.dart';
 import '../domain/journey_progress.dart';
 import '../l10n/generated/journeys_localizations.dart';
+import 'active_journeys_list.dart';
 import 'day_ticker.dart';
 import 'home/journey_home_intro.dart' show journeyHomeOfflineProvider;
-import 'journey_row.dart';
 import 'shelf_view.dart';
 import 'today_card.dart';
 
@@ -864,25 +864,22 @@ class _HubBody extends ConsumerWidget {
                       style: UiText.muted(color: ui.inkMuted),
                     ),
                   )
-                : Column(
-                    children: [
-                      for (var i = 0; i < buckets.active.length; i++)
-                        UiStaggerItem(
-                          key: ValueKey('hub-stagger-${buckets.active[i].id}'),
-                          index: rowBaseIndex + i,
-                          enabled: staggeredIds.contains(
-                            'row-${buckets.active[i].id}',
-                          ),
-                          child: JourneyRow(journey: buckets.active[i]),
-                        ),
-                      UiStaggerItem(
-                        index: rowBaseIndex + buckets.active.length,
-                        enabled: staggeredIds.contains('new-card'),
-                        child: _NewJourneyCard(
-                          onTap: () => JourneysListScreen.startCreate(context),
-                        ),
+                : ActiveJourneysList(
+                    journeys: buckets.active,
+                    progress: progress,
+                    rowWrapper: (journey, i, row) => UiStaggerItem(
+                      key: ValueKey('hub-stagger-${journey.id}'),
+                      index: rowBaseIndex + i,
+                      enabled: staggeredIds.contains('row-${journey.id}'),
+                      child: row,
+                    ),
+                    trailing: UiStaggerItem(
+                      index: rowBaseIndex + buckets.active.length,
+                      enabled: staggeredIds.contains('new-card'),
+                      child: _NewJourneyCard(
+                        onTap: () => JourneysListScreen.startCreate(context),
                       ),
-                    ],
+                    ),
                   ),
         },
       ],

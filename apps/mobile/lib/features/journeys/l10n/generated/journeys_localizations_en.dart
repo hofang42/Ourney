@@ -2455,4 +2455,80 @@ class JourneysL10nEn extends JourneysL10n {
   String journeys_dayCaptionDate(int day, String date) {
     return 'Day $day · $date';
   }
+
+  @override
+  String get journeys_type_weight => 'Weight loss';
+
+  @override
+  String get journeys_type_study => 'Study';
+
+  @override
+  String get journeys_type_trip => 'Travel';
+
+  @override
+  String get journeys_type_couple => 'Couple';
+
+  @override
+  String get journeys_type_workout => 'Workout';
+
+  @override
+  String get journeys_type_custom => 'Custom';
+
+  @override
+  String get journeys_listSearch => 'Search journeys';
+
+  @override
+  String get journeys_listSearchClear => 'Clear search';
+
+  @override
+  String get journeys_listFilterAll => 'All';
+
+  @override
+  String get journeys_listSort => 'Sort';
+
+  @override
+  String get journeys_listSortRecent => 'Recent';
+
+  @override
+  String get journeys_listSortEnding => 'Ending soon';
+
+  @override
+  String get journeys_listSortName => 'Name A-Z';
+
+  @override
+  String journeys_listPending(int n) {
+    return 'Still to check in · $n';
+  }
+
+  @override
+  String journeys_listDone(int n) {
+    return 'Done today · $n';
+  }
+
+  @override
+  String get journeys_listNoMatch => 'No journeys match.';
+
+  @override
+  String get journeys_listClearFilters => 'Clear filters';
+
+  @override
+  String journeys_listSince(String date) {
+    return 'Since $date';
+  }
+
+  @override
+  String journeys_listCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count journeys',
+      one: '1 journey',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String journeys_snapTodayFor(String title) {
+    return 'Snap today for $title';
+  }
 }

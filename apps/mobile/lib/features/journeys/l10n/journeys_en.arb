@@ -1714,5 +1714,61 @@
         "type": "String"
       }
     }
+  },
+  "journeys_type_weight": "Weight loss",
+  "journeys_type_study": "Study",
+  "journeys_type_trip": "Travel",
+  "journeys_type_couple": "Couple",
+  "journeys_type_workout": "Workout",
+  "journeys_type_custom": "Custom",
+  "journeys_listSearch": "Search journeys",
+  "journeys_listSearchClear": "Clear search",
+  "journeys_listFilterAll": "All",
+  "journeys_listSort": "Sort",
+  "journeys_listSortRecent": "Recent",
+  "journeys_listSortEnding": "Ending soon",
+  "journeys_listSortName": "Name A-Z",
+  "journeys_listPending": "Still to check in · {n}",
+  "@journeys_listPending": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_listDone": "Done today · {n}",
+  "@journeys_listDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_listNoMatch": "No journeys match.",
+  "journeys_listClearFilters": "Clear filters",
+  "journeys_listSince": "Since {date}",
+  "@journeys_listSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_listCount": "{count, plural, one{1 journey} other{{count} journeys}}",
+  "@journeys_listCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journeys_snapTodayFor": "Snap today for {title}",
+  "@journeys_snapTodayFor": {
+    "description": "Spoken snap action for a specific journey; append its start date for duplicate titles.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }
