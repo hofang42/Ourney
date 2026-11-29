@@ -1,5 +1,7 @@
 import 'package:ourney_core/ourney_core.dart';
 
+import 'photo_dates.dart';
+
 /// Where a durable import job stands. A job only moves forward.
 enum ImportPhase {
   /// Photos are being compressed and copied into app storage.
@@ -71,6 +73,7 @@ class ImportJobPhoto {
     this.photoFile,
     this.thumbFile,
     this.offsetMinutes,
+    this.source,
     this.dedupeKey,
     this.state = ImportPhotoState.pending,
     this.failure,
@@ -90,6 +93,9 @@ class ImportJobPhoto {
   final LocalDate date;
   final int secondsOfDay;
   final int? offsetMinutes;
+
+  /// The date source used by the draft. Older jobs have no stored source.
+  final PhotoDateSource? source;
 
   /// Content key of the picked photo, to spot a re-pick of the same one.
   final String? dedupeKey;
@@ -112,6 +118,7 @@ class ImportJob {
     required this.photos,
     required this.ownerId,
     this.layout,
+    this.coverPhotoId,
     this.continues = false,
     this.phase = ImportPhase.preparing,
     this.paused = false,
@@ -136,6 +143,10 @@ class ImportJob {
   final LocalDate lastDate;
   final String timezone;
   final PersonaSkinId? layout;
+
+  /// The photo whose check-in becomes the journey's story cover.
+  final String? coverPhotoId;
+
   final bool continues;
   final ImportPhase phase;
   final DateTime createdAt;

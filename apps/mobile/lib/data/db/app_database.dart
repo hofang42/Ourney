@@ -37,8 +37,7 @@ class Profiles extends Table {
   TextColumn get username => text()();
   TextColumn get displayName => text()();
   TextColumn get avatarPath => text().nullable()();
-  IntColumn get termsVersion =>
-      integer().withDefault(const Constant(0))();
+  IntColumn get termsVersion => integer().withDefault(const Constant(0))();
 
   /// Server `updated_at` (null while only local).
   TextColumn get updatedAt => text().nullable()();
@@ -233,6 +232,7 @@ class ImportJobs extends Table {
   /// `ImportFailure.wire` of the last failed create (null: none).
   TextColumn get createFailure => text().nullable()();
   IntColumn get createdAt => integer().map(const UtcMicrosConverter())();
+  TextColumn get coverPhotoId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -252,6 +252,9 @@ class ImportJobPhotos extends Table {
   TextColumn get localDate => text().map(const LocalDateConverter())();
   IntColumn get secondsOfDay => integer()();
   IntColumn get offsetMinutes => integer().nullable()();
+
+  /// `PhotoDateSource.wire` (null for photos stored before v10).
+  TextColumn get dateSource => text().nullable()();
 
   /// Content key of the picked photo (so "Edit details" still recognises it).
   TextColumn get dedupeKey => text().nullable()();
@@ -284,7 +287,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -377,6 +380,23 @@ class AppDatabase extends _$AppDatabase {
           syncCursor,
         )..where((t) => t.tableKey.equals('check_ins'))).go();
       }
+      if (from < 10) {
+        // Upgrades from before v7 already create both tables with these columns.
+        final hasCover = await customSelect(
+          "SELECT 1 FROM pragma_table_info('import_jobs') "
+          "WHERE name = 'cover_photo_id'",
+        ).get();
+        if (hasCover.isEmpty) {
+          await m.addColumn(importJobs, importJobs.coverPhotoId);
+        }
+        final hasSource = await customSelect(
+          "SELECT 1 FROM pragma_table_info('import_job_photos') "
+          "WHERE name = 'date_source'",
+        ).get();
+        if (hasSource.isEmpty) {
+          await m.addColumn(importJobPhotos, importJobPhotos.dateSource);
+        }
+      }
     },
   );
 
@@ -387,9 +407,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> wipe() => transaction(() async {
     for (final table in allTables) {
       if (table.actualTableName == syncCursor.actualTableName) {
-        await (delete(
-          syncCursor,
-        )..where(
+        await (delete(syncCursor)..where(
               (t) =>
                   t.tableKey.equals(pendingTrashCursorKey).not() &
                   t.tableKey.like('$isolatedOutboxCursorPrefix%').not(),

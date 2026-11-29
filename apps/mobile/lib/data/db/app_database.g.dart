@@ -4911,6 +4911,17 @@ class $ImportJobsTable extends ImportJobs
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<DateTime>($ImportJobsTable.$convertercreatedAt);
+  static const VerificationMeta _coverPhotoIdMeta = const VerificationMeta(
+    'coverPhotoId',
+  );
+  @override
+  late final GeneratedColumn<String> coverPhotoId = GeneratedColumn<String>(
+    'cover_photo_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4927,6 +4938,7 @@ class $ImportJobsTable extends ImportJobs
     paused,
     createFailure,
     createdAt,
+    coverPhotoId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5020,6 +5032,15 @@ class $ImportJobsTable extends ImportJobs
         ),
       );
     }
+    if (data.containsKey('cover_photo_id')) {
+      context.handle(
+        _coverPhotoIdMeta,
+        coverPhotoId.isAcceptableOrUnknown(
+          data['cover_photo_id']!,
+          _coverPhotoIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5091,6 +5112,10 @@ class $ImportJobsTable extends ImportJobs
           data['${effectivePrefix}created_at'],
         )!,
       ),
+      coverPhotoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_photo_id'],
+      ),
     );
   }
 
@@ -5130,6 +5155,7 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
   /// `ImportFailure.wire` of the last failed create (null: none).
   final String? createFailure;
   final DateTime createdAt;
+  final String? coverPhotoId;
   const ImportJobRow({
     required this.id,
     required this.title,
@@ -5145,6 +5171,7 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
     required this.paused,
     this.createFailure,
     required this.createdAt,
+    this.coverPhotoId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5179,6 +5206,9 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
         $ImportJobsTable.$convertercreatedAt.toSql(createdAt),
       );
     }
+    if (!nullToAbsent || coverPhotoId != null) {
+      map['cover_photo_id'] = Variable<String>(coverPhotoId);
+    }
     return map;
   }
 
@@ -5202,6 +5232,9 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
           ? const Value.absent()
           : Value(createFailure),
       createdAt: Value(createdAt),
+      coverPhotoId: coverPhotoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverPhotoId),
     );
   }
 
@@ -5225,6 +5258,7 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
       paused: serializer.fromJson<bool>(json['paused']),
       createFailure: serializer.fromJson<String?>(json['createFailure']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      coverPhotoId: serializer.fromJson<String?>(json['coverPhotoId']),
     );
   }
   @override
@@ -5245,6 +5279,7 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
       'paused': serializer.toJson<bool>(paused),
       'createFailure': serializer.toJson<String?>(createFailure),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'coverPhotoId': serializer.toJson<String?>(coverPhotoId),
     };
   }
 
@@ -5263,6 +5298,7 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
     bool? paused,
     Value<String?> createFailure = const Value.absent(),
     DateTime? createdAt,
+    Value<String?> coverPhotoId = const Value.absent(),
   }) => ImportJobRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -5280,6 +5316,7 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
         ? createFailure.value
         : this.createFailure,
     createdAt: createdAt ?? this.createdAt,
+    coverPhotoId: coverPhotoId.present ? coverPhotoId.value : this.coverPhotoId,
   );
   ImportJobRow copyWithCompanion(ImportJobsCompanion data) {
     return ImportJobRow(
@@ -5301,6 +5338,9 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
           ? data.createFailure.value
           : this.createFailure,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      coverPhotoId: data.coverPhotoId.present
+          ? data.coverPhotoId.value
+          : this.coverPhotoId,
     );
   }
 
@@ -5320,7 +5360,8 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
           ..write('ownerId: $ownerId, ')
           ..write('paused: $paused, ')
           ..write('createFailure: $createFailure, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('coverPhotoId: $coverPhotoId')
           ..write(')'))
         .toString();
   }
@@ -5341,6 +5382,7 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
     paused,
     createFailure,
     createdAt,
+    coverPhotoId,
   );
   @override
   bool operator ==(Object other) =>
@@ -5359,7 +5401,8 @@ class ImportJobRow extends DataClass implements Insertable<ImportJobRow> {
           other.ownerId == this.ownerId &&
           other.paused == this.paused &&
           other.createFailure == this.createFailure &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.coverPhotoId == this.coverPhotoId);
 }
 
 class ImportJobsCompanion extends UpdateCompanion<ImportJobRow> {
@@ -5377,6 +5420,7 @@ class ImportJobsCompanion extends UpdateCompanion<ImportJobRow> {
   final Value<bool> paused;
   final Value<String?> createFailure;
   final Value<DateTime> createdAt;
+  final Value<String?> coverPhotoId;
   final Value<int> rowid;
   const ImportJobsCompanion({
     this.id = const Value.absent(),
@@ -5393,6 +5437,7 @@ class ImportJobsCompanion extends UpdateCompanion<ImportJobRow> {
     this.paused = const Value.absent(),
     this.createFailure = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.coverPhotoId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ImportJobsCompanion.insert({
@@ -5410,6 +5455,7 @@ class ImportJobsCompanion extends UpdateCompanion<ImportJobRow> {
     this.paused = const Value.absent(),
     this.createFailure = const Value.absent(),
     required DateTime createdAt,
+    this.coverPhotoId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -5436,6 +5482,7 @@ class ImportJobsCompanion extends UpdateCompanion<ImportJobRow> {
     Expression<bool>? paused,
     Expression<String>? createFailure,
     Expression<int>? createdAt,
+    Expression<String>? coverPhotoId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5453,6 +5500,7 @@ class ImportJobsCompanion extends UpdateCompanion<ImportJobRow> {
       if (paused != null) 'paused': paused,
       if (createFailure != null) 'create_failure': createFailure,
       if (createdAt != null) 'created_at': createdAt,
+      if (coverPhotoId != null) 'cover_photo_id': coverPhotoId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5472,6 +5520,7 @@ class ImportJobsCompanion extends UpdateCompanion<ImportJobRow> {
     Value<bool>? paused,
     Value<String?>? createFailure,
     Value<DateTime>? createdAt,
+    Value<String?>? coverPhotoId,
     Value<int>? rowid,
   }) {
     return ImportJobsCompanion(
@@ -5489,6 +5538,7 @@ class ImportJobsCompanion extends UpdateCompanion<ImportJobRow> {
       paused: paused ?? this.paused,
       createFailure: createFailure ?? this.createFailure,
       createdAt: createdAt ?? this.createdAt,
+      coverPhotoId: coverPhotoId ?? this.coverPhotoId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5544,6 +5594,9 @@ class ImportJobsCompanion extends UpdateCompanion<ImportJobRow> {
         $ImportJobsTable.$convertercreatedAt.toSql(createdAt.value),
       );
     }
+    if (coverPhotoId.present) {
+      map['cover_photo_id'] = Variable<String>(coverPhotoId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5567,6 +5620,7 @@ class ImportJobsCompanion extends UpdateCompanion<ImportJobRow> {
           ..write('paused: $paused, ')
           ..write('createFailure: $createFailure, ')
           ..write('createdAt: $createdAt, ')
+          ..write('coverPhotoId: $coverPhotoId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5683,6 +5737,17 @@ class $ImportJobPhotosTable extends ImportJobPhotos
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _dateSourceMeta = const VerificationMeta(
+    'dateSource',
+  );
+  @override
+  late final GeneratedColumn<String> dateSource = GeneratedColumn<String>(
+    'date_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _dedupeKeyMeta = const VerificationMeta(
     'dedupeKey',
   );
@@ -5726,6 +5791,7 @@ class $ImportJobPhotosTable extends ImportJobPhotos
     localDate,
     secondsOfDay,
     offsetMinutes,
+    dateSource,
     dedupeKey,
     state,
     failure,
@@ -5807,6 +5873,12 @@ class $ImportJobPhotosTable extends ImportJobPhotos
         ),
       );
     }
+    if (data.containsKey('date_source')) {
+      context.handle(
+        _dateSourceMeta,
+        dateSource.isAcceptableOrUnknown(data['date_source']!, _dateSourceMeta),
+      );
+    }
     if (data.containsKey('dedupe_key')) {
       context.handle(
         _dedupeKeyMeta,
@@ -5878,6 +5950,10 @@ class $ImportJobPhotosTable extends ImportJobPhotos
         DriftSqlType.int,
         data['${effectivePrefix}offset_minutes'],
       ),
+      dateSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_source'],
+      ),
       dedupeKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}dedupe_key'],
@@ -5915,6 +5991,9 @@ class ImportJobPhotoRow extends DataClass
   final int secondsOfDay;
   final int? offsetMinutes;
 
+  /// `PhotoDateSource.wire` (null for photos stored before v10).
+  final String? dateSource;
+
   /// Content key of the picked photo (so "Edit details" still recognises it).
   final String? dedupeKey;
 
@@ -5934,6 +6013,7 @@ class ImportJobPhotoRow extends DataClass
     required this.localDate,
     required this.secondsOfDay,
     this.offsetMinutes,
+    this.dateSource,
     this.dedupeKey,
     required this.state,
     this.failure,
@@ -5964,6 +6044,9 @@ class ImportJobPhotoRow extends DataClass
     map['seconds_of_day'] = Variable<int>(secondsOfDay);
     if (!nullToAbsent || offsetMinutes != null) {
       map['offset_minutes'] = Variable<int>(offsetMinutes);
+    }
+    if (!nullToAbsent || dateSource != null) {
+      map['date_source'] = Variable<String>(dateSource);
     }
     if (!nullToAbsent || dedupeKey != null) {
       map['dedupe_key'] = Variable<String>(dedupeKey);
@@ -5997,6 +6080,9 @@ class ImportJobPhotoRow extends DataClass
       offsetMinutes: offsetMinutes == null && nullToAbsent
           ? const Value.absent()
           : Value(offsetMinutes),
+      dateSource: dateSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dateSource),
       dedupeKey: dedupeKey == null && nullToAbsent
           ? const Value.absent()
           : Value(dedupeKey),
@@ -6023,6 +6109,7 @@ class ImportJobPhotoRow extends DataClass
       localDate: serializer.fromJson<LocalDate>(json['localDate']),
       secondsOfDay: serializer.fromJson<int>(json['secondsOfDay']),
       offsetMinutes: serializer.fromJson<int?>(json['offsetMinutes']),
+      dateSource: serializer.fromJson<String?>(json['dateSource']),
       dedupeKey: serializer.fromJson<String?>(json['dedupeKey']),
       state: serializer.fromJson<String>(json['state']),
       failure: serializer.fromJson<String?>(json['failure']),
@@ -6042,6 +6129,7 @@ class ImportJobPhotoRow extends DataClass
       'localDate': serializer.toJson<LocalDate>(localDate),
       'secondsOfDay': serializer.toJson<int>(secondsOfDay),
       'offsetMinutes': serializer.toJson<int?>(offsetMinutes),
+      'dateSource': serializer.toJson<String?>(dateSource),
       'dedupeKey': serializer.toJson<String?>(dedupeKey),
       'state': serializer.toJson<String>(state),
       'failure': serializer.toJson<String?>(failure),
@@ -6059,6 +6147,7 @@ class ImportJobPhotoRow extends DataClass
     LocalDate? localDate,
     int? secondsOfDay,
     Value<int?> offsetMinutes = const Value.absent(),
+    Value<String?> dateSource = const Value.absent(),
     Value<String?> dedupeKey = const Value.absent(),
     String? state,
     Value<String?> failure = const Value.absent(),
@@ -6075,6 +6164,7 @@ class ImportJobPhotoRow extends DataClass
     offsetMinutes: offsetMinutes.present
         ? offsetMinutes.value
         : this.offsetMinutes,
+    dateSource: dateSource.present ? dateSource.value : this.dateSource,
     dedupeKey: dedupeKey.present ? dedupeKey.value : this.dedupeKey,
     state: state ?? this.state,
     failure: failure.present ? failure.value : this.failure,
@@ -6097,6 +6187,9 @@ class ImportJobPhotoRow extends DataClass
       offsetMinutes: data.offsetMinutes.present
           ? data.offsetMinutes.value
           : this.offsetMinutes,
+      dateSource: data.dateSource.present
+          ? data.dateSource.value
+          : this.dateSource,
       dedupeKey: data.dedupeKey.present ? data.dedupeKey.value : this.dedupeKey,
       state: data.state.present ? data.state.value : this.state,
       failure: data.failure.present ? data.failure.value : this.failure,
@@ -6116,6 +6209,7 @@ class ImportJobPhotoRow extends DataClass
           ..write('localDate: $localDate, ')
           ..write('secondsOfDay: $secondsOfDay, ')
           ..write('offsetMinutes: $offsetMinutes, ')
+          ..write('dateSource: $dateSource, ')
           ..write('dedupeKey: $dedupeKey, ')
           ..write('state: $state, ')
           ..write('failure: $failure')
@@ -6135,6 +6229,7 @@ class ImportJobPhotoRow extends DataClass
     localDate,
     secondsOfDay,
     offsetMinutes,
+    dateSource,
     dedupeKey,
     state,
     failure,
@@ -6153,6 +6248,7 @@ class ImportJobPhotoRow extends DataClass
           other.localDate == this.localDate &&
           other.secondsOfDay == this.secondsOfDay &&
           other.offsetMinutes == this.offsetMinutes &&
+          other.dateSource == this.dateSource &&
           other.dedupeKey == this.dedupeKey &&
           other.state == this.state &&
           other.failure == this.failure);
@@ -6169,6 +6265,7 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
   final Value<LocalDate> localDate;
   final Value<int> secondsOfDay;
   final Value<int?> offsetMinutes;
+  final Value<String?> dateSource;
   final Value<String?> dedupeKey;
   final Value<String> state;
   final Value<String?> failure;
@@ -6184,6 +6281,7 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
     this.localDate = const Value.absent(),
     this.secondsOfDay = const Value.absent(),
     this.offsetMinutes = const Value.absent(),
+    this.dateSource = const Value.absent(),
     this.dedupeKey = const Value.absent(),
     this.state = const Value.absent(),
     this.failure = const Value.absent(),
@@ -6200,6 +6298,7 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
     required LocalDate localDate,
     required int secondsOfDay,
     this.offsetMinutes = const Value.absent(),
+    this.dateSource = const Value.absent(),
     this.dedupeKey = const Value.absent(),
     required String state,
     this.failure = const Value.absent(),
@@ -6221,6 +6320,7 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
     Expression<String>? localDate,
     Expression<int>? secondsOfDay,
     Expression<int>? offsetMinutes,
+    Expression<String>? dateSource,
     Expression<String>? dedupeKey,
     Expression<String>? state,
     Expression<String>? failure,
@@ -6237,6 +6337,7 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
       if (localDate != null) 'local_date': localDate,
       if (secondsOfDay != null) 'seconds_of_day': secondsOfDay,
       if (offsetMinutes != null) 'offset_minutes': offsetMinutes,
+      if (dateSource != null) 'date_source': dateSource,
       if (dedupeKey != null) 'dedupe_key': dedupeKey,
       if (state != null) 'state': state,
       if (failure != null) 'failure': failure,
@@ -6255,6 +6356,7 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
     Value<LocalDate>? localDate,
     Value<int>? secondsOfDay,
     Value<int?>? offsetMinutes,
+    Value<String?>? dateSource,
     Value<String?>? dedupeKey,
     Value<String>? state,
     Value<String?>? failure,
@@ -6271,6 +6373,7 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
       localDate: localDate ?? this.localDate,
       secondsOfDay: secondsOfDay ?? this.secondsOfDay,
       offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+      dateSource: dateSource ?? this.dateSource,
       dedupeKey: dedupeKey ?? this.dedupeKey,
       state: state ?? this.state,
       failure: failure ?? this.failure,
@@ -6313,6 +6416,9 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
     if (offsetMinutes.present) {
       map['offset_minutes'] = Variable<int>(offsetMinutes.value);
     }
+    if (dateSource.present) {
+      map['date_source'] = Variable<String>(dateSource.value);
+    }
     if (dedupeKey.present) {
       map['dedupe_key'] = Variable<String>(dedupeKey.value);
     }
@@ -6341,6 +6447,7 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
           ..write('localDate: $localDate, ')
           ..write('secondsOfDay: $secondsOfDay, ')
           ..write('offsetMinutes: $offsetMinutes, ')
+          ..write('dateSource: $dateSource, ')
           ..write('dedupeKey: $dedupeKey, ')
           ..write('state: $state, ')
           ..write('failure: $failure, ')
@@ -8776,6 +8883,7 @@ typedef $$ImportJobsTableCreateCompanionBuilder = ImportJobsCompanion Function({
   Value<bool> paused,
   Value<String?> createFailure,
   required DateTime createdAt,
+  Value<String?> coverPhotoId,
   Value<int> rowid,
 });
 typedef $$ImportJobsTableUpdateCompanionBuilder = ImportJobsCompanion Function({
@@ -8793,6 +8901,7 @@ typedef $$ImportJobsTableUpdateCompanionBuilder = ImportJobsCompanion Function({
   Value<bool> paused,
   Value<String?> createFailure,
   Value<DateTime> createdAt,
+  Value<String?> coverPhotoId,
   Value<int> rowid,
 });
 
@@ -8877,6 +8986,11 @@ class $$ImportJobsTableFilterComposer
         column: $table.createdAt,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<String> get coverPhotoId => $composableBuilder(
+    column: $table.coverPhotoId,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$ImportJobsTableOrderingComposer
@@ -8957,6 +9071,11 @@ class $$ImportJobsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get coverPhotoId => $composableBuilder(
+    column: $table.coverPhotoId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ImportJobsTableAnnotationComposer
@@ -9013,6 +9132,11 @@ class $$ImportJobsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get coverPhotoId => $composableBuilder(
+    column: $table.coverPhotoId,
+    builder: (column) => column,
+  );
 }
 
 class $$ImportJobsTableTableManager
@@ -9060,6 +9184,7 @@ class $$ImportJobsTableTableManager
                 Value<bool> paused = const Value.absent(),
                 Value<String?> createFailure = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> coverPhotoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ImportJobsCompanion(
                 id: id,
@@ -9076,6 +9201,7 @@ class $$ImportJobsTableTableManager
                 paused: paused,
                 createFailure: createFailure,
                 createdAt: createdAt,
+                coverPhotoId: coverPhotoId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9094,6 +9220,7 @@ class $$ImportJobsTableTableManager
                 Value<bool> paused = const Value.absent(),
                 Value<String?> createFailure = const Value.absent(),
                 required DateTime createdAt,
+                Value<String?> coverPhotoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ImportJobsCompanion.insert(
                 id: id,
@@ -9110,6 +9237,7 @@ class $$ImportJobsTableTableManager
                 paused: paused,
                 createFailure: createFailure,
                 createdAt: createdAt,
+                coverPhotoId: coverPhotoId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9158,6 +9286,7 @@ typedef $$ImportJobPhotosTableCreateCompanionBuilder =
       required LocalDate localDate,
       required int secondsOfDay,
       Value<int?> offsetMinutes,
+      Value<String?> dateSource,
       Value<String?> dedupeKey,
       required String state,
       Value<String?> failure,
@@ -9175,6 +9304,7 @@ typedef $$ImportJobPhotosTableUpdateCompanionBuilder =
       Value<LocalDate> localDate,
       Value<int> secondsOfDay,
       Value<int?> offsetMinutes,
+      Value<String?> dateSource,
       Value<String?> dedupeKey,
       Value<String> state,
       Value<String?> failure,
@@ -9238,6 +9368,11 @@ class $$ImportJobPhotosTableFilterComposer
 
   ColumnFilters<int> get offsetMinutes => $composableBuilder(
     column: $table.offsetMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateSource => $composableBuilder(
+    column: $table.dateSource,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9316,6 +9451,11 @@ class $$ImportJobPhotosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get dateSource => $composableBuilder(
+    column: $table.dateSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get dedupeKey => $composableBuilder(
     column: $table.dedupeKey,
     builder: (column) => ColumnOrderings(column),
@@ -9377,6 +9517,11 @@ class $$ImportJobPhotosTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get dateSource => $composableBuilder(
+    column: $table.dateSource,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get dedupeKey =>
       $composableBuilder(column: $table.dedupeKey, builder: (column) => column);
 
@@ -9434,6 +9579,7 @@ class $$ImportJobPhotosTableTableManager
                 Value<LocalDate> localDate = const Value.absent(),
                 Value<int> secondsOfDay = const Value.absent(),
                 Value<int?> offsetMinutes = const Value.absent(),
+                Value<String?> dateSource = const Value.absent(),
                 Value<String?> dedupeKey = const Value.absent(),
                 Value<String> state = const Value.absent(),
                 Value<String?> failure = const Value.absent(),
@@ -9449,6 +9595,7 @@ class $$ImportJobPhotosTableTableManager
                 localDate: localDate,
                 secondsOfDay: secondsOfDay,
                 offsetMinutes: offsetMinutes,
+                dateSource: dateSource,
                 dedupeKey: dedupeKey,
                 state: state,
                 failure: failure,
@@ -9466,6 +9613,7 @@ class $$ImportJobPhotosTableTableManager
                 required LocalDate localDate,
                 required int secondsOfDay,
                 Value<int?> offsetMinutes = const Value.absent(),
+                Value<String?> dateSource = const Value.absent(),
                 Value<String?> dedupeKey = const Value.absent(),
                 required String state,
                 Value<String?> failure = const Value.absent(),
@@ -9481,6 +9629,7 @@ class $$ImportJobPhotosTableTableManager
                 localDate: localDate,
                 secondsOfDay: secondsOfDay,
                 offsetMinutes: offsetMinutes,
+                dateSource: dateSource,
                 dedupeKey: dedupeKey,
                 state: state,
                 failure: failure,

@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ourney/app/providers.dart';
 import 'package:ourney/data/db/app_database.dart';
 import 'package:ourney/features/checkin/photo_compressor.dart';
 import 'package:ourney/features/import/data/import_draft.dart';
@@ -10,10 +12,13 @@ import 'package:ourney/features/import/data/import_files.dart';
 import 'package:ourney/features/import/data/import_job.dart';
 import 'package:ourney/features/import/data/import_job_runner.dart';
 import 'package:ourney/features/import/data/import_job_store.dart';
+import 'package:ourney/features/import/data/import_providers.dart';
 import 'package:ourney/features/import/data/import_types.dart';
+import 'package:ourney/features/import/data/photo_dates.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../journeys/journeys_fakes.dart' show testNow, testTz;
+import '../sharing/sharing_fakes.dart' show FakeSharingRepository;
 
 /// What the server holds: journeys by id and check-ins by id, so a repeated
 /// id is a no-op exactly like the real (idempotent) repositories. Files are
@@ -32,6 +37,8 @@ class Env {
 
   final Map<String, ImportedJourneyDraft> journeys = {};
   final Map<String, CheckInDraft> checkIns = {};
+  final coverUpdates =
+      <({String journeyId, String? coverCheckInId, bool checkInSaved})>[];
   int createCalls = 0;
   int submitCalls = 0;
   final Set<String> failPhotos = {};
@@ -44,6 +51,10 @@ class Env {
   String? holdOnPhoto;
   Object failure = const OurneyException(OurneyErrorCode.offline);
   Object? createFailure;
+  Object? coverFailure;
+  int coverFailuresLeft = 0;
+  Completer<void>? holdCover;
+  final coverRetried = Completer<void>();
   String? signedIn = 'u1';
   bool policyPaused = false;
 
@@ -119,6 +130,21 @@ class Env {
           if (failPhotos.contains(d.id)) throw failure;
           checkIns.putIfAbsent(d.id!, () => d);
         },
+        updateCover: (id, checkInId) async {
+          coverUpdates.add((
+            journeyId: id,
+            coverCheckInId: checkInId,
+            checkInSaved: checkIns[checkInId]?.journeyId == id,
+          ));
+          if (coverUpdates.length == 2) coverRetried.complete();
+          if (holdCover != null) await holdCover!.future;
+          if (coverFailuresLeft > 0) {
+            coverFailuresLeft--;
+            throw const OurneyException(OurneyErrorCode.offline);
+          }
+          final fail = coverFailure;
+          if (fail != null) throw fail;
+        },
         discardFiles: LocalDraftFiles(rootsOf: () async => [tmp.path]).discard,
       );
 
@@ -128,6 +154,8 @@ class Env {
     int photos = 4,
     String owner = 'u1',
     String timezone = testTz,
+    String? coverPhotoId,
+    List<PhotoDateSource?> dateSources = const [],
   }) => buildImportJob(
     id: id,
     ownerId: owner,
@@ -137,6 +165,7 @@ class Env {
     continues: false,
     timezone: timezone,
     now: testNow,
+    coverPhotoId: coverPhotoId,
     photos: [
       for (var i = 0; i < photos; i++)
         DraftPhoto(
@@ -145,6 +174,7 @@ class Env {
           dedupeKey: '$id-k$i',
           order: i,
           date: LocalDate(2024, 2, 1 + i),
+          source: dateSources.elementAtOrNull(i),
         )..caption = i == 3 ? '   ' : '  Kỷ niệm 😀 $i  ',
     ],
   );
@@ -193,6 +223,155 @@ void main() {
     expect(env.checkIns['long-photo']!.caption!.runes.length, captionMax);
     expect((await store.get('long'))!.complete, isTrue);
   }, timeout: const Timeout(Duration(seconds: 30)));
+
+  test('the cover defaults to the first dated photo in timeline order', () {
+    final job = buildImportJob(
+      id: 'j1',
+      ownerId: 'u1',
+      title: 'Trip',
+      type: importTypes.firstWhere((t) => t.id == 'trip'),
+      layout: 'memory',
+      continues: false,
+      timezone: testTz,
+      now: testNow,
+      coverPhotoId: 'undated',
+      photos: [
+        DraftPhoto(id: 'undated', path: 'a', dedupeKey: 'a', order: 0),
+        DraftPhoto(
+          id: 'later',
+          path: 'b',
+          dedupeKey: 'b',
+          order: 1,
+          date: const LocalDate(2024, 2, 2),
+        ),
+        DraftPhoto(
+          id: 'first',
+          path: 'c',
+          dedupeKey: 'c',
+          order: 2,
+          date: const LocalDate(2024, 2, 1),
+        ),
+      ],
+    );
+    expect(job.coverPhotoId, 'first');
+    expect(env.job('default').coverPhotoId, 'default-ph0');
+  });
+
+  test('the chosen cover is updated once after its check-in saves', () async {
+    final runner = env.runner(store);
+    await runner.enqueue(env.job('j1', photos: 2, coverPhotoId: 'j1-ph1'));
+    expect((await store.get('j1'))!.coverPhotoId, 'j1-ph1');
+
+    env.failPhotos.add('j1-ph1');
+    await runner.run('j1');
+    expect(env.coverUpdates, isEmpty);
+
+    env.failPhotos.clear();
+    await runner.retryFailed('j1');
+    await runner.run('j1');
+    expect(env.coverUpdates, [
+      (journeyId: 'j1', coverCheckInId: 'j1-ph1', checkInSaved: true),
+    ]);
+  });
+
+  test(
+    'two cover failures leave the import complete without more retries',
+    () async {
+      final runner = env.runner(store);
+      env.coverFailure = const OurneyException(OurneyErrorCode.offline);
+      await runner.enqueue(env.job('j1', photos: 2));
+
+      final result = await runner.run('j1');
+      expect(result.end, ImportRunEnd.finished);
+      final job = (await store.get('j1'))!;
+      expect(job.phase, ImportPhase.done);
+      expect(job.complete, isTrue);
+      expect(env.checkIns.keys, ['j1-ph0', 'j1-ph1']);
+
+      await env.coverRetried.future.timeout(const Duration(seconds: 5));
+      await runner.run('j1');
+      expect(env.coverUpdates, [
+        (journeyId: 'j1', coverCheckInId: 'j1-ph0', checkInSaved: true),
+        (journeyId: 'j1', coverCheckInId: 'j1-ph0', checkInSaved: true),
+      ]);
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
+
+  test('a failed cover update retries once after all photos save', () async {
+    final runner = env.runner(store);
+    env.coverFailuresLeft = 1;
+    await runner.enqueue(env.job('j1', photos: 2));
+    expect((await runner.run('j1')).end, ImportRunEnd.finished);
+    await env.coverRetried.future.timeout(const Duration(seconds: 5));
+    expect(env.coverFailuresLeft, 0);
+    expect(env.coverUpdates, hasLength(2));
+    expect(env.coverUpdates.every((u) => u.checkInSaved), isTrue);
+    expect(env.checkIns, hasLength(2));
+    expect((await store.get('j1'))!.complete, isTrue);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  test(
+    'a stalled cover update never stalls photo uploads or completion',
+    () async {
+      final runner = env.runner(store);
+      env.holdCover = Completer<void>();
+      await runner.enqueue(env.job('j1', photos: 3));
+      final result = await runner.run('j1').timeout(const Duration(seconds: 5));
+      expect(result.end, ImportRunEnd.finished);
+      expect(env.coverUpdates, hasLength(1));
+      expect(env.checkIns, hasLength(3));
+      expect((await store.get('j1'))!.complete, isTrue);
+      expect(runner.isRunning('j1'), isFalse);
+      env.holdCover!.complete();
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
+
+  test(
+    'retrying another photo does not repeat a successful cover update',
+    () async {
+      final runner = env.runner(store);
+      env.failPhotos.add('j1-ph1');
+      await runner.enqueue(env.job('j1', photos: 2));
+      await runner.run('j1');
+      expect(env.coverUpdates, hasLength(1));
+      env.failPhotos.clear();
+      await runner.retryFailed('j1');
+      expect(env.coverUpdates, hasLength(1));
+      expect((await store.get('j1'))!.complete, isTrue);
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
+
+  test('updating a cover preserves existing story text', () async {
+    final sharing = FakeSharingRepository(
+      story: const JourneyStory(
+        title: 'Hội An',
+        intro: 'A weekend with friends',
+        lessons: 'Leave time for the market',
+        coverCheckInId: 'previous-photo',
+      ),
+    );
+    final container = ProviderContainer.test(
+      overrides: [
+        currentUserIdProvider.overrideWithValue('u1'),
+        sharingRepositoryProvider.overrideWithValue(sharing),
+        importJobStoreProvider.overrideWithValue(store),
+        importFilesProvider.overrideWithValue(env.files),
+      ],
+    );
+
+    await container
+        .read(importJobRunnerProvider)
+        .updateCover('j1', 'new-photo');
+
+    expect(sharing.calls, ['story']);
+    expect(sharing.savedStory?.coverCheckInId, 'new-photo');
+    expect(sharing.savedStory?.title, 'Hội An');
+    expect(sharing.savedStory?.intro, 'A weekend with friends');
+    expect(sharing.savedStory?.lessons, 'Leave time for the market');
+  });
 
   test('the run keeps app-owned copies of the picked photos', () async {
     final job = env.job('j1', photos: 2);
@@ -505,6 +684,7 @@ void main() {
         },
         createJourney: good.createJourney,
         submit: good.submit,
+        updateCover: good.updateCover,
         discardFiles: good.discardFiles,
       );
       await runner.run('j1');
@@ -574,6 +754,7 @@ void main() {
         compress: (_) async => throw const PhotoCompressException('x'),
         createJourney: good.createJourney,
         submit: good.submit,
+        updateCover: good.updateCover,
         discardFiles: good.discardFiles,
       );
       await broken.run('j1');
@@ -649,20 +830,37 @@ void main() {
     expect(env.checkIns.keys, ['j1-ph0', 'j1-ph1']);
   });
 
-  test('reopening keeps the kept copies and drops the rows', () async {
-    final runner = env.runner(store);
-    await runner.enqueue(env.job('j1', photos: 2));
-    env.createFailure = const OurneyException(OurneyErrorCode.offline);
-    await runner.run('j1');
-    final before = (await store.get('j1'))!;
-    final reopened = await runner.reopen('j1');
-    expect(reopened!.photos, hasLength(2));
-    expect(reopened.photos.first.caption, 'Kỷ niệm 😀 0');
-    expect(await store.get('j1'), isNull);
-    for (final p in before.photos) {
-      expect(env.exists(p.sourcePath!), isTrue);
-    }
-  });
+  test(
+    'reopening keeps the copies and date sources and drops the rows',
+    () async {
+      final runner = env.runner(store);
+      const sources = [
+        PhotoDateSource.filename,
+        PhotoDateSource.exif,
+        PhotoDateSource.file,
+        PhotoDateSource.manual,
+        null,
+      ];
+      await runner.enqueue(
+        env.job('j1', photos: sources.length, dateSources: sources),
+      );
+      env.createFailure = const OurneyException(OurneyErrorCode.offline);
+      await runner.run('j1');
+      final before = (await store.get('j1'))!;
+      final rows = await db.select(db.importJobPhotos).get();
+      expect(
+        {for (final photo in rows) photo.position: photo.dateSource},
+        {for (final (i, source) in sources.indexed) i: source?.wire},
+      );
+      final reopened = await runner.reopen('j1');
+      expect(reopened!.photos.map((photo) => photo.source), sources);
+      expect(reopened.photos.first.caption, 'Kỷ niệm 😀 0');
+      expect(await store.get('j1'), isNull);
+      for (final p in before.photos) {
+        expect(env.exists(p.sourcePath!), isTrue);
+      }
+    },
+  );
 
   test('sweeping keeps stored and held folders, drops the rest', () async {
     final runner = env.runner(store);

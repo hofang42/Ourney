@@ -277,10 +277,15 @@ class ImportPhotoTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ui = context.ui;
     final on = photo.selected;
+    final screenshotLabel = photo.likelyScreenshot
+        ? ImportL10n.of(context).import_screenshotChip
+        : null;
     return UiPressable(
       onPressed: onPressed,
       selected: on,
-      semanticLabel: semantic,
+      semanticLabel: screenshotLabel == null
+          ? semantic
+          : '$semantic, $screenshotLabel',
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(UiRadius.input),
       child: Container(
@@ -321,6 +326,19 @@ class ImportPhotoTile extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (screenshotLabel != null)
+                    Positioned(
+                      left: 4,
+                      right: 4,
+                      bottom: 4,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: UiTag(
+                          key: const ValueKey('import-screenshot-chip'),
+                          label: screenshotLabel,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -335,6 +353,89 @@ class ImportPhotoTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class ImportUncertainNotice extends StatelessWidget {
+  const ImportUncertainNotice({
+    required this.count,
+    required this.onReview,
+    required this.onDismiss,
+    super.key,
+  });
+
+  final int count;
+  final VoidCallback onReview;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = ImportL10n.of(context);
+    final ui = context.ui;
+    return UiCard(
+      color: ui.fill,
+      borderColor: ui.border,
+      radius: UiRadius.input,
+      shadowOffset: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              OurneyIcon(
+                name: 'warning',
+                flat: true,
+                size: 20,
+                color: ui.inkMuted,
+              ),
+              const SizedBox(width: UiSpace.sm),
+              Expanded(
+                child: Text(
+                  l10n.import_uncertainTitle(count),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: UiText.body(
+                    size: 14,
+                    weight: FontWeight.w700,
+                    height: 1.35,
+                    color: ui.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: UiSpace.sm),
+          Text(
+            l10n.import_uncertainBody,
+            maxLines: 6,
+            overflow: TextOverflow.ellipsis,
+            style: UiText.body(size: 13, height: 1.4, color: ui.inkMuted),
+          ),
+          Wrap(
+            spacing: UiSpace.md,
+            children: [
+              UiTextAction(
+                key: const ValueKey('import-uncertain-review'),
+                label: l10n.import_uncertainReview,
+                expand: false,
+                size: 13,
+                alignment: AlignmentDirectional.centerStart,
+                onPressed: onReview,
+              ),
+              UiTextAction(
+                key: const ValueKey('import-uncertain-ok'),
+                label: l10n.import_uncertainOk,
+                expand: false,
+                size: 13,
+                alignment: AlignmentDirectional.centerStart,
+                onPressed: onDismiss,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -370,11 +471,22 @@ class ImportTimelineTile extends StatelessWidget {
     final ui = context.ui;
     final source = switch (photo.source) {
       PhotoDateSource.exif => l10n.import_sourceExif,
+      PhotoDateSource.filename => l10n.import_sourceFilename,
       PhotoDateSource.file => l10n.import_sourceFile,
       PhotoDateSource.manual => l10n.import_sourceManual,
       null => null,
     };
+    final uncertain = photo.source?.isUncertain ?? false;
     final hasCaption = photo.caption?.trim().isNotEmpty ?? false;
+    final semanticLabel = selecting
+        ? (selected
+              ? l10n.import_deselectPhoto(dateLabel)
+              : l10n.import_selectPhoto(dateLabel))
+        : undated
+        ? l10n.import_editDate(dateLabel)
+        : hasCaption
+        ? l10n.import_captionEdit(photo.caption!, dateLabel)
+        : l10n.import_captionOpen(dateLabel);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -383,15 +495,9 @@ class ImportTimelineTile extends StatelessWidget {
             child: UiPressable(
               onPressed: onTap,
               selected: selecting && selected,
-              semanticLabel: selecting
-                  ? (selected
-                        ? l10n.import_deselectPhoto(dateLabel)
-                        : l10n.import_selectPhoto(dateLabel))
-                  : undated
-                  ? l10n.import_editDate(dateLabel)
-                  : hasCaption
-                  ? l10n.import_captionEdit(photo.caption!, dateLabel)
-                  : l10n.import_captionOpen(dateLabel),
+              semanticLabel: uncertain
+                  ? '$semanticLabel, $source'
+                  : semanticLabel,
               excludeChildSemantics: true,
               borderRadius: BorderRadius.circular(UiRadius.input),
               child: Container(
@@ -441,15 +547,30 @@ class ImportTimelineTile extends StatelessWidget {
                             ),
                           ),
                           if (source != null)
-                            Text(
-                              source,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: UiText.body(
-                                size: 11,
-                                height: 1.4,
-                                color: ui.inkMuted,
-                              ),
+                            Row(
+                              children: [
+                                if (uncertain) ...[
+                                  OurneyIcon(
+                                    name: 'warning',
+                                    size: 13,
+                                    flat: true,
+                                    color: ui.inkMuted,
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    source,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: UiText.body(
+                                      size: 11,
+                                      height: 1.4,
+                                      color: ui.inkMuted,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           if (!undated &&
                               !selecting &&

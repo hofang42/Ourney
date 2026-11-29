@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ourney_core/ourney_core.dart' show JourneyStory;
 
 import '../../../app/providers.dart';
 import '../../checkin/photo_compressor.dart';
@@ -28,6 +29,26 @@ final importJobRunnerProvider = Provider<ImportJobRunner>((ref) {
         ref.read(sharingRepositoryProvider).createImported(draft),
     submit: (draft) async {
       await ref.read(checkInRepositoryProvider).submit(draft);
+    },
+    updateCover: (id, checkInId) async {
+      final owner = ref.read(currentUserIdProvider);
+      if (owner == null) return;
+      final repo = ref.read(sharingRepositoryProvider);
+      // The story could have been edited while a failed cover awaited retry.
+      final state = await repo.watchShareState(id).first;
+      if (ref.read(currentUserIdProvider) != owner ||
+          ref.read(appUpdateWorkPausedProvider)) {
+        return;
+      }
+      await repo.updateStory(
+        id,
+        JourneyStory(
+          title: state.story.title,
+          intro: state.story.intro,
+          lessons: state.story.lessons,
+          coverCheckInId: checkInId,
+        ),
+      );
     },
     discardFiles: (paths) => ref.read(draftFilesProvider).discard(paths),
     now: () => ref.read(journeysClockProvider).now(),

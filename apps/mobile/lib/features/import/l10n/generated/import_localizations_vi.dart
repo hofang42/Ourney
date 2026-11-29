@@ -482,4 +482,54 @@ class ImportL10nVi extends ImportL10n {
 
   @override
   String get import_doneWrite => 'Viết vài dòng cho hành trình';
+
+  @override
+  String import_readingDates(int done, int total) {
+    return 'Đang đọc ngày chụp… $done/$total';
+  }
+
+  @override
+  String get import_screenshotChip => 'Ảnh màn hình';
+
+  @override
+  String get import_sourceFilename => 'Ngày trong tên tệp';
+
+  @override
+  String import_uncertainTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ảnh chưa chắc ngày',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get import_uncertainBody =>
+      'Ảnh nhận qua tin nhắn thường mất ngày chụp. Ngày của các ảnh này lấy từ tên tệp hoặc ngày lưu vào máy.';
+
+  @override
+  String get import_uncertainReview => 'Xem các ảnh này';
+
+  @override
+  String get import_uncertainOk => 'Ngày đúng rồi';
+
+  @override
+  String get import_rangeStretch => 'ảnh cuối có thể sai ngày';
+
+  @override
+  String get import_rangeStretchFirst => 'ảnh đầu có thể sai ngày';
+
+  @override
+  String get import_undatedRemove => 'Bỏ các ảnh này';
+
+  @override
+  String get import_soloNote =>
+      'Hành trình kể lại chỉ có mình bạn. Bạn có thể chia sẻ sau khi lưu.';
+
+  @override
+  String get import_coverSet => 'Đặt làm ảnh bìa';
+
+  @override
+  String get import_coverLabel => 'Ảnh bìa';
 }

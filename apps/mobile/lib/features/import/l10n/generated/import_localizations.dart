@@ -835,6 +835,84 @@ abstract class ImportL10n {
   /// In vi, this message translates to:
   /// **'Viết vài dòng cho hành trình'**
   String get import_doneWrite;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đọc ngày chụp… {done}/{total}'**
+  String import_readingDates(int done, int total);
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh màn hình'**
+  String get import_screenshotChip;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày trong tên tệp'**
+  String get import_sourceFilename;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, other{{count} ảnh chưa chắc ngày}}'**
+  String import_uncertainTitle(int count);
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh nhận qua tin nhắn thường mất ngày chụp. Ngày của các ảnh này lấy từ tên tệp hoặc ngày lưu vào máy.'**
+  String get import_uncertainBody;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem các ảnh này'**
+  String get import_uncertainReview;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày đúng rồi'**
+  String get import_uncertainOk;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'ảnh cuối có thể sai ngày'**
+  String get import_rangeStretch;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'ảnh đầu có thể sai ngày'**
+  String get import_rangeStretchFirst;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ các ảnh này'**
+  String get import_undatedRemove;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hành trình kể lại chỉ có mình bạn. Bạn có thể chia sẻ sau khi lưu.'**
+  String get import_soloNote;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt làm ảnh bìa'**
+  String get import_coverSet;
+
+  /// Retell dates and cover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh bìa'**
+  String get import_coverLabel;
 }
 
 class _ImportL10nDelegate extends LocalizationsDelegate<ImportL10n> {

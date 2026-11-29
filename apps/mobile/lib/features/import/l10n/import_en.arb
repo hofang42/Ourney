@@ -583,5 +583,70 @@
   },
   "import_captionHideKeyboard": "Close the keyboard",
   "import_captionEdit": "Edit caption for the photo on {date}: {caption}",
-  "import_doneWrite": "Add a few words to the journey"
+  "import_doneWrite": "Add a few words to the journey",
+  "import_readingDates": "Reading photo dates… {done}/{total}",
+  "@import_readingDates": {
+    "description": "Retell dates and cover.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "import_screenshotChip": "Screenshot",
+  "@import_screenshotChip": {
+    "description": "Retell dates and cover."
+  },
+  "import_sourceFilename": "Date from file name",
+  "@import_sourceFilename": {
+    "description": "Retell dates and cover."
+  },
+  "import_uncertainTitle": "{count, plural, =1{1 photo may have the wrong date} other{{count} photos may have the wrong date}}",
+  "@import_uncertainTitle": {
+    "description": "Retell dates and cover.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "import_uncertainBody": "Photos sent through chat apps often lose their date. These dates come from the file name or the day the photo was saved.",
+  "@import_uncertainBody": {
+    "description": "Retell dates and cover."
+  },
+  "import_uncertainReview": "Show these photos",
+  "@import_uncertainReview": {
+    "description": "Retell dates and cover."
+  },
+  "import_uncertainOk": "Dates look right",
+  "@import_uncertainOk": {
+    "description": "Retell dates and cover."
+  },
+  "import_rangeStretch": "the last photo may have the wrong date",
+  "@import_rangeStretch": {
+    "description": "Retell dates and cover."
+  },
+  "import_rangeStretchFirst": "the first photo may have the wrong date",
+  "@import_rangeStretchFirst": {
+    "description": "Retell dates and cover."
+  },
+  "import_undatedRemove": "Leave these out",
+  "@import_undatedRemove": {
+    "description": "Retell dates and cover."
+  },
+  "import_soloNote": "A retold journey is just yours. You can share it after saving.",
+  "@import_soloNote": {
+    "description": "Retell dates and cover."
+  },
+  "import_coverSet": "Use as cover",
+  "@import_coverSet": {
+    "description": "Retell dates and cover."
+  },
+  "import_coverLabel": "Cover",
+  "@import_coverLabel": {
+    "description": "Retell dates and cover."
+  }
 }

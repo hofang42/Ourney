@@ -1,14 +1,32 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:ourney/features/import/data/import_draft.dart';
 import 'package:ourney/features/import/data/import_photo_picker.dart';
 import 'package:ourney/features/import/data/photo_dates.dart';
 import 'package:ourney/shared/time_zones.dart';
 import 'package:ourney_core/ourney_core.dart';
+import 'package:path/path.dart' as p;
 
 import '../journeys/journeys_fakes.dart' show testNow, testTz;
 import 'import_fakes.dart';
+
+class _TestImagePicker extends ImagePicker {
+  _TestImagePicker(this.files);
+
+  final List<XFile> files;
+
+  @override
+  Future<List<XFile>> pickMultiImage({
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    int? limit,
+    bool requestFullMetadata = true,
+  }) async => files;
+}
 
 /// A minimal JPEG whose EXIF block holds only `DateTimeOriginal` (big endian).
 Uint8List jpegWithExif(String dateTimeOriginal) {
@@ -74,26 +92,99 @@ void main() {
     });
   });
 
-  group('resolvePhotoMoment fallbacks', () {
-    PhotoMoment? resolve({ExifMoment? exif, DateTime? modified}) =>
-        resolvePhotoMoment(
-          exif: exif,
-          modified: modified,
-          now: DateTime(2026, 10, 16, 12),
-          today: today,
-        );
+  group('dateFromFilename', () {
+    final now = DateTime(2026, 10, 16, 10);
+    const seconds = 9 * 3600 + 15 * 60 + 30;
+    final examples = {
+      'img-20240203-wa0003.jpg': importNoonSeconds,
+      'IMG_20240203_091530.jpg': seconds,
+      'IMG_20240203_091530_1.jpg': seconds,
+      '20240203_091530(0).jpg': seconds,
+      '20240203_091530~2.jpg': seconds,
+      '20240203_091530-copy.jpg': seconds,
+      'Screenshot_20240203_091530_Chrome.jpg': seconds,
+      'PXL_20240203_091530123.PORTRAIT.jpg': seconds,
+      'Screenshot_20240203-091530_App.png': seconds,
+      '20240203_091530': seconds,
+    };
+    for (final example in examples.entries) {
+      test('reads ${example.key}', () {
+        expect(dateFromFilename(example.key, now: now), (
+          date: const LocalDate(2024, 2, 3),
+          secondsOfDay: example.value,
+        ));
+      });
+    }
 
-    test('EXIF wins over the file time', () {
+    test('rejects old, future, invalid and unmatched names', () {
+      for (final name in [
+        'IMG-19891231-WA0001.jpg',
+        'IMG-20261017-WA0001.jpg',
+        'IMG_20261016_100001.jpg',
+        'IMG_20240230_091530.jpg',
+        '20240203_246060.jpg',
+        'unrelated.jpg',
+      ]) {
+        expect(dateFromFilename(name, now: now), isNull, reason: name);
+      }
+      expect(dateFromFilename('IMG-20261016-WA0001.jpg', now: now), (
+        date: today,
+        secondsOfDay: importNoonSeconds,
+      ));
+    });
+  });
+
+  test('wire sources retain compatibility and mark uncertain dates', () {
+    expect(PhotoDateSource.fromWire('filename'), PhotoDateSource.filename);
+    expect(PhotoDateSource.fromWire('file'), PhotoDateSource.file);
+    expect(PhotoDateSource.fromWire('exif'), PhotoDateSource.exif);
+    expect(PhotoDateSource.fromWire('manual'), PhotoDateSource.manual);
+    expect(PhotoDateSource.fromWire('unknown'), PhotoDateSource.manual);
+    expect(PhotoDateSource.values.where((source) => source.isUncertain), [
+      PhotoDateSource.filename,
+      PhotoDateSource.file,
+    ]);
+  });
+
+  group('resolvePhotoMoment fallbacks', () {
+    PhotoMoment? resolve({
+      ExifMoment? exif,
+      String? name,
+      DateTime? modified,
+    }) => resolvePhotoMoment(
+      exif: exif,
+      name: name,
+      modified: modified,
+      now: DateTime(2026, 10, 16, 12),
+      today: today,
+    );
+
+    test('EXIF wins over the file name and modified time', () {
       final m = resolve(
         exif: parseExifDateTime('2024:02:03 09:00:00'),
+        name: 'IMG-20231231-WA0001.jpg',
         modified: DateTime(2020, 1, 1),
       )!;
       expect(m.source, PhotoDateSource.exif);
       expect(m.date, const LocalDate(2024, 2, 3));
     });
 
-    test('a plausible file time is the fallback', () {
-      final m = resolve(modified: DateTime(2021, 5, 6, 8))!;
+    test('a plausible file name wins over the modified time', () {
+      final m = resolve(
+        exif: parseExifDateTime('1989:12:31 09:00:00'),
+        name: 'IMG_20240203_091530.jpg',
+        modified: DateTime(2020, 1, 1),
+      )!;
+      expect(m.source, PhotoDateSource.filename);
+      expect(m.date, const LocalDate(2024, 2, 3));
+      expect(m.secondsOfDay, 9 * 3600 + 15 * 60 + 30);
+    });
+
+    test('a plausible file time is the final fallback', () {
+      final m = resolve(
+        name: 'IMG-20310101-WA0001.jpg',
+        modified: DateTime(2021, 5, 6, 8),
+      )!;
       expect(m.source, PhotoDateSource.file);
       expect(m.date, const LocalDate(2021, 5, 6));
     });
@@ -104,6 +195,10 @@ void main() {
 
     test('a file time before 1990 leaves it undated', () {
       expect(resolve(modified: DateTime(1970)), isNull);
+    });
+
+    test('a file time later today leaves it undated', () {
+      expect(resolve(modified: DateTime(2026, 10, 16, 13)), isNull);
     });
 
     test('an EXIF date in the future or before 1990 is ignored', () {
@@ -208,6 +303,67 @@ void main() {
   });
 
   group('picking', () {
+    test('a cancelled pick does not report date reading progress', () async {
+      final picker = ImagePickerImportPicker(_TestImagePicker([]));
+      final picked = await picker.pickPhotos(
+        onProgress: (done, total) => fail('Unexpected progress: $done/$total'),
+      );
+      expect(picked, isEmpty);
+    });
+
+    test(
+      'reports each file and carries its name and screenshot hint',
+      () async {
+        final dir = await Directory.systemTemp.createTemp(
+          'import_photo_picker_',
+        );
+        addTearDown(() => dir.delete(recursive: true));
+        Future<XFile> write(String name, List<int> bytes) async {
+          final path = p.join(dir.path, name);
+          await File(path).writeAsBytes(bytes);
+          return XFile(path);
+        }
+
+        const jpeg = [0xFF, 0xD8, 0xFF, 0xD9];
+        const png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        final picker = ImagePickerImportPicker(
+          _TestImagePicker([
+            await write('Screenshot_20240203-091530.jpg', jpeg),
+            XFile(p.join(dir.path, 'missing.jpg')),
+            await write('cached-file.png', png),
+            await write('ẢNH CHỤP MÀN HÌNH.jpg', jpeg),
+            await write('Screen_Shot.jpg', jpeg),
+            await write(
+              'Screenshot_camera.jpg',
+              jpegWithExif('2024:02:03 08:00:00'),
+            ),
+            await write('photo.jpg', jpeg),
+          ]),
+        );
+        final progress = <(int, int)>[];
+        final picked = await picker.pickPhotos(
+          onProgress: (done, total) => progress.add((done, total)),
+        );
+        expect(progress, [for (var i = 0; i <= 7; i++) (i, 7)]);
+        expect(picked.first.name, 'Screenshot_20240203-091530.jpg');
+        expect(picked.map((photo) => photo.likelyScreenshot), [
+          true,
+          true,
+          true,
+          true,
+          false,
+          false,
+        ]);
+        final draft = <DraftPhoto>[];
+        addPickedPhotos(draft, [picked.first], now: testNow, today: today);
+        expect(draft.single.source, PhotoDateSource.filename);
+        expect(draft.single.date, const LocalDate(2024, 2, 3));
+        expect(draft.single.secondsOfDay, 9 * 3600 + 15 * 60 + 30);
+        expect(draft.single.likelyScreenshot, isTrue);
+        expect(draft.single.selected, isTrue);
+      },
+    );
+
     test('duplicates are skipped by content hash and by EXIF time + size', () {
       final list = <DraftPhoto>[];
       final r = addPickedPhotos(
@@ -311,28 +467,25 @@ void main() {
     expect(p.source, PhotoDateSource.manual);
   });
 
-  test(
-    'F-33: instantInZone and importCapturedAt stay on the target date on DST spring-forward day',
-    () {
-      // Australia/Sydney springs forward from AEST (+10) to AEDT (+11) at 02:00 on 2026-10-04.
-      const zone = 'Australia/Sydney';
-      const springDay = LocalDate(2026, 10, 4);
+  test('F-33: instantInZone and importCapturedAt stay on the target date on DST spring-forward day', () {
+    // Australia/Sydney springs forward from AEST (+10) to AEDT (+11) at 02:00 on 2026-10-04.
+    const zone = 'Australia/Sydney';
+    const springDay = LocalDate(2026, 10, 4);
 
-      final midnight = instantInZone(springDay, 0, zone);
-      expect(midnight, DateTime.utc(2026, 10, 3, 14));
-      expect(journeyLocalDate(zone, midnight), springDay);
+    final midnight = instantInZone(springDay, 0, zone);
+    expect(midnight, DateTime.utc(2026, 10, 3, 14));
+    expect(journeyLocalDate(zone, midnight), springDay);
 
-      // Importing a photo for 2026-10-04 at 00:05 Sydney local time (2026-10-03T14:05Z)
-      // when limit (now - 15m) slips into yesterday must clamp to 2026-10-04 00:00 local, not yesterday.
-      final captured = importCapturedAt(
-        date: springDay,
-        secondsOfDay: importNoonSeconds,
-        timezone: zone,
-        now: DateTime.utc(2026, 10, 3, 14, 5),
-      );
-      expect(journeyLocalDate(zone, captured), springDay);
-    },
-  );
+    // Importing a photo for 2026-10-04 at 00:05 Sydney local time (2026-10-03T14:05Z)
+    // when limit (now - 15m) slips into yesterday must clamp to 2026-10-04 00:00 local, not yesterday.
+    final captured = importCapturedAt(
+      date: springDay,
+      secondsOfDay: importNoonSeconds,
+      timezone: zone,
+      now: DateTime.utc(2026, 10, 3, 14, 5),
+    );
+    expect(journeyLocalDate(zone, captured), springDay);
+  });
 }
 
 LocalDate journeyLocalDateOf(DateTime instant) {
