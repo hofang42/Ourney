@@ -271,14 +271,17 @@ class _JourneysListState extends ConsumerState<JourneysListScreen> {
               parent: ScrollConfiguration.of(context).getScrollPhysics(context),
             ),
           ),
-          child: UiScaffold(
+          child: UiFadeThroughSwitcher(
             key: const ValueKey('journeys-list'),
-            padBottom: UiSpace.xxl,
-            child: UiFadeThroughSwitcher(
-              duration: UiMotion.normal,
-              scaleBegin: 1.0,
-              alignment: Alignment.topCenter,
-              child: body,
+            duration: UiMotion.normal,
+            scaleBegin: 1.0,
+            alignment: Alignment.topCenter,
+            child: UiScaffold.slivers(
+              key: body.key,
+              padBottom: UiSpace.xxl,
+              slivers: [
+                if (body is _HubBody) body else SliverToBoxAdapter(child: body),
+              ],
             ),
           ),
         ),
@@ -715,7 +718,7 @@ class _HubBody extends ConsumerWidget {
     final hasTodayOrDone = next != null || allDone;
     final rowBaseIndex = hasTodayOrDone ? 2 : 1;
 
-    return Column(
+    final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _HubHeader(
@@ -845,23 +848,32 @@ class _HubBody extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: UiSpace.md),
+      ],
+    );
+
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(child: header),
         switch (segment) {
-          HubSegment.shared => const SharedWithMeList(
-            shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
+          HubSegment.shared => const SliverToBoxAdapter(
+            child: SharedWithMeList(
+              shrinkWrap: true,
+              physics: NeverScrollableScrollPhysics(),
+            ),
           ),
-          HubSegment.shelf => ShelfView(
-            journeys: buckets.finished,
-            online: online,
+          HubSegment.shelf => SliverToBoxAdapter(
+            child: ShelfView(journeys: buckets.finished, online: online),
           ),
           HubSegment.active =>
             buckets.active.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      l10n.journeys_activeEmpty,
-                      textAlign: TextAlign.center,
-                      style: UiText.muted(color: ui.inkMuted),
+                ? SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Text(
+                        l10n.journeys_activeEmpty,
+                        textAlign: TextAlign.center,
+                        style: UiText.muted(color: ui.inkMuted),
+                      ),
                     ),
                   )
                 : ActiveJourneysList(

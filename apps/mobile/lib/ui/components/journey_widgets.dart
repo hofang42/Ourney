@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../skins.dart';
@@ -736,6 +738,394 @@ class UiJourneyListRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// One past day in a [UiJourneyStripRow]. A null [image] shows a dashed cell.
+class UiStripCell {
+  const UiStripCell({required this.weekday, this.image});
+
+  final String weekday;
+  final Widget? image;
+}
+
+/// Today's photo or its snap action in a [UiJourneyStripRow].
+class UiStripToday {
+  const UiStripToday.pending({
+    required VoidCallback this.onSnap,
+    required String this.label,
+  }) : image = null;
+
+  const UiStripToday.done({required Widget this.image})
+    : onSnap = null,
+      label = null;
+
+  final Widget? image;
+  final VoidCallback? onSnap;
+  final String? label;
+}
+
+/// Hub sticker row with recent photos and a separate snap button for today.
+/// Past days arrive oldest first. Narrow rows show the most recent days.
+class UiJourneyStripRow extends StatelessWidget {
+  const UiJourneyStripRow({
+    required this.badge,
+    required this.title,
+    required this.meta,
+    required this.past,
+    required this.today,
+    required this.todayLabel,
+    required this.semanticLabel,
+    this.streak,
+    this.emptyHint,
+    this.loading = false,
+    this.onTap,
+    super.key,
+  });
+
+  /// A journey type id (see [UiTypeBadge]).
+  final String badge;
+  final String title;
+  final String meta;
+  final int? streak;
+  final List<UiStripCell> past;
+  final UiStripToday today;
+  final String todayLabel;
+  final String semanticLabel;
+  final String? emptyHint;
+  final bool loading;
+  final VoidCallback? onTap;
+
+  static const double _padding = 14;
+  static const double _cardInset = _padding + UiBorder.standard;
+  static const double _pastSize = 38;
+  static const double _todaySize = UiSize.button;
+  static const double _pastGap = 6;
+  static const double _todayGap = 8;
+  static const double _labelSize = 10.5;
+  static const double _labelHeight = 1.2;
+  static const double _labelGap = 2;
+  static const _pastRadius = BorderRadius.all(Radius.circular(9));
+  static const _todayRadius = BorderRadius.all(Radius.circular(12));
+
+  /// Visible past-day slots for a row with the given outer [width].
+  static int pastCapacityForWidth(double width) =>
+      _pastCapacity(width - 2 * _cardInset);
+
+  static int _pastCapacity(double innerWidth) =>
+      ((innerWidth - _todaySize - _todayGap + _pastGap) ~/
+              (_pastSize + _pastGap))
+          .clamp(3, 6);
+
+  @override
+  Widget build(BuildContext context) {
+    final ui = context.ui;
+    final scaler = MediaQuery.textScalerOf(context);
+    final textScale = scaler.scale(_labelSize) / _labelSize;
+    final labelExtent = textScale <= 1.6
+        ? (scaler.scale(_labelSize) * _labelHeight).ceilToDouble()
+        : 0.0;
+    final todayImage = today.image;
+    final showStreak = (streak ?? 0) > 0;
+    final card = UiCard(
+      padding: const EdgeInsets.all(_padding),
+      onPressed: onTap,
+      semanticLabel: semanticLabel,
+      child: ExcludeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                UiTypeBadge(type: badge, size: 38),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: UiText.body(
+                          size: 16,
+                          weight: FontWeight.w700,
+                          height: 1.35,
+                          color: ui.ink,
+                        ),
+                      ),
+                      Text(
+                        meta,
+                        maxLines: textScale >= 1.3 ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: UiText.body(
+                          size: 13,
+                          weight: FontWeight.w500,
+                          height: 1.35,
+                          color: ui.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (showStreak) ...[
+                  const SizedBox(width: UiSpace.sm),
+                  const OurneyIcon(name: 'flame', size: 14),
+                  const SizedBox(width: UiSpace.xs),
+                  Text(
+                    '$streak',
+                    style: UiText.body(
+                      size: 13,
+                      weight: FontWeight.w700,
+                      height: 1.35,
+                      color: ui.ink,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (context, box) {
+                final count = _pastCapacity(box.maxWidth);
+                final visible = loading
+                    ? List.filled(count, const UiStripCell(weekday: ''))
+                    : past.skip(math.max(0, past.length - count)).toList();
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (visible.isEmpty && emptyHint != null)
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            bottom: labelExtent > 0
+                                ? labelExtent + _labelGap
+                                : 0,
+                          ),
+                          child: SizedBox(
+                            height: _todaySize,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                emptyHint!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: UiText.body(
+                                  size: 12,
+                                  height: 1.35,
+                                  color: ui.inkMuted,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      const Spacer(),
+                    for (var i = 0; i < visible.length; i++) ...[
+                      if (i != 0) const SizedBox(width: _pastGap),
+                      _labeledCell(
+                        width: _pastSize,
+                        label: visible[i].weekday,
+                        labelExtent: labelExtent,
+                        labelColor: ui.inkMuted,
+                        child: _pastCell(ui, visible[i].image),
+                      ),
+                    ],
+                    const SizedBox(width: _todayGap),
+                    _labeledCell(
+                      width: _todaySize,
+                      label: todayLabel,
+                      labelExtent: labelExtent,
+                      labelColor: ui.ink,
+                      bold: true,
+                      child: todayImage == null
+                          ? const SizedBox.square(dimension: _todaySize)
+                          : _doneCell(ui, todayImage),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // The snap target overlays the reserved cell so it is a sibling of the
+    // tappable card in the semantics tree and owns its pointer events.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        onTap == null
+            ? Semantics(container: true, label: semanticLabel, child: card)
+            : card,
+        if (todayImage == null)
+          Positioned(
+            right: _cardInset,
+            bottom:
+                _cardInset + (labelExtent > 0 ? labelExtent + _labelGap : 0),
+            child: UiPressable(
+              key: const ValueKey('journey-strip-row-snap'),
+              onPressed: today.onSnap,
+              semanticLabel: today.label,
+              excludeChildSemantics: true,
+              minSize: const Size.square(_todaySize),
+              borderRadius: _todayRadius,
+              shadowOffset: UiShadow.small,
+              pressOffset: UiShadow.large,
+              child: Container(
+                width: _todaySize,
+                height: _todaySize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: ui.brand,
+                  borderRadius: _todayRadius,
+                  border: ui.stickerBorder(),
+                ),
+                child: OurneyIcon(
+                  name: 'camera',
+                  size: 24,
+                  color: ui.onBrand,
+                  inkColor: ui.onBrand,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _labeledCell({
+    required double width,
+    required String label,
+    required double labelExtent,
+    required Color labelColor,
+    required Widget child,
+    bool bold = false,
+  }) {
+    return SizedBox(
+      width: width,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          child,
+          if (labelExtent > 0) ...[
+            const SizedBox(height: _labelGap),
+            SizedBox(
+              height: labelExtent,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: UiText.body(
+                    size: _labelSize,
+                    weight: bold ? FontWeight.w700 : FontWeight.w500,
+                    height: _labelHeight,
+                    color: labelColor,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _pastCell(OurneyUi ui, Widget? image) {
+    return SizedBox.square(
+      dimension: _pastSize,
+      child: loading
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                color: ui.fill,
+                borderRadius: _pastRadius,
+              ),
+            )
+          : image == null
+          ? CustomPaint(
+              painter: _StripDash(ui.inkMuted.withValues(alpha: 0.55)),
+            )
+          : _photo(ui, image, _pastRadius, UiBorder.thin),
+    );
+  }
+
+  Widget _doneCell(OurneyUi ui, Widget image) {
+    return SizedBox.square(
+      key: const ValueKey('journey-strip-row-done'),
+      dimension: _todaySize,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _photo(ui, image, _todayRadius, UiBorder.standard),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: ui.successSoft,
+                shape: BoxShape.circle,
+                border: ui.stickerBorder(UiBorder.thin),
+              ),
+              child: const OurneyIcon(name: 'check', size: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _photo(
+    OurneyUi ui,
+    Widget image,
+    BorderRadius radius,
+    double outline,
+  ) {
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: ui.stickerBorder(outline),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: IgnorePointer(child: image),
+      ),
+    );
+  }
+}
+
+class _StripDash extends CustomPainter {
+  const _StripDash(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeWidth = UiBorder.thin;
+    final rect = (Offset.zero & size).deflate(strokeWidth / 2);
+    final path = Path()..addRRect(UiJourneyStripRow._pastRadius.toRRect(rect));
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    for (final line in path.computeMetrics()) {
+      for (var start = 0.0; start < line.length; start += 7) {
+        canvas.drawPath(
+          line.extractPath(start, math.min(start + 4, line.length)),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StripDash oldDelegate) => oldDelegate.color != color;
 }
 
 /// Kind of a [UiStateCard].

@@ -2283,4 +2283,15 @@ class JourneysL10nVi extends JourneysL10n {
   String journeys_snapTodayFor(String title) {
     return 'Chụp hôm nay cho $title';
   }
+
+  @override
+  String get journeys_stripToday => 'Hôm nay';
+
+  @override
+  String get journeys_stripFirstDay => 'Ảnh đầu tiên sẽ nằm ở ô này.';
+
+  @override
+  String journeys_stripSummary(int count, int days) {
+    return '$count ảnh trong $days ngày qua';
+  }
 }

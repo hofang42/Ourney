@@ -110,6 +110,7 @@ Known gap: V2 disabled buttons use a dashed border; Flutter has no dashed `Borde
 | `UiJourneyCard(title:, type:, snapLabel:, dayLabel:, streakLabel:, day:, totalDays:, streak:, todayDone:, members:, onTap:, onSnap:)` | Type badge, `Ngày N/M` + streak chips, progress bar, 3 avatars + `+N`, 48dp snap button until done today |
 | `UiJourneyListRow(title:, type:, subtitle:, semanticLabel:, snapLabel:, photo:, meta:, progress:, todayDone:, onTap:, onSnap:)` | Compact hub row: 56dp latest photo with type sticker (or the badge), title, type · day line, wrapping meta (streak, privacy, start date), slim day bar, 48dp snap button until done, then a check sticker |
 | `UiStateCard(kind:, title:, body:, actionLabel:, onAction:)` | Kinds `empty offline error loading` (plus / cloud-off / warning icons, `UiSkeleton` for loading) |
+| `UiJourneyStripRow(badge:, title:, meta:, past:, today:, todayLabel:, semanticLabel:, streak:, emptyHint:, loading:, onTap:)` | Running journey row with 3–6 recent daily photo or dashed cells, weekday labels, and a separate 52dp today camera or photo cell. `UiStripCell` holds an optional image and weekday; `UiStripToday.pending` takes the snap callback and spoken label, while `.done` takes today's image. |
 
 New drawn icons in `ourney_icons.dart`: type-weight/study/trip/couple/workout/custom, flame, trophy, lock, check, warning, wifi-off, cloud-off, clock, timer, image, plus, back, close, settings, share, switch-camera, lightning, calendar, heart, star.
 
