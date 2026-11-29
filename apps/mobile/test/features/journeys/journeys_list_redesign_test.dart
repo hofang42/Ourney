@@ -47,7 +47,7 @@ Future<JourneysHarness> _pumpHub(
         durationDays: 30,
       ),
   ];
-  return pumpJourneys(
+  final harness = await pumpJourneys(
     tester,
     locale: locale,
     journeys: FakeJourneyRepository(
@@ -61,6 +61,12 @@ Future<JourneysHarness> _pumpHub(
       ],
     ]),
   );
+  // Query tests inspect every row of both groups together, so the view holds
+  // 14 strip rows plus the find tools. The lazy-build test uses enough rows
+  // to extend past this viewport and its cache extent.
+  tester.view.physicalSize = const Size(420, 3600);
+  await tester.pump();
+  return harness;
 }
 
 Future<void> _frames(WidgetTester tester) async {
@@ -89,6 +95,35 @@ final _twelve = [
 ];
 
 void main() {
+  testWidgets('offscreen rows build when scrolled into view', (tester) async {
+    await _pumpHub(tester, [
+      for (var i = 10; i < 40; i++) _j('row-$i', 'Hành trình $i'),
+    ]);
+    expect(_row('row-10'), findsOneWidget);
+    expect(_row('row-39'), findsNothing);
+
+    final scrollable = find
+        .descendant(
+          of: find.byKey(const ValueKey('journeys-list')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      _row('row-39'),
+      500,
+      scrollable: scrollable,
+    );
+    expect(_row('row-39'), findsOneWidget);
+    // The new-journey card still follows the last row.
+    final newCard = find.byKey(const ValueKey('journeys-new-card'));
+    await tester.scrollUntilVisible(newCard, 300, scrollable: scrollable);
+    expect(newCard, findsOneWidget);
+    expect(
+      tester.getTopLeft(newCard).dy,
+      greaterThan(tester.getBottomLeft(_row('row-39')).dy),
+    );
+  });
+
   testWidgets('rows that still need today come first, done ones after', (
     tester,
   ) async {
@@ -111,28 +146,28 @@ void main() {
     expect(
       find.descendant(
         of: _row('a'),
-        matching: find.byKey(const ValueKey('journey-list-row-done')),
+        matching: find.byKey(const ValueKey('journey-strip-row-done')),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('hub-row-a')),
-        matching: find.byKey(const ValueKey('journey-list-row-snap')),
+        matching: find.byKey(const ValueKey('journey-strip-row-snap')),
       ),
       findsNothing,
     );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('hub-row-b')),
-        matching: find.byKey(const ValueKey('journey-list-row-snap')),
+        matching: find.byKey(const ValueKey('journey-strip-row-snap')),
       ),
       findsOneWidget,
     );
     final snap = tester.getSize(
       find.descendant(
         of: find.byKey(const ValueKey('hub-row-b')),
-        matching: find.byKey(const ValueKey('journey-list-row-snap')),
+        matching: find.byKey(const ValueKey('journey-strip-row-snap')),
       ),
     );
     expect(snap.width, greaterThanOrEqualTo(48));
@@ -159,9 +194,11 @@ void main() {
       ),
       checkIns: FakeCheckInRepository(),
     );
-    expect(_row('new'), findsOneWidget);
-    expect(find.byKey(const ValueKey('journey-streak-new')), findsNothing);
-    expect(find.byKey(const ValueKey('journey-list-row-snap')), findsOneWidget);
+    expect(tester.widget<UiJourneyStripRow>(_row('new')).streak, isNull);
+    expect(
+      find.byKey(const ValueKey('journey-strip-row-snap')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('same-name journeys show type, day and start date', (
@@ -179,19 +216,13 @@ void main() {
       _j('w', 'Weight loss', template: TemplateId.weightLoss),
     ]);
 
-    expect(find.text('Học · Ngày 7/30'), findsOneWidget);
-    expect(find.text('Học · Ngày 15/30'), findsOneWidget);
-    expect(find.byKey(const ValueKey('journey-since-e1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('journey-since-e2')), findsOneWidget);
-    expect(find.text('Từ 10/10'), findsOneWidget);
-    expect(find.text('Từ 2/10'), findsOneWidget);
-    expect(find.byKey(const ValueKey('journey-since-w')), findsNothing);
-    // Privacy tells the solo one from the group one.
+    expect(find.text('Học · Ngày 7/30 · Từ 10/10 · Riêng tư'), findsOneWidget);
+    expect(find.text('Học · Ngày 15/30 · Từ 2/10 · Nhóm'), findsOneWidget);
     expect(
-      find.descendant(of: _row('e2'), matching: find.text('Nhóm')),
-      findsOneWidget,
+      tester.widget<UiJourneyStripRow>(_row('w')).meta,
+      isNot(contains('Từ')),
     );
-    final label = tester.widget<UiJourneyListRow>(_row('e1')).semanticLabel;
+    final label = tester.widget<UiJourneyStripRow>(_row('e1')).semanticLabel;
     expect(label, contains('Daily English, Học · Ngày 7/30'));
     expect(label, contains('Từ 10/10'));
     final semantics = tester.ensureSemantics();
@@ -199,7 +230,7 @@ void main() {
       for (final (id, date) in [('e1', '10/10'), ('e2', '2/10')]) {
         final snap = find.descendant(
           of: _row(id),
-          matching: find.byKey(const ValueKey('journey-list-row-snap')),
+          matching: find.byKey(const ValueKey('journey-strip-row-snap')),
         );
         expect(
           tester.getSemantics(snap).label,
@@ -271,13 +302,13 @@ void main() {
     await _frames(tester);
     expect(find.text('Không có hành trình nào khớp.'), findsOneWidget);
     expect(find.text('0 hành trình'), findsOneWidget);
-    expect(find.byType(UiJourneyListRow), findsNothing);
+    expect(find.byType(UiJourneyStripRow), findsNothing);
     // The new-journey card stays reachable.
     expect(find.byKey(const ValueKey('journeys-new-card')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('journeys-list-clear')));
     await _frames(tester);
-    expect(find.byType(UiJourneyListRow), findsNWidgets(12));
+    expect(find.byType(UiJourneyStripRow), findsNWidgets(12));
     expect(find.text('yoga'), findsNothing);
   });
 
@@ -312,7 +343,7 @@ void main() {
     expect(find.byKey(const ValueKey('journeys-sort-recent')), findsNothing);
     await h.journeys.end('d');
     await _frames(tester);
-    expect(find.byType(UiJourneyListRow), findsNWidgets(4));
+    expect(find.byType(UiJourneyStripRow), findsNWidgets(4));
     final sort = find.byKey(const ValueKey('journeys-sort'));
     expect(tester.widget<UiChip>(sort).label, 'Tên A-Z');
     expect(_y(tester, 'a'), lessThan(_y(tester, 'z')));
@@ -349,7 +380,7 @@ void main() {
     );
     await tester.tap(chip);
     await _frames(tester);
-    expect(find.byType(UiJourneyListRow), findsNWidgets(4));
+    expect(find.byType(UiJourneyStripRow), findsNWidgets(4));
     expect(find.byKey(const ValueKey('journeys-list-search')), findsNothing);
   });
 
@@ -376,7 +407,7 @@ void main() {
     await _frames(tester);
     await tester.tap(find.byKey(const ValueKey('journeys-list-clear')));
     await _frames(tester);
-    expect(find.byType(UiJourneyListRow), findsNWidgets(5));
+    expect(find.byType(UiJourneyStripRow), findsNWidgets(5));
     expect(tester.widget<UiChip>(chip).selected, isFalse);
     final search = tester.widget<TextField>(
       find.byKey(const ValueKey('journeys-list-search')),
@@ -410,7 +441,7 @@ void main() {
       await tester.enterText(search, 'mot hanh trinh');
       await _frames(tester);
       expect(tester.takeException(), isNull);
-      expect(find.byType(UiJourneyListRow), findsNWidgets(2));
+      expect(find.byType(UiJourneyStripRow), findsNWidgets(2));
       final row = tester.getRect(_row('long'));
       expect(row.right, lessThanOrEqualTo(360));
     });
@@ -421,6 +452,6 @@ void main() {
     expect(find.text('Search journeys'), findsOneWidget);
     expect(find.text('Still to check in · 8'), findsOneWidget);
     expect(find.text('Done today · 4'), findsOneWidget);
-    expect(find.text('Study · Day 5 of 30'), findsNWidgets(2));
+    expect(find.textContaining('Study · Day 5 of 30'), findsNWidgets(2));
   });
 }

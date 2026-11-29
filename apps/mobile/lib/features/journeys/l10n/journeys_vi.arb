@@ -2313,5 +2313,18 @@
         "type": "String"
       }
     }
+  },
+  "journeys_stripToday": "Hôm nay",
+  "journeys_stripFirstDay": "Ảnh đầu tiên sẽ nằm ở ô này.",
+  "journeys_stripSummary": "{count} ảnh trong {days} ngày qua",
+  "@journeys_stripSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

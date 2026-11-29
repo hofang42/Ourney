@@ -3877,6 +3877,24 @@ abstract class JourneysL10n {
   /// In vi, this message translates to:
   /// **'Chụp hôm nay cho {title}'**
   String journeys_snapTodayFor(String title);
+
+  /// No description provided for @journeys_stripToday.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay'**
+  String get journeys_stripToday;
+
+  /// No description provided for @journeys_stripFirstDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh đầu tiên sẽ nằm ở ô này.'**
+  String get journeys_stripFirstDay;
+
+  /// No description provided for @journeys_stripSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} ảnh trong {days} ngày qua'**
+  String journeys_stripSummary(int count, int days);
 }
 
 class _JourneysL10nDelegate extends LocalizationsDelegate<JourneysL10n> {

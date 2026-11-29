@@ -138,6 +138,9 @@ void main() {
             checkIns: FakeCheckInRepository([
               testCheckIn(j1.id, const LocalDate(2026, 10, 15)),
             ]),
+            // Rows build lazily; a tall view keeps both photo-strip rows
+            // built so the second row's stagger delay can be observed.
+            size: const Size(390, 1400),
           );
 
           // 1. Loading state: skeleton is mounted inside a RepaintBoundary.

@@ -1,7 +1,12 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/app_routes.dart';
 import 'package:ourney/app/providers.dart';
+import 'package:ourney/features/journeys/data/journeys_providers.dart';
+import 'package:ourney/features/journeys/ui/journey_photo.dart';
 import 'package:ourney/ui/ui.dart';
 import 'package:ourney_core/ourney_core.dart';
 
@@ -85,17 +90,14 @@ void main() {
       expect(find.text('Active · 2'), findsOneWidget);
       expect(find.text('Shelf'), findsOneWidget);
       expect(find.byKey(const ValueKey('journey-card-j1')), findsOneWidget);
-      // Both running journeys are compact hub rows (2026-11-29 redesign):
-      // type, then the day; the open-ended one has no total.
-      expect(find.byType(UiJourneyListRow), findsNWidgets(2));
-      expect(find.text('Workout · Day 7 of 14'), findsOneWidget);
-      expect(find.text('Travel · Day 7'), findsOneWidget); // open j2
-      // j2 still needs today: its row leads and carries the "Not yet" status.
-      final j2 = tester.widget<UiJourneyListRow>(
+      expect(find.byType(UiJourneyStripRow), findsNWidgets(2));
+      expect(find.textContaining('Workout · Day 7 of 14'), findsOneWidget);
+      expect(find.textContaining('Travel · Day 7 ·'), findsOneWidget);
+      final j2 = tester.widget<UiJourneyStripRow>(
         find.byKey(const ValueKey('journey-card-j2')),
       );
-      expect(j2.todayDone, isFalse);
-      expect(j2.semanticLabel, endsWith('Not yet'));
+      expect(j2.today.image, isNull);
+      expect(j2.semanticLabel, contains('Not yet, 1 photo in the last 6 days'));
       expect(
         tester.getTopLeft(find.byKey(const ValueKey('journey-card-j2'))).dy,
         lessThan(
@@ -142,6 +144,60 @@ void main() {
       expect(find.byKey(const ValueKey('journey-detail')), findsOneWidget);
     });
 
+    testWidgets('strip summary: none on day 1, singular day on day 2', (
+      tester,
+    ) async {
+      final day1 = testJourney(startDate: testToday);
+      final day2 = testJourney(
+        id: 'j2',
+        title: 'Đọc sách',
+        startDate: testToday.addDays(-1),
+      );
+      await pumpJourneys(
+        tester,
+        locale: const Locale('en'),
+        journeys: FakeJourneyRepository(
+          journeys: [day1, day2],
+          memberships: {for (final j in [day1, day2]) j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository([
+          testCheckIn('j2', testToday.addDays(-1)),
+        ]),
+      );
+
+      final row1 = tester.widget<UiJourneyStripRow>(
+        find.byKey(const ValueKey('journey-card-j1')),
+      );
+      expect(row1.past, isEmpty);
+      expect(row1.emptyHint, 'Your first photo goes here.');
+      expect(row1.semanticLabel, isNot(contains('in the last')));
+      final row2 = tester.widget<UiJourneyStripRow>(
+        find.byKey(const ValueKey('journey-card-j2')),
+      );
+      expect(row2.semanticLabel, contains('1 photo in the last day'));
+      expect(row2.semanticLabel, isNot(contains('1 days')));
+    });
+
+    testWidgets('day-1 hint hides once today is done', (tester) async {
+      final j = testJourney(startDate: testToday);
+      await pumpJourneys(
+        tester,
+        locale: const Locale('en'),
+        journeys: FakeJourneyRepository(
+          journeys: [j],
+          memberships: {j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository([testCheckIn('j1', testToday)]),
+      );
+
+      final row = tester.widget<UiJourneyStripRow>(
+        find.byKey(const ValueKey('journey-card-j1')),
+      );
+      expect(row.today.image, isNotNull);
+      expect(row.emptyHint, isNull);
+      expect(find.text('Your first photo goes here.'), findsNothing);
+    });
+
     testWidgets('journey card: whole card is a labelled button >= 48dp', (
       tester,
     ) async {
@@ -162,6 +218,7 @@ void main() {
       final data = tester.getSemantics(button.first).getSemanticsData();
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.label, contains(j.title));
+      expect(data.label, contains('0 ảnh trong 6 ngày qua'));
       expect(tester.getSize(card).height, greaterThanOrEqualTo(48));
       // Tap the top-right corner, nowhere near the title text.
       final r = tester.getRect(card);
@@ -440,10 +497,116 @@ void main() {
       final hero = tester.widget<UiStreakHero>(find.byType(UiStreakHero));
       expect(hero.state, UiStreakHeroState.done);
       expect(find.byKey(const ValueKey('journeys-all-done')), findsOneWidget);
-      final card = tester.widget<UiJourneyListRow>(
-        find.byType(UiJourneyListRow),
+      final card = tester.widget<UiJourneyStripRow>(
+        find.byType(UiJourneyStripRow),
       );
-      expect(card.todayDone, isTrue);
+      expect(card.today.image, isA<JourneyPhoto>());
+    });
+
+    testWidgets('unresolved check-ins show the loading strip in pending', (
+      tester,
+    ) async {
+      final pending = testJourney();
+      final done = testJourney(id: 'done');
+      final checkIns = StreamController<List<CheckIn>>();
+      addTearDown(checkIns.close);
+      await pumpJourneys(
+        tester,
+        journeys: FakeJourneyRepository(
+          journeys: [pending, done],
+          memberships: {
+            for (final j in [pending, done]) j.id: testMembership(j),
+          },
+        ),
+        checkIns: FakeCheckInRepository([testCheckIn(done.id, testToday)]),
+        extraOverrides: [
+          myCheckInsProvider(pending.id).overrideWith((ref) => checkIns.stream),
+        ],
+      );
+      final card = find.byKey(const ValueKey('journey-card-j1'));
+      final row = tester.widget<UiJourneyStripRow>(card);
+      expect(row.loading, isTrue);
+      expect(row.today.image, isNull);
+      expect(
+        tester.getTopLeft(card).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('journey-card-done'))).dy,
+        ),
+      );
+
+      checkIns.add([]);
+      await pumpAppFrames(tester);
+      expect(tester.widget<UiJourneyStripRow>(card).loading, isFalse);
+    });
+
+    testWidgets('an unavailable past photo displays its type fallback', (
+      tester,
+    ) async {
+      final j = testJourney();
+      await pumpJourneys(
+        tester,
+        journeys: FakeJourneyRepository(
+          journeys: [j],
+          memberships: {j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository([
+          testCheckIn(j.id, testToday.addDays(-1)),
+        ]),
+      );
+      final photo = find.descendant(
+        of: find.byType(UiJourneyStripRow),
+        matching: find.byType(JourneyPhoto),
+      );
+      expect(tester.widget<JourneyPhoto>(photo).cacheWidth, 38);
+      final fallback = tester.widget<ColoredBox>(
+        find.descendant(of: photo, matching: find.byType(ColoredBox)),
+      );
+      expect(fallback.color, UiTypeBadge.pastelFor('workout'));
+      expect(
+        find.descendant(
+          of: photo,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is OurneyIcon && widget.name == 'type-workout',
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('today uses the local photo while its upload is pending', (
+      tester,
+    ) async {
+      final j = testJourney();
+      final path = File('assets/samples/workout_30/01.webp').absolute.path;
+      await pumpJourneys(
+        tester,
+        journeys: FakeJourneyRepository(
+          journeys: [j],
+          memberships: {j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository([
+          CheckIn(
+            id: 'uploading',
+            journeyId: j.id,
+            userId: 'u1',
+            localDate: testToday,
+            capturedAt: testNow,
+            photoPath: 'uploading.jpg',
+            thumbPath: 'uploading_t.jpg',
+            localPhotoFile: path,
+            uploaded: false,
+          ),
+        ]),
+      );
+      final today = find.byKey(const ValueKey('journey-strip-row-done'));
+      expect(
+        find.descendant(of: today, matching: find.byKey(ValueKey(path))),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('journey-strip-row-snap')),
+        findsNothing,
+      );
     });
   });
 }

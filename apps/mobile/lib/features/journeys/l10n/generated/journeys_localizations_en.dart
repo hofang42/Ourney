@@ -2531,4 +2531,27 @@ class JourneysL10nEn extends JourneysL10n {
   String journeys_snapTodayFor(String title) {
     return 'Snap today for $title';
   }
+
+  @override
+  String get journeys_stripToday => 'Today';
+
+  @override
+  String get journeys_stripFirstDay => 'Your first photo goes here.';
+
+  @override
+  String journeys_stripSummary(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: 'day',
+    );
+    return '$_temp0 in the last $_temp1';
+  }
 }

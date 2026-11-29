@@ -7,7 +7,7 @@ import '../domain/journey_progress.dart';
 import '../l10n/generated/journeys_localizations.dart';
 import 'journey_row.dart';
 
-/// The hub's running journeys (hub list redesign, 2026-11-29).
+/// The hub's running journeys as slivers in the hub scroll view.
 ///
 /// Compact rows grouped by today's status: journeys that still need today's
 /// check-in first, then the ones done today, each sorted by [JourneySort].
@@ -97,159 +97,188 @@ class _ActiveJourneysListState extends State<ActiveJourneysList> {
     if (_query.typeId case final t? when !types.contains(t)) types.add(t);
     final grouped = sections.pending.isNotEmpty && sections.done.isNotEmpty;
 
-    var index = 0;
-    Widget row(JourneyListEntry e) {
-      final r = JourneyRow(
-        key: ValueKey('hub-row-${e.journey.id}'),
-        journey: e.journey,
-        showStartDate: sharedTitle.contains(e.journey.id),
+    SliverList rows(List<JourneyListEntry> group, {required int offset}) {
+      final indices = {
+        for (var i = 0; i < group.length; i++) ValueKey(group[i].journey.id): i,
+      };
+      return SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (context, index) {
+            final journey = group[index].journey;
+            final row = JourneyRow(
+              key: ValueKey('hub-row-${journey.id}'),
+              journey: journey,
+              showStartDate: sharedTitle.contains(journey.id),
+            );
+            return KeyedSubtree(
+              key: ValueKey(journey.id),
+              child:
+                  widget.rowWrapper?.call(journey, offset + index, row) ?? row,
+            );
+          },
+          childCount: group.length,
+          findChildIndexCallback: (key) => indices[key],
+          semanticIndexOffset: offset,
+        ),
       );
-      final i = index++;
-      return widget.rowWrapper?.call(e.journey, i, r) ?? r;
     }
 
-    Widget heading(String key, String text) => Padding(
-      key: ValueKey(key),
-      padding: const EdgeInsets.only(top: UiSpace.xs, bottom: UiSpace.sm),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: UiText.body(
-            size: 13,
-            weight: FontWeight.w700,
-            height: 1.4,
-            color: ui.inkMuted,
-          ),
-        ),
-      ),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showTools) ...[
-          UiTextField(
-            fieldKey: const ValueKey('journeys-list-search'),
-            label: l10n.journeys_listSearch,
-            hint: l10n.journeys_listSearch,
-            showLabel: false,
-            controller: _search,
-            pill: true,
-            textInputAction: TextInputAction.search,
-            leading: OurneyIcon(
-              name: 'search',
-              size: 20,
-              flat: true,
-              color: ui.inkMuted,
-            ),
-            trailing: _query.text.isEmpty
-                ? null
-                : UiIconButton(
-                    key: const ValueKey('journeys-list-search-clear'),
-                    glyph: const OurneyIcon(
-                      name: 'close',
-                      size: 18,
-                      flat: true,
-                    ),
-                    label: l10n.journeys_listSearchClear,
-                    onPressed: () {
-                      _search.clear();
-                      _setQuery(_query.copyWith(text: ''));
-                    },
-                  ),
-            onChanged: (t) => _setQuery(_query.copyWith(text: t)),
-          ),
-          const SizedBox(height: UiSpace.sm),
-          _FilterBar(
-            sortLabel: _sortLabel(l10n, _query.sort),
-            sortOpen: _sortOpen,
-            onSortToggle: () => setState(() => _sortOpen = !_sortOpen),
-            onSortClose: () => setState(() => _sortOpen = false),
-            sortMenu: UiMenuSurface(
-              width: 220,
-              children: [
-                for (final (s, glyph) in const [
-                  (JourneySort.recent, 'clock'),
-                  (JourneySort.endingSoon, 'flag'),
-                  (JourneySort.name, 'edit'),
-                ])
-                  UiMenuItem(
-                    key: ValueKey('journeys-sort-${s.name}'),
-                    glyph: s == _query.sort ? 'check' : glyph,
-                    label: _sortLabel(l10n, s),
-                    onPressed: () {
-                      _sortOpen = false;
-                      _setQuery(_query.copyWith(sort: s));
-                    },
-                  ),
-              ],
-            ),
-            chips: [
-              if (types.length > 1 || _query.typeId != null) ...[
-                UiChip(
-                  key: const ValueKey('journeys-type-all'),
-                  label: l10n.journeys_listFilterAll,
-                  selected: _query.typeId == null,
-                  // The resting state stays quiet; only a real filter fills.
-                  fillWhenSelected: false,
-                  onPressed: () =>
-                      _setQuery(_query.copyWith(typeId: () => null)),
-                ),
-                for (final t in types)
-                  UiChip(
-                    key: ValueKey('journeys-type-$t'),
-                    label: journeyTypeLabel(l10n, t),
-                    glyph: UiTypeBadge(type: t, size: 22),
-                    selected: _query.typeId == t,
-                    onPressed: () => _setQuery(
-                      _query.copyWith(
-                        typeId: () => _query.typeId == t ? null : t,
-                      ),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-          if (_query.isFiltering)
-            Semantics(
-              liveRegion: true,
-              child: Padding(
-                padding: const EdgeInsets.only(top: UiSpace.sm),
-                child: Text(
-                  l10n.journeys_listCount(sections.length),
-                  key: const ValueKey('journeys-list-count'),
-                  style: UiText.body(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    height: 1.4,
-                    color: ui.inkMuted,
-                  ),
+    Widget heading(String key, String text, {double top = UiSpace.xs}) =>
+        SliverToBoxAdapter(
+          child: Padding(
+            key: ValueKey(key),
+            padding: EdgeInsets.only(top: top, bottom: UiSpace.sm),
+            child: Semantics(
+              header: true,
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: UiText.body(
+                  size: 13,
+                  weight: FontWeight.w700,
+                  height: 1.4,
+                  color: ui.inkMuted,
                 ),
               ),
             ),
-          const SizedBox(height: UiSpace.md),
-        ],
-        if (sections.isEmpty)
-          Padding(
-            key: const ValueKey('journeys-list-no-match'),
-            padding: const EdgeInsets.symmetric(vertical: UiSpace.xl),
+          ),
+        );
+
+    return SliverMainAxisGroup(
+      slivers: [
+        if (showTools)
+          SliverToBoxAdapter(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  l10n.journeys_listNoMatch,
-                  textAlign: TextAlign.center,
-                  style: UiText.body(size: 15, height: 1.4, color: ui.inkMuted),
+                UiTextField(
+                  fieldKey: const ValueKey('journeys-list-search'),
+                  label: l10n.journeys_listSearch,
+                  hint: l10n.journeys_listSearch,
+                  showLabel: false,
+                  controller: _search,
+                  pill: true,
+                  textInputAction: TextInputAction.search,
+                  leading: OurneyIcon(
+                    name: 'search',
+                    size: 20,
+                    flat: true,
+                    color: ui.inkMuted,
+                  ),
+                  trailing: _query.text.isEmpty
+                      ? null
+                      : UiIconButton(
+                          key: const ValueKey('journeys-list-search-clear'),
+                          glyph: const OurneyIcon(
+                            name: 'close',
+                            size: 18,
+                            flat: true,
+                          ),
+                          label: l10n.journeys_listSearchClear,
+                          onPressed: () {
+                            _search.clear();
+                            _setQuery(_query.copyWith(text: ''));
+                          },
+                        ),
+                  onChanged: (t) => _setQuery(_query.copyWith(text: t)),
                 ),
                 const SizedBox(height: UiSpace.sm),
-                UiTextAction(
-                  key: const ValueKey('journeys-list-clear'),
-                  label: l10n.journeys_listClearFilters,
-                  onPressed: _clearFilters,
+                _FilterBar(
+                  sortLabel: _sortLabel(l10n, _query.sort),
+                  sortOpen: _sortOpen,
+                  onSortToggle: () => setState(() => _sortOpen = !_sortOpen),
+                  onSortClose: () => setState(() => _sortOpen = false),
+                  sortMenu: UiMenuSurface(
+                    width: 220,
+                    children: [
+                      for (final (s, glyph) in const [
+                        (JourneySort.recent, 'clock'),
+                        (JourneySort.endingSoon, 'flag'),
+                        (JourneySort.name, 'edit'),
+                      ])
+                        UiMenuItem(
+                          key: ValueKey('journeys-sort-${s.name}'),
+                          glyph: s == _query.sort ? 'check' : glyph,
+                          label: _sortLabel(l10n, s),
+                          onPressed: () {
+                            _sortOpen = false;
+                            _setQuery(_query.copyWith(sort: s));
+                          },
+                        ),
+                    ],
+                  ),
+                  chips: [
+                    if (types.length > 1 || _query.typeId != null) ...[
+                      UiChip(
+                        key: const ValueKey('journeys-type-all'),
+                        label: l10n.journeys_listFilterAll,
+                        selected: _query.typeId == null,
+                        // The resting state stays quiet; only a real filter fills.
+                        fillWhenSelected: false,
+                        onPressed: () =>
+                            _setQuery(_query.copyWith(typeId: () => null)),
+                      ),
+                      for (final t in types)
+                        UiChip(
+                          key: ValueKey('journeys-type-$t'),
+                          label: journeyTypeLabel(l10n, t),
+                          glyph: UiTypeBadge(type: t, size: 22),
+                          selected: _query.typeId == t,
+                          onPressed: () => _setQuery(
+                            _query.copyWith(
+                              typeId: () => _query.typeId == t ? null : t,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ],
                 ),
+                if (_query.isFiltering)
+                  Semantics(
+                    liveRegion: true,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: UiSpace.sm),
+                      child: Text(
+                        l10n.journeys_listCount(sections.length),
+                        key: const ValueKey('journeys-list-count'),
+                        style: UiText.body(
+                          size: 12,
+                          weight: FontWeight.w600,
+                          height: 1.4,
+                          color: ui.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: UiSpace.md),
               ],
+            ),
+          ),
+        if (sections.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              key: const ValueKey('journeys-list-no-match'),
+              padding: const EdgeInsets.symmetric(vertical: UiSpace.xl),
+              child: Column(
+                children: [
+                  Text(
+                    l10n.journeys_listNoMatch,
+                    textAlign: TextAlign.center,
+                    style: UiText.body(
+                      size: 15,
+                      height: 1.4,
+                      color: ui.inkMuted,
+                    ),
+                  ),
+                  const SizedBox(height: UiSpace.sm),
+                  UiTextAction(
+                    key: const ValueKey('journeys-list-clear'),
+                    label: l10n.journeys_listClearFilters,
+                    onPressed: _clearFilters,
+                  ),
+                ],
+              ),
             ),
           )
         else ...[
@@ -258,17 +287,17 @@ class _ActiveJourneysListState extends State<ActiveJourneysList> {
               'journeys-group-pending',
               l10n.journeys_listPending(sections.pending.length),
             ),
-          for (final e in sections.pending) row(e),
-          if (grouped) ...[
-            const SizedBox(height: UiSpace.xs),
+          if (sections.pending.isNotEmpty) rows(sections.pending, offset: 0),
+          if (grouped)
             heading(
               'journeys-group-done',
               l10n.journeys_listDone(sections.done.length),
+              top: UiSpace.xs * 2,
             ),
-          ],
-          for (final e in sections.done) row(e),
+          if (sections.done.isNotEmpty)
+            rows(sections.done, offset: sections.pending.length),
         ],
-        widget.trailing,
+        SliverToBoxAdapter(child: widget.trailing),
       ],
     );
   }

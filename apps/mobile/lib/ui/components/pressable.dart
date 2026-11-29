@@ -12,9 +12,9 @@ import '../tokens.dart';
 /// - When [shadowOffset] > 0 (sticker surfaces: buttons, cards, chips,
 ///   shutters), renders a static background hard-shadow block offset by
 ///   `([shadowOffset], [shadowOffset])` and translates the foreground surface
-///   by `([shadowOffset], [shadowOffset])` over [UiMotion.press] (`110ms`,
+///   to meet the shadow over [UiMotion.press] (`110ms`,
 ///   [UiCurves.easeOutStrong]) with **zero scale-down** and **zero per-frame
-///   `BoxShadow` lerp**.
+///   `BoxShadow` lerp**. A positive [pressOffset] overrides the travel distance.
 /// - When [shadowOffset] == 0 and [pressOffset] > 0 (flat outlined controls
 ///   like [UiBarIconButton] that have no idle shadow), renders **no shadow at
 ///   idle** and translates the foreground surface by `([pressOffset],
@@ -68,9 +68,8 @@ class UiPressable extends StatefulWidget {
   final Color? shadowColor;
   final double shadowOffset;
 
-  /// Optional flat press translation (in dp) when [shadowOffset] == 0 (e.g.
-  /// header icon buttons that remain shadowless at idle but translate slightly
-  /// on press instead of shrinking).
+  /// Optional press translation (in dp). A positive value takes precedence
+  /// over [shadowOffset], which remains the resting shadow's offset.
   final double pressOffset;
 
   /// Press scale factor when both [shadowOffset] and [pressOffset] are 0
@@ -105,7 +104,7 @@ class _UiPressableState extends State<UiPressable>
   bool get _enabled => widget.onPressed != null;
 
   double get _translateDistance =>
-      widget.shadowOffset > 0 ? widget.shadowOffset : widget.pressOffset;
+      widget.pressOffset > 0 ? widget.pressOffset : widget.shadowOffset;
 
   bool get _hasPressMotion =>
       _translateDistance > 0 || widget.pressScale != 1.0;
@@ -252,6 +251,8 @@ class _UiPressableState extends State<UiPressable>
     final translateDist = _translateDistance;
     final pressed = _down && _enabled;
     final reduced = UiMotion.reduced(context);
+    final animation = _curved ?? kAlwaysDismissedAnimation;
+    double pressProgress() => reduced ? (pressed ? 1.0 : 0.0) : animation.value;
 
     Widget content = DecoratedBox(
       position: DecorationPosition.foreground,
@@ -266,11 +267,10 @@ class _UiPressableState extends State<UiPressable>
 
     if (translateDist > 0) {
       content = AnimatedBuilder(
-        animation: _curved ?? kAlwaysDismissedAnimation,
+        animation: animation,
         child: content,
         builder: (context, child) {
-          final t = reduced ? (pressed ? 1.0 : 0.0) : (_curved?.value ?? 0.0);
-          final d = t * translateDist;
+          final d = pressProgress() * translateDist;
           return Transform.translate(
             key: const ValueKey('ui-pressable-surface-translate'),
             offset: Offset(d, d),
@@ -280,11 +280,10 @@ class _UiPressableState extends State<UiPressable>
       );
     } else if (widget.pressScale != 1.0) {
       content = AnimatedBuilder(
-        animation: _curved ?? kAlwaysDismissedAnimation,
+        animation: animation,
         child: content,
         builder: (context, child) {
-          final t = reduced ? (pressed ? 1.0 : 0.0) : (_curved?.value ?? 0.0);
-          final scale = lerpDouble(1.0, widget.pressScale, t)!;
+          final scale = lerpDouble(1.0, widget.pressScale, pressProgress())!;
           return Transform.scale(
             key: const ValueKey('ui-pressable-surface-scale'),
             scale: scale,
@@ -297,6 +296,13 @@ class _UiPressableState extends State<UiPressable>
     if (sticker) {
       final offset = widget.shadowOffset;
       final shadowColor = widget.shadowColor ?? ui.hardShadowColor;
+      final shadow = DecoratedBox(
+        key: const ValueKey('ui-pressable-static-shadow'),
+        decoration: BoxDecoration(
+          color: shadowColor,
+          borderRadius: widget.borderRadius,
+        ),
+      );
       content = Stack(
         clipBehavior: Clip.none,
         fit: StackFit.passthrough,
@@ -304,16 +310,26 @@ class _UiPressableState extends State<UiPressable>
           if (_enabled)
             Positioned.fill(
               child: IgnorePointer(
-                child: Transform.translate(
-                  offset: Offset(offset, offset),
-                  child: DecoratedBox(
-                    key: const ValueKey('ui-pressable-static-shadow'),
-                    decoration: BoxDecoration(
-                      color: shadowColor,
-                      borderRadius: widget.borderRadius,
-                    ),
-                  ),
-                ),
+                child: offset == translateDist
+                    ? Transform.translate(
+                        offset: Offset(offset, offset),
+                        child: shadow,
+                      )
+                    : AnimatedBuilder(
+                        animation: animation,
+                        child: shadow,
+                        builder: (context, child) {
+                          final distance = lerpDouble(
+                            offset,
+                            translateDist,
+                            pressProgress(),
+                          )!;
+                          return Transform.translate(
+                            offset: Offset(distance, distance),
+                            child: child,
+                          );
+                        },
+                      ),
               ),
             ),
           content,

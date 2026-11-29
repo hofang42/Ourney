@@ -1,5 +1,5 @@
-// Before/after mocks of the hub journey list. Skipped unless
-// OURNEY_SHOTS_DIR is set; OURNEY_SHOTS_TAG prefixes the file names.
+// Hub photo-strip screenshots. Skipped unless OURNEY_SHOTS_DIR is set.
+// OURNEY_SHOTS_TAG can override the default "strip" file prefix.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -16,7 +16,7 @@ final String? _shotsDir = () {
   return (raw == null || raw.isEmpty) ? null : raw;
 }();
 
-final String _tag = Platform.environment['OURNEY_SHOTS_TAG'] ?? 'after';
+final String _tag = Platform.environment['OURNEY_SHOTS_TAG'] ?? 'strip';
 
 Future<void> _loadFonts() async {
   const fontMap = <String, List<String>>{
@@ -47,7 +47,7 @@ Future<void> _loadFonts() async {
   }
 }
 
-/// Serves a sample photo for every check-in of the journeys in [photos].
+/// Serves bundled sample photos by check-in storage path.
 class _SampleMediaStore implements MediaStore {
   _SampleMediaStore(this.photos);
 
@@ -55,9 +55,8 @@ class _SampleMediaStore implements MediaStore {
 
   @override
   Future<String> localFileFor(String storagePath) async {
-    for (final e in photos.entries) {
-      if (storagePath.contains(e.key)) return File(e.value).absolute.path;
-    }
+    final path = photos[storagePath];
+    if (path != null) return File(path).absolute.path;
     throw const OurneyException(OurneyErrorCode.notFound);
   }
 }
@@ -73,7 +72,7 @@ class _Fx {
     this.done = false,
     this.kind = JourneyKind.solo,
     this.couple = false,
-    this.photo,
+    this.photos = const [],
   });
 
   final String id;
@@ -85,7 +84,7 @@ class _Fx {
   final bool done;
   final JourneyKind kind;
   final bool couple;
-  final String? photo;
+  final List<String> photos;
 
   Journey journey() {
     final start = testToday.addDays(-(day - 1));
@@ -127,7 +126,7 @@ const _four = [
     total: 30,
     streak: 3,
     done: true,
-    photo: 'assets/samples/workout_30/01.webp',
+    photos: ['assets/samples/workout_30/01.webp'],
   ),
   _Fx(
     'en1',
@@ -136,7 +135,10 @@ const _four = [
     day: 7,
     total: 360,
     streak: 2,
-    photo: 'assets/samples/ielts_study/08.webp',
+    photos: [
+      'assets/samples/ielts_study/08.webp',
+      'assets/samples/ielts_study/01.webp',
+    ],
   ),
   _Fx(
     'wl',
@@ -145,7 +147,10 @@ const _four = [
     day: 15,
     total: 360,
     streak: 2,
-    photo: 'assets/samples/weight_loss/02.webp',
+    photos: [
+      'assets/samples/weight_loss/02.webp',
+      'assets/samples/weight_loss/cover.webp',
+    ],
   ),
   _Fx(
     'en2',
@@ -155,7 +160,11 @@ const _four = [
     total: 30,
     streak: 3,
     kind: JourneyKind.group,
-    photo: 'assets/samples/ielts_study/09.webp',
+    photos: [
+      'assets/samples/ielts_study/09.webp',
+      'assets/samples/ielts_study/10.webp',
+      'assets/samples/ielts_study/08.webp',
+    ],
   ),
 ];
 
@@ -169,7 +178,10 @@ const _twelve = [
     total: 30,
     streak: 9,
     done: true,
-    photo: 'assets/samples/morning_run/01.webp',
+    photos: [
+      'assets/samples/morning_run/01.webp',
+      'assets/samples/workout_30/01.webp',
+    ],
   ),
   _Fx(
     'read',
@@ -177,7 +189,12 @@ const _twelve = [
     TemplateId.custom,
     day: 40,
     streak: 12,
-    photo: 'assets/samples/reading_10_pages/02.webp',
+    photos: [
+      'assets/samples/reading_10_pages/02.webp',
+      'assets/samples/reading_10_pages/01.webp',
+      'assets/samples/reading_10_pages/03.webp',
+      'assets/samples/reading_10_pages/04.webp',
+    ],
   ),
   _Fx(
     'dalat',
@@ -187,7 +204,7 @@ const _twelve = [
     total: 7,
     streak: 4,
     done: true,
-    photo: 'assets/samples/travel_dalat/02.webp',
+    photos: ['assets/samples/travel_dalat/02.webp'],
   ),
   _Fx(
     'us',
@@ -197,7 +214,10 @@ const _twelve = [
     total: 100,
     streak: 5,
     couple: true,
-    photo: 'assets/samples/couple_rituals/01.webp',
+    photos: [
+      'assets/samples/couple_rituals/01.webp',
+      'assets/samples/couple_rituals/02.webp',
+    ],
   ),
   _Fx('ielts', 'IELTS 7.0', TemplateId.englishDaily, day: 2, total: 60),
   _Fx(
@@ -225,7 +245,10 @@ const _twelve = [
     day: 33,
     streak: 2,
     done: true,
-    photo: 'assets/samples/reading_10_pages/04.webp',
+    photos: [
+      'assets/samples/reading_10_pages/04.webp',
+      'assets/samples/reading_10_pages/03.webp',
+    ],
   ),
 ];
 
@@ -237,17 +260,26 @@ Future<void> _pumpFixture(
   double textScale = 1,
 }) async {
   final js = [for (final f in fx) f.journey()];
+  final checkIns = <CheckIn>[];
+  final photos = <String, String>{};
+  for (final f in fx) {
+    final entries = f.checkIns();
+    checkIns.addAll(entries);
+    if (f.photos.isEmpty) continue;
+    for (final (index, entry) in entries.indexed) {
+      final path = f.photos[index % f.photos.length];
+      photos[entry.photoPath] = path;
+      photos[entry.thumbPath] = path;
+    }
+  }
   await pumpJourneys(
     tester,
     journeys: FakeJourneyRepository(
       journeys: js,
       memberships: {for (final j in js) j.id: testMembership(j)},
     ),
-    checkIns: FakeCheckInRepository([for (final f in fx) ...f.checkIns()]),
-    mediaStore: _SampleMediaStore({
-      for (final f in fx)
-        if (f.photo != null) '/${f.id}/': f.photo!,
-    }),
+    checkIns: FakeCheckInRepository(checkIns),
+    mediaStore: _SampleMediaStore(photos),
   );
   tester.view.physicalSize = size;
   tester.platformDispatcher.platformBrightnessTestValue = brightness;
@@ -354,15 +386,17 @@ void main() {
     (tester) async {
       await _loadFonts();
       for (final b in Brightness.values) {
-        await _pumpFixture(
-          tester,
-          _twelve,
-          size: const Size(360, 780),
-          brightness: b,
-          textScale: 1.35,
-        );
-        await _scrollToList(tester);
-        await _shot(tester, '12-list-360x1.35-${b.name}');
+        for (final fixture in [_four, _twelve]) {
+          await _pumpFixture(
+            tester,
+            fixture,
+            size: const Size(360, 780),
+            brightness: b,
+            textScale: 1.35,
+          );
+          await _scrollToList(tester);
+          await _shot(tester, '${fixture.length}-list-360x1.35-${b.name}');
+        }
       }
       await _unmount(tester);
     },

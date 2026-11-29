@@ -12,6 +12,8 @@ import '../../../shared/journey_style_name.dart';
 import '../../../ui/ui.dart';
 import '../data/journeys_providers.dart';
 import '../domain/journey_progress.dart';
+import '../domain/journey_strip.dart';
+import '../domain/journey_time.dart';
 import '../l10n/generated/journeys_localizations.dart';
 import 'journey_actions.dart';
 import 'journey_photo.dart';
@@ -73,10 +75,8 @@ String journeyTypeLabel(JourneysL10n l10n, String typeId) => switch (typeId) {
   _ => l10n.journeys_type_custom,
 };
 
-/// One journey row on the hub. Running journeys are a compact
-/// [UiJourneyListRow] (hub list redesign 2026-11-29): latest photo or type
-/// badge, title, type and day, streak, privacy and, when another journey
-/// shares the title, the start date; a snap button until today is done.
+/// One journey row on the hub. Running journeys show recent daily photos
+/// in [UiJourneyStripRow], with a separate camera cell for today.
 /// Ended and archived ones keep the V1.0 `.journey-row`: 66dp thumbnail,
 /// title, style dot + name, then today status and visibility.
 class JourneyRow extends ConsumerWidget {
@@ -131,15 +131,8 @@ class JourneyRow extends ConsumerWidget {
     }
 
     if (active) {
-      final meta = UiText.body(
-        size: 12,
-        weight: FontWeight.w600,
-        height: 1.35,
-        color: ui.inkMuted,
-      );
       final typeId = journeyTypeId(journey);
       final typeLabel = journeyTypeLabel(l10n, typeId);
-      final total = progress?.totalDays;
       final since = showStartDate
           ? l10n.journeys_listSince(
               DateFormat.Md(Localizations.localeOf(context).toLanguageTag())
@@ -165,65 +158,81 @@ class JourneyRow extends ConsumerWidget {
         ?dayText,
         if (journey.origin == JourneyOrigin.imported) l10n.journeys_imported,
       ].join(' · ');
+      final locale = Localizations.localeOf(context).languageCode;
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      Widget photo(CheckIn checkIn, double size) => JourneyPhoto(
+        checkIn: checkIn,
+        cacheWidth: (size * dpr).ceil(),
+        fallback: ColoredBox(
+          color: UiTypeBadge.pastelFor(typeId),
+          child: Center(child: OurneyIcon(name: 'type-$typeId', size: 24)),
+        ),
+      );
+      void snap() {
+        unawaited(
+          ref.read(activeJourneyIdProvider.notifier).select(journey.id),
+        );
+        unawaited(checkInNow(context, ref, journey.id));
+      }
+
       return Padding(
         padding: const EdgeInsets.only(bottom: UiSpace.md),
-        child: UiJourneyListRow(
-          key: ValueKey('journey-card-${journey.id}'),
-          title: journey.title,
-          type: typeId,
-          subtitle: subtitle,
-          semanticLabel: [
-            journey.title,
-            subtitle,
-            if (streak != null) l10n.journeys_cardStreak(streak),
-            privacy.label(l10n),
-            ?since,
-            ?statusText,
-          ].join(', '),
-          snapLabel: [
-            l10n.journeys_snapTodayFor(journey.title),
-            ?since,
-          ].join(', '),
-          photo: latest == null
-              ? null
-              : JourneyPhoto(
-                  checkIn: latest,
-                  cacheWidth: 200,
-                  fallback: ColoredBox(
-                    color: UiTypeBadge.pastelFor(typeId),
-                    child: Center(
-                      child: OurneyIcon(name: 'type-$typeId', size: 28),
-                    ),
-                  ),
-                ),
-          meta: [
-            if (streak != null)
-              _Meta(
-                key: ValueKey('journey-streak-${journey.id}'),
-                icon: 'flame',
-                text: '$streak',
-                style: meta.copyWith(color: ui.ink),
-              ),
-            privacy,
-            if (since != null)
-              _Meta(
-                key: ValueKey('journey-since-${journey.id}'),
-                icon: 'calendar',
-                text: since,
-                style: meta,
-                flat: true,
-              ),
-          ],
-          progress: progress == null || total == null
-              ? null
-              : progress.dayNumber / total,
-          todayDone: done,
-          onTap: open,
-          onSnap: () {
-            unawaited(
-              ref.read(activeJourneyIdProvider.notifier).select(journey.id),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final slots = UiJourneyStripRow.pastCapacityForWidth(
+              constraints.maxWidth,
             );
-            unawaited(checkInNow(context, ref, journey.id));
+            final days = progress == null
+                ? const <StripDay>[]
+                : recentStripDays(
+                    start: progress.memberStart,
+                    checkInsByDate: progress.checkInsByDate,
+                    today: progress.today,
+                    pastDays: slots,
+                  );
+            final todayPhoto = progress?.checkInsByDate[progress.today];
+            return UiJourneyStripRow(
+              key: ValueKey('journey-card-${journey.id}'),
+              badge: typeId,
+              title: journey.title,
+              meta: [subtitle, ?since, privacy.label(l10n)].join(' · '),
+              streak: streak,
+              loading: progress == null,
+              emptyHint: progress != null && days.isEmpty && !done
+                  ? l10n.journeys_stripFirstDay
+                  : null,
+              past: [
+                for (final day in days)
+                  UiStripCell(
+                    weekday: stripWeekday(day.date, locale),
+                    image: day.checkIn == null ? null : photo(day.checkIn!, 38),
+                  ),
+              ],
+              todayLabel: l10n.journeys_stripToday,
+              today: done && todayPhoto != null
+                  ? UiStripToday.done(image: photo(todayPhoto, 52))
+                  : UiStripToday.pending(
+                      onSnap: snap,
+                      label: [
+                        l10n.journeys_snapTodayFor(journey.title),
+                        ?since,
+                      ].join(', '),
+                    ),
+              semanticLabel: [
+                journey.title,
+                subtitle,
+                if (streak != null) l10n.journeys_cardStreak(streak),
+                privacy.label(l10n),
+                ?since,
+                ?statusText,
+                if (progress != null && days.isNotEmpty)
+                  l10n.journeys_stripSummary(
+                    days.where((d) => d.state == StripDayState.photo).length,
+                    days.length,
+                  ),
+              ].join(', '),
+              onTap: open,
+            );
           },
         ),
       );
@@ -298,7 +307,6 @@ class _Meta extends StatelessWidget {
     required this.icon,
     required this.text,
     required this.style,
-    this.flat = false,
     super.key,
   });
 
@@ -306,23 +314,26 @@ class _Meta extends StatelessWidget {
   final String text;
   final TextStyle style;
 
-  /// One-colour glyph in the text colour, for quiet details.
-  final bool flat;
-
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        OurneyIcon(
-          name: icon,
-          size: 14,
-          flat: flat,
-          color: flat ? style.color : null,
-        ),
+        OurneyIcon(name: icon, size: 14),
         const SizedBox(width: 3),
         Text(text, style: style),
       ],
     );
   }
+}
+
+/// Compact weekday labels for the photo strip, in the current app language.
+String stripWeekday(LocalDate date, String languageCode) {
+  final display = displayDate(date);
+  if (languageCode == 'vi') {
+    return display.weekday == DateTime.sunday
+        ? 'CN'
+        : 'T${display.weekday + 1}';
+  }
+  return DateFormat.E('en').format(display);
 }
