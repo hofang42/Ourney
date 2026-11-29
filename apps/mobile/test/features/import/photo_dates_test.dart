@@ -17,6 +17,10 @@ class _TestImagePicker extends ImagePicker {
   _TestImagePicker(this.files);
 
   final List<XFile> files;
+  bool? requestedFullMetadata;
+  double? requestedWidth;
+  double? requestedHeight;
+  int? requestedQuality;
 
   @override
   Future<List<XFile>> pickMultiImage({
@@ -25,7 +29,13 @@ class _TestImagePicker extends ImagePicker {
     int? imageQuality,
     int? limit,
     bool requestFullMetadata = true,
-  }) async => files;
+  }) async {
+    requestedFullMetadata = requestFullMetadata;
+    requestedWidth = maxWidth;
+    requestedHeight = maxHeight;
+    requestedQuality = imageQuality;
+    return files;
+  }
 }
 
 /// A minimal JPEG whose EXIF block holds only `DateTimeOriginal` (big endian).
@@ -54,6 +64,109 @@ Uint8List jpegWithExif(String dateTimeOriginal) {
 
 void main() {
   final today = const LocalDate(2026, 10, 16);
+
+  test(
+    'picker reads capture metadata beyond 1 MiB before compression',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('retell_metadata');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      // TIFF permits the DateTimeOriginal string to live at an arbitrary
+      // offset. A prefix alone has the IFD entry but not its capture date.
+      const offset = 1024 * 1024 + 64;
+      final tiff = <int>[
+        0x4d,
+        0x4d,
+        0,
+        42,
+        0,
+        0,
+        0,
+        8,
+        0,
+        1,
+        0x87,
+        0x69,
+        0,
+        4,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        26,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0x90,
+        3,
+        0,
+        2,
+        0,
+        0,
+        0,
+        20,
+        offset >> 24,
+        (offset >> 16) & 255,
+        (offset >> 8) & 255,
+        offset & 255,
+        0,
+        0,
+        0,
+        0,
+      ];
+      final file = File(p.join(dir.path, 'library-copy.tiff'));
+      await file.writeAsBytes([
+        ...tiff,
+        ...List.filled(offset - tiff.length, 0),
+        ...'2024:02:03 09:15:30'.codeUnits,
+        0,
+      ]);
+      final platformPicker = _TestImagePicker([XFile(file.path)]);
+      final picked = await ImagePickerImportPicker(platformPicker).pickPhotos();
+      expect(platformPicker.requestedFullMetadata, isTrue);
+      expect(platformPicker.requestedWidth, isNull);
+      expect(platformPicker.requestedHeight, isNull);
+      expect(platformPicker.requestedQuality, isNull);
+      final now = await file.lastModified();
+      final drafts = <DraftPhoto>[];
+      addPickedPhotos(
+        drafts,
+        picked,
+        now: now,
+        today: LocalDate(now.year, now.month, now.day),
+      );
+      expect(drafts.single.date, const LocalDate(2024, 2, 3));
+      expect(drafts.single.source, PhotoDateSource.exif);
+      expect(drafts.single.secondsOfDay, 9 * 3600 + 15 * 60 + 30);
+    },
+  );
+
+  test('a fresh picker copy without EXIF stays undated', () async {
+    final dir = Directory.systemTemp.createTempSync('retell_cache_time');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File(p.join(dir.path, 'library-copy.jpg'));
+    await file.writeAsBytes([0xff, 0xd8, 0xff, 0xd9]);
+    final picked = await ImagePickerImportPicker(
+      _TestImagePicker([XFile(file.path)]),
+    ).pickPhotos();
+    final now = await file.lastModified();
+    for (final minutes in [0, 5, 30]) {
+      final drafts = <DraftPhoto>[];
+      addPickedPhotos(
+        drafts,
+        picked,
+        now: now.add(Duration(minutes: minutes)),
+        today: LocalDate(now.year, now.month, now.day),
+      );
+      expect(drafts.single.date, isNull, reason: 'copy age $minutes minutes');
+      expect(timelineIssue(drafts), TimelineIssue.undated);
+    }
+  });
 
   group('parseExifDateTime', () {
     test('reads the wall clock and the offset', () {
