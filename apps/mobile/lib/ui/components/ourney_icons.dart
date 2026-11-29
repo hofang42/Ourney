@@ -155,6 +155,10 @@ const Map<String, List<_Prim>> _drawings = {
     _Prim.path('m4 17 5-5 3 3 2-2 6 5'),
   ],
   'check': [_Prim.stroke('m6 12.5 4 4 8-9')],
+  'pin': [
+    _Prim.path('M8 3h8v2l-1 1v5l3 4v2H6v-2l3-4V6L8 5Z'),
+    _Prim.stroke('M12 17v5'),
+  ],
   'warning': [_Prim.path('m12 3 9 17H3Z'), _Prim.stroke('M12 8v5M12 17h.01')],
   'wifi-off': [
     _Prim.stroke(
@@ -193,9 +197,7 @@ const Map<String, List<_Prim>> _drawings = {
       'M12 20S4 15.5 4 9.5C4 5 9.5 4 12 8c2.5-4 8-3 8 1.5 0 6-8 10.5-8 10.5Z',
     ),
   ],
-  'type-workout': [
-    _Prim.stroke('M7 8v8M4 10v4M17 8v8M20 10v4M7 12h10'),
-  ],
+  'type-workout': [_Prim.stroke('M7 8v8M4 10v4M17 8v8M20 10v4M7 12h10')],
   'type-custom': [
     _Prim.path('m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z'),
     _Prim.path('m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z'),

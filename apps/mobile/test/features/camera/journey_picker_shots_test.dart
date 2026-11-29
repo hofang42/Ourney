@@ -1,6 +1,5 @@
-// Renders the camera's journey picker row for the redesign report
-// (agy-work/journey-picker-redesign.md): 390 and 360dp, light and dark app
-// theme, 1, 4 (with a same-name pair) and 9 journeys. Skipped unless
+// Renders four journeys: a pin and a title-prefix pair, at 1.35x text
+// on 390x844, 360x844 and 375x667 in both app themes. Skipped unless
 // OURNEY_SHOTS_DIR is set.
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -15,13 +14,13 @@ import 'package:ourney/features/camera/camera_providers.dart';
 import 'package:ourney/features/camera/camera_session.dart';
 import 'package:ourney/features/camera/capture_services.dart';
 import 'package:ourney/features/camera/routes.dart';
+import 'package:ourney/features/journeys/data/journeys_providers.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/test_helpers.dart';
 import '../checkin/fakes.dart';
 
 final _sets = <String, List<Journey>>{
-  '1': [testJourney(title: 'Chạy bộ 5km', templateId: TemplateId.workout30)],
   '4': [
     testJourney(title: 'Tập gym', templateId: TemplateId.workout30),
     testJourney(
@@ -33,24 +32,9 @@ final _sets = <String, List<Journey>>{
     testJourney(id: 'j3', title: 'Giảm cân', templateId: TemplateId.weightLoss),
     testJourney(
       id: 'j4',
-      title: 'Daily English',
+      title: 'Daily Exercise',
       templateId: TemplateId.englishDaily,
     ),
-  ],
-  '9': [
-    testJourney(title: 'Tập gym', templateId: TemplateId.workout30),
-    testJourney(
-      id: 'j2',
-      title: 'Daily English',
-      templateId: TemplateId.englishDaily,
-    ),
-    testJourney(id: 'j3', title: 'Giảm cân', templateId: TemplateId.weightLoss),
-    testJourney(id: 'j4', title: 'Đà Lạt', templateId: TemplateId.travel),
-    testJourney(id: 'j5', title: 'Mỗi ngày bên nhau'),
-    testJourney(id: 'j6', title: 'Đọc sách 20 trang'),
-    testJourney(id: 'j7', title: 'Thiền'),
-    testJourney(id: 'j8', title: 'Chạy bộ', templateId: TemplateId.workout30),
-    testJourney(id: 'j9', title: 'Vẽ mỗi ngày'),
   ],
 };
 
@@ -91,13 +75,17 @@ void main() {
         await _loadFonts();
       });
       await withClock(Clock.fixed(testNowUtc), () async {
-        for (final config in [(390.0, 1.0), (360.0, 1.0), (360.0, 1.35)]) {
-          final (width, scale) = config;
+        for (final config in [
+          (390.0, 844.0, 1.35),
+          (360.0, 844.0, 1.35),
+          (375.0, 667.0, 1.35),
+        ]) {
+          final (width, height, scale) = config;
           for (final brightness in Brightness.values) {
             for (final set in _sets.entries) {
               tester.platformDispatcher.textScaleFactorTestValue = scale;
               tester.view.devicePixelRatio = 1;
-              tester.view.physicalSize = Size(width, 844);
+              tester.view.physicalSize = Size(width, height);
               final prefs = await testPrefs({
                 CameraPrefs.permissionAsked: true,
               });
@@ -113,6 +101,9 @@ void main() {
                         testCheckIn(testToday, journeyId: 'j3', id: 'c3'),
                       ],
                     ),
+                  ),
+                  pinnedJourneyIdsProvider.overrideWith(
+                    (ref) => Stream.value({'j1'}),
                   ),
                   cameraSessionFactoryProvider.overrideWithValue(
                     FakeCameraSession.new,
@@ -148,7 +139,7 @@ void main() {
                   format: ui.ImageByteFormat.png,
                 );
                 File(
-                  '${out.path}/camera_${set.key}j_${brightness.name}_${width.toInt()}${scale > 1 ? '_text135' : ''}.png',
+                  '${out.path}/camera_${set.key}j_${brightness.name}_${width.toInt()}x${height.toInt()}${scale > 1 ? '_text135' : ''}.png',
                 ).writeAsBytesSync(bytes!.buffer.asUint8List());
                 image.dispose();
               });

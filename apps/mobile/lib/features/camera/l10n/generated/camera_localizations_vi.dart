@@ -142,6 +142,11 @@ class CameraL10nVi extends CameraL10n {
   }
 
   @override
+  String camera_pickerStart(String date) {
+    return 'Từ $date';
+  }
+
+  @override
   String camera_allJourneysCount(int count) {
     return 'Tất cả hành trình ($count)';
   }

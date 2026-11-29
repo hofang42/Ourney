@@ -46,13 +46,22 @@
   "camera_pickerEnded": "Ended",
   "camera_pickerPinned": "Pinned",
   "camera_pickerAll": "All",
+  "@camera_pickerAll": {
+    "description": "Name under the last tile of the camera journey strip; it opens the searchable list of all journeys."
+  },
   "camera_pickerDay": "Day {day}",
   "@camera_pickerDay": {
+    "description": "Journey day shown below titles with matching visible prefixes and included in screen-reader labels.",
     "placeholders": {
       "day": {
         "type": "int"
       }
     }
+  },
+  "camera_pickerStart": "From {date}",
+  "@camera_pickerStart": {
+    "description": "Journey start date (dd/M) when matching title prefixes also share a day number.",
+    "placeholders": {"date": {"type": "String"}}
   },
   "camera_allJourneysCount": "All journeys ({count})",
   "@camera_allJourneysCount": {

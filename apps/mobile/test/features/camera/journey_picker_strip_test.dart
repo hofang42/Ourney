@@ -176,9 +176,7 @@ void main() {
     expect(_label(tester, 'e7'), 'daily  english');
   });
 
-  testWidgets('same title and day retain a stable distinguishing number', (
-    tester,
-  ) async {
+  testWidgets('same title and day show their start date', (tester) async {
     await _pump(
       tester,
       _Host(
@@ -192,12 +190,86 @@ void main() {
     );
     expect(find.text('Daily English'), findsNWidgets(2));
     expect(
-      find.descendant(of: _tile('a'), matching: find.text('1 \u00b7 Day 16')),
+      find.descendant(of: _tile('a'), matching: find.text('From 01/10')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: _tile('b'), matching: find.text('2 \u00b7 Day 16')),
+      find.descendant(of: _tile('b'), matching: find.text('From 01/10')),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('Vietnamese same-day fallback uses the start date', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _Host(
+        journeys: [
+          testJourney(id: 'a', title: 'Daily English'),
+          testJourney(id: 'b', title: 'Daily Exercise'),
+        ],
+        selectedId: 'a',
+      ),
+    );
+    expect(find.text('T\u1eeb 01/10'), findsNWidgets(2));
+  });
+
+  testWidgets('matching visible prefixes add days and reserve their height', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _Host(
+        journeys: [
+          _english16,
+          testJourney(
+            id: 'exercise',
+            title: 'Daily Exercise',
+            start: const LocalDate(2026, 10, 10),
+          ),
+        ],
+        selectedId: 'e16',
+      ),
+      textScale: 1.35,
+    );
+    expect(find.text('Ngày 16'), findsOneWidget);
+    expect(find.text('Ngày 7'), findsOneWidget);
+    final strip = tester.getRect(find.byType(JourneyPickerStrip));
+    expect(
+      tester.getRect(find.text('Ngày 7')).bottom,
+      lessThanOrEqualTo(strip.bottom),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('only pinned tiles show a 12dp Ourney pin beside the check', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _Host(
+        journeys: [_gym, _weight],
+        selectedId: 'j1',
+        pinned: const {'w'},
+        shot: const {'w'},
+      ),
+    );
+    final pin = find.byKey(const ValueKey('journey-tile-pin'));
+    expect(pin, findsOneWidget);
+    expect(find.descendant(of: _tile('w'), matching: pin), findsOneWidget);
+    final icon = tester.widget<OurneyIcon>(
+      find.descendant(of: pin, matching: find.byType(OurneyIcon)),
+    );
+    expect(icon.name, 'pin');
+    expect(icon.size, 12);
+    // Unknown names silently paint nothing; the cue needs real geometry.
+    expect(ourneyIconPath(icon.name)?.getBounds().isEmpty, isFalse);
+    expect(
+      tester.getTopLeft(pin).dx,
+      lessThan(
+        tester.getTopLeft(find.byKey(const ValueKey('journey-tile-done'))).dx,
+      ),
     );
   });
 
