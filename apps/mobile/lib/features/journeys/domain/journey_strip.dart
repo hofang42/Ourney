@@ -11,18 +11,17 @@ class StripDay {
   final CheckIn? checkIn;
 }
 
-/// Past days before [today], oldest first, starting no earlier than the
-/// journey. [today] and [checkInsByDate] use journey-local dates.
+/// Past days before [today], oldest first, starting no earlier than [start]
+/// (the member's own start, so a late joiner sees no days before they
+/// joined). [start], [today] and [checkInsByDate] use journey-local dates.
 List<StripDay> recentStripDays({
-  required Journey journey,
+  required LocalDate start,
   required Map<LocalDate, CheckIn> checkInsByDate,
   required LocalDate today,
   required int pastDays,
 }) {
   final windowStart = today.addDays(-pastDays.clamp(3, 6));
-  final firstDay = windowStart.isBefore(journey.startDate)
-      ? journey.startDate
-      : windowStart;
+  final firstDay = windowStart.isBefore(start) ? start : windowStart;
 
   return [
     for (var date = firstDay; date.isBefore(today); date = date.addDays(1))

@@ -2546,6 +2546,12 @@ class JourneysL10nEn extends JourneysL10n {
       other: '$count photos',
       one: '1 photo',
     );
-    return '$_temp0 in the last $days days';
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: 'day',
+    );
+    return '$_temp0 in the last $_temp1';
   }
 }

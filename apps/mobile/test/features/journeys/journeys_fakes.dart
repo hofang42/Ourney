@@ -55,6 +55,7 @@ Journey testJourney({
   String? metricUnit,
   bool hideMetricDefault = false,
   int maxMembers = 10,
+  String timezone = testTz,
 }) => Journey(
   id: id,
   ownerId: ownerId,
@@ -64,7 +65,7 @@ Journey testJourney({
   emoji: emoji,
   startDate: startDate,
   durationDays: durationDays,
-  timezone: testTz,
+  timezone: timezone,
   visibility: visibility ?? defaultVisibilityFor(kind),
   origin: origin,
   status: status,

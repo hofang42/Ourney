@@ -185,7 +185,7 @@ class JourneyRow extends ConsumerWidget {
             final days = progress == null
                 ? const <StripDay>[]
                 : recentStripDays(
-                    journey: journey,
+                    start: progress.memberStart,
                     checkInsByDate: progress.checkInsByDate,
                     today: progress.today,
                     pastDays: slots,
@@ -195,10 +195,10 @@ class JourneyRow extends ConsumerWidget {
               key: ValueKey('journey-card-${journey.id}'),
               badge: typeId,
               title: journey.title,
-              meta: [subtitle, privacy.label(l10n), ?since].join(' · '),
+              meta: [subtitle, ?since, privacy.label(l10n)].join(' · '),
               streak: streak,
               loading: progress == null,
-              emptyHint: progress != null && days.isEmpty
+              emptyHint: progress != null && days.isEmpty && !done
                   ? l10n.journeys_stripFirstDay
                   : null,
               past: [
@@ -225,7 +225,7 @@ class JourneyRow extends ConsumerWidget {
                 privacy.label(l10n),
                 ?since,
                 ?statusText,
-                if (progress != null)
+                if (progress != null && days.isNotEmpty)
                   l10n.journeys_stripSummary(
                     days.where((d) => d.state == StripDayState.photo).length,
                     days.length,

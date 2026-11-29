@@ -216,8 +216,8 @@ void main() {
       _j('w', 'Weight loss', template: TemplateId.weightLoss),
     ]);
 
-    expect(find.text('Học · Ngày 7/30 · Riêng tư · Từ 10/10'), findsOneWidget);
-    expect(find.text('Học · Ngày 15/30 · Nhóm · Từ 2/10'), findsOneWidget);
+    expect(find.text('Học · Ngày 7/30 · Từ 10/10 · Riêng tư'), findsOneWidget);
+    expect(find.text('Học · Ngày 15/30 · Từ 2/10 · Nhóm'), findsOneWidget);
     expect(
       tester.widget<UiJourneyStripRow>(_row('w')).meta,
       isNot(contains('Từ')),

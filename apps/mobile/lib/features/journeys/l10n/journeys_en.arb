@@ -1773,7 +1773,7 @@
   },
   "journeys_stripToday": "Today",
   "journeys_stripFirstDay": "Your first photo goes here.",
-  "journeys_stripSummary": "{count, plural, one{1 photo} other{{count} photos}} in the last {days} days",
+  "journeys_stripSummary": "{count, plural, one{1 photo} other{{count} photos}} in the last {days, plural, one{day} other{{days} days}}",
   "@journeys_stripSummary": {
     "placeholders": {
       "count": {

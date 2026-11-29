@@ -144,6 +144,60 @@ void main() {
       expect(find.byKey(const ValueKey('journey-detail')), findsOneWidget);
     });
 
+    testWidgets('strip summary: none on day 1, singular day on day 2', (
+      tester,
+    ) async {
+      final day1 = testJourney(startDate: testToday);
+      final day2 = testJourney(
+        id: 'j2',
+        title: 'Đọc sách',
+        startDate: testToday.addDays(-1),
+      );
+      await pumpJourneys(
+        tester,
+        locale: const Locale('en'),
+        journeys: FakeJourneyRepository(
+          journeys: [day1, day2],
+          memberships: {for (final j in [day1, day2]) j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository([
+          testCheckIn('j2', testToday.addDays(-1)),
+        ]),
+      );
+
+      final row1 = tester.widget<UiJourneyStripRow>(
+        find.byKey(const ValueKey('journey-card-j1')),
+      );
+      expect(row1.past, isEmpty);
+      expect(row1.emptyHint, 'Your first photo goes here.');
+      expect(row1.semanticLabel, isNot(contains('in the last')));
+      final row2 = tester.widget<UiJourneyStripRow>(
+        find.byKey(const ValueKey('journey-card-j2')),
+      );
+      expect(row2.semanticLabel, contains('1 photo in the last day'));
+      expect(row2.semanticLabel, isNot(contains('1 days')));
+    });
+
+    testWidgets('day-1 hint hides once today is done', (tester) async {
+      final j = testJourney(startDate: testToday);
+      await pumpJourneys(
+        tester,
+        locale: const Locale('en'),
+        journeys: FakeJourneyRepository(
+          journeys: [j],
+          memberships: {j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository([testCheckIn('j1', testToday)]),
+      );
+
+      final row = tester.widget<UiJourneyStripRow>(
+        find.byKey(const ValueKey('journey-card-j1')),
+      );
+      expect(row.today.image, isNotNull);
+      expect(row.emptyHint, isNull);
+      expect(find.text('Your first photo goes here.'), findsNothing);
+    });
+
     testWidgets('journey card: whole card is a labelled button >= 48dp', (
       tester,
     ) async {
