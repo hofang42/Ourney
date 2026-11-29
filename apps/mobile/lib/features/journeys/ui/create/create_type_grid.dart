@@ -15,6 +15,9 @@ String createTypeGet(JourneysL10n l10n, String type) => switch (type) {
   _ => l10n.journeys_typeGet_custom,
 };
 
+TextStyle _getStyle(OurneyUi ui) =>
+    UiText.body(size: 12, height: 1.35, color: ui.inkMuted);
+
 /// A non-scrolling overview of the six journey homes.
 class CreateTypeGrid extends StatelessWidget {
   const CreateTypeGrid({
@@ -31,11 +34,29 @@ class CreateTypeGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final scale = MediaQuery.textScalerOf(context).scale(1);
-      final single = (constraints.maxWidth - 12) / 2 < 150 || scale > 1.3;
-      final width = single
-          ? constraints.maxWidth
-          : (constraints.maxWidth - 12) / 2;
+      final l10n = JourneysL10n.of(context);
+      final scaler = MediaQuery.textScalerOf(context);
+      final scale = scaler.scale(1);
+      final column = (constraints.maxWidth - 12) / 2;
+      // Tile padding 9 + selected border 3 on each side.
+      final textWidth = column - 24;
+      bool fitsTwoLines(String text) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: _getStyle(context.ui)),
+          maxLines: 2,
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+        )..layout(maxWidth: textWidth);
+        final fits = !painter.didExceedMaxLines;
+        painter.dispose();
+        return fits;
+      }
+
+      final single =
+          column < 150 ||
+          scale > 1.3 ||
+          !items.every((o) => fitsTwoLines(createTypeGet(l10n, o.badge)));
+      final width = single ? constraints.maxWidth : column;
       return Wrap(
         key: const ValueKey('create-type-grid'),
         spacing: 12,
@@ -144,11 +165,7 @@ class _TypeTile extends StatelessWidget {
                   get,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: UiText.body(
-                    size: 12,
-                    height: 1.35,
-                    color: ui.inkMuted,
-                  ),
+                  style: _getStyle(ui),
                 ),
               ],
             ),

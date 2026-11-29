@@ -1751,7 +1751,7 @@
   "journeys_typeGet_workout": "Weekly sessions and minutes, with photos",
   "journeys_typeGet_trip": "One polaroid a day on a thread",
   "journeys_typeGet_couple": "Two photos a day, yours and theirs",
-  "journeys_typeGet_custom": "A 7-column photo calendar, you pick name and length",
+  "journeys_typeGet_custom": "Photo calendar, you set name and length",
   "journeys_createChooseType": "Use {name}",
   "@journeys_createChooseType": {
     "placeholders": {

@@ -9,7 +9,6 @@ import 'package:ourney_core/ourney_core.dart';
 import '../../../../ui/ui.dart';
 import '../../domain/journey_progress.dart';
 import '../../domain/journey_time.dart';
-import '../../domain/run_stats.dart';
 import '../../domain/timeline_window.dart';
 import '../../l10n/generated/journeys_localizations.dart';
 import '../journey_photo.dart';
@@ -114,7 +113,7 @@ List<Widget> buildArchiveSlivers({
       final grid = JourneyWeekGrid(
         days: days,
         onTapDay: onTapDay,
-        showKm: skin == 'flexer' && RunStats.from(days).totalKm > 0,
+        showKm: skin == 'flexer',
         aspectRatio: skin == 'quiet' ? 3 / 4 : 4 / 5,
       );
       out.add(

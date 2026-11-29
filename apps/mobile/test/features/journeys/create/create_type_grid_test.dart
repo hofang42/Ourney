@@ -69,30 +69,6 @@ Future<void> _viewport(
 }
 
 void main() {
-  testWidgets('six previews appear in order with a 12dp column gap', (
-    tester,
-  ) async {
-    await _open(tester);
-    const columns = 2;
-    for (var index = 0; index < _types.length; index++) {
-      final (template, type, _) = _types[index];
-      final tile = _tile(template);
-      expect(tile, findsOneWidget);
-      expect(_within(tile, _key('type-preview-$type')), findsOneWidget);
-      final rect = tester.getRect(tile);
-      if (index.isOdd) {
-        final left = tester.getRect(_tile(_types[index - 1].$1));
-        expect(rect.top, closeTo(left.top, 0.01));
-        expect(rect.left - left.right, closeTo(12, 0.01));
-      }
-      if (index >= columns) {
-        final above = tester.getRect(_tile(_types[index - columns].$1));
-        expect(rect.left, closeTo(above.left, 0.01));
-        expect(rect.top, greaterThan(above.bottom));
-      }
-    }
-  });
-
   testWidgets('tapping Couple selects it and the CTA opens its questions', (
     tester,
   ) async {
@@ -294,39 +270,84 @@ void main() {
   // loaded, and the test font's square glyphs are far wider than the app's.
   group('with app fonts', () {
     setUpAll(_loadFonts);
-    for (final locale in const [Locale('vi'), Locale('en')]) {
-      testWidgets('workout "you get" fits 2 lines at 360dp in '
-          '${locale.languageCode}', (tester) async {
-        await pumpJourneys(
+
+    testWidgets('six previews appear in order with a 12dp column gap', (
+      tester,
+    ) async {
+      await _open(tester);
+      const columns = 2;
+      for (var index = 0; index < _types.length; index++) {
+        final (template, type, _) = _types[index];
+        final tile = _tile(template);
+        expect(tile, findsOneWidget);
+        expect(_within(tile, _key('type-preview-$type')), findsOneWidget);
+        final rect = tester.getRect(tile);
+        if (index.isOdd) {
+          final left = tester.getRect(_tile(_types[index - 1].$1));
+          expect(rect.top, closeTo(left.top, 0.01));
+          expect(rect.left - left.right, closeTo(12, 0.01));
+        }
+        if (index >= columns) {
+          final above = tester.getRect(_tile(_types[index - columns].$1));
+          expect(rect.left, closeTo(above.left, 0.01));
+          expect(rect.top, greaterThan(above.bottom));
+        }
+      }
+    });
+
+    for (final (width, scale) in [
+      (360.0, 1.0),
+      (360.0, 1.15),
+      (390.0, 1.2),
+      (412.0, 1.3),
+    ]) {
+      for (final locale in const [Locale('vi'), Locale('en')]) {
+        testWidgets('all selected tiles "you get" fit 2 lines at '
+            '${width.toInt()}dp x$scale in ${locale.languageCode}', (
           tester,
-          location: AppRoutes.journeyNew,
-          locale: locale,
-        );
-        await _viewport(
-          tester,
-          size: const Size(360, 780),
-          scale: 1,
-          brightness: Brightness.light,
-        );
-        final l10n = JourneysL10n.of(
-          tester.element(find.byType(CreateTypeGrid)),
-        );
-        // M2 concerns workout copy. The exact English custom copy requested
-        // by L6 still exceeds two lines at this width.
-        final text = _within(
-          _tile('workout_30'),
-          find.text(createTypeGet(l10n, 'workout')),
-        );
-        final paragraph = tester.renderObject<RenderParagraph>(text);
-        final painter = TextPainter(
-          text: paragraph.text,
-          maxLines: 2,
-          textDirection: paragraph.textDirection,
-          textScaler: paragraph.textScaler,
-        )..layout(maxWidth: paragraph.constraints.maxWidth);
-        expect(painter.didExceedMaxLines, isFalse);
-        painter.dispose();
-      });
+        ) async {
+          await pumpJourneys(
+            tester,
+            location: AppRoutes.journeyNew,
+            locale: locale,
+          );
+          await _viewport(
+            tester,
+            size: Size(width, 844),
+            scale: scale,
+            brightness: Brightness.light,
+          );
+          if (width == 360 && scale == 1.0) {
+            expect(
+              tester.getRect(_tile(_types[1].$1)).top,
+              closeTo(tester.getRect(_tile(_types[0].$1)).top, 0.01),
+              reason: '360dp x1.0 should retain two columns',
+            );
+          }
+          final l10n = JourneysL10n.of(
+            tester.element(find.byType(CreateTypeGrid)),
+          );
+          for (final (template, type, _) in _types) {
+            final tile = _tile(template);
+            await tester.ensureVisible(tile);
+            await tester.pumpAndSettle();
+            await tester.tap(tile);
+            await tester.pumpAndSettle();
+            expect(_within(tile, _key('type-selected-check')), findsOneWidget);
+            final text = _within(tile, find.text(createTypeGet(l10n, type)));
+            final paragraph = tester.renderObject<RenderParagraph>(text);
+            final painter = TextPainter(
+              text: paragraph.text,
+              maxLines: 2,
+              textDirection: paragraph.textDirection,
+              textScaler: paragraph.textScaler,
+            )..layout(maxWidth: paragraph.constraints.maxWidth);
+            expect(painter.didExceedMaxLines, isFalse, reason: template);
+            painter.dispose();
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
     }
   });
 }

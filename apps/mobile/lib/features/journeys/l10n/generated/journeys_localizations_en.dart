@@ -2525,7 +2525,7 @@ class JourneysL10nEn extends JourneysL10n {
 
   @override
   String get journeys_typeGet_custom =>
-      'A 7-column photo calendar, you pick name and length';
+      'Photo calendar, you set name and length';
 
   @override
   String journeys_createChooseType(String name) {
