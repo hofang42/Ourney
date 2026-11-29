@@ -195,7 +195,6 @@ void main() {
       final preview = tester.getSize(
         find.byKey(const ValueKey('capture-preview')),
       );
-      debugPrint('375x667 preview: $preview');
       expect(preview.height, greaterThanOrEqualTo(320));
       expect(preview.width / preview.height, closeTo(3 / 4, 0.01));
       expect(find.text('Ngày 7'), findsOneWidget);
