@@ -607,7 +607,7 @@
       }
     }
   },
-  "import_screenshotChip": "Ảnh chụp màn hình",
+  "import_screenshotChip": "Ảnh màn hình",
   "@import_screenshotChip": {
     "description": "Retell dates and cover."
   },
@@ -624,7 +624,7 @@
       }
     }
   },
-  "import_uncertainBody": "Ảnh nhận qua tin nhắn thường mất ngày chụp. Ngày đang dùng là ngày ảnh được lưu vào máy.",
+  "import_uncertainBody": "Ảnh nhận qua tin nhắn thường mất ngày chụp. Ngày của các ảnh này lấy từ tên tệp hoặc ngày lưu vào máy.",
   "@import_uncertainBody": {
     "description": "Retell dates and cover."
   },

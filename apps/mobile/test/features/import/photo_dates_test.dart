@@ -98,6 +98,11 @@ void main() {
     final examples = {
       'img-20240203-wa0003.jpg': importNoonSeconds,
       'IMG_20240203_091530.jpg': seconds,
+      'IMG_20240203_091530_1.jpg': seconds,
+      '20240203_091530(0).jpg': seconds,
+      '20240203_091530~2.jpg': seconds,
+      '20240203_091530-copy.jpg': seconds,
+      'Screenshot_20240203_091530_Chrome.jpg': seconds,
       'PXL_20240203_091530123.PORTRAIT.jpg': seconds,
       'Screenshot_20240203-091530_App.png': seconds,
       '20240203_091530': seconds,

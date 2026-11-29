@@ -207,6 +207,12 @@ void main() {
         )
         .get();
     expect(idx, hasLength(1));
+    final coverColumn = await db
+        .customSelect(
+          "SELECT name FROM pragma_table_info('import_jobs') WHERE name = 'cover_photo_id'",
+        )
+        .get();
+    expect(coverColumn, hasLength(1));
     expect(
       await db.customSelect('SELECT caption FROM import_job_photos').get(),
       isEmpty,
@@ -236,7 +242,7 @@ void main() {
   }, timeout: const Timeout(Duration(seconds: 30)));
 
   test(
-    'v8 to v9 preserves check-ins and refreshes the moderation cache',
+    'v8 to v10 adds missing import columns and refreshes moderation',
     () async {
       final file = File('${tempDir().path}/moderation.sqlite');
       final old = AppDatabase(NativeDatabase(file));
@@ -246,6 +252,18 @@ void main() {
       await old.writeCursor('check_ins', 'remote check-ins cursor');
       await old.writeCursor('journeys', 'remote journeys cursor');
       await old.customStatement('ALTER TABLE check_ins DROP COLUMN moderated');
+      await old.customStatement(
+        'ALTER TABLE import_jobs DROP COLUMN cover_photo_id',
+      );
+      await old.customStatement(
+        'ALTER TABLE import_job_photos DROP COLUMN date_source',
+      );
+      await old.customStatement(
+        "INSERT INTO import_jobs (id,title,emoji,template_id,start_date,end_date,timezone,phase,owner_id,created_at) VALUES ('j','T','x','custom','2024-01-01','2024-01-01','UTC','preparing','u',0)",
+      );
+      await old.customStatement(
+        "INSERT INTO import_job_photos (id,job_id,position,local_date,seconds_of_day,state) VALUES ('p','j',0,'2024-01-01',43200,'pending')",
+      );
       await old.customStatement('PRAGMA user_version = 8');
       await old.close();
 
@@ -255,6 +273,18 @@ void main() {
       expect(photo.id, 'c');
       expect(photo.caption, 'Caption');
       expect(photo.moderated, isFalse);
+      expect((await db.select(db.importJobs).getSingle()).coverPhotoId, isNull);
+      expect(
+        (await db.select(db.importJobPhotos).getSingle()).dateSource,
+        isNull,
+      );
+      expect(
+        (await db.customSelect('PRAGMA user_version').getSingle())
+            .data
+            .values
+            .single,
+        10,
+      );
       expect(await db.readCursor('check_ins'), isNull);
       expect(await db.readCursor('journeys'), 'remote journeys cursor');
     },

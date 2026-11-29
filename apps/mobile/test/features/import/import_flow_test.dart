@@ -160,6 +160,13 @@ void main() {
       );
       await _pr4Tap(tester, 'import-next');
       expect(find.text('2 photos may have the wrong date'), findsOneWidget);
+      expect(
+        find.text(
+          'Photos sent through chat apps often lose their date. '
+          'These dates come from the file name or the day the photo was saved.',
+        ),
+        findsOneWidget,
+      );
       expect(_off(tester, 'import-to-details'), isFalse);
       await _pr4Tap(tester, 'import-uncertain-review');
       expect(find.text('Set date · 2'), findsOneWidget);
@@ -291,16 +298,16 @@ void main() {
       expect(selectedLayout('quiet'), isTrue);
       await _pr4Tap(tester, 'import-type-workout');
       expect(selectedLayout('flexer'), isTrue);
-      await _pr4Tap(tester, 'import-layout-flexer');
+      await _pr4Tap(tester, 'import-layout-minimal');
       await _pr4Tap(tester, 'import-type-weight');
-      expect(selectedLayout('flexer'), isTrue);
+      expect(selectedLayout('minimal'), isTrue);
       expect(selectedLayout('quiet'), isFalse);
 
       await tester.enterText(_key('import-title'), 'Photo story');
       await _pr4Tap(tester, 'import-save');
       expect(prefs.getString('import.lastType.u1'), 'weight');
       expect(prefs.getString('import.lastType.other-account'), 'study');
-      expect(sharing.importedDraft!.layout, PersonaSkinId.aestheticFlexer);
+      expect(sharing.importedDraft!.layout, PersonaSkinId.minimalistHabit);
       await _pr4Tap(tester, 'import-open');
       h.container.read(routerProvider).go('/import');
       await _pr4Frames(tester);
@@ -311,6 +318,69 @@ void main() {
     },
     timeout: const Timeout(Duration(seconds: 30)),
   );
+
+  testWidgets('foreign manual layout falls back to the new type default', (
+    tester,
+  ) async {
+    final sharing = FakeSharingRepository();
+    await pumpSharing(
+      tester,
+      location: '/import',
+      picker: FakeImportPicker(threePhotos()),
+      sharing: sharing,
+      checkIns: FlakyCheckIns(),
+    );
+    await _pr4Tap(tester, 'import-next');
+    await _pr4Tap(tester, 'import-to-details');
+    await _pr4Tap(tester, 'import-type-workout');
+    await _pr4Tap(tester, 'import-layout-flexer');
+    await _pr4Tap(tester, 'import-type-weight');
+    expect(_key('import-layout-flexer'), findsNothing);
+    expect(
+      tester.widget<ImportLayoutButton>(_key('import-layout-quiet')).selected,
+      isTrue,
+    );
+    await tester.enterText(_key('import-title'), 'Photo story');
+    await _pr4Tap(tester, 'import-save');
+    expect(sharing.importedDraft!.layout, PersonaSkinId.quietTransformer);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  testWidgets('reopened job drops a layout its stored type cannot use', (
+    tester,
+  ) async {
+    final store = InMemoryImportJobStore();
+    await store.create(
+      buildImportJob(
+        id: 'old-layout',
+        ownerId: 'u1',
+        title: 'Photo story',
+        type: importTypes.firstWhere((t) => t.id == 'weight'),
+        layout: 'flexer',
+        continues: false,
+        timezone: testTz,
+        now: testNow,
+        photos: [
+          DraftPhoto(
+            id: 'p',
+            path: 'p.jpg',
+            dedupeKey: 'p',
+            order: 0,
+            date: const LocalDate(2024, 2, 3),
+          ),
+        ],
+      ),
+    );
+    await store.setPhase('old-layout', ImportPhase.creating);
+    await store.setCreateFailure('old-layout', ImportFailure.invalid);
+    await store.setPaused('old-layout', paused: true);
+    await pumpSharing(tester, location: '/import', importStore: store);
+    await _pr4Tap(tester, 'import-edit-details');
+    expect(_key('import-layout-flexer'), findsNothing);
+    expect(
+      tester.widget<ImportLayoutButton>(_key('import-layout-quiet')).selected,
+      isTrue,
+    );
+  }, timeout: const Timeout(Duration(seconds: 30)));
 
   testWidgets('done write action opens Day 1 with the caption editor request', (
     tester,

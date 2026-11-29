@@ -94,6 +94,7 @@ class ImportJobRunner {
   /// Ids of the jobs being run right now.
   final ValueNotifier<Set<String>> active = ValueNotifier(const {});
   final Set<String> _cancelled = {};
+  final Map<String, String> _scheduledCovers = {};
   final _running = <String, Future<ImportRunResult>>{};
   Future<void> _resumeTail = Future.value();
 
@@ -311,7 +312,12 @@ class ImportJobRunner {
       if (await _own(id, owner) == null) return _lost(id, owner);
       await store.setPhase(id, ImportPhase.done);
       final done = await store.get(id);
-      if (!_policyPaused && done != null) await onFinished?.call(done);
+      if (!_policyPaused && done != null) {
+        // Cover metadata can flush the outbox. Keep it off the photo runner's
+        // completion path, including its one best-effort retry.
+        unawaited(_updateCoverAfterFinish(done));
+        await onFinished?.call(done);
+      }
     }
     return const ImportRunResult(ImportRunEnd.finished);
   }
@@ -437,16 +443,6 @@ class ImportJobRunner {
       );
       return;
     }
-    if (current.id == job.coverPhotoId &&
-        !_policyPaused &&
-        currentUserId() == job.ownerId) {
-      // Saved photos are skipped on resume and retry, including this update.
-      try {
-        await updateCover(job.id, current.id);
-      } on Object catch (e, st) {
-        logImportError('cannot set cover for ${job.id}', e, st);
-      }
-    }
     // Saved: the compressed copies and the kept original are not needed. A
     // failed photo keeps them for the retry.
     await discardFiles([
@@ -454,6 +450,31 @@ class ImportJobRunner {
       current.thumbFile!,
       ?current.sourcePath,
     ]);
+  }
+
+  Future<void> _updateCoverAfterFinish(ImportJob job) async {
+    final cover = job.coverPhotoId;
+    if (cover == null ||
+        !job.photos.any(
+          (p) => p.id == cover && p.state == ImportPhotoState.saved,
+        )) {
+      return;
+    }
+    if (_scheduledCovers[job.id] == cover) return;
+    _scheduledCovers[job.id] = cover;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        if (_policyPaused || currentUserId() != job.ownerId) return;
+        await updateCover(job.id, cover);
+        return;
+      } on Object catch (e, st) {
+        logImportError(
+          'cannot set cover for ${job.id} (attempt ${attempt + 1})',
+          e,
+          st,
+        );
+      }
+    }
   }
 
   ImportFailure _failureOf(Object e) => switch (e) {

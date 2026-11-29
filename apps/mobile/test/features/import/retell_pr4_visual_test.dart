@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -105,10 +106,29 @@ void main() {
       }
 
       expect(_key('import-screenshot-chip'), findsOneWidget);
+      final screenshotText = find.descendant(
+        of: _key('import-screenshot-chip'),
+        matching: find.byType(RichText),
+      );
+      expect(screenshotText, findsOneWidget);
+      expect(
+        t.renderObject<RenderParagraph>(screenshotText).didExceedMaxLines,
+        isFalse,
+      );
+
       await capture('step1-screenshot');
       await _tap(t, 'import-next');
       expect(_key('import-uncertain-notice'), findsOneWidget);
       expect(_key('import-range-stretch-last'), findsOneWidget);
+      final rangeLabel = t
+          .widget<Text>(
+            find.descendant(
+              of: _key('import-range-stretch-last'),
+              matching: find.byType(Text),
+            ),
+          )
+          .data!;
+      expect(rangeLabel.startsWith('·'), isFalse);
       await capture('step2-uncertain-range');
       await _tap(t, 'import-uncertain-ok');
       expect(_key('import-uncertain-notice'), findsNothing);

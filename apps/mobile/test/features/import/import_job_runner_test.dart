@@ -52,6 +52,9 @@ class Env {
   Object failure = const OurneyException(OurneyErrorCode.offline);
   Object? createFailure;
   Object? coverFailure;
+  int coverFailuresLeft = 0;
+  Completer<void>? holdCover;
+  final coverRetried = Completer<void>();
   String? signedIn = 'u1';
   bool policyPaused = false;
 
@@ -133,6 +136,12 @@ class Env {
             coverCheckInId: checkInId,
             checkInSaved: checkIns[checkInId]?.journeyId == id,
           ));
+          if (coverUpdates.length == 2) coverRetried.complete();
+          if (holdCover != null) await holdCover!.future;
+          if (coverFailuresLeft > 0) {
+            coverFailuresLeft--;
+            throw const OurneyException(OurneyErrorCode.offline);
+          }
           final fail = coverFailure;
           if (fail != null) throw fail;
         },
@@ -265,23 +274,75 @@ void main() {
     ]);
   });
 
-  test('a cover update failure leaves the import complete', () async {
+  test(
+    'two cover failures leave the import complete without more retries',
+    () async {
+      final runner = env.runner(store);
+      env.coverFailure = const OurneyException(OurneyErrorCode.offline);
+      await runner.enqueue(env.job('j1', photos: 2));
+
+      final result = await runner.run('j1');
+      expect(result.end, ImportRunEnd.finished);
+      final job = (await store.get('j1'))!;
+      expect(job.phase, ImportPhase.done);
+      expect(job.complete, isTrue);
+      expect(env.checkIns.keys, ['j1-ph0', 'j1-ph1']);
+
+      await env.coverRetried.future.timeout(const Duration(seconds: 5));
+      await runner.run('j1');
+      expect(env.coverUpdates, [
+        (journeyId: 'j1', coverCheckInId: 'j1-ph0', checkInSaved: true),
+        (journeyId: 'j1', coverCheckInId: 'j1-ph0', checkInSaved: true),
+      ]);
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
+
+  test('a failed cover update retries once after all photos save', () async {
     final runner = env.runner(store);
-    env.coverFailure = const OurneyException(OurneyErrorCode.offline);
+    env.coverFailuresLeft = 1;
     await runner.enqueue(env.job('j1', photos: 2));
+    expect((await runner.run('j1')).end, ImportRunEnd.finished);
+    await env.coverRetried.future.timeout(const Duration(seconds: 5));
+    expect(env.coverFailuresLeft, 0);
+    expect(env.coverUpdates, hasLength(2));
+    expect(env.coverUpdates.every((u) => u.checkInSaved), isTrue);
+    expect(env.checkIns, hasLength(2));
+    expect((await store.get('j1'))!.complete, isTrue);
+  }, timeout: const Timeout(Duration(seconds: 30)));
 
-    final result = await runner.run('j1');
-    expect(result.end, ImportRunEnd.finished);
-    final job = (await store.get('j1'))!;
-    expect(job.phase, ImportPhase.done);
-    expect(job.complete, isTrue);
-    expect(env.checkIns.keys, ['j1-ph0', 'j1-ph1']);
+  test(
+    'a stalled cover update never stalls photo uploads or completion',
+    () async {
+      final runner = env.runner(store);
+      env.holdCover = Completer<void>();
+      await runner.enqueue(env.job('j1', photos: 3));
+      final result = await runner.run('j1').timeout(const Duration(seconds: 5));
+      expect(result.end, ImportRunEnd.finished);
+      expect(env.coverUpdates, hasLength(1));
+      expect(env.checkIns, hasLength(3));
+      expect((await store.get('j1'))!.complete, isTrue);
+      expect(runner.isRunning('j1'), isFalse);
+      env.holdCover!.complete();
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
 
-    await runner.run('j1');
-    expect(env.coverUpdates, [
-      (journeyId: 'j1', coverCheckInId: 'j1-ph0', checkInSaved: true),
-    ]);
-  });
+  test(
+    'retrying another photo does not repeat a successful cover update',
+    () async {
+      final runner = env.runner(store);
+      env.failPhotos.add('j1-ph1');
+      await runner.enqueue(env.job('j1', photos: 2));
+      await runner.run('j1');
+      expect(env.coverUpdates, hasLength(1));
+      env.failPhotos.clear();
+      await runner.retryFailed('j1');
+      expect(env.coverUpdates, hasLength(1));
+      expect((await store.get('j1'))!.complete, isTrue);
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
 
   test('updating a cover preserves existing story text', () async {
     final sharing = FakeSharingRepository(

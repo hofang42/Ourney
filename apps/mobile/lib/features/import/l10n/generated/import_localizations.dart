@@ -845,7 +845,7 @@ abstract class ImportL10n {
   /// Retell dates and cover.
   ///
   /// In vi, this message translates to:
-  /// **'Ảnh chụp màn hình'**
+  /// **'Ảnh màn hình'**
   String get import_screenshotChip;
 
   /// Retell dates and cover.
@@ -863,7 +863,7 @@ abstract class ImportL10n {
   /// Retell dates and cover.
   ///
   /// In vi, this message translates to:
-  /// **'Ảnh nhận qua tin nhắn thường mất ngày chụp. Ngày đang dùng là ngày ảnh được lưu vào máy.'**
+  /// **'Ảnh nhận qua tin nhắn thường mất ngày chụp. Ngày của các ảnh này lấy từ tên tệp hoặc ngày lưu vào máy.'**
   String get import_uncertainBody;
 
   /// Retell dates and cover.

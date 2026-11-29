@@ -496,8 +496,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           )
           .id;
       _layout = importLayoutOf(reopened.layout);
-      _layoutPicked =
-          _layoutPicked || _layout != importLayoutsFor(_typeId).first;
+      final offered = importLayoutsFor(_typeId);
+      if (!offered.contains(_layout)) _layout = offered.first;
+      _layoutPicked = _layout != offered.first;
       _coverPhotoId = reopened.coverPhotoId;
       _continues = reopened.continues;
       _reuseJobId = reopened.id;
@@ -728,7 +729,6 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     final readingLabel = progress == null
         ? null
         : l10n.import_readingDates(progress.done, progress.total);
-    final hasScreenshots = _photos.any((photo) => photo.likelyScreenshot);
     return [
       SliverToBoxAdapter(
         child: ImportHeading(title: l10n.import_photosTitle, step: 1),
@@ -811,9 +811,8 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
         const SliverToBoxAdapter(child: SizedBox(height: 8)),
         SliverGrid(
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-            // Leave room for the full screenshot tag at larger text scales.
-            maxCrossAxisExtent: hasScreenshots
-                ? MediaQuery.textScalerOf(context).scale(176)
+            maxCrossAxisExtent: _photos.any((p) => p.likelyScreenshot)
+                ? 176
                 : 150,
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
@@ -942,7 +941,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
                 if (stretchFirst != null)
                   UiTextAction(
                     key: const ValueKey('import-range-stretch-first'),
-                    label: '· ${l10n.import_rangeStretchFirst}',
+                    label: l10n.import_rangeStretchFirst,
                     expand: false,
                     size: 13,
                     alignment: AlignmentDirectional.centerStart,
@@ -951,7 +950,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
                 if (stretchLast != null)
                   UiTextAction(
                     key: const ValueKey('import-range-stretch-last'),
-                    label: '· ${l10n.import_rangeStretch}',
+                    label: l10n.import_rangeStretch,
                     expand: false,
                     size: 13,
                     alignment: AlignmentDirectional.centerStart,
@@ -1206,8 +1205,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
                     selected: _typeId == t.id,
                     onPressed: () => setState(() {
                       _typeId = t.id;
-                      if (!_layoutPicked) {
-                        _layout = importLayoutsFor(t.id).first;
+                      final offered = importLayoutsFor(t.id);
+                      if (!_layoutPicked || !offered.contains(_layout)) {
+                        _layout = offered.first;
                       }
                     }),
                   ),
@@ -1223,7 +1223,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
             ImportSectionLabel(l10n.import_layoutHeading),
             ImportTwoColumn(
               children: [
-                for (final id in {...layouts, _layout})
+                for (final id in layouts)
                   ImportLayoutButton(
                     key: ValueKey('import-layout-$id'),
                     label: _layoutLabel(l10n, id),

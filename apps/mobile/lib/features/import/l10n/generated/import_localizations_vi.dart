@@ -489,7 +489,7 @@ class ImportL10nVi extends ImportL10n {
   }
 
   @override
-  String get import_screenshotChip => 'Ảnh chụp màn hình';
+  String get import_screenshotChip => 'Ảnh màn hình';
 
   @override
   String get import_sourceFilename => 'Ngày trong tên tệp';
@@ -506,7 +506,7 @@ class ImportL10nVi extends ImportL10n {
 
   @override
   String get import_uncertainBody =>
-      'Ảnh nhận qua tin nhắn thường mất ngày chụp. Ngày đang dùng là ngày ảnh được lưu vào máy.';
+      'Ảnh nhận qua tin nhắn thường mất ngày chụp. Ngày của các ảnh này lấy từ tên tệp hoặc ngày lưu vào máy.';
 
   @override
   String get import_uncertainReview => 'Xem các ảnh này';

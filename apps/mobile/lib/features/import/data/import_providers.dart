@@ -36,7 +36,10 @@ final importJobRunnerProvider = Provider<ImportJobRunner>((ref) {
       final repo = ref.read(sharingRepositoryProvider);
       // The story could have been edited while a failed cover awaited retry.
       final state = await repo.watchShareState(id).first;
-      if (ref.read(currentUserIdProvider) != owner) return;
+      if (ref.read(currentUserIdProvider) != owner ||
+          ref.read(appUpdateWorkPausedProvider)) {
+        return;
+      }
       await repo.updateStory(
         id,
         JourneyStory(

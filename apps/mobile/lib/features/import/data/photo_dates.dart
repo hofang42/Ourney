@@ -76,7 +76,7 @@ final _photoFilenames = [
     caseSensitive: false,
   ),
   RegExp(
-    r'^(?:IMG_)?(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?:\.[^/\\]+)?$',
+    r'^(?:IMG_)?(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?:[_~(-].*)?(?:\.[^/\\]+)?$',
     caseSensitive: false,
   ),
   RegExp(
@@ -84,7 +84,7 @@ final _photoFilenames = [
     caseSensitive: false,
   ),
   RegExp(
-    r'^Screenshot_(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2}).*$',
+    r'^Screenshot_(\d{4})(\d{2})(\d{2})[-_](\d{2})(\d{2})(\d{2}).*$',
     caseSensitive: false,
   ),
 ];

@@ -521,7 +521,7 @@ class ImportL10nEn extends ImportL10n {
 
   @override
   String get import_uncertainBody =>
-      'Photos sent through chat apps often lose their date. These use the day they were saved to your phone.';
+      'Photos sent through chat apps often lose their date. These dates come from the file name or the day the photo was saved.';
 
   @override
   String get import_uncertainReview => 'Show these photos';

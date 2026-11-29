@@ -613,7 +613,7 @@
       }
     }
   },
-  "import_uncertainBody": "Photos sent through chat apps often lose their date. These use the day they were saved to your phone.",
+  "import_uncertainBody": "Photos sent through chat apps often lose their date. These dates come from the file name or the day the photo was saved.",
   "@import_uncertainBody": {
     "description": "Retell dates and cover."
   },
