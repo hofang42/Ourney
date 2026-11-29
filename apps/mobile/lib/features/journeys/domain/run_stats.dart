@@ -43,6 +43,7 @@ class RunWeek {
 class RunStats {
   const RunStats({
     required this.totalKm,
+    required this.totalMinutes,
     required this.runs,
     required this.avgPaceSec,
     required this.maxKm,
@@ -54,6 +55,7 @@ class RunStats {
     final days = <RunDay>[];
     final weeks = <int, List<RunDay>>{};
     var total = 0.0;
+    var totalMinutes = 0;
     var weighted = 0.0;
     var pacedKm = 0.0;
     final pacedDays = <int>{};
@@ -62,6 +64,11 @@ class RunStats {
       if (d.state != DayState.checkedIn) continue;
       var km = 0.0;
       for (final c in d.checkIns) {
+        // Local-only and legacy rows skip the server's 1..1440 check.
+        if (c.extras.minutes case final minutes?
+            when minutes >= 1 && minutes <= extrasMinutesMax) {
+          totalMinutes += minutes;
+        }
         final distance = c.extras.km;
         if (distance == null || !distance.isFinite || distance <= 0) continue;
         km += distance;
@@ -80,6 +87,7 @@ class RunStats {
     }
     return RunStats(
       totalKm: total,
+      totalMinutes: totalMinutes,
       runs: days.length,
       avgPaceSec: pacedDays.length < 2 ? null : (weighted / pacedKm).round(),
       maxKm: maxKm,
@@ -92,6 +100,7 @@ class RunStats {
   }
 
   final double totalKm;
+  final int totalMinutes;
   final int runs;
   final int? avgPaceSec;
   final double maxKm;

@@ -19,8 +19,7 @@ Widget wrapTimelineDayHero(
   if (!day.canOpen || entryId == null) return child;
   return UiHero(
     tag: UiHeroTags.dayPhoto(entryId),
-    borderRadiusBegin:
-        borderRadiusBegin ?? BorderRadius.circular(UiRadius.otp),
+    borderRadiusBegin: borderRadiusBegin ?? BorderRadius.circular(UiRadius.otp),
     borderRadiusEnd: BorderRadius.circular(UiRadius.card),
     child: child,
   );
@@ -52,7 +51,6 @@ class JourneyTimeline extends StatelessWidget {
     this.allDays,
     this.weightNumbersShown,
     this.onWeightNumbersChanged,
-    this.isRunning = true,
     this.onRangeChanged,
     super.key,
   });
@@ -71,7 +69,6 @@ class JourneyTimeline extends StatelessWidget {
   final bool? weightNumbersShown;
   final ValueChanged<bool>? onWeightNumbersChanged;
   final List<TimelineDay>? allDays;
-  final bool isRunning;
 
   final String skinId;
   final List<TimelineDay> days;
@@ -100,7 +97,9 @@ class JourneyTimeline extends StatelessWidget {
           ? TimelineEndCap(window: w)
           : const SizedBox.shrink();
     }
-    final variant = days.isEmpty || days.first.coupleSlots.isEmpty ? skinId : 'couple';
+    final variant = days.isEmpty || days.first.coupleSlots.isEmpty
+        ? skinId
+        : 'couple';
     final core = switch (variant) {
       'quiet' => QuietTimeline(
         metricUnit: metricUnit,
@@ -134,7 +133,6 @@ class JourneyTimeline extends StatelessWidget {
       'flexer' => FlexerTimeline(
         days: days,
         allDays: allDays,
-        isRunning: isRunning,
         onTapDay: onTapDay,
         summary: summary,
       ),
@@ -148,7 +146,8 @@ class JourneyTimeline extends StatelessWidget {
         if (w.hasEarlier && skinId != 'squad' && onOpenEarlier != null)
           TimelineEarlierLink(window: w, onPressed: onOpenEarlier!),
         core,
-        if (w.hasEndCap && skinId != 'quiet' && skinId != 'flexer') TimelineEndCap(window: w),
+        if (w.hasEndCap && skinId != 'quiet' && skinId != 'flexer')
+          TimelineEndCap(window: w),
       ],
     );
   }

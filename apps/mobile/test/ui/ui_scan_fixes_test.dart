@@ -18,7 +18,6 @@ import 'package:ourney/features/checkin/routes.dart';
 import 'package:ourney/features/groups/ui/group_safety_hooks.dart';
 import 'package:ourney/features/journeys/data/create_progress.dart';
 import 'package:ourney/features/journeys/data/journeys_providers.dart';
-import 'package:ourney/features/journeys/ui/create/create_deck.dart';
 import 'package:ourney/features/journeys/ui/create/dna_pages.dart';
 import 'package:ourney/features/journeys/ui/create/dna_questions.dart';
 import 'package:ourney/features/journeys/ui/day_viewer_screen.dart';
@@ -103,57 +102,6 @@ void main() {
   for (final b in Brightness.values) {
     for (final s in _scales) {
       final tag = '${b.name} x$s';
-
-      testWidgets('1 create deck keeps words whole and chosen chip inside '
-          '($tag)', (tester) async {
-        _view(tester, s, b);
-        await tester.pumpWidget(
-          _host(
-            SingleChildScrollView(
-              child: CreateTypeDeck(
-                items: const [
-                  CreateDeckItem(
-                    keyName: 'weight',
-                    skinId: 'quiet',
-                    title: 'Giảm cân',
-                    tagline: 'Theo dõi thay đổi từng ngày',
-                    meta: 'Một mình · 30 ngày',
-                    badge: 'weightLoss',
-                  ),
-                ],
-                initial: 0,
-                onFocus: (_) {},
-                onChoose: (_) {},
-              ),
-            ),
-            b,
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        final title = find.text('Giảm cân');
-        expect(title, findsOneWidget);
-        final p = tester.renderObject<RenderParagraph>(title);
-        // A mid-word break would add a third line for two words.
-        expect(
-          p
-              .getBoxesForSelection(
-                const TextSelection(baseOffset: 0, extentOffset: 8),
-              )
-              .length,
-          lessThanOrEqualTo(2),
-        );
-        expect(p.didExceedMaxLines, isFalse);
-        // F2: _ChosenChip stays inside the preview box without left-edge clip.
-        final preview = tester.getRect(
-          find.byKey(const ValueKey('deck-preview-quiet')),
-        );
-        final chip = tester.getRect(
-          find.byKey(const ValueKey('create-deck-chosen')),
-        );
-        expect(chip.left, greaterThanOrEqualTo(preview.left + 8));
-        expect(chip.right, lessThanOrEqualTo(preview.right - 8));
-      });
 
       testWidgets('2 check-in caption, weight field, and photo overlays '
           'fit ($tag)', (tester) async {
@@ -477,61 +425,6 @@ void main() {
     final ui = tester.element(find.byType(UiSpinner)).ui;
     expect(spinner.color, ui.ink);
     expect(uiContrast(spinner.color!, ui.bg), greaterThanOrEqualTo(4.5));
-  });
-
-  testWidgets('F2 CreateTypeDeck 1.0x uses Expanded without clipping on '
-      '320x568 or dead gap on 430x932', (tester) async {
-    const item = CreateDeckItem(
-      keyName: 'weight',
-      skinId: 'quiet',
-      title: 'Giảm cân',
-      tagline: 'Theo dõi thay đổi cơ thể từng ngày một cách nhẹ nhàng',
-      meta: 'Một mình · 30 ngày',
-      badge: 'weightLoss',
-    );
-    // 1) 320x568 at 1.0x: no nested vertical SingleChildScrollView inside card,
-    // and meta sits fully inside the padded card.
-    _view(tester, 1.0, Brightness.light, size: const Size(320, 568));
-    await tester.pumpWidget(
-      _host(
-        CreateTypeDeck(
-          items: const [item],
-          initial: 0,
-          onFocus: (_) {},
-          onChoose: (_) {},
-        ),
-        Brightness.light,
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    final card = find.byKey(const ValueKey('template-weight'));
-    expect(
-      find.descendant(of: card, matching: find.byType(SingleChildScrollView)),
-      findsNothing,
-    );
-    final cardRectSmall = tester.getRect(card);
-    final metaRectSmall = tester.getRect(find.text('Một mình · 30 ngày'));
-    expect(metaRectSmall.bottom, lessThanOrEqualTo(cardRectSmall.bottom - 20));
-
-    // 2) 430x932 at 1.0x: Expanded preview fills remaining space so meta sits
-    // near the bottom border (no ~63dp dead space).
-    _view(tester, 1.0, Brightness.light, size: const Size(430, 932));
-    await tester.pumpWidget(
-      _host(
-        CreateTypeDeck(
-          items: const [item],
-          initial: 0,
-          onFocus: (_) {},
-          onChoose: (_) {},
-        ),
-        Brightness.light,
-      ),
-    );
-    await tester.pumpAndSettle();
-    final cardRectTall = tester.getRect(card);
-    final metaRectTall = tester.getRect(find.text('Một mình · 30 ngày'));
-    expect(cardRectTall.bottom - metaRectTall.bottom, lessThanOrEqualTo(28));
   });
 
   testWidgets('F4 tappable UiRow and hub-create-progress UiCard speak their '

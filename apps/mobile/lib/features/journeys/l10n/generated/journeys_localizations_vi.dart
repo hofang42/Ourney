@@ -442,15 +442,6 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_tagCustom => 'Tạo theo cách của bạn.';
 
   @override
-  String get journeys_modeSoloOnly => 'Chỉ cá nhân';
-
-  @override
-  String get journeys_modeSoloGroup => 'Cá nhân · Nhóm';
-
-  @override
-  String get journeys_modeCoupleOnly => 'Chỉ cặp đôi';
-
-  @override
   String get journeys_styleLocked => 'Phong cách không đổi được sau khi tạo';
 
   @override
@@ -626,7 +617,8 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_createExit => 'Thoát tạo hành trình';
 
   @override
-  String get journeys_createPickSubtitle => 'Chạm một kiểu để bắt đầu.';
+  String get journeys_createPickSubtitle =>
+      'Mỗi thẻ là trang hành trình bạn sẽ có. Số và ảnh chỉ là ví dụ.';
 
   @override
   String get journeys_createChosen => 'Đã chọn';
@@ -1832,43 +1824,6 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_hubLoading => 'Đang tải';
 
   @override
-  String journeys_createDeckCard(int n, int total, String name) {
-    return 'Thẻ $n trên $total, $name';
-  }
-
-  @override
-  String get journeys_createDeckChosen => 'Đã chọn';
-
-  @override
-  String get journeys_deckPrivate => 'Riêng tư';
-
-  @override
-  String get journeys_deckHudStudy => '45 PHÚT';
-
-  @override
-  String get journeys_deckHudFlexer => '5,2 KM · 5:48';
-
-  @override
-  String get journeys_deckHudMemory => 'CUỘN PHIM 12/24';
-
-  @override
-  String get journeys_deckHudCouple => 'hai nửa · một ngày';
-
-  @override
-  String get journeys_createDeckPrev => 'Thẻ trước';
-
-  @override
-  String get journeys_createDeckNext => 'Thẻ sau';
-
-  @override
-  String journeys_createDeckCounter(int n, int total) {
-    return '$n/$total';
-  }
-
-  @override
-  String get journeys_createDeckChoose => 'Chọn kiểu này';
-
-  @override
   String journeys_cardStreak(int days) {
     return 'Chuỗi $days ngày';
   }
@@ -2041,9 +1996,6 @@ class JourneysL10nVi extends JourneysL10n {
 
   @override
   String get journeys_runTotalKm => 'Tổng km';
-
-  @override
-  String get journeys_runCount => 'Buổi chạy';
 
   @override
   String get journeys_runAvgPace => 'Pace trung bình';
@@ -2293,5 +2245,95 @@ class JourneysL10nVi extends JourneysL10n {
   @override
   String journeys_stripSummary(int count, int days) {
     return '$count ảnh trong $days ngày qua';
+  }
+
+  @override
+  String get journeys_typeGet_weight =>
+      'Đường cân nặng, ảnh Ngày 1 cạnh hôm nay';
+
+  @override
+  String get journeys_typeGet_study =>
+      'Lộ trình đến cúp, cả nhóm cùng check-in';
+
+  @override
+  String get journeys_typeGet_workout => 'Buổi và phút mỗi tuần, ảnh mỗi buổi';
+
+  @override
+  String get journeys_typeGet_trip => 'Mỗi ngày một tấm polaroid trên sợi chỉ';
+
+  @override
+  String get journeys_typeGet_couple => 'Mỗi ngày hai ảnh, của bạn và người ấy';
+
+  @override
+  String get journeys_typeGet_custom => 'Lịch ảnh 7 cột, tự đặt tên và số ngày';
+
+  @override
+  String journeys_createChooseType(String name) {
+    return 'Chọn $name';
+  }
+
+  @override
+  String get journeys_typePreviewSample => 'Ví dụ';
+
+  @override
+  String journeys_previewWeight(String value) {
+    return '$value kg';
+  }
+
+  @override
+  String journeys_previewWeightChange(String value) {
+    return '−$value kg từ Ngày 1';
+  }
+
+  @override
+  String journeys_previewDay(String day) {
+    return 'Ngày $day';
+  }
+
+  @override
+  String journeys_previewRatio(String done, String total) {
+    return '$done/$total';
+  }
+
+  @override
+  String journeys_previewWorkoutSessions(String count) {
+    return '$count buổi';
+  }
+
+  @override
+  String journeys_hours(String hours) {
+    return '$hours giờ';
+  }
+
+  @override
+  String journeys_hoursMinutes(String hours, String minutes) {
+    return '$hours giờ $minutes phút';
+  }
+
+  @override
+  String journeys_previewWorkoutDuration(String minutes) {
+    return '$minutes phút';
+  }
+
+  @override
+  String journeys_previewTripCaption(String day, String place) {
+    return 'Ngày $day · $place';
+  }
+
+  @override
+  String get journeys_previewTripDalat => 'Đà Lạt';
+
+  @override
+  String get journeys_previewTripMarket => 'chợ';
+
+  @override
+  String get journeys_previewCoupleFirst => 'Lan';
+
+  @override
+  String get journeys_previewCoupleSecond => 'Minh';
+
+  @override
+  String journeys_previewCalendarDays(String done, String total) {
+    return '$done/$total ngày';
   }
 }

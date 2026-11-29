@@ -24,7 +24,7 @@ class StepHeading extends StatelessWidget {
         ),
         if (subtitle != null) ...[
           const SizedBox(height: UiSpace.xs),
-          Text(subtitle!, style: UiText.muted(color: ui.inkMuted)),
+          Text(subtitle!, style: UiText.body(height: 1.4, color: ui.inkMuted)),
         ],
         const SizedBox(height: UiSpace.lg),
       ],

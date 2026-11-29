@@ -36,7 +36,7 @@ Future<void> _openMore(WidgetTester tester) async {
 
 void main() {
   group('Create journey (FR-B1/B2/B7)', () {
-    testWidgets('picker lists the 4 templates and Custom', (tester) async {
+    testWidgets('picker lists the five templates and Couple', (tester) async {
       await pumpJourneys(
         tester,
         location: AppRoutes.journeyNew,
@@ -45,6 +45,7 @@ void main() {
       for (final t in TemplateId.values) {
         expect(_key('template-${t.wireName}'), findsOneWidget);
       }
+      expect(_key('template-couple'), findsOneWidget);
       expect(find.text('Weight loss'), findsOneWidget);
     });
 
@@ -266,9 +267,8 @@ void main() {
           routes: [
             GoRoute(
               path: '/create',
-              builder: (_, _) => const CreateJourneyScreen(
-                templateId: TemplateId.workout30,
-              ),
+              builder: (_, _) =>
+                  const CreateJourneyScreen(templateId: TemplateId.workout30),
             ),
             GoRoute(
               path: AppRoutes.journeys,

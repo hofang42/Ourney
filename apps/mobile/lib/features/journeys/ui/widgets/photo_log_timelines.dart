@@ -18,15 +18,18 @@ String _decimal(BuildContext context, double value) => NumberFormat(
   Localizations.localeOf(context).toString(),
 ).format(value);
 
+String _duration(JourneysL10n l, int m) {
+  final h = m ~/ 60, r = m % 60;
+  return m < 60
+      ? l.journeys_extraMinutes(m)
+      : r == 0
+      ? l.journeys_hours('$h')
+      : l.journeys_hoursMinutes('$h', '$r');
+}
+
 class RunStatStrip extends StatelessWidget {
-  const RunStatStrip({
-    required this.stats,
-    required this.isRunning,
-    required this.day,
-    super.key,
-  });
+  const RunStatStrip({required this.stats, required this.day, super.key});
   final RunStats stats;
-  final bool isRunning;
   final int day;
 
   @override
@@ -34,60 +37,55 @@ class RunStatStrip extends StatelessWidget {
     final l = JourneysL10n.of(context);
     final ui = context.ui;
     final big = MediaQuery.textScalerOf(context).scale(10) > 12;
+    final hasDistance = stats.totalKm > 0;
+    final hasDuration = stats.totalMinutes > 0;
+    final pace = stats.avgPaceSec;
     return LayoutBuilder(
       builder: (context, box) {
-        final available = box.maxWidth - UiSpace.sm * 2;
-        Widget stat(
-          String value,
-          String label, {
-          bool hero = false,
-          bool pace = false,
-        }) => SizedBox(
-          width: big
-              ? (box.maxWidth - UiSpace.md) / 2
-              : available *
-                    (hero
-                        ? .42
-                        : pace
-                        ? .33
-                        : .25),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                style: UiText.display(
-                  size: hero ? 32 : 22,
-                  color: ui.ink,
-                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        final columns = big || (hasDuration && pace != null) ? 2 : 3;
+        final gap = big ? UiSpace.md : UiSpace.sm;
+        final width = (box.maxWidth - gap * (columns - 1)) / columns;
+        Widget stat(String value, String label, {bool hero = false}) =>
+            SizedBox(
+              width: width,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      style: UiText.display(size: hero ? 32 : 22, color: ui.ink)
+                          .copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                    ),
+                  ),
+                  Text(label, style: UiText.body(color: ui.inkMuted, size: 12)),
+                ],
               ),
-              Text(label, style: UiText.muted(color: ui.inkMuted, size: 12)),
-            ],
-          ),
-        );
+            );
         return Wrap(
           key: const ValueKey('journey-home-flexer-header'),
-          spacing: big ? UiSpace.md : UiSpace.sm,
+          spacing: gap,
           runSpacing: UiSpace.md,
           crossAxisAlignment: WrapCrossAlignment.end,
           children: [
-            if (isRunning && stats.totalKm > 0)
+            stat('${stats.runs}', l.journeys_sessionCount, hero: true),
+            if (hasDuration)
+              stat(_duration(l, stats.totalMinutes), l.journeys_fieldDuration),
+            if (hasDistance)
               stat(
                 '${_decimal(context, stats.totalKm)} km',
                 l.journeys_runTotalKm,
-                hero: true,
               ),
-            stat(
-              '${stats.runs}',
-              isRunning ? l.journeys_runCount : l.journeys_sessionCount,
-            ),
-            if (isRunning && stats.avgPaceSec != null)
+            if (hasDistance && pace != null)
               stat(
-                l.journeys_extraPace(formatPace(stats.avgPaceSec!)),
+                l.journeys_extraPace(formatPace(pace)),
                 l.journeys_runAvgPace,
-                pace: true,
               )
-            else if (stats.totalKm == 0 || !isRunning)
+            else if (!hasDistance)
               stat('$day', l.journeys_runDay),
           ],
         );
@@ -102,13 +100,11 @@ class FlexerTimeline extends StatelessWidget {
     required this.onTapDay,
     this.summary,
     this.allDays,
-    this.isRunning = true,
     super.key,
   });
   final List<TimelineDay> days;
   final List<TimelineDay>? allDays;
   final TimelineSummary? summary;
-  final bool isRunning;
   final ValueChanged<TimelineDay> onTapDay;
 
   @override
@@ -117,16 +113,16 @@ class FlexerTimeline extends StatelessWidget {
         .where((d) => d.state != DayState.future)
         .toList();
     final stats = RunStats.from(elapsed);
+    final hasDistance = stats.totalKm > 0;
     return Column(
       key: const ValueKey('journey-timeline'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         RunStatStrip(
           stats: stats,
-          isRunning: isRunning,
           day: summary?.currentDay ?? (elapsed.lastOrNull?.dayNumber ?? 1),
         ),
-        if (isRunning && stats.totalKm > 0) ...[
+        if (hasDistance) ...[
           const SizedBox(height: UiSpace.lg),
           RunKmBars(
             stats: stats,
@@ -135,7 +131,7 @@ class FlexerTimeline extends StatelessWidget {
           ),
         ],
         const SizedBox(height: UiSpace.xl),
-        JourneyWeekGrid(days: days, onTapDay: onTapDay, showKm: isRunning),
+        JourneyWeekGrid(days: days, onTapDay: onTapDay, showKm: hasDistance),
       ],
     );
   }

@@ -204,6 +204,15 @@ void main() {
     (tester) async {
       final j = _journey();
       await _open(tester, j, _photos(j));
+      final sessionCount = find.descendant(
+        of: find.byType(RunStatStrip),
+        matching: find.text('18'),
+      );
+      expect(find.text('Buổi tập'), findsOneWidget);
+      expect(
+        tester.getTopLeft(sessionCount).dx,
+        lessThan(tester.getTopLeft(find.text('86,4 km')).dx),
+      );
       expect(find.text('86,4 km'), findsOneWidget);
       expect(find.text('5:42 /km'), findsOneWidget);
       expect(_key('run-bar-${j.startDate.addDays(7)}'), findsNothing);
@@ -436,17 +445,104 @@ void main() {
     expect(tester.takeException(), isNull);
   }, timeout: _timeout);
 
-  testWidgets('gym and photo-only runs have no distance bars or pace', (
+  testWidgets('gym totals show recorded minutes and no distance or pace', (
     tester,
   ) async {
     final j = _journey(gym: true);
-    await _open(tester, j, _photos(j), locale: const Locale('en'));
+    await _open(tester, j, [
+      testCheckIn(j.id, j.startDate, extras: const CheckInExtras(minutes: 30)),
+      testCheckIn(j.id, j.startDate.addDays(1)),
+      testCheckIn(j.id, testToday, extras: const CheckInExtras(minutes: 45)),
+    ], locale: const Locale('en'));
     expect(find.text('Sessions'), findsOneWidget);
+    expect(find.text('1 hr 15 min'), findsOneWidget);
+    expect(find.text('Total km'), findsNothing);
+    expect(find.text('Avg pace'), findsNothing);
     expect(find.byType(RunKmBars), findsNothing);
-    final run = _journey();
-    await _open(tester, run, [testCheckIn(run.id, testToday)]);
+  }, timeout: _timeout);
+
+  testWidgets('an exact hour drops the zero minutes', (tester) async {
+    final j = _journey(gym: true);
+    await _open(tester, j, [
+      testCheckIn(j.id, j.startDate, extras: const CheckInExtras(minutes: 30)),
+      testCheckIn(j.id, testToday, extras: const CheckInExtras(minutes: 30)),
+    ], locale: const Locale('en'));
+    expect(find.text('1 hr'), findsOneWidget);
+    expect(find.text('1 hr 0 min'), findsNothing);
+  }, timeout: _timeout);
+
+  testWidgets('run-only pace stays on one line at 320dp', (tester) async {
+    final j = _journey();
+    await _open(
+      tester,
+      j,
+      [
+        testCheckIn(
+          j.id,
+          testToday.addDays(-1),
+          extras: const CheckInExtras(km: 5, pace: '5:53'),
+        ),
+        testCheckIn(
+          j.id,
+          testToday,
+          extras: const CheckInExtras(km: 5, pace: '5:53'),
+        ),
+      ],
+      width: 320,
+      locale: const Locale('en'),
+    );
+    expect(tester.takeException(), isNull);
+    final pace = find.text('5:53 /km');
+    expect(pace, findsOneWidget);
+    expect(tester.getSize(pace).height, lessThan(2 * 22 * 1.3));
+  }, timeout: _timeout);
+
+  testWidgets('a pace-only run has no distance or recorded duration', (
+    tester,
+  ) async {
+    final j = _journey();
+    await _open(tester, j, [
+      testCheckIn(j.id, testToday, extras: const CheckInExtras(pace: '5:42')),
+    ], locale: const Locale('en'));
+    expect(find.text('Sessions'), findsOneWidget);
+    expect(find.text('Duration'), findsNothing);
+    expect(find.text('Total km'), findsNothing);
+    expect(find.text('Avg pace'), findsNothing);
     expect(find.byType(RunKmBars), findsNothing);
-    expect(find.text('5:42 /km'), findsNothing);
+  }, timeout: _timeout);
+
+  testWidgets('workout can show recorded time alongside distance and pace', (
+    tester,
+  ) async {
+    final j = _journey(gym: true);
+    await _open(
+      tester,
+      j,
+      [
+        testCheckIn(
+          j.id,
+          testToday.addDays(-2),
+          extras: const CheckInExtras(km: 2, pace: '6:00'),
+        ),
+        testCheckIn(
+          j.id,
+          testToday.addDays(-1),
+          extras: const CheckInExtras(km: 4, pace: '6:00'),
+        ),
+        testCheckIn(j.id, testToday, extras: const CheckInExtras(minutes: 45)),
+      ],
+      width: 320,
+      scale: 1.35,
+    );
+    expect(find.text('Buổi tập'), findsOneWidget);
+    expect(find.text('45 phút'), findsOneWidget);
+    expect(find.text('6,0 km'), findsOneWidget);
+    expect(find.text('6:00 /km'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('45 phút')).dy,
+      lessThan(tester.getTopLeft(find.text('6,0 km')).dy),
+    );
+    expect(tester.takeException(), isNull);
   }, timeout: _timeout);
 
   testWidgets(

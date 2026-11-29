@@ -128,6 +128,7 @@ void main() {
     expect(key('journeys-template-picker'), findsOneWidget);
 
     await tap('template-${TemplateId.workout30.wireName}');
+    await tap('create-choose');
     // V2 step 2 starts with the workout DNA questions (sport, measure).
     for (final c in ['sport-run', 'measure-km']) {
       await tap('dna-choice-$c');

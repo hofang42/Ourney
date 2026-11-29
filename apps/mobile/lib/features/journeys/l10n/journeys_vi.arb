@@ -379,18 +379,6 @@
   "@journeys_tagCustom": {
     "description": "Template card tagline: Custom."
   },
-  "journeys_modeSoloOnly": "Chỉ cá nhân",
-  "@journeys_modeSoloOnly": {
-    "description": "Template card footer: who can join."
-  },
-  "journeys_modeSoloGroup": "Cá nhân · Nhóm",
-  "@journeys_modeSoloGroup": {
-    "description": "Template card footer: who can join."
-  },
-  "journeys_modeCoupleOnly": "Chỉ cặp đôi",
-  "@journeys_modeCoupleOnly": {
-    "description": "Template card footer: who can join."
-  },
   "journeys_styleLocked": "Phong cách không đổi được sau khi tạo",
   "@journeys_styleLocked": {
     "description": "Note under the create form's style header."
@@ -664,7 +652,7 @@
   "@journeys_createExit": {
     "description": "Create journey flow."
   },
-  "journeys_createPickSubtitle": "Chạm một kiểu để bắt đầu.",
+  "journeys_createPickSubtitle": "Mỗi thẻ là trang hành trình bạn sẽ có. Số và ảnh chỉ là ví dụ.",
   "@journeys_createPickSubtitle": {
     "description": "Create journey flow."
   },
@@ -1766,40 +1754,6 @@
   "journeys_hubEmptyBody": "một tấm mỗi ngày, giữ được cả chặng đường.",
   "journeys_hubErrorTitle": "không tải được. thử lại?",
   "journeys_hubLoading": "Đang tải",
-  "journeys_createDeckCard": "Thẻ {n} trên {total}, {name}",
-  "@journeys_createDeckCard": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "journeys_createDeckChosen": "Đã chọn",
-  "journeys_deckPrivate": "Riêng tư",
-  "journeys_deckHudStudy": "45 PHÚT",
-  "journeys_deckHudFlexer": "5,2 KM · 5:48",
-  "journeys_deckHudMemory": "CUỘN PHIM 12/24",
-  "journeys_deckHudCouple": "hai nửa · một ngày",
-  "journeys_createDeckPrev": "Thẻ trước",
-  "journeys_createDeckNext": "Thẻ sau",
-  "journeys_createDeckCounter": "{n}/{total}",
-  "@journeys_createDeckCounter": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "journeys_createDeckChoose": "Chọn kiểu này",
   "journeys_cardStreak": "Chuỗi {days} ngày",
   "@journeys_cardStreak": {
     "description": "Streak chip spoken label on the journey card.",
@@ -2048,7 +2002,6 @@
     }
   },
   "journeys_runTotalKm": "Tổng km",
-  "journeys_runCount": "Buổi chạy",
   "journeys_runAvgPace": "Pace trung bình",
   "journeys_sessionCount": "Buổi tập",
   "journeys_weightTrend": "Xu hướng · {direction}",
@@ -2324,6 +2277,117 @@
       },
       "days": {
         "type": "int"
+      }
+    }
+  },
+  "journeys_typeGet_weight": "Đường cân nặng, ảnh Ngày 1 cạnh hôm nay",
+  "journeys_typeGet_study": "Lộ trình đến cúp, cả nhóm cùng check-in",
+  "journeys_typeGet_workout": "Buổi và phút mỗi tuần, ảnh mỗi buổi",
+  "journeys_typeGet_trip": "Mỗi ngày một tấm polaroid trên sợi chỉ",
+  "journeys_typeGet_couple": "Mỗi ngày hai ảnh, của bạn và người ấy",
+  "journeys_typeGet_custom": "Lịch ảnh 7 cột, tự đặt tên và số ngày",
+  "journeys_createChooseType": "Chọn {name}",
+  "@journeys_createChooseType": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_typePreviewSample": "Ví dụ",
+  "journeys_previewWeight": "{value} kg",
+  "@journeys_previewWeight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewWeightChange": "−{value} kg từ Ngày 1",
+  "@journeys_previewWeightChange": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewDay": "Ngày {day}",
+  "@journeys_previewDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewRatio": "{done}/{total}",
+  "@journeys_previewRatio": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewWorkoutSessions": "{count} buổi",
+  "@journeys_previewWorkoutSessions": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_hours": "{hours} giờ",
+  "@journeys_hours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_hoursMinutes": "{hours} giờ {minutes} phút",
+  "@journeys_hoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewWorkoutDuration": "{minutes} phút",
+  "@journeys_previewWorkoutDuration": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewTripCaption": "Ngày {day} · {place}",
+  "@journeys_previewTripCaption": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewTripDalat": "Đà Lạt",
+  "journeys_previewTripMarket": "chợ",
+  "journeys_previewCoupleFirst": "Lan",
+  "journeys_previewCoupleSecond": "Minh",
+  "journeys_previewCalendarDays": "{done}/{total} ngày",
+  "@journeys_previewCalendarDays": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
       }
     }
   }

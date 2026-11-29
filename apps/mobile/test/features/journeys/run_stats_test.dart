@@ -87,20 +87,46 @@ void main() {
       membership: testMembership(j),
       now: testNow.add(const Duration(days: 2)),
       checkIns: [
-        testCheckIn(j.id, j.startDate, extras: const CheckInExtras(km: 2)),
+        testCheckIn(
+          j.id,
+          j.startDate,
+          extras: const CheckInExtras(km: 2, minutes: 15),
+        ),
         testCheckIn(
           j.id,
           j.startDate,
           hour: 3,
-          extras: const CheckInExtras(km: 3),
+          extras: const CheckInExtras(km: 3, minutes: 20),
         ),
         testCheckIn(j.id, j.startDate.addDays(7)),
       ],
     );
     final s = RunStats.from(p.timeline());
     expect(s.runs, 2);
+    expect(s.totalMinutes, 35);
     expect(s.days.first.km, 5);
     expect(s.weeks.map((w) => w.number), [1, 2]);
+  }, timeout: timeout);
+  test('out-of-range local minutes are ignored', () {
+    final j = testJourney();
+    final p = JourneyProgress.compute(
+      journey: j,
+      membership: testMembership(j),
+      now: testNow.add(const Duration(days: 2)),
+      checkIns: [
+        testCheckIn(
+          j.id,
+          j.startDate,
+          extras: const CheckInExtras(minutes: 5000),
+        ),
+        testCheckIn(
+          j.id,
+          j.startDate.addDays(1),
+          extras: const CheckInExtras(minutes: 40),
+        ),
+      ],
+    );
+    expect(RunStats.from(p.timeline()).totalMinutes, 40);
   }, timeout: timeout);
   test('multiple check-ins weight each pace while counting a day once', () {
     final j = testJourney();

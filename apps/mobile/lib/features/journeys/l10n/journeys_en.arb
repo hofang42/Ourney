@@ -123,11 +123,8 @@
   "journeys_tagEnglish": "Keep the squad moving.",
   "journeys_tagTravel": "Save each day away.",
   "journeys_tagCouple": "A shared table, remembered.",
-  "journeys_tagWorkout": "Show up, one run at a time.",
+  "journeys_tagWorkout": "Show up, one session at a time.",
   "journeys_tagCustom": "Build it your way.",
-  "journeys_modeSoloOnly": "Solo only",
-  "journeys_modeSoloGroup": "Solo · Squad",
-  "journeys_modeCoupleOnly": "Couple only",
   "journeys_styleLocked": "Style can't be changed later",
   "journeys_moreOptions": "More options",
   "journeys_statMoments": "Moments",
@@ -201,7 +198,7 @@
   "@journeys_createExit": {
     "description": "Create journey flow."
   },
-  "journeys_createPickSubtitle": "Tap a type to begin.",
+  "journeys_createPickSubtitle": "Each card is the journey page you'll get. Numbers and photos are examples.",
   "@journeys_createPickSubtitle": {
     "description": "Create journey flow."
   },
@@ -1287,40 +1284,6 @@
   "journeys_hubEmptyBody": "one photo a day keeps the whole road.",
   "journeys_hubErrorTitle": "could not load. try again?",
   "journeys_hubLoading": "Loading",
-  "journeys_createDeckCard": "Card {n} of {total}, {name}",
-  "@journeys_createDeckCard": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "journeys_createDeckChosen": "Chosen",
-  "journeys_deckPrivate": "Private",
-  "journeys_deckHudStudy": "45 MIN",
-  "journeys_deckHudFlexer": "5.2 KM · 5:48",
-  "journeys_deckHudMemory": "FILM ROLL 12/24",
-  "journeys_deckHudCouple": "two halves · one day",
-  "journeys_createDeckPrev": "Previous card",
-  "journeys_createDeckNext": "Next card",
-  "journeys_createDeckCounter": "{n}/{total}",
-  "@journeys_createDeckCounter": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "journeys_createDeckChoose": "Choose this type",
   "journeys_cardStreak": "{days}-day streak",
   "journeys_heroSemantics": "{title}, {streak}-day streak",
   "journeys_hubDaysLogged": "{count, plural, =1{1 day logged} other{{count} days logged}}",
@@ -1521,7 +1484,6 @@
     }
   },
   "journeys_runTotalKm": "Total km",
-  "journeys_runCount": "Runs",
   "journeys_runAvgPace": "Avg pace",
   "journeys_sessionCount": "Sessions",
   "journeys_weightTrend": "Trend · {direction}",
@@ -1781,6 +1743,117 @@
       },
       "days": {
         "type": "int"
+      }
+    }
+  },
+  "journeys_typeGet_weight": "Weight trend, Day 1 next to today",
+  "journeys_typeGet_study": "A path to the trophy, with your squad",
+  "journeys_typeGet_workout": "Weekly sessions and minutes, with photos",
+  "journeys_typeGet_trip": "One polaroid a day on a thread",
+  "journeys_typeGet_couple": "Two photos a day, yours and theirs",
+  "journeys_typeGet_custom": "Photo calendar, you set name and length",
+  "journeys_createChooseType": "Use {name}",
+  "@journeys_createChooseType": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_typePreviewSample": "Example",
+  "journeys_previewWeight": "{value} kg",
+  "@journeys_previewWeight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewWeightChange": "−{value} kg since Day 1",
+  "@journeys_previewWeightChange": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewDay": "Day {day}",
+  "@journeys_previewDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewRatio": "{done}/{total}",
+  "@journeys_previewRatio": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewWorkoutSessions": "{count} sessions",
+  "@journeys_previewWorkoutSessions": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_hours": "{hours} hr",
+  "@journeys_hours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_hoursMinutes": "{hours} hr {minutes} min",
+  "@journeys_hoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewWorkoutDuration": "{minutes} min",
+  "@journeys_previewWorkoutDuration": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewTripCaption": "Day {day} · {place}",
+  "@journeys_previewTripCaption": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_previewTripDalat": "Đà Lạt",
+  "journeys_previewTripMarket": "market",
+  "journeys_previewCoupleFirst": "Lan",
+  "journeys_previewCoupleSecond": "Minh",
+  "journeys_previewCalendarDays": "{done}/{total} days",
+  "@journeys_previewCalendarDays": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
       }
     }
   }
