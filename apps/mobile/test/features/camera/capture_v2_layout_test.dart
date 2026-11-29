@@ -171,6 +171,37 @@ void main() {
     expect(chip.height, greaterThanOrEqualTo(48));
   });
 
+  testWidgets(
+    '375x667 at 1.35x retains a usable portrait preview with prefix collisions',
+    (tester) async {
+      await withClock(
+        Clock.fixed(testNowUtc),
+        () => pump(
+          tester,
+          size: const Size(375, 667),
+          textScale: 1.35,
+          journeys: [
+            testJourney(title: 'Daily English'),
+            testJourney(
+              id: 'j2',
+              title: 'Daily Exercise',
+              start: const LocalDate(2026, 10, 10),
+            ),
+            testJourney(id: 'j3', title: 'Tập gym'),
+            testJourney(id: 'j4', title: 'Giảm cân'),
+          ],
+        ),
+      );
+      final preview = tester.getSize(
+        find.byKey(const ValueKey('capture-preview')),
+      );
+      expect(preview.height, greaterThanOrEqualTo(320));
+      expect(preview.width / preview.height, closeTo(3 / 4, 0.01));
+      expect(find.text('Ngày 7'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('tapping a disc selects that journey and updates the title', (
     tester,
   ) async {

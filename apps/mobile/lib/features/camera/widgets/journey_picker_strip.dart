@@ -39,7 +39,7 @@ double journeyStripHeight(
   BuildContext context, {
   List<Journey> journeys = const [],
 }) {
-  final names = journeys.map((j) => _normalizedTitle(j.title)).toList();
+  final names = journeys.map((j) => _titlePrefix(j.title)).toList();
   final lines = names.toSet().length < names.length ? 2 : 1;
   final label =
       MediaQuery.textScalerOf(context).scale(_labelSize) * _labelHeight;
@@ -49,11 +49,16 @@ double journeyStripHeight(
 String _normalizedTitle(String title) =>
     title.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
+// Six normalized characters approximate the visible title in a 64dp slot.
+// Use the same key for height and detail labels so neither can clip the other.
+String _titlePrefix(String title) =>
+    String.fromCharCodes(_normalizedTitle(title).runes.take(6));
+
 /// The camera's journey picker (redesign 2026-11-29, replaces the image-only
 /// disc strip): one rounded-square sticker per journey with a one-line name
 /// under it, a ring in the journey accent on the selected one and a small
-/// check when that journey is already checked in today. Journeys with the
-/// same name also show their day ("Ngày 7"), so they can be told apart.
+/// check when that journey is already checked in today. Journeys with
+/// matching title prefixes also show their day ("Ngày 7"), so they can be told apart.
 ///
 /// Every journey is in the strip; it scrolls sideways when they do not fit
 /// and keeps the selected one in view. From [kJourneyStripSearchFrom]
@@ -171,6 +176,7 @@ class _JourneyPickerStripState extends State<JourneyPickerStrip> {
           ].join(', '),
           selected: j.id == widget.selectedId,
           done: widget.shotTodayIds.contains(j.id),
+          pinned: widget.pinnedIds.contains(j.id),
           accent: widget.accent,
           onTap: () => widget.onSelect(j.id),
           tile: UiTypeBadge(type: journeyTypeId(j), size: _tile),
@@ -236,29 +242,20 @@ class _JourneyPickerStripState extends State<JourneyPickerStrip> {
     now: widget.now,
   ).dayNumber;
 
-  /// Additional day labels for journeys with matching normalized titles.
+  /// Additional day labels for titles that look alike once truncated.
   Map<String, String?> _labels(CameraL10n l10n) {
-    final norm = _normalizedTitle;
-    final counts = <String, int>{};
-    for (final j in widget.journeys) {
-      counts.update(norm(j.title), (n) => n + 1, ifAbsent: () => 1);
-    }
     final labels = <String, String?>{};
     for (final j in widget.journeys) {
-      if (counts[norm(j.title)]! < 2) continue;
-      final peers =
-          widget.journeys
-              .where(
-                (other) =>
-                    norm(other.title) == norm(j.title) &&
-                    _day(other) == _day(j),
-              )
-              .toList()
-            ..sort((a, b) => a.id.compareTo(b.id));
-      final day = l10n.camera_pickerDay(_day(j));
-      labels[j.id] = peers.length > 1
-          ? '${peers.indexWhere((other) => other.id == j.id) + 1} \u00b7 $day'
-          : day;
+      final peers = widget.journeys.where(
+        (other) => _titlePrefix(other.title) == _titlePrefix(j.title),
+      );
+      if (peers.length < 2) continue;
+      final sameDay = peers.where((other) => _day(other) == _day(j));
+      labels[j.id] = sameDay.length > 1
+          ? l10n.camera_pickerStart(
+              '${j.startDate.day.toString().padLeft(2, '0')}/${j.startDate.month}',
+            )
+          : l10n.camera_pickerDay(_day(j));
     }
     return labels;
   }
@@ -322,6 +319,7 @@ class _JourneyTile extends StatelessWidget {
     this.accent,
     this.detail,
     this.showDetail = false,
+    this.pinned = false,
     super.key,
   });
 
@@ -331,6 +329,7 @@ class _JourneyTile extends StatelessWidget {
   final String semanticLabel;
   final bool selected;
   final bool done;
+  final bool pinned;
   final VoidCallback onTap;
   final Widget tile;
   final Color? accent;
@@ -387,6 +386,12 @@ class _JourneyTile extends StatelessWidget {
                     ),
                   ),
                   tile,
+                  if (pinned)
+                    const Positioned(
+                      left: 0,
+                      top: 0,
+                      child: _PinDot(key: ValueKey('journey-tile-pin')),
+                    ),
                   if (done)
                     const Positioned(
                       right: 0,
@@ -458,6 +463,29 @@ class _DoneDot extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A pinned journey keeps its cue opposite the check-in mark.
+class _PinDot extends StatelessWidget {
+  const _PinDot({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 18,
+    height: 18,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: UiCamera.ink,
+      shape: BoxShape.circle,
+      border: Border.all(color: UiCamera.bg, width: UiBorder.thin),
+    ),
+    child: const OurneyIcon(
+      name: 'pin',
+      flat: true,
+      size: 12,
+      color: UiCamera.bg,
+    ),
+  );
 }
 
 /// "All": the grid glyph on a dark tile with the same shape and edge as the

@@ -338,6 +338,12 @@ abstract class CameraL10n {
   /// **'Ngày {day}'**
   String camera_pickerDay(int day);
 
+  /// Journey start date (dd/M) when matching title prefixes also share a day number.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ {date}'**
+  String camera_pickerStart(String date);
+
   /// No description provided for @camera_allJourneysCount.
   ///
   /// In vi, this message translates to:
