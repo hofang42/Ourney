@@ -23,10 +23,10 @@ const List<ImportType> importTypes = [
 /// Layouts offered for [typeId] (short ids): some need data a retold journey
 /// does not have, so they only show for the type that uses them.
 List<String> importLayoutsFor(String typeId) => [
-  'memory',
-  'minimal',
   if (typeId == 'weight') 'quiet',
   if (typeId == 'workout') 'flexer',
+  'memory',
+  'minimal',
 ];
 
 /// The picker's short layout id as the persona skin the server stores.
@@ -57,6 +57,7 @@ ImportJob buildImportJob({
   required String timezone,
   required Iterable<DraftPhoto> photos,
   required DateTime now,
+  String? coverPhotoId,
 }) {
   final sorted = datedSorted(photos);
   assert(sorted.isNotEmpty, 'a job needs at least one dated photo');
@@ -69,6 +70,9 @@ ImportJob buildImportJob({
     lastDate: sorted.last.date!,
     timezone: timezone,
     layout: importSkinId(layout),
+    coverPhotoId: sorted.any((photo) => photo.id == coverPhotoId)
+        ? coverPhotoId
+        : sorted.first.id,
     continues: continues,
     createdAt: now,
     ownerId: ownerId,
@@ -82,6 +86,7 @@ ImportJob buildImportJob({
           date: sorted[i].date!,
           secondsOfDay: sorted[i].secondsOfDay,
           offsetMinutes: sorted[i].offsetMinutes,
+          source: sorted[i].source,
           dedupeKey: sorted[i].dedupeKey,
         ),
     ],

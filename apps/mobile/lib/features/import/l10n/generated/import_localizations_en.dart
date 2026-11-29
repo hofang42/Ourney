@@ -496,4 +496,56 @@ class ImportL10nEn extends ImportL10n {
 
   @override
   String get import_doneWrite => 'Add a few words to the journey';
+
+  @override
+  String import_readingDates(int done, int total) {
+    return 'Reading photo dates… $done/$total';
+  }
+
+  @override
+  String get import_screenshotChip => 'Screenshot';
+
+  @override
+  String get import_sourceFilename => 'Date from file name';
+
+  @override
+  String import_uncertainTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos may have the wrong date',
+      one: '1 photo may have the wrong date',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get import_uncertainBody =>
+      'Photos sent through chat apps often lose their date. These use the day they were saved to your phone.';
+
+  @override
+  String get import_uncertainReview => 'Show these photos';
+
+  @override
+  String get import_uncertainOk => 'Dates look right';
+
+  @override
+  String get import_rangeStretch => 'the last photo may have the wrong date';
+
+  @override
+  String get import_rangeStretchFirst =>
+      'the first photo may have the wrong date';
+
+  @override
+  String get import_undatedRemove => 'Leave these out';
+
+  @override
+  String get import_soloNote =>
+      'A retold journey is just yours. You can share it after saving.';
+
+  @override
+  String get import_coverSet => 'Use as cover';
+
+  @override
+  String get import_coverLabel => 'Cover';
 }

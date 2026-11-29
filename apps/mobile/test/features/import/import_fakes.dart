@@ -8,7 +8,7 @@ import 'package:ourney/features/import/data/photo_dates.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 /// A photo the fake library holds. [taken] is the EXIF capture time (wall
-/// clock); without it only [modified] can date the photo.
+/// clock); [name] and [modified] supply fallback dates.
 ImportPhoto fakePhoto(
   String path, {
   DateTime? taken,
@@ -16,6 +16,8 @@ ImportPhoto fakePhoto(
   int? size,
   String? fingerprint,
   int? offsetMinutes,
+  String? name,
+  bool likelyScreenshot = false,
 }) => ImportPhoto(
   path: path,
   // Defaults to a plausible, old file time so tests are not "cache copies".
@@ -29,6 +31,8 @@ ImportPhoto fakePhoto(
         ),
   size: size,
   fingerprint: fingerprint,
+  name: name,
+  likelyScreenshot: likelyScreenshot,
 );
 
 class FakeImportPicker implements ImportPhotoPicker {
@@ -42,7 +46,10 @@ class FakeImportPicker implements ImportPhotoPicker {
   int? lastLimit;
 
   @override
-  Future<List<ImportPhoto>> pickPhotos({int limit = importMaxPhotos}) async {
+  Future<List<ImportPhoto>> pickPhotos({
+    int limit = importMaxPhotos,
+    void Function(int done, int total)? onProgress,
+  }) async {
     picks++;
     lastLimit = limit;
     if (fail) throw StateError('picker boom');
@@ -101,6 +108,7 @@ class InMemoryImportJobStore implements ImportJobStore {
     timezone: j.timezone,
     createdAt: j.createdAt,
     layout: j.layout,
+    coverPhotoId: j.coverPhotoId,
     continues: j.continues,
     phase: phase ?? j.phase,
     photos: photos ?? j.photos,
@@ -163,6 +171,7 @@ class InMemoryImportJobStore implements ImportJobStore {
               date: p.date,
               secondsOfDay: p.secondsOfDay,
               offsetMinutes: p.offsetMinutes,
+              source: p.source,
               dedupeKey: p.dedupeKey,
               sourcePath: clearSource ? null : sourcePath ?? p.sourcePath,
               photoFile: clearFiles ? null : photoFile ?? p.photoFile,

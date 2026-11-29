@@ -4,6 +4,7 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../../data/db/app_database.dart';
 import 'import_job.dart';
+import 'photo_dates.dart';
 
 /// Durable home of import jobs: a job survives the app being killed, so the
 /// photos and the journey are finished (or retried) at the next launch.
@@ -67,6 +68,7 @@ class DriftImportJobStore implements ImportJobStore {
             emoji: job.emoji,
             templateId: job.templateId.wireName,
             layout: Value(job.layout?.wireName),
+            coverPhotoId: Value(job.coverPhotoId),
             startDate: job.firstDate,
             endDate: job.lastDate,
             timezone: job.timezone,
@@ -94,6 +96,7 @@ class DriftImportJobStore implements ImportJobStore {
               localDate: p.date,
               secondsOfDay: p.secondsOfDay,
               offsetMinutes: Value(p.offsetMinutes),
+              dateSource: Value(p.source?.wire),
               dedupeKey: Value(p.dedupeKey),
               state: p.state.wire,
               failure: Value(p.failure?.wire),
@@ -119,6 +122,7 @@ class DriftImportJobStore implements ImportJobStore {
       lastDate: row.endDate,
       timezone: row.timezone,
       layout: row.layout == null ? null : PersonaSkinId.fromWire(row.layout!),
+      coverPhotoId: row.coverPhotoId,
       continues: row.continues,
       phase: ImportPhase.fromWire(row.phase),
       ownerId: row.ownerId,
@@ -137,6 +141,9 @@ class DriftImportJobStore implements ImportJobStore {
             date: p.localDate,
             secondsOfDay: p.secondsOfDay,
             offsetMinutes: p.offsetMinutes,
+            source: p.dateSource == null
+                ? null
+                : PhotoDateSource.fromWire(p.dateSource!),
             dedupeKey: p.dedupeKey,
             state: ImportPhotoState.fromWire(p.state),
             failure: ImportFailure.fromWire(p.failure),

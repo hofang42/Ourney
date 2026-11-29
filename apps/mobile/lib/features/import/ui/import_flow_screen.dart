@@ -50,10 +50,14 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   _Stage _stage = _Stage.photos;
   String _typeId = 'trip';
   String _layout = 'memory';
+  bool _layoutPicked = false;
+  String? _coverPhotoId;
   bool _continues = false;
   bool _titleTouched = false;
   bool _loading = true;
   bool _picking = false;
+  ({int done, int total})? _readingDates;
+  bool _uncertainDismissed = false;
   bool _selecting = false;
   final Set<String> _bulk = {};
   String? _jobId;
@@ -171,6 +175,8 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     return DateFormat.yMMMd(locale).format(DateTime(d.year, d.month, d.day));
   }
 
+  String _lastTypeKey(String owner) => 'import.lastType.$owner';
+
   // --- start -------------------------------------------------------------
 
   /// A stored job (a kill, or failures kept on exit) comes back first; then
@@ -181,6 +187,16 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       final store = ref.read(importJobStoreProvider);
       final me =
           ref.read(currentUserIdProvider) ?? (localOnly ? 'local' : null);
+      if (me != null) {
+        final lastType = ref
+            .read(sharedPreferencesProvider)
+            .get(_lastTypeKey(me));
+        if (lastType is String &&
+            importTypes.any((type) => type.id == lastType)) {
+          _typeId = lastType;
+          _layout = importLayoutsFor(_typeId).first;
+        }
+      }
       for (final job in await store.unfinished()) {
         // Another account's leftover, a finished job, or one whose photos all
         // failed before a journey existed: nothing to show.
@@ -249,7 +265,14 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     try {
       final picked = await ref
           .read(importPhotoPickerProvider)
-          .pickPhotos(limit: remaining);
+          .pickPhotos(
+            limit: remaining,
+            onProgress: (done, total) {
+              if (mounted) {
+                setState(() => _readingDates = (done: done, total: total));
+              }
+            },
+          );
       if (!mounted) return;
       late AddPhotosResult result;
       setState(() => result = _add(picked));
@@ -262,7 +285,12 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       debugPrint('import: picker failed: $e');
       if (mounted) showUiToast(context, l10n.import_pickFailed);
     } finally {
-      if (mounted) setState(() => _picking = false);
+      if (mounted) {
+        setState(() {
+          _picking = false;
+          _readingDates = null;
+        });
+      }
     }
   }
 
@@ -285,6 +313,8 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       ordered: ordered,
       start: ordered.indexWhere((p) => p.id == photo.id),
       onEditDate: _editDate,
+      coverPhotoId: _coverPhotoId,
+      onSetCover: (id) => _coverPhotoId = id,
     );
     if (mounted) setState(() {});
   }
@@ -358,20 +388,30 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           ref.read(currentUserIdProvider) ??
           (ref.read(appConfigProvider).localOnly ? 'local' : null);
       if (owner == null) throw const OurneyException(OurneyErrorCode.unknown);
+      final prefs = ref.read(sharedPreferencesProvider);
       final tz = await _timezone();
       if (!mounted) return;
+      final type = importTypes.firstWhere((t) => t.id == _typeId);
       final job = buildImportJob(
         id: _reuseJobId ?? const Uuid().v4(),
         ownerId: owner,
         title: _title.text,
-        type: importTypes.firstWhere((t) => t.id == _typeId),
+        type: type,
         layout: _layout,
         continues: _continues,
         timezone: tz,
         photos: _chosen,
+        coverPhotoId: _coverPhotoId,
         now: ref.read(journeysClockProvider).now(),
       );
       final stored = await _runner!.enqueue(job);
+      unawaited(() async {
+        try {
+          await prefs.setString(_lastTypeKey(owner), type.id);
+        } on Object catch (e) {
+          debugPrint('import: cannot remember type: $e');
+        }
+      }());
       if (!mounted) return;
       setState(() {
         _jobId = stored.id;
@@ -441,6 +481,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
               date: p.date,
               secondsOfDay: p.secondsOfDay,
               offsetMinutes: p.offsetMinutes,
+              source: p.source,
             )..caption = p.caption,
         ]);
       _keptPaths
@@ -455,6 +496,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           )
           .id;
       _layout = importLayoutOf(reopened.layout);
+      _layoutPicked =
+          _layoutPicked || _layout != importLayoutsFor(_typeId).first;
+      _coverPhotoId = reopened.coverPhotoId;
       _continues = reopened.continues;
       _reuseJobId = reopened.id;
       _jobId = null;
@@ -600,7 +644,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           action = UiButton(
             key: const ValueKey('import-next'),
             label: l10n.import_nextTimeline(n),
-            onPressed: n == 0
+            onPressed: n == 0 || _picking
                 ? null
                 : () => setState(() => _stage = _Stage.timeline),
           );
@@ -653,6 +697,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
             ),
             Expanded(
               child: CustomScrollView(
+                key: PageStorageKey(_stage),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: [
@@ -679,6 +724,11 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   List<Widget> _photosSlivers(ImportL10n l10n) {
     final ui = context.ui;
     final chosen = _chosen.length;
+    final progress = _readingDates;
+    final readingLabel = progress == null
+        ? null
+        : l10n.import_readingDates(progress.done, progress.total);
+    final hasScreenshots = _photos.any((photo) => photo.likelyScreenshot);
     return [
       SliverToBoxAdapter(
         child: ImportHeading(title: l10n.import_photosTitle, step: 1),
@@ -692,14 +742,25 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       const SliverToBoxAdapter(child: SizedBox(height: 14)),
       if (_photos.isEmpty)
         SliverToBoxAdapter(
-          child: UiEmptyState(
-            key: const ValueKey('import-empty'),
-            glyph: const OurneyIcon(name: 'image-plus', flat: true),
-            title: l10n.import_libraryEmptyTitle,
-            body: l10n.import_libraryEmptyBody,
-            actionLabel: l10n.import_openLibrary,
-            actionKey: const ValueKey('import-pick'),
-            onAction: _pick,
+          child: Column(
+            children: [
+              UiEmptyState(
+                key: const ValueKey('import-empty'),
+                glyph: const OurneyIcon(name: 'image-plus', flat: true),
+                title: l10n.import_libraryEmptyTitle,
+                body: l10n.import_libraryEmptyBody,
+                actionLabel: l10n.import_openLibrary,
+                actionKey: const ValueKey('import-pick'),
+                onAction: _picking ? null : _pick,
+              ),
+              if (_picking)
+                UiButton.secondary(
+                  key: const ValueKey('import-pick'),
+                  label: readingLabel ?? l10n.import_openLibrary,
+                  loading: true,
+                  onPressed: null,
+                ),
+            ],
           ),
         )
       else ...[
@@ -749,8 +810,11 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 8)),
         SliverGrid(
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 150,
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+            // Leave room for the full screenshot tag at larger text scales.
+            maxCrossAxisExtent: hasScreenshots
+                ? MediaQuery.textScalerOf(context).scale(176)
+                : 150,
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
             childAspectRatio: 0.78,
@@ -774,7 +838,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
             padding: const EdgeInsets.only(top: 14),
             child: UiButton.secondary(
               key: const ValueKey('import-pick'),
-              label: l10n.import_addMore,
+              label: readingLabel ?? l10n.import_addMore,
               glyph: const OurneyIcon(name: 'image-plus', size: 20, flat: true),
               loading: _picking,
               onPressed: _photos.length >= importMaxPhotos ? null : _pick,
@@ -821,9 +885,25 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     final ui = context.ui;
     final chosen = _chosen.toList();
     final rows = buildTimeline(chosen);
-    final range = dateRangeOf(chosen);
+    final dated = datedSorted(chosen);
     final issue = timelineIssue(chosen);
     final undated = chosen.where((p) => p.date == null).toList();
+    final uncertain = dated
+        .where((p) => p.source?.isUncertain ?? false)
+        .toList();
+    final first = dated.firstOrNull?.date;
+    final last = dated.lastOrNull?.date;
+    final rangeDays = first == null ? 0 : first.daysUntil(last!) + 1;
+    final stretched = rangeDays > 3 * dated.map((p) => p.date).toSet().length;
+    final stretchFirst = stretched && (dated.first.source?.isUncertain ?? false)
+        ? GlobalObjectKey(dated.first)
+        : null;
+    final stretchLast = stretched && (dated.last.source?.isUncertain ?? false)
+        ? GlobalObjectKey(dated.last)
+        : null;
+    final jumpTargets = <String, GlobalKey<State<StatefulWidget>>>{};
+    if (stretchFirst != null) jumpTargets[dated.first.id] = stretchFirst;
+    if (stretchLast != null) jumpTargets[dated.last.id] = stretchLast;
     return [
       SliverToBoxAdapter(
         child: ImportHeading(title: l10n.import_timelineTitle, step: 2),
@@ -834,24 +914,50 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           style: UiText.muted(color: ui.inkMuted, size: 13),
         ),
       ),
-      if (range != null)
+      if (first != null)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              l10n.import_rangeLine(
-                range.first == range.last
-                    ? _fmt(range.first)
-                    : '${_fmt(range.first)} – ${_fmt(range.last)}',
-                l10n.import_days(range.first.daysUntil(range.last) + 1),
-              ),
-              key: const ValueKey('import-range'),
-              style: UiText.body(
-                size: 13,
-                weight: FontWeight.w700,
-                height: 1.4,
-                color: ui.ink,
-              ),
+            child: Wrap(
+              spacing: UiSpace.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  l10n.import_rangeLine(
+                    first == last
+                        ? _fmt(first)
+                        : '${_fmt(first)} – ${_fmt(last!)}',
+                    l10n.import_days(rangeDays),
+                  ),
+                  key: const ValueKey('import-range'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: UiText.body(
+                    size: 13,
+                    weight: FontWeight.w700,
+                    height: 1.4,
+                    color: ui.ink,
+                  ),
+                ),
+                if (stretchFirst != null)
+                  UiTextAction(
+                    key: const ValueKey('import-range-stretch-first'),
+                    label: '· ${l10n.import_rangeStretchFirst}',
+                    expand: false,
+                    size: 13,
+                    alignment: AlignmentDirectional.centerStart,
+                    onPressed: () => _scrollToTimelinePhoto(stretchFirst),
+                  ),
+                if (stretchLast != null)
+                  UiTextAction(
+                    key: const ValueKey('import-range-stretch-last'),
+                    label: '· ${l10n.import_rangeStretch}',
+                    expand: false,
+                    size: 13,
+                    alignment: AlignmentDirectional.centerStart,
+                    onPressed: () => _scrollToTimelinePhoto(stretchLast),
+                  ),
+              ],
             ),
           ),
         ),
@@ -868,6 +974,23 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           ),
         ),
       ),
+      if (uncertain.isNotEmpty && !_uncertainDismissed && !_selecting)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: UiSpace.md),
+            child: ImportUncertainNotice(
+              key: const ValueKey('import-uncertain-notice'),
+              count: uncertain.length,
+              onReview: () => setState(() {
+                _selecting = true;
+                _bulk
+                  ..clear()
+                  ..addAll(uncertain.map((p) => p.id));
+              }),
+              onDismiss: () => setState(() => _uncertainDismissed = true),
+            ),
+          ),
+        ),
       if (issue == TimelineIssue.tooLong)
         SliverToBoxAdapter(
           child: Padding(
@@ -878,11 +1001,54 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
             ),
           ),
         ),
-      SliverList.builder(
-        itemCount: rows.length,
-        itemBuilder: (context, i) => _timelineRow(l10n, rows[i], undated),
-      ),
+      ..._timelineList(l10n, rows, undated, jumpTargets),
     ];
+  }
+
+  /// The range links point at rows that can be outside the lazy list's cache.
+  /// Give each target its own sliver so it can be revealed from any offset.
+  Iterable<Widget> _timelineList(
+    ImportL10n l10n,
+    List<TimelineRow> rows,
+    List<DraftPhoto> undated,
+    Map<String, GlobalKey<State<StatefulWidget>>> jumpTargets,
+  ) sync* {
+    Widget list(int start, int end) => SliverList.builder(
+      itemCount: end - start,
+      itemBuilder: (context, i) => _timelineRow(l10n, rows[start + i], undated),
+    );
+
+    var start = 0;
+    for (final (i, row) in rows.indexed) {
+      if (row is! DayPhotoRow) continue;
+      final key = jumpTargets[row.photo.id];
+      if (key == null) continue;
+      if (start < i) yield list(start, i);
+      yield SliverToBoxAdapter(
+        child: KeyedSubtree(key: key, child: _timelineRow(l10n, row, undated)),
+      );
+      start = i + 1;
+    }
+    if (start < rows.length) yield list(start, rows.length);
+  }
+
+  Future<void> _scrollToTimelinePhoto(
+    GlobalKey<State<StatefulWidget>> key,
+  ) async {
+    final target = key.currentContext;
+    if (target == null) return;
+    await Scrollable.ensureVisible(
+      target,
+      alignment: 0.2,
+      duration: UiMotion.reduced(context) ? Duration.zero : UiMotion.medium,
+      curve: Curves.easeOut,
+    );
+    // Scrolling can revise the estimated extent of the preceding lazy rows.
+    await WidgetsBinding.instance.endOfFrame;
+    final settledTarget = key.currentContext;
+    if (mounted && settledTarget != null && settledTarget.mounted) {
+      await Scrollable.ensureVisible(settledTarget, alignment: 0.2);
+    }
   }
 
   Widget _timelineRow(
@@ -928,6 +1094,11 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
                     flat: true,
                   ),
                   onPressed: () => _setDateFor(undated),
+                ),
+                UiTextAction(
+                  key: const ValueKey('import-undated-remove'),
+                  label: l10n.import_undatedRemove,
+                  onPressed: () => _remove(undated),
                 ),
               ],
             ),
@@ -976,6 +1147,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   List<Widget> _detailsSlivers(ImportL10n l10n) {
     final ui = context.ui;
     final range = dateRangeOf(_chosen);
+    final layouts = importLayoutsFor(_typeId);
     final titleError = _titleTouched && !_titleValid
         ? l10n.import_errorTitle
         : null;
@@ -1034,22 +1206,32 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
                     selected: _typeId == t.id,
                     onPressed: () => setState(() {
                       _typeId = t.id;
-                      if (!importLayoutsFor(_typeId).contains(_layout)) {
-                        _layout = 'memory';
+                      if (!_layoutPicked) {
+                        _layout = importLayoutsFor(t.id).first;
                       }
                     }),
                   ),
               ],
             ),
+            const SizedBox(height: UiSpace.sm),
+            Text(
+              l10n.import_soloNote,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: UiText.body(size: 12, height: 1.4, color: ui.inkMuted),
+            ),
             ImportSectionLabel(l10n.import_layoutHeading),
             ImportTwoColumn(
               children: [
-                for (final id in importLayoutsFor(_typeId))
+                for (final id in {...layouts, _layout})
                   ImportLayoutButton(
                     key: ValueKey('import-layout-$id'),
                     label: _layoutLabel(l10n, id),
                     selected: _layout == id,
-                    onPressed: () => setState(() => _layout = id),
+                    onPressed: () => setState(() {
+                      _layout = id;
+                      _layoutPicked = true;
+                    }),
                     preview: ImportLayoutPreview(
                       skin: id,
                       previewLabel: l10n.import_previewLabel,

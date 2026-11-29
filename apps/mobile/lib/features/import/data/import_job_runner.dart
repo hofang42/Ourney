@@ -66,6 +66,7 @@ class ImportJobRunner {
     required this.compress,
     required this.createJourney,
     required this.submit,
+    required this.updateCover,
     required this.discardFiles,
     required this.now,
     this.policyPaused,
@@ -81,6 +82,7 @@ class ImportJobRunner {
   final Future<CompressedPhoto> Function(String sourcePath) compress;
   final Future<Journey> Function(ImportedJourneyDraft draft) createJourney;
   final Future<void> Function(CheckInDraft draft) submit;
+  final Future<void> Function(String journeyId, String checkInId) updateCover;
 
   /// Deletes compressed copies (never throws).
   final Future<void> Function(Iterable<String> paths) discardFiles;
@@ -371,6 +373,7 @@ class ImportJobRunner {
         date: photo.date,
         secondsOfDay: photo.secondsOfDay,
         offsetMinutes: photo.offsetMinutes,
+        source: photo.source,
         dedupeKey: photo.dedupeKey,
         sourcePath: source,
         photoFile: out.photoFile,
@@ -433,6 +436,16 @@ class ImportJobRunner {
         failure: _failureOf(e),
       );
       return;
+    }
+    if (current.id == job.coverPhotoId &&
+        !_policyPaused &&
+        currentUserId() == job.ownerId) {
+      // Saved photos are skipped on resume and retry, including this update.
+      try {
+        await updateCover(job.id, current.id);
+      } on Object catch (e, st) {
+        logImportError('cannot set cover for ${job.id}', e, st);
+      }
     }
     // Saved: the compressed copies and the kept original are not needed. A
     // failed photo keeps them for the retry.

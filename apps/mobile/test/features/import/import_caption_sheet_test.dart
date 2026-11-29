@@ -14,6 +14,65 @@ Future<void> frames(WidgetTester t) async {
 }
 
 void main() {
+  testWidgets('cover label follows the new cover across photos', (t) async {
+    String? coverId;
+    final photos = [
+      for (var i = 0; i < 2; i++)
+        DraftPhoto(
+          id: '$i',
+          path: 'missing.jpg',
+          dedupeKey: '$i',
+          order: i,
+          date: LocalDate(2024, 2, i + 1),
+        ),
+    ];
+    await t.pumpWidget(
+      testApp(
+        Builder(
+          builder: (context) => UiButton(
+            label: 'Open',
+            onPressed: () => showImportCaptionSheet(
+              context,
+              ordered: photos,
+              start: 0,
+              onEditDate: (_) async {},
+              coverPhotoId: coverId,
+              onSetCover: (id) => coverId = id,
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Open'));
+    await frames(t);
+    expect(key('import-cover-label'), findsOneWidget);
+    expect(key('import-cover-set'), findsNothing);
+
+    await t.tap(key('import-caption-next'));
+    await frames(t);
+    expect(key('import-cover-label'), findsNothing);
+    final action = key('import-cover-set');
+    expect(t.getSize(action).height, greaterThanOrEqualTo(48));
+    expect(t.getSize(action).width, greaterThanOrEqualTo(48));
+    await t.tap(action);
+    await frames(t);
+    expect(coverId, '1');
+    expect(key('import-cover-label'), findsOneWidget);
+
+    await t.tap(key('import-caption-prev'));
+    await frames(t);
+    expect(key('import-cover-label'), findsNothing);
+    expect(action, findsOneWidget);
+    await t.tap(key('import-caption-done'));
+    await frames(t);
+    await t.tap(find.text('Open'));
+    await frames(t);
+    expect(action, findsOneWidget);
+    await t.tap(key('import-caption-next'));
+    await frames(t);
+    expect(key('import-cover-label'), findsOneWidget);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
   testWidgets(
     'formatter leaves composing Vietnamese intact and caps committed emoji',
     (t) async {

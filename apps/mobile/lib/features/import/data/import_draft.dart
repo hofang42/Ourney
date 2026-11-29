@@ -17,6 +17,7 @@ class DraftPhoto {
     this.secondsOfDay = importNoonSeconds,
     this.offsetMinutes,
     this.source,
+    this.likelyScreenshot = false,
   });
 
   final String id;
@@ -25,6 +26,9 @@ class DraftPhoto {
 
   /// Picking order; never reused, so sorting stays stable.
   final int order;
+
+  /// The picker identified the file as a likely screenshot.
+  final bool likelyScreenshot;
 
   /// Raw editing text; normalized only when building the durable job.
   String? caption;
@@ -65,7 +69,7 @@ class AddPhotosResult {
 
 /// Adds [picked] to [list] (in place): duplicates (same content, or same
 /// capture time and size) are skipped, the list stops at [importMaxPhotos],
-/// and each photo gets its date from EXIF, else a plausible file time.
+/// and each photo gets its date from EXIF, the file name, or the modified time.
 AddPhotosResult addPickedPhotos(
   List<DraftPhoto> list,
   List<ImportPhoto> picked, {
@@ -93,6 +97,7 @@ AddPhotosResult addPickedPhotos(
       modified: p.modified,
       now: now,
       today: today,
+      name: p.name,
     );
     list.add(
       DraftPhoto(
@@ -104,6 +109,7 @@ AddPhotosResult addPickedPhotos(
         secondsOfDay: secondsOfDayFor(moment, order),
         offsetMinutes: moment?.offsetMinutes,
         source: moment?.source,
+        likelyScreenshot: p.likelyScreenshot,
       ),
     );
     order++;

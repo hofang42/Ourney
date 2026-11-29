@@ -10,6 +10,7 @@ import 'package:ourney/features/import/data/import_draft.dart';
 import 'package:ourney/features/import/data/import_job.dart';
 import 'package:ourney/features/import/data/import_photo_picker.dart';
 import 'package:ourney/features/import/data/import_types.dart';
+import 'package:ourney/features/import/data/photo_dates.dart';
 import 'package:ourney/features/import/ui/import_parts.dart';
 import 'package:ourney/ui/ui.dart' show UiButton;
 import 'package:ourney_core/ourney_core.dart';
@@ -64,7 +65,253 @@ Future<void> _toDetails(WidgetTester t) async {
   await _tap(t, 'import-to-details');
 }
 
+Future<void> _pr4Frames(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> _pr4Tap(WidgetTester tester, String key) async {
+  final target = _key(key);
+  await tester.ensureVisible(target);
+  await tester.pump();
+  await tester.tap(target);
+  await _pr4Frames(tester);
+}
+
+Future<void> _scrollTimelineTo(
+  WidgetTester tester,
+  String key,
+  double scrollStep,
+) async {
+  await tester.scrollUntilVisible(
+    _key(key),
+    scrollStep,
+    scrollable: find.descendant(
+      of: find.byType(CustomScrollView),
+      matching: find.byType(Scrollable),
+    ),
+    maxScrolls: 12,
+  );
+  await _pr4Frames(tester);
+}
+
+class _DescribingPicker extends FakeImportPicker {
+  _DescribingPicker(super.photos);
+
+  final finishReading = Completer<void>();
+
+  @override
+  Future<List<ImportPhoto>> pickPhotos({
+    int limit = importMaxPhotos,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    onProgress?.call(0, photos.length);
+    await finishReading.future;
+    return photos;
+  }
+}
+
 void main() {
+  testWidgets('shows date reading progress and keeps a screenshot selected', (
+    tester,
+  ) async {
+    final picker = _DescribingPicker([
+      fakePhoto('map.png', likelyScreenshot: true),
+      fakePhoto('walk.jpg', taken: DateTime(2024, 2, 3)),
+    ]);
+    final h = await pumpSharing(
+      tester,
+      location: '/journeys',
+      picker: picker,
+      size: const Size(360, 800),
+      textScale: 1.35,
+    );
+    h.container.read(routerProvider).go('/import');
+    await _pr4Frames(tester);
+
+    expect(find.text('Reading photo dates… 0/2'), findsOneWidget);
+    expect(tester.widget<UiButton>(_key('import-pick')).loading, isTrue);
+    expect(_off(tester, 'import-next'), isTrue);
+    picker.finishReading.complete();
+    await _pr4Frames(tester);
+
+    expect(find.text('Reading photo dates… 0/2'), findsNothing);
+    expect(find.text('2 of 2 selected'), findsOneWidget);
+    expect(_key('import-screenshot-chip'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  for (final brightness in Brightness.values) {
+    testWidgets('uncertain notice reviews and dismisses dates ($brightness)', (
+      tester,
+    ) async {
+      await pumpSharing(
+        tester,
+        location: '/import',
+        picker: FakeImportPicker([
+          fakePhoto('walk.jpg', taken: DateTime(2024, 2, 3)),
+          fakePhoto('rail.jpg', name: 'IMG-20240204-WA0001.jpg'),
+          fakePhoto('hotel.jpg', modified: DateTime(2024, 2, 5)),
+        ]),
+        size: const Size(360, 1000),
+        textScale: 1.35,
+        brightness: brightness,
+      );
+      await _pr4Tap(tester, 'import-next');
+      expect(find.text('2 photos may have the wrong date'), findsOneWidget);
+      expect(_off(tester, 'import-to-details'), isFalse);
+      await _pr4Tap(tester, 'import-uncertain-review');
+      expect(find.text('Set date · 2'), findsOneWidget);
+      await _scrollTimelineTo(tester, 'import-row-0', 220);
+      expect(
+        tester.widget<ImportTimelineTile>(_key('import-row-0')).selected,
+        isFalse,
+      );
+      await _scrollTimelineTo(tester, 'import-row-1', 220);
+      expect(
+        tester.widget<ImportTimelineTile>(_key('import-row-1')).selected,
+        isTrue,
+      );
+      expect(find.text('Date from file name').hitTestable(), findsOneWidget);
+      await _scrollTimelineTo(tester, 'import-row-2', 220);
+      expect(
+        tester.widget<ImportTimelineTile>(_key('import-row-2')).selected,
+        isTrue,
+      );
+      expect(find.text('File date').hitTestable(), findsOneWidget);
+
+      await _scrollTimelineTo(tester, 'import-select-mode', -260);
+      await _pr4Tap(tester, 'import-select-mode');
+      await _pr4Tap(tester, 'import-uncertain-ok');
+      expect(_key('import-uncertain-notice'), findsNothing);
+      await _pr4Tap(tester, 'import-back');
+      await _pr4Tap(tester, 'import-next');
+      expect(_key('import-uncertain-notice'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }, timeout: const Timeout(Duration(seconds: 30)));
+  }
+
+  testWidgets('range hints reach the first and last uncertain photos', (
+    tester,
+  ) async {
+    await pumpSharing(
+      tester,
+      location: '/import',
+      size: const Size(360, 850),
+      textScale: 1.35,
+      picker: FakeImportPicker([
+        for (var i = 0; i < 24; i++)
+          fakePhoto('undated-$i.jpg', modified: DateTime(1970)),
+        fakePhoto('first.jpg', modified: DateTime(2024, 2, 1)),
+        for (var i = 0; i < 24; i++)
+          fakePhoto('trip-$i.jpg', taken: DateTime(2024, 2, 4, 9, i), size: i),
+        fakePhoto('last.jpg', name: 'IMG-20240301-WA0001.jpg'),
+      ]),
+    );
+    await _pr4Tap(tester, 'import-next');
+    expect(_key('import-row-24').hitTestable(), findsNothing);
+    await _pr4Tap(tester, 'import-range-stretch-first');
+    expect(_key('import-row-24').hitTestable(), findsOneWidget);
+    expect(_key('import-row-49').hitTestable(), findsNothing);
+    await _scrollTimelineTo(tester, 'import-range-stretch-last', -500);
+    await _pr4Tap(tester, 'import-range-stretch-last');
+    expect(_key('import-row-49').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  testWidgets('range at three times photo days has no stretch hint', (
+    tester,
+  ) async {
+    await pumpSharing(
+      tester,
+      location: '/import',
+      picker: FakeImportPicker([
+        fakePhoto('first.jpg', modified: DateTime(2024, 2, 1)),
+        fakePhoto('last.jpg', modified: DateTime(2024, 2, 6)),
+      ]),
+    );
+    await _pr4Tap(tester, 'import-next');
+    expect(_key('import-range-stretch-first'), findsNothing);
+    expect(_key('import-range-stretch-last'), findsNothing);
+    expect(_key('import-uncertain-notice'), findsOneWidget);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  testWidgets('leaving out undated photos offers a single undo', (
+    tester,
+  ) async {
+    await pumpSharing(
+      tester,
+      location: '/import',
+      picker: FakeImportPicker([
+        fakePhoto('dated.jpg', taken: DateTime(2024, 2, 3)),
+        fakePhoto('undated-1.jpg', modified: DateTime(1970)),
+        fakePhoto('undated-2.jpg', modified: DateTime(1970)),
+      ]),
+    );
+    await _pr4Tap(tester, 'import-next');
+    expect(_off(tester, 'import-to-details'), isTrue);
+    await _pr4Tap(tester, 'import-undated-remove');
+    expect(_key('import-undated'), findsNothing);
+    expect(_off(tester, 'import-to-details'), isFalse);
+    expect(find.text('Removed 2 photos.'), findsOneWidget);
+    expect(_key('ui-toast-action'), findsOneWidget);
+    await _pr4Tap(tester, 'ui-toast-action');
+    expect(_key('import-row-1'), findsOneWidget);
+    expect(_key('import-row-2'), findsOneWidget);
+    expect(_off(tester, 'import-to-details'), isTrue);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  testWidgets(
+    'type follows account preference and manual layout stays selected',
+    (tester) async {
+      final sharing = FakeSharingRepository();
+      final h = await pumpSharing(
+        tester,
+        location: '/journeys',
+        picker: FakeImportPicker(threePhotos()),
+        sharing: sharing,
+        checkIns: FlakyCheckIns(),
+      );
+      final prefs = h.container.read(sharedPreferencesProvider);
+      await prefs.setString('import.lastType.other-account', 'study');
+      h.container.read(routerProvider).go('/import');
+      await _pr4Frames(tester);
+      await _pr4Tap(tester, 'import-next');
+      await _pr4Tap(tester, 'import-to-details');
+
+      bool selectedType(String id) =>
+          tester.widget<ImportTypeButton>(_key('import-type-$id')).selected;
+      bool selectedLayout(String id) =>
+          tester.widget<ImportLayoutButton>(_key('import-layout-$id')).selected;
+
+      expect(selectedType('trip'), isTrue);
+      expect(selectedLayout('memory'), isTrue);
+      await _pr4Tap(tester, 'import-type-weight');
+      expect(selectedLayout('quiet'), isTrue);
+      await _pr4Tap(tester, 'import-type-workout');
+      expect(selectedLayout('flexer'), isTrue);
+      await _pr4Tap(tester, 'import-layout-flexer');
+      await _pr4Tap(tester, 'import-type-weight');
+      expect(selectedLayout('flexer'), isTrue);
+      expect(selectedLayout('quiet'), isFalse);
+
+      await tester.enterText(_key('import-title'), 'Photo story');
+      await _pr4Tap(tester, 'import-save');
+      expect(prefs.getString('import.lastType.u1'), 'weight');
+      expect(prefs.getString('import.lastType.other-account'), 'study');
+      expect(sharing.importedDraft!.layout, PersonaSkinId.aestheticFlexer);
+      await _pr4Tap(tester, 'import-open');
+      h.container.read(routerProvider).go('/import');
+      await _pr4Frames(tester);
+      await _pr4Tap(tester, 'import-next');
+      await _pr4Tap(tester, 'import-to-details');
+      expect(selectedType('weight'), isTrue);
+      expect(selectedLayout('quiet'), isTrue);
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
+
   testWidgets('done write action opens Day 1 with the caption editor request', (
     tester,
   ) async {
@@ -738,7 +985,11 @@ void main() {
       location: '/import',
       sharing: sharing,
       checkIns: checkIns,
-      picker: FakeImportPicker(threePhotos()),
+      picker: FakeImportPicker([
+        fakePhoto('b.jpg', taken: DateTime(2024, 2, 6, 9), size: 2),
+        fakePhoto('a.jpg', name: 'IMG_20240203_090000.jpg'),
+        fakePhoto('c.jpg', taken: DateTime(2024, 2, 3, 15), size: 3),
+      ]),
       importStore: store,
       importFiles: files,
     );
@@ -764,6 +1015,8 @@ void main() {
     );
     // The restored photos are still recognised: picking them again adds none.
     await _tap(tester, 'import-back');
+    expect(find.text('1 photo may have the wrong date'), findsOneWidget);
+    expect(find.text('Date from file name'), findsOneWidget);
     await _tap(tester, 'import-back');
     await _tap(tester, 'import-pick');
     expect(find.text('3 duplicate photos were skipped'), findsOneWidget);

@@ -594,5 +594,70 @@
   },
   "import_captionHideKeyboard": "Đóng bàn phím",
   "import_captionEdit": "Sửa chú thích cho ảnh ngày {date}: {caption}",
-  "import_doneWrite": "Viết vài dòng cho hành trình"
+  "import_doneWrite": "Viết vài dòng cho hành trình",
+  "import_readingDates": "Đang đọc ngày chụp… {done}/{total}",
+  "@import_readingDates": {
+    "description": "Retell dates and cover.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "import_screenshotChip": "Ảnh chụp màn hình",
+  "@import_screenshotChip": {
+    "description": "Retell dates and cover."
+  },
+  "import_sourceFilename": "Ngày trong tên tệp",
+  "@import_sourceFilename": {
+    "description": "Retell dates and cover."
+  },
+  "import_uncertainTitle": "{count, plural, other{{count} ảnh chưa chắc ngày}}",
+  "@import_uncertainTitle": {
+    "description": "Retell dates and cover.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "import_uncertainBody": "Ảnh nhận qua tin nhắn thường mất ngày chụp. Ngày đang dùng là ngày ảnh được lưu vào máy.",
+  "@import_uncertainBody": {
+    "description": "Retell dates and cover."
+  },
+  "import_uncertainReview": "Xem các ảnh này",
+  "@import_uncertainReview": {
+    "description": "Retell dates and cover."
+  },
+  "import_uncertainOk": "Ngày đúng rồi",
+  "@import_uncertainOk": {
+    "description": "Retell dates and cover."
+  },
+  "import_rangeStretch": "ảnh cuối có thể sai ngày",
+  "@import_rangeStretch": {
+    "description": "Retell dates and cover."
+  },
+  "import_rangeStretchFirst": "ảnh đầu có thể sai ngày",
+  "@import_rangeStretchFirst": {
+    "description": "Retell dates and cover."
+  },
+  "import_undatedRemove": "Bỏ các ảnh này",
+  "@import_undatedRemove": {
+    "description": "Retell dates and cover."
+  },
+  "import_soloNote": "Hành trình kể lại chỉ có mình bạn. Bạn có thể chia sẻ sau khi lưu.",
+  "@import_soloNote": {
+    "description": "Retell dates and cover."
+  },
+  "import_coverSet": "Đặt làm ảnh bìa",
+  "@import_coverSet": {
+    "description": "Retell dates and cover."
+  },
+  "import_coverLabel": "Ảnh bìa",
+  "@import_coverLabel": {
+    "description": "Retell dates and cover."
+  }
 }

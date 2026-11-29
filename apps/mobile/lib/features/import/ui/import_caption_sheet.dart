@@ -16,12 +16,19 @@ Future<void> showImportCaptionSheet(
   required List<DraftPhoto> ordered,
   required int start,
   required Future<void> Function(DraftPhoto) onEditDate,
+  String? coverPhotoId,
+  ValueChanged<String>? onSetCover,
 }) async {
   if (ordered.isEmpty) return;
   await showUiSheet<void>(
     context: context,
-    builder: (_) =>
-        _CaptionSheet(ordered: ordered, start: start, onEditDate: onEditDate),
+    builder: (_) => _CaptionSheet(
+      ordered: ordered,
+      start: start,
+      onEditDate: onEditDate,
+      coverPhotoId: coverPhotoId,
+      onSetCover: onSetCover,
+    ),
   );
 }
 
@@ -30,10 +37,14 @@ class _CaptionSheet extends StatefulWidget {
     required this.ordered,
     required this.start,
     required this.onEditDate,
+    required this.coverPhotoId,
+    required this.onSetCover,
   });
   final List<DraftPhoto> ordered;
   final int start;
   final Future<void> Function(DraftPhoto) onEditDate;
+  final String? coverPhotoId;
+  final ValueChanged<String>? onSetCover;
 
   @override
   State<_CaptionSheet> createState() => _CaptionSheetState();
@@ -42,6 +53,9 @@ class _CaptionSheet extends StatefulWidget {
 class _CaptionSheetState extends State<_CaptionSheet>
     with WidgetsBindingObserver {
   late List<DraftPhoto> _ordered = List.of(widget.ordered);
+  late String? _coverPhotoId = _ordered.any((p) => p.id == widget.coverPhotoId)
+      ? widget.coverPhotoId
+      : null;
   late int _index = widget.start.clamp(0, _ordered.length - 1);
   late final TextEditingController _controller = TextEditingController(
     text: String.fromCharCodes((_photo.caption ?? '').runes.take(captionMax)),
@@ -125,6 +139,7 @@ class _CaptionSheetState extends State<_CaptionSheet>
       Localizations.localeOf(context).toString(),
     ).format(DateTime(date.year, date.month, date.day));
     final day = _ordered.first.date!.daysUntil(date) + 1;
+    final isCover = _photo.id == (_coverPhotoId ?? _ordered.first.id);
     final count = _controller.text.runes.length;
     final typing = _focus.hasFocus;
     final field = UiCaptionField(
@@ -154,14 +169,38 @@ class _CaptionSheetState extends State<_CaptionSheet>
             overflow: TextOverflow.ellipsis,
             style: UiText.h2(size: 20, color: ui.ink).copyWith(height: 1.35),
           ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: UiChip(
-              key: const ValueKey('import-caption-date'),
-              label: l10n.import_captionEditDate,
-              glyph: const OurneyIcon(name: 'calendar', flat: true, size: 18),
-              onPressed: _editDate,
-            ),
+          Wrap(
+            spacing: UiSpace.md,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              UiChip(
+                key: const ValueKey('import-caption-date'),
+                label: l10n.import_captionEditDate,
+                glyph: const OurneyIcon(name: 'calendar', flat: true, size: 18),
+                onPressed: _editDate,
+              ),
+              if (isCover)
+                Text(
+                  l10n.import_coverLabel,
+                  key: const ValueKey('import-cover-label'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: UiText.body(size: 12, height: 1.4, color: ui.inkMuted),
+                )
+              else if (widget.onSetCover != null)
+                UiTextAction(
+                  key: const ValueKey('import-cover-set'),
+                  label: l10n.import_coverSet,
+                  alignment: AlignmentDirectional.centerStart,
+                  expand: false,
+                  size: 13,
+                  onPressed: () {
+                    final id = _photo.id;
+                    setState(() => _coverPhotoId = id);
+                    widget.onSetCover!(id);
+                  },
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           if (!typing)

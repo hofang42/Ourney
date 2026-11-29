@@ -261,6 +261,66 @@ void main() {
     timeout: const Timeout(Duration(seconds: 30)),
   );
 
+  test(
+    'v9 to v10 keeps an import job without a cover or date source',
+    () async {
+      final file = File('${tempDir().path}/import_cover.sqlite');
+      final old = AppDatabase(NativeDatabase(file));
+      await old.customStatement(
+        'ALTER TABLE import_jobs DROP COLUMN cover_photo_id',
+      );
+      await old.customStatement(
+        'ALTER TABLE import_job_photos DROP COLUMN date_source',
+      );
+      await old.customStatement(
+        'INSERT INTO import_jobs (id, title, emoji, template_id, start_date, '
+        'end_date, timezone, phase, owner_id, created_at) VALUES '
+        "('j', 'T', 'x', 'custom', '2024-01-01', '2024-01-01', 'UTC', "
+        "'preparing', 'u', 0)",
+      );
+      await old.customStatement(
+        'INSERT INTO import_job_photos (id, job_id, position, local_date, '
+        "seconds_of_day, state) VALUES ('p', 'j', 0, '2024-01-01', 43200, "
+        "'pending')",
+      );
+      await old.customStatement('PRAGMA user_version = 9');
+      await old.close();
+
+      final db = AppDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      final job = await db.select(db.importJobs).getSingle();
+      expect(job.id, 'j');
+      expect(job.coverPhotoId, isNull);
+      final photo = await db.select(db.importJobPhotos).getSingle();
+      expect(photo.id, 'p');
+      expect(photo.dateSource, isNull);
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.data.values.single, 10);
+    },
+  );
+
+  test('fresh v10 import cover and date source columns are nullable', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final coverColumn = await db
+        .customSelect(
+          'SELECT type, "notnull" FROM pragma_table_info(\'import_jobs\') '
+          "WHERE name = 'cover_photo_id'",
+        )
+        .getSingle();
+    final sourceColumn = await db
+        .customSelect(
+          'SELECT type, "notnull" FROM pragma_table_info(\'import_job_photos\') '
+          "WHERE name = 'date_source'",
+        )
+        .getSingle();
+    expect(coverColumn.data, {'type': 'TEXT', 'notnull': 0});
+    expect(sourceColumn.data, {'type': 'TEXT', 'notnull': 0});
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.data.values.single, 10);
+  });
+
   test('existing v7 database without import_job_photos_job_pos index receives it on open (FS-34)', () async {
     final dir = Directory.systemTemp.createTempSync('ourney_mig_v7_idx');
     addTearDown(() => dir.deleteSync(recursive: true));
