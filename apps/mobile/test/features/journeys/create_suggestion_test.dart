@@ -27,8 +27,9 @@ void main() {
         ),
       ],
     );
-    // Next is available straight away: the travel form is already seeded.
-    await tester.tap(_key('create-next'));
+    // The travel form is already seeded.
+    expect(find.text('Use Travel'), findsOneWidget);
+    await tester.tap(_key('create-choose'));
     await tester.pumpAndSettle();
     // Travel starts with its DNA questions (place first).
     expect(_key('dna-page-place'), findsOneWidget);
@@ -37,6 +38,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(_key('template-custom'));
     await tester.tap(_key('template-custom'));
+    await tester.pumpAndSettle();
+    expect(find.text('Use Custom'), findsOneWidget);
+    await tester.tap(_key('create-choose'));
     await tester.pumpAndSettle();
     expect(_key('dna-page-habit'), findsOneWidget);
     await tester.enterText(_key('dna-habit'), 'Read');

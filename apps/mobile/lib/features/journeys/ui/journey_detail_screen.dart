@@ -25,7 +25,6 @@ import '../data/journeys_providers.dart';
 import '../data/long_timeline_state.dart';
 import '../domain/journey_progress.dart';
 import '../domain/journey_time.dart';
-import '../domain/run_stats.dart';
 import '../domain/timeline_window.dart';
 import '../journeys_paths.dart';
 import '../l10n/generated/journeys_localizations.dart';
@@ -121,7 +120,8 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if ((state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused) && _weightNumbersShown) {
+            state == AppLifecycleState.paused) &&
+        _weightNumbersShown) {
       setState(() => _weightNumbersShown = false);
     }
   }
@@ -251,8 +251,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
           final pal = JourneyPalette.of(context, styleOfJourney(journey));
           final missedDay = index?.lastMissedDay;
           final showMissedChip =
-              perms.isActive &&
-              missedDay != null && skin == 'squad';
+              perms.isActive && missedDay != null && skin == 'squad';
           final showBottomOverlay = showMissedChip || perms.canCheckIn;
           final bottomInset = MediaQuery.paddingOf(context).bottom;
           // U15: at large text the chip and the button no longer share a row
@@ -353,13 +352,13 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
               UiEyebrow(_dateRange(context, journey).toUpperCase()),
             if (!photoLog) const SizedBox(height: 4),
             if (!photoLog)
-            Semantics(
-              header: true,
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.2,
-                child: Text(journey.title, style: UiText.h1(color: ui.ink)),
+              Semantics(
+                header: true,
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.2,
+                  child: Text(journey.title, style: UiText.h1(color: ui.ink)),
+                ),
               ),
-            ),
             if (!photoLog) SizedBox(height: bigText ? 12 : 22),
             if (progress != null) ...[
               if (skin == 'flexer' && journey.kind == JourneyKind.group) ...[
@@ -386,10 +385,11 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
               ],
             ],
             if (!photoLog)
-              _SectionTab(title: l10n.journeys_timelineTitle, accent: pal.accent,
+              _SectionTab(
+                title: l10n.journeys_timelineTitle,
+                accent: pal.accent,
               ),
-            if (!photoLog)
-            SizedBox(height: bigText ? 12 : UiSpace.xl),
+            if (!photoLog) SizedBox(height: bigText ? 12 : UiSpace.xl),
           ];
           final timelineChildren = <Widget>[
             if (checkIns.hasError && progress == null)
@@ -416,7 +416,6 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
                 weightNumbersShown: _weightNumbersShown,
                 onWeightNumbersChanged: (v) =>
                     setState(() => _weightNumbersShown = v),
-                isRunning: isRunJourney(journey),
                 summary: shortWindow == null ? null : index!.summary,
                 window: shortWindow,
                 pal: pal,
@@ -467,8 +466,8 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
           // is bounded and this reserve keeps it off the content.
           final double padBottom =
               (showBottomOverlay
-              ? (stackOverlay ? 180 : (bigText ? 130 : 96))
-              : UiSpace.xxl) +
+                  ? (stackOverlay ? 180 : (bigText ? 130 : 96))
+                  : UiSpace.xxl) +
               (photoLog ? bottomInset + 16 : 0);
           final home = DayTicker(
             child: ActiveJourneyScope(
@@ -683,7 +682,6 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
               weightNumbersShown: _weightNumbersShown,
               onWeightNumbersChanged: (v) =>
                   setState(() => _weightNumbersShown = v),
-              isRunning: isRunJourney(journey),
               summary: index.summary,
               window: window,
               rangeShort: st.range30,
@@ -925,7 +923,9 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
   }
 
   /// "MON 28 SEP - TUE 27 OCT", or "Since MON 28 SEP" when open-ended.
-  static String _dateRange(BuildContext context, Journey journey, {
+  static String _dateRange(
+    BuildContext context,
+    Journey journey, {
     bool compact = false,
   }) {
     final l10n = JourneysL10n.of(context);

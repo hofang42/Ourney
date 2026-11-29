@@ -23,6 +23,7 @@ import '../../domain/journey_form.dart';
 import '../../domain/journey_time.dart';
 import '../../l10n/generated/journeys_localizations.dart';
 import '../journey_errors.dart';
+import '../journey_row.dart' show journeyTypeLabel;
 import 'create_flow_header.dart';
 import 'create_type_option.dart';
 import 'dna_pages.dart';
@@ -92,8 +93,8 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
   int _step = 0;
   int _direction = 1;
 
-  /// Focused card of the step-1 type deck.
-  int _deckFocus = 0;
+  /// Selected tile of the step-1 type grid.
+  int _selectedType = 0;
 
   /// Step-2 "DNA" question page; equal to the question count = the form.
   int _dnaPage = 0;
@@ -189,12 +190,11 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
         form.title = l10n.journeys_templateCoupleTitle;
       }
       _option = option;
-      _deckFocus = _options
+      _selectedType = _options
           .indexWhere((o) => o.keyName == option.keyName)
           .clamp(0, _options.length - 1);
       _form = form;
-      final defaultWho =
-          !_localOnly && widget.initialWho != null
+      final defaultWho = !_localOnly && widget.initialWho != null
           ? widget.initialWho!
           : CreateWho.solo;
       _who = option.isCouple ? CreateWho.couple : defaultWho;
@@ -230,19 +230,17 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
 
   String get _skinId {
     if (_step == 0 && _options.isNotEmpty) {
-      final focusedOption = _options[_deckFocus.clamp(0, _options.length - 1)];
-      if (focusedOption.isCouple) return 'couple';
-      return uiSkinIdFor(personaSkinForTemplate(focusedOption.templateId));
+      final selectedOption =
+          _options[_selectedType.clamp(0, _options.length - 1)];
+      if (selectedOption.isCouple) return 'couple';
+      return uiSkinIdFor(personaSkinForTemplate(selectedOption.templateId));
     }
     final form = _form;
     final option = _option;
     if (form == null || option == null) return 'minimal';
     if (_isCouple) return 'couple';
     return uiSkinIdFor(
-      personaSkinForTemplate(
-        form.template.id,
-        kind: form.kind,
-      ),
+      personaSkinForTemplate(form.template.id, kind: form.kind),
     );
   }
 
@@ -536,21 +534,14 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
 
     final Widget bottom = switch (_step) {
       0 => cta(
-        // Same type as already chosen (back from step 2, quiz suggestion):
-        // "Next" keeps the form; another card is chosen with this button.
-        _option?.keyName == _options[_deckFocus].keyName
-            ? UiButton(
-                key: const ValueKey('create-next'),
-                label: l10n.journeys_createNext,
-                compact: big,
-                onPressed: _next,
-              )
-            : UiButton(
-                key: const ValueKey('create-choose'),
-                label: l10n.journeys_createDeckChoose,
-                compact: big,
-                onPressed: () => _select(_options[_deckFocus]),
-              ),
+        UiButton(
+          key: const ValueKey('create-choose'),
+          label: l10n.journeys_createChooseType(
+            journeyTypeLabel(l10n, _options[_selectedType].badge),
+          ),
+          compact: big,
+          onPressed: () => _select(_options[_selectedType]),
+        ),
       ),
       _ => cta(
         UiButton(
@@ -614,12 +605,9 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
                           child: switch (_step) {
                             0 => CreateTypeStep(
                               options: _options,
-                              deckFocus: _deckFocus,
-                              onFocus: (i) => setState(() => _deckFocus = i),
-                              onChoose: (i) {
-                                _deckFocus = i;
-                                _select(_options[i]);
-                              },
+                              selected: _selectedType,
+                              onSelect: (i) =>
+                                  setState(() => _selectedType = i),
                             ),
                             1 =>
                               _inDna

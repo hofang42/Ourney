@@ -848,24 +848,6 @@ abstract class JourneysL10n {
   /// **'Tạo theo cách của bạn.'**
   String get journeys_tagCustom;
 
-  /// Template card footer: who can join.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chỉ cá nhân'**
-  String get journeys_modeSoloOnly;
-
-  /// Template card footer: who can join.
-  ///
-  /// In vi, this message translates to:
-  /// **'Cá nhân · Nhóm'**
-  String get journeys_modeSoloGroup;
-
-  /// Template card footer: who can join.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chỉ cặp đôi'**
-  String get journeys_modeCoupleOnly;
-
   /// Note under the create form's style header.
   ///
   /// In vi, this message translates to:
@@ -1169,7 +1151,7 @@ abstract class JourneysL10n {
   /// Create journey flow.
   ///
   /// In vi, this message translates to:
-  /// **'Chạm một kiểu để bắt đầu.'**
+  /// **'Mỗi thẻ là trang hành trình bạn sẽ có. Số và ảnh chỉ là ví dụ.'**
   String get journeys_createPickSubtitle;
 
   /// Create journey flow.
@@ -3218,72 +3200,6 @@ abstract class JourneysL10n {
   /// **'Đang tải'**
   String get journeys_hubLoading;
 
-  /// No description provided for @journeys_createDeckCard.
-  ///
-  /// In vi, this message translates to:
-  /// **'Thẻ {n} trên {total}, {name}'**
-  String journeys_createDeckCard(int n, int total, String name);
-
-  /// No description provided for @journeys_createDeckChosen.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đã chọn'**
-  String get journeys_createDeckChosen;
-
-  /// No description provided for @journeys_deckPrivate.
-  ///
-  /// In vi, this message translates to:
-  /// **'Riêng tư'**
-  String get journeys_deckPrivate;
-
-  /// No description provided for @journeys_deckHudStudy.
-  ///
-  /// In vi, this message translates to:
-  /// **'45 PHÚT'**
-  String get journeys_deckHudStudy;
-
-  /// No description provided for @journeys_deckHudFlexer.
-  ///
-  /// In vi, this message translates to:
-  /// **'5,2 KM · 5:48'**
-  String get journeys_deckHudFlexer;
-
-  /// No description provided for @journeys_deckHudMemory.
-  ///
-  /// In vi, this message translates to:
-  /// **'CUỘN PHIM 12/24'**
-  String get journeys_deckHudMemory;
-
-  /// No description provided for @journeys_deckHudCouple.
-  ///
-  /// In vi, this message translates to:
-  /// **'hai nửa · một ngày'**
-  String get journeys_deckHudCouple;
-
-  /// No description provided for @journeys_createDeckPrev.
-  ///
-  /// In vi, this message translates to:
-  /// **'Thẻ trước'**
-  String get journeys_createDeckPrev;
-
-  /// No description provided for @journeys_createDeckNext.
-  ///
-  /// In vi, this message translates to:
-  /// **'Thẻ sau'**
-  String get journeys_createDeckNext;
-
-  /// No description provided for @journeys_createDeckCounter.
-  ///
-  /// In vi, this message translates to:
-  /// **'{n}/{total}'**
-  String journeys_createDeckCounter(int n, int total);
-
-  /// No description provided for @journeys_createDeckChoose.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chọn kiểu này'**
-  String get journeys_createDeckChoose;
-
   /// Streak chip spoken label on the journey card.
   ///
   /// In vi, this message translates to:
@@ -3895,6 +3811,132 @@ abstract class JourneysL10n {
   /// In vi, this message translates to:
   /// **'{count} ảnh trong {days} ngày qua'**
   String journeys_stripSummary(int count, int days);
+
+  /// No description provided for @journeys_typeGet_weight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đường cân nặng, ảnh Ngày 1 cạnh hôm nay'**
+  String get journeys_typeGet_weight;
+
+  /// No description provided for @journeys_typeGet_study.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lộ trình đến cúp, cả nhóm cùng check-in'**
+  String get journeys_typeGet_study;
+
+  /// No description provided for @journeys_typeGet_workout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số buổi, phút tập theo tuần, ảnh mỗi buổi'**
+  String get journeys_typeGet_workout;
+
+  /// No description provided for @journeys_typeGet_trip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi ngày một tấm polaroid trên sợi chỉ'**
+  String get journeys_typeGet_trip;
+
+  /// No description provided for @journeys_typeGet_couple.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi ngày hai ảnh, của bạn và người ấy'**
+  String get journeys_typeGet_couple;
+
+  /// No description provided for @journeys_typeGet_custom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch ảnh 7 cột, tự đặt tên và số ngày'**
+  String get journeys_typeGet_custom;
+
+  /// No description provided for @journeys_createChooseType.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn {name}'**
+  String journeys_createChooseType(String name);
+
+  /// No description provided for @journeys_typePreviewSample.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ'**
+  String get journeys_typePreviewSample;
+
+  /// No description provided for @journeys_previewWeight.
+  ///
+  /// In vi, this message translates to:
+  /// **'{value} kg'**
+  String journeys_previewWeight(String value);
+
+  /// No description provided for @journeys_previewWeightChange.
+  ///
+  /// In vi, this message translates to:
+  /// **'−{value} kg từ ngày 1'**
+  String journeys_previewWeightChange(String value);
+
+  /// No description provided for @journeys_previewDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày {day}'**
+  String journeys_previewDay(String day);
+
+  /// No description provided for @journeys_previewRatio.
+  ///
+  /// In vi, this message translates to:
+  /// **'{done}/{total}'**
+  String journeys_previewRatio(String done, String total);
+
+  /// No description provided for @journeys_previewWorkoutSessions.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} buổi'**
+  String journeys_previewWorkoutSessions(String count);
+
+  /// No description provided for @journeys_hoursMinutes.
+  ///
+  /// In vi, this message translates to:
+  /// **'{hours} giờ {minutes} phút'**
+  String journeys_hoursMinutes(String hours, String minutes);
+
+  /// No description provided for @journeys_previewWorkoutDuration.
+  ///
+  /// In vi, this message translates to:
+  /// **'{minutes} phút'**
+  String journeys_previewWorkoutDuration(String minutes);
+
+  /// No description provided for @journeys_previewTripCaption.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày {day} · {place}'**
+  String journeys_previewTripCaption(String day, String place);
+
+  /// No description provided for @journeys_previewTripDalat.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đà Lạt'**
+  String get journeys_previewTripDalat;
+
+  /// No description provided for @journeys_previewTripMarket.
+  ///
+  /// In vi, this message translates to:
+  /// **'chợ'**
+  String get journeys_previewTripMarket;
+
+  /// No description provided for @journeys_previewCoupleFirst.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lan'**
+  String get journeys_previewCoupleFirst;
+
+  /// No description provided for @journeys_previewCoupleSecond.
+  ///
+  /// In vi, this message translates to:
+  /// **'Minh'**
+  String get journeys_previewCoupleSecond;
+
+  /// No description provided for @journeys_previewCalendarDays.
+  ///
+  /// In vi, this message translates to:
+  /// **'{done}/{total} ngày'**
+  String journeys_previewCalendarDays(String done, String total);
 }
 
 class _JourneysL10nDelegate extends LocalizationsDelegate<JourneysL10n> {

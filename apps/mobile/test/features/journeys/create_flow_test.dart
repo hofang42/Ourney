@@ -88,8 +88,13 @@ Future<void> _skipDna(WidgetTester tester) async {
   }
 }
 
-Future<void> _pick(WidgetTester tester, String key) async {
+Future<void> _chooseType(WidgetTester tester, String key) async {
   await _tap(tester, key);
+  await _tap(tester, 'create-choose');
+}
+
+Future<void> _pick(WidgetTester tester, String key) async {
+  await _chooseType(tester, key);
   await _skipDna(tester);
 }
 
@@ -171,7 +176,8 @@ void _reminderAndIconGroup() {
         remindersClockProvider.overrideWithValue(Clock.fixed(testNow)),
       ],
     );
-    await _tap(tester, 'create-next');
+    // The suggested type is preselected; the CTA keeps its form.
+    await _tap(tester, 'create-choose');
     await _skipDna(tester);
     for (var i = 0; i < 3; i++) {
       await _tap(tester, 'create-next');
@@ -266,8 +272,8 @@ void main() {
       await _tap(tester, 'create-back');
       await _tap(tester, 'create-back'); // the habit question page
       expect(_stepLabel(tester), 'Step 1/5');
-      // Same type again keeps the form; a new one would reseed it.
-      await _tap(tester, 'create-next');
+      // Choosing the same type again keeps the form.
+      await _tap(tester, 'create-choose');
       expect(_stepLabel(tester), 'Step 2/5');
       await _tap(tester, 'create-next'); // answers are kept: on to the form
       expect(
@@ -419,7 +425,7 @@ void main() {
       'couple: names are stored in their own fields, not in the title, and WhoStep is skipped (UX-04)',
       (tester) async {
         final h = await _open(tester);
-        await _tap(tester, 'template-couple');
+        await _chooseType(tester, 'template-couple');
         await _tap(tester, 'dna-choice-ritual-cook');
         await _tap(tester, 'create-next');
         await tester.enterText(_key('dna-name-left'), 'An');
@@ -655,7 +661,7 @@ void _dnaGroup() {
       'weight loss: goal and weight, then the form without a ghost prompt',
       (tester) async {
         await _open(tester);
-        await _tap(tester, 'template-weight_loss');
+        await _chooseType(tester, 'template-weight_loss');
         expect(_key('dna-page-goal'), findsOneWidget);
         expect(find.text('Question 1/2'), findsOneWidget);
         // Next is a no-op until a card is chosen.
@@ -680,7 +686,7 @@ void _dnaGroup() {
       tester,
     ) async {
       await _open(tester);
-      await _tap(tester, 'template-travel');
+      await _chooseType(tester, 'template-travel');
       expect(_key('dna-page-place'), findsOneWidget);
       await _tap(tester, 'create-next');
       expect(_key('dna-page-place'), findsOneWidget, reason: 'needs a place');
@@ -702,7 +708,7 @@ void _dnaGroup() {
 
     testWidgets('couple: ritual, names, side', (tester) async {
       await _open(tester);
-      await _tap(tester, 'template-couple');
+      await _chooseType(tester, 'template-couple');
       await _tap(tester, 'dna-choice-ritual-cook');
       await _tap(tester, 'create-next');
       expect(_key('dna-page-names'), findsOneWidget);
@@ -718,7 +724,7 @@ void _dnaGroup() {
     });
 
     Future<void> toDates(WidgetTester tester) async {
-      await _tap(tester, 'template-travel');
+      await _chooseType(tester, 'template-travel');
       await tester.enterText(_key('dna-place-field'), 'Da Lat');
       await tester.pumpAndSettle();
       await _tap(tester, 'create-next');
@@ -774,7 +780,7 @@ void _dnaGroup() {
       tester,
     ) async {
       final h = await _open(tester);
-      await _tap(tester, 'template-weight_loss');
+      await _chooseType(tester, 'template-weight_loss');
       await _tap(tester, 'dna-choice-goal-keep');
       await _tap(tester, 'create-next');
       await _tap(tester, 'dna-hide-weight');
@@ -937,7 +943,7 @@ void _dnaGroup() {
             groupInviteRepositoryProvider.overrideWithValue(invites),
           ],
         );
-        await _tap(tester, 'template-weight_loss');
+        await _chooseType(tester, 'template-weight_loss');
         await _tap(tester, 'dna-choice-goal-lose');
         await _tap(tester, 'create-next');
         await _tap(tester, 'create-next');
@@ -964,7 +970,7 @@ void _dnaGroup() {
       'weight loss: 0.1 kg precision is persisted without a ghost preference (UX-02)',
       (tester) async {
         final h = await _open(tester);
-        await _tap(tester, 'template-weight_loss');
+        await _chooseType(tester, 'template-weight_loss');
         await _tap(tester, 'dna-choice-goal-lose');
         await _tap(tester, 'create-next');
         expect(find.text('70'), findsOneWidget);
@@ -985,7 +991,7 @@ void _dnaGroup() {
       'weight loss: skipping starting weight does not persist a default 70 kg (UX-02)',
       (tester) async {
         final h = await _open(tester);
-        await _tap(tester, 'template-weight_loss');
+        await _chooseType(tester, 'template-weight_loss');
         await _tap(tester, 'dna-choice-goal-lose');
         await _tap(tester, 'create-next');
         await _tap(tester, 'dna-weight-skip');
@@ -1018,7 +1024,7 @@ void _dnaGroup() {
             ],
           ),
         );
-        await _tap(tester, 'template-travel');
+        await _chooseType(tester, 'template-travel');
         expect(
           tester.getTopLeft(_key('vn-destination-hoi-an')).dy,
           lessThan(tester.getTopLeft(_key('vn-destination-da-lat')).dy),
@@ -1063,7 +1069,7 @@ void _dnaGroup() {
           ],
         );
         const place = 'Vịnh Hạ Long';
-        await _tap(tester, 'template-travel');
+        await _chooseType(tester, 'template-travel');
         await tester.enterText(_key('dna-place-field'), place);
         await tester.pumpAndSettle();
         expect(_key('vn-destination-ha-long'), findsOneWidget);
@@ -1101,7 +1107,7 @@ void _dnaGroup() {
       tester,
     ) async {
       await _open(tester);
-      await _tap(tester, 'template-travel');
+      await _chooseType(tester, 'template-travel');
       final field = _key('dna-place-field');
       final atLimit = '${'x' * 58}🌏e';
       await tester.enterText(field, '$atLimit\u0301more');

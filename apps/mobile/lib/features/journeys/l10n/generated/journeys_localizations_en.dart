@@ -445,15 +445,6 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_tagCustom => 'Build it your way.';
 
   @override
-  String get journeys_modeSoloOnly => 'Solo only';
-
-  @override
-  String get journeys_modeSoloGroup => 'Solo · Squad';
-
-  @override
-  String get journeys_modeCoupleOnly => 'Couple only';
-
-  @override
   String get journeys_styleLocked => 'Style can\'t be changed later';
 
   @override
@@ -635,7 +626,8 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_createExit => 'Leave journey setup';
 
   @override
-  String get journeys_createPickSubtitle => 'Tap a type to begin.';
+  String get journeys_createPickSubtitle =>
+      'Each card is the journey page you\'ll get. Numbers and photos are examples.';
 
   @override
   String get journeys_createChosen => 'Selected';
@@ -1994,43 +1986,6 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_hubLoading => 'Loading';
 
   @override
-  String journeys_createDeckCard(int n, int total, String name) {
-    return 'Card $n of $total, $name';
-  }
-
-  @override
-  String get journeys_createDeckChosen => 'Chosen';
-
-  @override
-  String get journeys_deckPrivate => 'Private';
-
-  @override
-  String get journeys_deckHudStudy => '45 MIN';
-
-  @override
-  String get journeys_deckHudFlexer => '5.2 KM · 5:48';
-
-  @override
-  String get journeys_deckHudMemory => 'FILM ROLL 12/24';
-
-  @override
-  String get journeys_deckHudCouple => 'two halves · one day';
-
-  @override
-  String get journeys_createDeckPrev => 'Previous card';
-
-  @override
-  String get journeys_createDeckNext => 'Next card';
-
-  @override
-  String journeys_createDeckCounter(int n, int total) {
-    return '$n/$total';
-  }
-
-  @override
-  String get journeys_createDeckChoose => 'Choose this type';
-
-  @override
   String journeys_cardStreak(int days) {
     return '$days-day streak';
   }
@@ -2553,5 +2508,90 @@ class JourneysL10nEn extends JourneysL10n {
       one: 'day',
     );
     return '$_temp0 in the last $_temp1';
+  }
+
+  @override
+  String get journeys_typeGet_weight => 'Weight trend, Day 1 next to today';
+
+  @override
+  String get journeys_typeGet_study => 'A path to the trophy, with your squad';
+
+  @override
+  String get journeys_typeGet_workout =>
+      'Sessions and minutes each week, a photo each session';
+
+  @override
+  String get journeys_typeGet_trip => 'One polaroid a day on a thread';
+
+  @override
+  String get journeys_typeGet_couple => 'Two photos a day, yours and theirs';
+
+  @override
+  String get journeys_typeGet_custom =>
+      'A 7-column photo calendar, your name and length';
+
+  @override
+  String journeys_createChooseType(String name) {
+    return 'Use $name';
+  }
+
+  @override
+  String get journeys_typePreviewSample => 'Example';
+
+  @override
+  String journeys_previewWeight(String value) {
+    return '$value kg';
+  }
+
+  @override
+  String journeys_previewWeightChange(String value) {
+    return '−$value kg since day 1';
+  }
+
+  @override
+  String journeys_previewDay(String day) {
+    return 'Day $day';
+  }
+
+  @override
+  String journeys_previewRatio(String done, String total) {
+    return '$done/$total';
+  }
+
+  @override
+  String journeys_previewWorkoutSessions(String count) {
+    return '$count sessions';
+  }
+
+  @override
+  String journeys_hoursMinutes(String hours, String minutes) {
+    return '$hours hr $minutes min';
+  }
+
+  @override
+  String journeys_previewWorkoutDuration(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String journeys_previewTripCaption(String day, String place) {
+    return 'Day $day · $place';
+  }
+
+  @override
+  String get journeys_previewTripDalat => 'Đà Lạt';
+
+  @override
+  String get journeys_previewTripMarket => 'market';
+
+  @override
+  String get journeys_previewCoupleFirst => 'Lan';
+
+  @override
+  String get journeys_previewCoupleSecond => 'Minh';
+
+  @override
+  String journeys_previewCalendarDays(String done, String total) {
+    return '$done/$total days';
   }
 }
