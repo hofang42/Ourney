@@ -295,59 +295,64 @@ void main() {
       }
     });
 
-    for (final (width, scale) in [
-      (360.0, 1.0),
-      (360.0, 1.15),
-      (390.0, 1.2),
-      (412.0, 1.3),
-    ]) {
-      for (final locale in const [Locale('vi'), Locale('en')]) {
-        testWidgets('all selected tiles "you get" fit 2 lines at '
-            '${width.toInt()}dp x$scale in ${locale.languageCode}', (
+    for (final locale in const [Locale('vi'), Locale('en')]) {
+      testWidgets('all tiles "you get" fit 2 lines across widths and scales in '
+          '${locale.languageCode}', (tester) async {
+        await pumpJourneys(
           tester,
-        ) async {
-          await pumpJourneys(
-            tester,
-            location: AppRoutes.journeyNew,
-            locale: locale,
-          );
-          await _viewport(
-            tester,
-            size: Size(width, 844),
-            scale: scale,
-            brightness: Brightness.light,
-          );
-          if (width == 360 && scale == 1.0) {
-            expect(
-              tester.getRect(_tile(_types[1].$1)).top,
-              closeTo(tester.getRect(_tile(_types[0].$1)).top, 0.01),
-              reason: '360dp x1.0 should retain two columns',
+          location: AppRoutes.journeyNew,
+          locale: locale,
+        );
+        for (final width in [360.0, 375.0, 390.0, 412.0, 430.0]) {
+          for (final scale in [1.0, 1.1, 1.15, 1.2, 1.25, 1.3]) {
+            await _viewport(
+              tester,
+              size: Size(width, 844),
+              scale: scale,
+              brightness: Brightness.light,
             );
+            if (width == 360 && scale == 1.0) {
+              expect(
+                tester.getRect(_tile(_types[1].$1)).top,
+                closeTo(tester.getRect(_tile(_types[0].$1)).top, 0.01),
+                reason: '360dp x1.0 should retain two columns',
+              );
+            }
+            final l10n = JourneysL10n.of(
+              tester.element(find.byType(CreateTypeGrid)),
+            );
+            for (final (template, type, _) in _types) {
+              final tile = _tile(template);
+              final selected = _within(
+                tile,
+                _key('type-selected-check'),
+              ).evaluate().isNotEmpty;
+              final text = _within(tile, find.text(createTypeGet(l10n, type)));
+              final paragraph = tester.renderObject<RenderParagraph>(text);
+              final painter =
+                  TextPainter(
+                    text: paragraph.text,
+                    maxLines: 2,
+                    textDirection: paragraph.textDirection,
+                    locale: paragraph.locale,
+                    textScaler: paragraph.textScaler,
+                  )..layout(
+                    maxWidth:
+                        paragraph.constraints.maxWidth - (selected ? 0 : 3),
+                  );
+              expect(
+                painter.didExceedMaxLines,
+                isFalse,
+                reason:
+                    '$template at ${width.toInt()}dp x$scale in '
+                    '${locale.languageCode}',
+              );
+              painter.dispose();
+            }
+            expect(tester.takeException(), isNull);
           }
-          final l10n = JourneysL10n.of(
-            tester.element(find.byType(CreateTypeGrid)),
-          );
-          for (final (template, type, _) in _types) {
-            final tile = _tile(template);
-            await tester.ensureVisible(tile);
-            await tester.pumpAndSettle();
-            await tester.tap(tile);
-            await tester.pumpAndSettle();
-            expect(_within(tile, _key('type-selected-check')), findsOneWidget);
-            final text = _within(tile, find.text(createTypeGet(l10n, type)));
-            final paragraph = tester.renderObject<RenderParagraph>(text);
-            final painter = TextPainter(
-              text: paragraph.text,
-              maxLines: 2,
-              textDirection: paragraph.textDirection,
-              textScaler: paragraph.textScaler,
-            )..layout(maxWidth: paragraph.constraints.maxWidth);
-            expect(painter.didExceedMaxLines, isFalse, reason: template);
-            painter.dispose();
-          }
-          expect(tester.takeException(), isNull);
-        });
-      }
+        }
+      });
     }
   });
 }

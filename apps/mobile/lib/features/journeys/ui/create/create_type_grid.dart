@@ -40,11 +40,14 @@ class CreateTypeGrid extends StatelessWidget {
       final column = (constraints.maxWidth - 12) / 2;
       // Tile padding 9 + selected border 3 on each side.
       final textWidth = column - 24;
+      final style = DefaultTextStyle.of(context).style
+          .merge(_getStyle(context.ui));
       bool fitsTwoLines(String text) {
         final painter = TextPainter(
-          text: TextSpan(text: text, style: _getStyle(context.ui)),
+          text: TextSpan(text: text, style: style),
           maxLines: 2,
           textDirection: Directionality.of(context),
+          locale: Localizations.maybeLocaleOf(context),
           textScaler: scaler,
         )..layout(maxWidth: textWidth);
         final fits = !painter.didExceedMaxLines;
