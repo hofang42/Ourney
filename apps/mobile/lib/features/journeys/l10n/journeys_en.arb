@@ -123,7 +123,7 @@
   "journeys_tagEnglish": "Keep the squad moving.",
   "journeys_tagTravel": "Save each day away.",
   "journeys_tagCouple": "A shared table, remembered.",
-  "journeys_tagWorkout": "Show up, one run at a time.",
+  "journeys_tagWorkout": "Show up, one session at a time.",
   "journeys_tagCustom": "Build it your way.",
   "journeys_styleLocked": "Style can't be changed later",
   "journeys_moreOptions": "More options",
@@ -1484,7 +1484,6 @@
     }
   },
   "journeys_runTotalKm": "Total km",
-  "journeys_runCount": "Runs",
   "journeys_runAvgPace": "Avg pace",
   "journeys_sessionCount": "Sessions",
   "journeys_weightTrend": "Trend · {direction}",
@@ -1749,10 +1748,10 @@
   },
   "journeys_typeGet_weight": "Weight trend, Day 1 next to today",
   "journeys_typeGet_study": "A path to the trophy, with your squad",
-  "journeys_typeGet_workout": "Sessions and minutes each week, a photo each session",
+  "journeys_typeGet_workout": "Weekly sessions and minutes, with photos",
   "journeys_typeGet_trip": "One polaroid a day on a thread",
   "journeys_typeGet_couple": "Two photos a day, yours and theirs",
-  "journeys_typeGet_custom": "A 7-column photo calendar, your name and length",
+  "journeys_typeGet_custom": "A 7-column photo calendar, you pick name and length",
   "journeys_createChooseType": "Use {name}",
   "@journeys_createChooseType": {
     "placeholders": {
@@ -1770,7 +1769,7 @@
       }
     }
   },
-  "journeys_previewWeightChange": "−{value} kg since day 1",
+  "journeys_previewWeightChange": "−{value} kg since Day 1",
   "@journeys_previewWeightChange": {
     "placeholders": {
       "value": {
@@ -1801,6 +1800,14 @@
   "@journeys_previewWorkoutSessions": {
     "placeholders": {
       "count": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_hours": "{hours} hr",
+  "@journeys_hours": {
+    "placeholders": {
+      "hours": {
         "type": "String"
       }
     }

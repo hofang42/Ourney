@@ -18,6 +18,15 @@ String _decimal(BuildContext context, double value) => NumberFormat(
   Localizations.localeOf(context).toString(),
 ).format(value);
 
+String _duration(JourneysL10n l, int m) {
+  final h = m ~/ 60, r = m % 60;
+  return m < 60
+      ? l.journeys_extraMinutes(m)
+      : r == 0
+      ? l.journeys_hours('$h')
+      : l.journeys_hoursMinutes('$h', '$r');
+}
+
 class RunStatStrip extends StatelessWidget {
   const RunStatStrip({required this.stats, required this.day, super.key});
   final RunStats stats;
@@ -42,12 +51,16 @@ class RunStatStrip extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    value,
-                    style: UiText.display(size: hero ? 32 : 22, color: ui.ink)
-                        .copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      style: UiText.display(size: hero ? 32 : 22, color: ui.ink)
+                          .copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                    ),
                   ),
                   Text(label, style: UiText.body(color: ui.inkMuted, size: 12)),
                 ],
@@ -61,15 +74,7 @@ class RunStatStrip extends StatelessWidget {
           children: [
             stat('${stats.runs}', l.journeys_sessionCount, hero: true),
             if (hasDuration)
-              stat(
-                stats.totalMinutes < 60
-                    ? l.journeys_extraMinutes(stats.totalMinutes)
-                    : l.journeys_hoursMinutes(
-                        '${stats.totalMinutes ~/ 60}',
-                        '${stats.totalMinutes % 60}',
-                      ),
-                l.journeys_fieldDuration,
-              ),
+              stat(_duration(l, stats.totalMinutes), l.journeys_fieldDuration),
             if (hasDistance)
               stat(
                 '${_decimal(context, stats.totalKm)} km',

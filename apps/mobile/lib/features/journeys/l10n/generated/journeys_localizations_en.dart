@@ -439,7 +439,7 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_tagCouple => 'A shared table, remembered.';
 
   @override
-  String get journeys_tagWorkout => 'Show up, one run at a time.';
+  String get journeys_tagWorkout => 'Show up, one session at a time.';
 
   @override
   String get journeys_tagCustom => 'Build it your way.';
@@ -2200,9 +2200,6 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_runTotalKm => 'Total km';
 
   @override
-  String get journeys_runCount => 'Runs';
-
-  @override
   String get journeys_runAvgPace => 'Avg pace';
 
   @override
@@ -2518,7 +2515,7 @@ class JourneysL10nEn extends JourneysL10n {
 
   @override
   String get journeys_typeGet_workout =>
-      'Sessions and minutes each week, a photo each session';
+      'Weekly sessions and minutes, with photos';
 
   @override
   String get journeys_typeGet_trip => 'One polaroid a day on a thread';
@@ -2528,7 +2525,7 @@ class JourneysL10nEn extends JourneysL10n {
 
   @override
   String get journeys_typeGet_custom =>
-      'A 7-column photo calendar, your name and length';
+      'A 7-column photo calendar, you pick name and length';
 
   @override
   String journeys_createChooseType(String name) {
@@ -2545,7 +2542,7 @@ class JourneysL10nEn extends JourneysL10n {
 
   @override
   String journeys_previewWeightChange(String value) {
-    return '−$value kg since day 1';
+    return '−$value kg since Day 1';
   }
 
   @override
@@ -2561,6 +2558,11 @@ class JourneysL10nEn extends JourneysL10n {
   @override
   String journeys_previewWorkoutSessions(String count) {
     return '$count sessions';
+  }
+
+  @override
+  String journeys_hours(String hours) {
+    return '$hours hr';
   }
 
   @override

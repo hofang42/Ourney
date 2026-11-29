@@ -2002,7 +2002,6 @@
     }
   },
   "journeys_runTotalKm": "Tổng km",
-  "journeys_runCount": "Buổi chạy",
   "journeys_runAvgPace": "Pace trung bình",
   "journeys_sessionCount": "Buổi tập",
   "journeys_weightTrend": "Xu hướng · {direction}",
@@ -2283,7 +2282,7 @@
   },
   "journeys_typeGet_weight": "Đường cân nặng, ảnh Ngày 1 cạnh hôm nay",
   "journeys_typeGet_study": "Lộ trình đến cúp, cả nhóm cùng check-in",
-  "journeys_typeGet_workout": "Số buổi, phút tập theo tuần, ảnh mỗi buổi",
+  "journeys_typeGet_workout": "Buổi và phút mỗi tuần, ảnh mỗi buổi",
   "journeys_typeGet_trip": "Mỗi ngày một tấm polaroid trên sợi chỉ",
   "journeys_typeGet_couple": "Mỗi ngày hai ảnh, của bạn và người ấy",
   "journeys_typeGet_custom": "Lịch ảnh 7 cột, tự đặt tên và số ngày",
@@ -2304,7 +2303,7 @@
       }
     }
   },
-  "journeys_previewWeightChange": "−{value} kg từ ngày 1",
+  "journeys_previewWeightChange": "−{value} kg từ Ngày 1",
   "@journeys_previewWeightChange": {
     "placeholders": {
       "value": {
@@ -2335,6 +2334,14 @@
   "@journeys_previewWorkoutSessions": {
     "placeholders": {
       "count": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_hours": "{hours} giờ",
+  "@journeys_hours": {
+    "placeholders": {
+      "hours": {
         "type": "String"
       }
     }

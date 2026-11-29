@@ -94,7 +94,12 @@ class _TypeTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: ui.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: ui.outline, width: selected ? 3 : 1.5),
+          // Ink, not outline, so the selection reads on dark where the hard
+          // shadow is invisible.
+          border: Border.all(
+            color: selected ? ui.ink : ui.outline,
+            width: selected ? 3 : 1.5,
+          ),
         ),
         child: Stack(
           clipBehavior: Clip.none,

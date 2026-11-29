@@ -1998,9 +1998,6 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_runTotalKm => 'Tổng km';
 
   @override
-  String get journeys_runCount => 'Buổi chạy';
-
-  @override
   String get journeys_runAvgPace => 'Pace trung bình';
 
   @override
@@ -2259,8 +2256,7 @@ class JourneysL10nVi extends JourneysL10n {
       'Lộ trình đến cúp, cả nhóm cùng check-in';
 
   @override
-  String get journeys_typeGet_workout =>
-      'Số buổi, phút tập theo tuần, ảnh mỗi buổi';
+  String get journeys_typeGet_workout => 'Buổi và phút mỗi tuần, ảnh mỗi buổi';
 
   @override
   String get journeys_typeGet_trip => 'Mỗi ngày một tấm polaroid trên sợi chỉ';
@@ -2286,7 +2282,7 @@ class JourneysL10nVi extends JourneysL10n {
 
   @override
   String journeys_previewWeightChange(String value) {
-    return '−$value kg từ ngày 1';
+    return '−$value kg từ Ngày 1';
   }
 
   @override
@@ -2302,6 +2298,11 @@ class JourneysL10nVi extends JourneysL10n {
   @override
   String journeys_previewWorkoutSessions(String count) {
     return '$count buổi';
+  }
+
+  @override
+  String journeys_hours(String hours) {
+    return '$hours giờ';
   }
 
   @override

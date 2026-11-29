@@ -1,6 +1,9 @@
+import 'dart:io';
 import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/app_routes.dart';
 import 'package:ourney/features/journeys/l10n/generated/journeys_localizations.dart';
@@ -18,6 +21,28 @@ const _types = [
   ('couple', 'couple', TemplateId.custom),
   ('custom', 'custom', TemplateId.custom),
 ];
+
+Future<void> _loadFonts() async {
+  const families = {
+    'BeVietnamPro': [
+      'BeVietnamPro-Regular.ttf',
+      'BeVietnamPro-Medium.ttf',
+      'BeVietnamPro-SemiBold.ttf',
+      'BeVietnamPro-Bold.ttf',
+    ],
+    'BricolageGrotesque': ['BricolageGrotesque-Variable.ttf'],
+    'SpaceGrotesk': ['SpaceGrotesk-Variable.ttf'],
+    'SpaceMono': ['SpaceMono-Regular.ttf', 'SpaceMono-Bold.ttf'],
+  };
+  for (final MapEntry(key: family, value: files) in families.entries) {
+    final loader = FontLoader(family);
+    for (final name in files) {
+      final bytes = File('assets/fonts/$name').readAsBytesSync();
+      loader.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    await loader.load();
+  }
+}
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 Finder _tile(String template) => _key('template-$template');
@@ -151,6 +176,24 @@ void main() {
     }
   }
 
+  testWidgets('each tile and the flow header follow their skins', (
+    tester,
+  ) async {
+    await _open(tester);
+    final grid = tester.widget<CreateTypeGrid>(find.byType(CreateTypeGrid));
+    for (final option in grid.items) {
+      final tile = tester.element(_tile(option.keyName));
+      expect(UiSkinScope.of(tile).skin.id, uiSkinIdFor(option.skinId));
+    }
+    final couple = _tile('couple');
+    await tester.ensureVisible(couple);
+    await tester.pumpAndSettle();
+    await tester.tap(couple);
+    await tester.pumpAndSettle();
+    final header = tester.element(_key('create-step-label'));
+    expect(UiSkinScope.of(header).skin.id, 'couple');
+  });
+
   testWidgets('each tile is one labeled button with its selected state', (
     tester,
   ) async {
@@ -246,4 +289,44 @@ void main() {
       }
     });
   }
+
+  // Last: the real fonts stay registered for the rest of the file once
+  // loaded, and the test font's square glyphs are far wider than the app's.
+  group('with app fonts', () {
+    setUpAll(_loadFonts);
+    for (final locale in const [Locale('vi'), Locale('en')]) {
+      testWidgets('workout "you get" fits 2 lines at 360dp in '
+          '${locale.languageCode}', (tester) async {
+        await pumpJourneys(
+          tester,
+          location: AppRoutes.journeyNew,
+          locale: locale,
+        );
+        await _viewport(
+          tester,
+          size: const Size(360, 780),
+          scale: 1,
+          brightness: Brightness.light,
+        );
+        final l10n = JourneysL10n.of(
+          tester.element(find.byType(CreateTypeGrid)),
+        );
+        // M2 concerns workout copy. The exact English custom copy requested
+        // by L6 still exceeds two lines at this width.
+        final text = _within(
+          _tile('workout_30'),
+          find.text(createTypeGet(l10n, 'workout')),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(text);
+        final painter = TextPainter(
+          text: paragraph.text,
+          maxLines: 2,
+          textDirection: paragraph.textDirection,
+          textScaler: paragraph.textScaler,
+        )..layout(maxWidth: paragraph.constraints.maxWidth);
+        expect(painter.didExceedMaxLines, isFalse);
+        painter.dispose();
+      });
+    }
+  });
 }

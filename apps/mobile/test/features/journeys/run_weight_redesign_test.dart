@@ -461,6 +461,42 @@ void main() {
     expect(find.byType(RunKmBars), findsNothing);
   }, timeout: _timeout);
 
+  testWidgets('an exact hour drops the zero minutes', (tester) async {
+    final j = _journey(gym: true);
+    await _open(tester, j, [
+      testCheckIn(j.id, j.startDate, extras: const CheckInExtras(minutes: 30)),
+      testCheckIn(j.id, testToday, extras: const CheckInExtras(minutes: 30)),
+    ], locale: const Locale('en'));
+    expect(find.text('1 hr'), findsOneWidget);
+    expect(find.text('1 hr 0 min'), findsNothing);
+  }, timeout: _timeout);
+
+  testWidgets('run-only pace stays on one line at 320dp', (tester) async {
+    final j = _journey();
+    await _open(
+      tester,
+      j,
+      [
+        testCheckIn(
+          j.id,
+          testToday.addDays(-1),
+          extras: const CheckInExtras(km: 5, pace: '5:53'),
+        ),
+        testCheckIn(
+          j.id,
+          testToday,
+          extras: const CheckInExtras(km: 5, pace: '5:53'),
+        ),
+      ],
+      width: 320,
+      locale: const Locale('en'),
+    );
+    expect(tester.takeException(), isNull);
+    final pace = find.text('5:53 /km');
+    expect(pace, findsOneWidget);
+    expect(tester.getSize(pace).height, lessThan(2 * 22 * 1.3));
+  }, timeout: _timeout);
+
   testWidgets('a pace-only run has no distance or recorded duration', (
     tester,
   ) async {

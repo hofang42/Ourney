@@ -64,7 +64,9 @@ class RunStats {
       if (d.state != DayState.checkedIn) continue;
       var km = 0.0;
       for (final c in d.checkIns) {
-        if (c.extras.minutes case final minutes? when minutes > 0) {
+        // Local-only and legacy rows skip the server's 1..1440 check.
+        if (c.extras.minutes case final minutes?
+            when minutes >= 1 && minutes <= extrasMinutesMax) {
           totalMinutes += minutes;
         }
         final distance = c.extras.km;

@@ -93,7 +93,8 @@ List<Widget> buildArchiveSlivers({
   final firstDay = material.firstDayOfWeekIndex;
   final screen = MediaQuery.sizeOf(context).width;
   final gutter = UiSpace.gutter(screen);
-  final contentWidth = math.min(screen, UiSpace.maxContent(screen)) - 2 * gutter;
+  final contentWidth =
+      math.min(screen, UiSpace.maxContent(screen)) - 2 * gutter;
   final pitch = ArchiveGeometry.pitchFor(contentWidth);
   final headerExtent = UiMonthHeader.extentOf(context);
   final dpr = MediaQuery.devicePixelRatioOf(context);
@@ -113,7 +114,7 @@ List<Widget> buildArchiveSlivers({
       final grid = JourneyWeekGrid(
         days: days,
         onTapDay: onTapDay,
-        showKm: skin == 'flexer' && isRunJourney(index.progress.journey),
+        showKm: skin == 'flexer' && RunStats.from(days).totalKm > 0,
         aspectRatio: skin == 'quiet' ? 3 / 4 : 4 / 5,
       );
       out.add(
@@ -479,10 +480,7 @@ class HeatStripPainter extends CustomPainter {
           onPaint,
         );
       } else {
-        canvas.drawRect(
-          Rect.fromLTWH(x, size.height - 2, w, 2),
-          offPaint,
-        );
+        canvas.drawRect(Rect.fromLTWH(x, size.height - 2, w, 2), offPaint);
       }
     }
   }
@@ -656,10 +654,7 @@ class _ArchiveToggleAnimatorState extends State<_ArchiveToggleAnimator>
       child: faded,
       builder: (context, child) {
         final dy = (1.0 - curved.value) * -4.0;
-        return Transform.translate(
-          offset: Offset(0, dy),
-          child: child,
-        );
+        return Transform.translate(offset: Offset(0, dy), child: child);
       },
     );
   }
@@ -690,9 +685,8 @@ class _WeekdayRow extends StatelessWidget {
                     material.narrowWeekdays[(firstDay + i) % 7],
                     textAlign: TextAlign.center,
                     maxLines: 1,
-                    textScaler: MediaQuery.textScalerOf(
-                      context,
-                    ).clamp(maxScaleFactor: 1.35),
+                    textScaler: MediaQuery.textScalerOf(context)
+                        .clamp(maxScaleFactor: 1.35),
                     style: UiText.body(
                       size: 10,
                       height: 1.3,

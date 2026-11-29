@@ -3428,12 +3428,6 @@ abstract class JourneysL10n {
   /// **'Tổng km'**
   String get journeys_runTotalKm;
 
-  /// No description provided for @journeys_runCount.
-  ///
-  /// In vi, this message translates to:
-  /// **'Buổi chạy'**
-  String get journeys_runCount;
-
   /// No description provided for @journeys_runAvgPace.
   ///
   /// In vi, this message translates to:
@@ -3827,7 +3821,7 @@ abstract class JourneysL10n {
   /// No description provided for @journeys_typeGet_workout.
   ///
   /// In vi, this message translates to:
-  /// **'Số buổi, phút tập theo tuần, ảnh mỗi buổi'**
+  /// **'Buổi và phút mỗi tuần, ảnh mỗi buổi'**
   String get journeys_typeGet_workout;
 
   /// No description provided for @journeys_typeGet_trip.
@@ -3869,7 +3863,7 @@ abstract class JourneysL10n {
   /// No description provided for @journeys_previewWeightChange.
   ///
   /// In vi, this message translates to:
-  /// **'−{value} kg từ ngày 1'**
+  /// **'−{value} kg từ Ngày 1'**
   String journeys_previewWeightChange(String value);
 
   /// No description provided for @journeys_previewDay.
@@ -3889,6 +3883,12 @@ abstract class JourneysL10n {
   /// In vi, this message translates to:
   /// **'{count} buổi'**
   String journeys_previewWorkoutSessions(String count);
+
+  /// No description provided for @journeys_hours.
+  ///
+  /// In vi, this message translates to:
+  /// **'{hours} giờ'**
+  String journeys_hours(String hours);
 
   /// No description provided for @journeys_hoursMinutes.
   ///
