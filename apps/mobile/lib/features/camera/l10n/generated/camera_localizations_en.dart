@@ -143,6 +143,11 @@ class CameraL10nEn extends CameraL10n {
   }
 
   @override
+  String camera_pickerStart(String date) {
+    return 'From $date';
+  }
+
+  @override
   String camera_allJourneysCount(int count) {
     return 'All journeys ($count)';
   }
