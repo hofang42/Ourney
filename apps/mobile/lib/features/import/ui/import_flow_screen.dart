@@ -1299,9 +1299,8 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
 
   // --- step 4 / 5: saving and done ---------------------------------------
 
-  /// A thumbnail for a job photo: the picked file of this session, else a
-  /// file the stored job still holds. A saved photo's files are deleted, so
-  /// it has none (the row shows a plain placeholder, not a broken image).
+  /// Unsaved photos still use the job's files. Saved photos use their
+  /// check-in media, just like the journey, after these copies are deleted.
   String? _thumbOf(ImportJobPhoto p) {
     if (p.state == ImportPhotoState.saved) return null;
     return p.sourcePath ?? p.thumbFile;
@@ -1333,6 +1332,11 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       ];
     }
     final running = _running;
+    final savedCheckIns = {
+      for (final c
+          in ref.watch(myCheckInsProvider(job.id)).value ?? <CheckIn>[])
+        c.id: c,
+    };
     final total = job.photos.length;
     final unsaved = total - job.saved;
     final signedOut =
@@ -1429,6 +1433,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
             photo: p,
             dateLabel: _fmt(p.date),
             thumbPath: _thumbOf(p),
+            savedCheckIn: p.state == ImportPhotoState.saved
+                ? savedCheckIns[p.id]
+                : null,
           );
         },
       ),

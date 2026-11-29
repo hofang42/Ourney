@@ -71,8 +71,8 @@ abstract interface class ImportPhotoPicker {
   Future<List<ImportPhoto>> recoverLost();
 }
 
-/// How much of a file is read for its EXIF block (it sits in the first
-/// segments of a JPEG; HEIC keeps it in an early `meta` box).
+/// Fast metadata probe and fingerprint window. EXIF values may live beyond
+/// this window (for example, a HEIC item's data or a TIFF string offset).
 const int _headBytes = 1024 * 1024;
 
 /// The capture time of an image's bytes, or null (no EXIF, unreadable).
@@ -130,12 +130,14 @@ class ImagePickerImportPicker implements ImportPhotoPicker {
     int limit = importMaxPhotos,
     void Function(int done, int total)? onProgress,
   }) async {
-    // No maxWidth/maxHeight: the picker would re-encode and drop the EXIF
-    // block; the compressor resizes to 1080px before the upload anyway.
-    // requestFullMetadata stays true (the default): on iOS the picker only
-    // hands over the original bytes, EXIF block included, with it, and the
-    // automatic dating depends on that block.
-    final files = await _picker.pickMultiImage(limit: limit < 2 ? 2 : limit);
+    // Ask for metadata explicitly, without resizing or reducing quality.
+    // iOS may still export/re-encode a library asset; this does not guarantee
+    // EXIF or expose PHAsset.creationDate. Read before our own compression,
+    // and leave fresh cache timestamps undated when metadata is missing.
+    final files = await _picker.pickMultiImage(
+      limit: limit < 2 ? 2 : limit,
+      requestFullMetadata: true,
+    );
     return _describe(files, onProgress: onProgress);
   }
 
@@ -192,7 +194,12 @@ class ImagePickerImportPicker implements ImportPhotoPicker {
       ...tail,
       ...'$size'.codeUnits,
     ]).toString();
-    final exif = await _readPhotoExif(head);
+    var exif = await _readPhotoExif(head);
+    if (exif.moment == null && size > head.length) {
+      // A prefix is not the complete metadata container. Read one original
+      // at a time only when needed; never infer capture time from compression.
+      exif = await _readPhotoExif(await file.readAsBytes());
+    }
     final name = f.name;
     return ImportPhoto(
       path: f.path,

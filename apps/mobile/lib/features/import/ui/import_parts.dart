@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:ourney_core/ourney_core.dart';
 
 import '../../../ui/ui.dart';
+import '../../journeys/ui/journey_photo.dart';
 import '../data/import_draft.dart';
 import '../data/import_job.dart';
 import '../data/photo_dates.dart';
@@ -715,12 +717,14 @@ class ImportJobPhotoRow extends StatelessWidget {
     required this.photo,
     required this.dateLabel,
     required this.thumbPath,
+    this.savedCheckIn,
     super.key,
   });
 
   final ImportJobPhoto photo;
   final String dateLabel;
   final String? thumbPath;
+  final CheckIn? savedCheckIn;
 
   @override
   Widget build(BuildContext context) {
@@ -761,7 +765,17 @@ class ImportJobPhotoRow extends StatelessWidget {
           children: [
             SizedBox(
               width: 48,
-              child: ImportThumb(path: thumbPath, height: 48),
+              height: 48,
+              child: savedCheckIn == null
+                  ? ImportThumb(path: thumbPath, height: 48)
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: JourneyPhoto(
+                        checkIn: savedCheckIn!,
+                        cacheWidth: 200,
+                        fallback: const ImportThumb(path: null, height: 48),
+                      ),
+                    ),
             ),
             const SizedBox(width: 10),
             Expanded(
