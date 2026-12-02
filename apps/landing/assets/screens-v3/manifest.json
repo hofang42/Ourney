@@ -87,14 +87,14 @@
     "file": "j-travel-dark.webp",
     "width": 780,
     "height": 1688,
-    "bytes": 58268,
+    "bytes": 58016,
     "quality": 82
   },
   {
     "file": "j-travel.webp",
     "width": 780,
     "height": 1688,
-    "bytes": 59548,
+    "bytes": 59452,
     "quality": 80
   },
   {
@@ -143,29 +143,29 @@
     "file": "share-travel-card.webp",
     "width": 780,
     "height": 1387,
-    "bytes": 57924,
+    "bytes": 55872,
     "quality": 84
   },
   {
     "file": "share-travel-dark-card.webp",
     "width": 780,
     "height": 1387,
-    "bytes": 57924,
+    "bytes": 55872,
     "quality": 84
   },
   {
     "file": "share-travel-dark.webp",
     "width": 780,
     "height": 1688,
-    "bytes": 57544,
-    "quality": 82
+    "bytes": 58214,
+    "quality": 84
   },
   {
     "file": "share-travel.webp",
     "width": 780,
     "height": 1688,
-    "bytes": 58574,
-    "quality": 82
+    "bytes": 59428,
+    "quality": 84
   },
   {
     "file": "wrapped-run-card.webp",

@@ -1,6 +1,6 @@
 # Screenshot photo credits
 
-Actual Flutter app captures, 390 ? 844 logical pixels at 2?. The fixture uses imported journeys and library photos. All photo inputs are real licensed photographs from the local CapCutVideo/ad-motion/photos collection; no AI-generated photos.
+Actual Flutter app captures, 390 x 844 logical pixels at 2x. The fixture uses imported journeys and library photos. All photo inputs are real licensed photographs from the local CapCutVideo/ad-motion/photos collection; no AI-generated photos.
 
 Images are fitted/cropped by the app and the screenshots are encoded to WebP. Existing preparation edits are recorded below.
 
@@ -68,3 +68,5 @@ Licences: [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), [CC BY 4.0]
 - photocopy: existing 4:5 crops and warm grade; logos, readable text and faces were excluded.
 
 Photo use by scene: bakery ? learning and couple; hoa-don ? reading and camera; nhom-chat ? running, wellbeing, running share and wrapped; photocopy ? food travel and travel share.
+
+The home page also reuses p02-trang-trang, p04-danh-dau and p05-lat-trang as study Polaroids, L6-ho as the hero photo, and H1-duong-chay as the running photo. Home derivatives are resized to at most 600px. Hero phone derivatives are resized to 390 x 844 from these actual app captures. Their original source licences and authors are listed above and in the footer.

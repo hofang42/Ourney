@@ -42,6 +42,9 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" href="/assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/BeVietnamPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/real/hero-travel.webp" as="image" media="(prefers-color-scheme: light)">
+  <link rel="preload" href="/assets/real/hero-travel-dark.webp" as="image" media="(prefers-color-scheme: dark)">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -135,7 +138,6 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/home.css">
 </head>
 <body class="home">
@@ -409,7 +411,7 @@
         </ul>
       </nav>
       <div class="nav-actions">
-        <button class="lang-btn" id="lang-toggle" type="button" aria-label="Chuyển ngôn ngữ sang tiếng Anh" data-i18n-aria="nav_lang_aria">
+        <button class="lang-btn" id="lang-toggle" type="button" aria-label="VI / EN: Chuyển ngôn ngữ" data-i18n-aria="nav_lang_aria">
           <svg class="o-svg-flat" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 5h10M9 3v2M6 5c.5 4 3 7 6 8M12 5c-.5 4-3 7-7 9M13 20l4-10 4 10M14.5 17h5"/>
           </svg>
@@ -568,7 +570,7 @@
     </section>
 
     <!-- SECTION 3: 3-STEP DAILY LOOP SCROLLYTELLING -->
-<section class="how" id="how"><div class="wrap"><p class="eyebrow" data-i18n="how_eyebrow">cách dùng</p><h2 class="section-h" data-i18n="how_h2">Ba bước gọn trong vài chạm</h2><div class="how-row" tabindex="0" role="region" aria-label="Ba bước dùng Ourney" data-i18n-aria="how_region"><article class="how-card"><figure class="phone phone-step"><picture class="theme-pic "><source class="src-dark" srcset="/assets/screens-v3/create-dark.webp" media="(prefers-color-scheme: dark)"><img class="scr-img" src="/assets/screens-v3/create.webp" width="390" height="844" alt="Chọn một mẫu" loading="lazy" decoding="async"></picture></figure><h3><span class="step-number">1</span><span data-i18n="how_s1_t">Chọn một mẫu</span></h3><p data-i18n="how_s1_d">Đặt tên mục tiêu, số ngày và ai được xem.</p></article><article class="how-card"><figure class="phone phone-step"><picture class="theme-pic "><source class="src-dark" srcset="/assets/screens-v3/capture-live-dark.webp" media="(prefers-color-scheme: dark)"><img class="scr-img" src="/assets/screens-v3/capture-live.webp" width="390" height="844" alt="Bấm nút chụp" loading="lazy" decoding="async"></picture></figure><h3><span class="step-number">2</span><span data-i18n="how_s2_t">Bấm nút chụp</span></h3><p data-i18n="how_s2_d">Nút chụp nằm giữa thanh dưới. Vuốt dải mục tiêu để chọn chụp cho việc nào.</p></article><article class="how-card"><figure class="phone phone-step"><picture class="theme-pic "><source class="src-dark" srcset="/assets/screens-v3/share-travel-dark.webp" media="(prefers-color-scheme: dark)"><img class="scr-img" src="/assets/screens-v3/share-travel.webp" width="390" height="844" alt="Chia sẻ khi muốn" loading="lazy" decoding="async"></picture></figure><h3><span class="step-number">3</span><span data-i18n="how_s3_t">Chia sẻ khi muốn</span></h3><p data-i18n="how_s3_d">Ảnh tự xếp vào dòng thời gian. Xuất thẻ 9:16 hoặc 4:5 lúc nào cũng được.</p></article></div></div></section>
+<section class="how" id="how"><div class="wrap"><p class="eyebrow" data-i18n="how_eyebrow">cách dùng</p><h2 class="section-h" data-i18n="how_h2">Ba bước gọn trong vài chạm</h2><div class="how-row" tabindex="0" role="region" aria-label="Ba bước dùng Ourney" data-i18n-aria="how_region"><article class="how-card"><figure class="phone phone-step"><picture class="theme-pic "><source class="src-dark" srcset="/assets/screens-v3/create-dark.webp" media="(prefers-color-scheme: dark)"><img class="scr-img" src="/assets/screens-v3/create.webp" width="390" height="844" alt="Đặt tên, số ngày và quyền xem cho hành trình mới" data-i18n-alt="how_s1_alt" loading="lazy" decoding="async"></picture></figure><h3><span class="step-number">1</span><span data-i18n="how_s1_t">Chọn một mẫu</span></h3><p data-i18n="how_s1_d">Đặt tên mục tiêu, số ngày và ai được xem.</p></article><article class="how-card"><figure class="phone phone-step"><picture class="theme-pic "><source class="src-dark" srcset="/assets/screens-v3/capture-live-dark.webp" media="(prefers-color-scheme: dark)"><img class="scr-img" src="/assets/screens-v3/capture-live.webp" width="390" height="844" alt="Màn hình chụp ảnh Ourney với nút chụp ở giữa thanh dưới" data-i18n-alt="how_s2_alt" loading="lazy" decoding="async"></picture></figure><h3><span class="step-number">2</span><span data-i18n="how_s2_t">Bấm nút chụp</span></h3><p data-i18n="how_s2_d">Nút chụp nằm giữa thanh dưới. Vuốt dải mục tiêu để chọn chụp cho việc nào.</p></article><article class="how-card"><figure class="phone phone-step"><picture class="theme-pic "><source class="src-dark" srcset="/assets/screens-v3/share-travel-dark.webp" media="(prefers-color-scheme: dark)"><img class="scr-img" src="/assets/screens-v3/share-travel.webp" width="390" height="844" alt="Màn hình xuất poster chuyến đi Ourney" data-i18n-alt="how_s3_alt" loading="lazy" decoding="async"></picture></figure><h3><span class="step-number">3</span><span data-i18n="how_s3_t">Chia sẻ khi muốn</span></h3><p data-i18n="how_s3_d">Ảnh tự xếp vào dòng thời gian. Xuất thẻ 9:16 hoặc 4:5 lúc nào cũng được.</p></article></div></div></section>
 
     <!-- SECTION 4: INTERACTIVE SQUAD POLAROID WALL -->
     <section class="squad" id="squad">
@@ -577,7 +579,7 @@
           <p class="eyebrow" data-i18n="squad_eyebrow">đi cùng nhóm</p>
           <h2 class="section-h" data-i18n="squad_h2">Một mình dễ quên, có hội nhắc nhau thì nhớ</h2>
           <p class="section-subline" data-i18n="squad_subline">Một mình thong thả, có hội rôm rả</p>
-          <p class="muted" data-i18n="squad_desc">Nhóm tối đa 10 thành viên, tham gia bằng mã mời 8 ký tự, không bảng xếp hạng hay đếm người theo dõi. Mở ứng dụng để xem hôm nay ai đã check-in và thả cảm xúc vào ảnh của nhau.</p>
+          <p class="muted" data-i18n="squad_desc">Nhóm tối đa 10 người, vào bằng mã mời 8 ký tự. Không bảng xếp hạng, không đếm người theo dõi. Thả cảm xúc vào ảnh của nhau, hoặc chạm để nhắc bạn chưa chụp.</p>
           <div class="squad-badges">
             <span class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-squad"/></svg><span data-i18n="squad_chip_1">Nhóm tối đa 10 người · Mã mời 8 ký tự</span></span>
             <span class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-couple"/></svg><span data-i18n="squad_chip_2">Chạm thả cảm xúc trực tiếp bên cạnh</span></span>
@@ -624,7 +626,7 @@
             <!-- Member 2: Nam -->
             <article class="squad-polaroid">
               <div class="sp-thumb">
-                <img src="/assets/real/study.webp" alt="" width="160" height="104" loading="lazy" decoding="async">
+                <img src="/assets/real/study-2.webp" alt="" width="160" height="104" loading="lazy" decoding="async">
                 <span class="sp-time">07:15</span>
               </div>
               <div class="sp-body">
@@ -641,7 +643,7 @@
             <!-- Member 3: Ha -->
             <article class="squad-polaroid">
               <div class="sp-thumb">
-                <img src="/assets/real/study.webp" alt="" width="160" height="104" loading="lazy" decoding="async">
+                <img src="/assets/real/study-3.webp" alt="" width="160" height="104" loading="lazy" decoding="async">
                 <span class="sp-time">12:05</span>
               </div>
               <div class="sp-body">
@@ -757,7 +759,7 @@
                 <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
               </span>
             </summary>
-            <div class="ans"><p data-i18n="faq_a2">Mỗi nhóm tối đa 10 người, tham gia bằng mã mời 8 ký tự. Tiến độ của người vào sau được tính từ đúng ngày họ bắt đầu tham gia, và vẫn xem được toàn bộ ảnh nhóm đã chụp trước đó.</p></div>
+            <div class="ans"><p data-i18n="faq_a2">Mỗi nhóm tối đa 10 người, tham gia bằng mã mời 8 ký tự. Tiến độ của người vào sau được tính từ ngày tham gia, và họ vẫn có thể xem lại ảnh nhóm đã chụp trước đó.</p></div>
           </details>
           <details name="faq">
             <summary>
@@ -824,7 +826,7 @@
             <!-- iOS & Beta Release Notification Form -->
             <div class="beta-waitlist-box" id="beta-waitlist-box">
               <p class="beta-ios-lead" id="beta-ios-lead" data-i18n="beta_ios_lead">Bản iOS chưa có. Để lại email, mình báo ngay khi mở.</p>
-              <p class="form-msg" id="beta-waitlist-help">Để đăng ký, hãy bật JavaScript trong trình duyệt rồi tải lại trang.</p>
+              <p class="form-msg" id="beta-waitlist-help" data-i18n="beta_waitlist_help">Để đăng ký, hãy bật JavaScript trong trình duyệt rồi tải lại trang.</p>
               <form class="beta-form" id="beta-form" method="post" novalidate hidden>
                 <label for="email" data-i18n="beta_email_label">Email</label>
                 <input id="email" name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="ban@email-cua-ban.vn" data-i18n-placeholder="beta_placeholder" required aria-describedby="form-msg">
@@ -878,7 +880,7 @@
         <li><a href="/support" data-i18n="footer_support">hỗ trợ</a></li>
       </ul>
     </div>
-<div class="wrap photo-credits"><p data-i18n="photo_credits">Ảnh thật, có giấy phép</p><p><a href="https://www.flickr.com/photos/10345599@N03/7162746509">Francisco Anzola · Mặt hồ</a> · <a href="https://www.flickr.com/photos/11598937@N08/4927859168">Jo Naylor · Sách</a> · <a href="https://commons.wikimedia.org/wiki/File:Peak_to_Peak_Charter_School_soccer_field_and_running_track,_Lafayette,_Colorado,_USA_-_2025.jpg">Mikepascoe · Đường chạy (CC0)</a>. <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>. <span data-i18n="photo_edits">Ảnh được cắt và thu nhỏ.</span></p><a href="/assets/screens-v3/CREDITS.md" data-i18n="screen_credits">Nguồn ảnh trong màn hình app</a></div>
+<div class="wrap photo-credits"><p data-i18n="photo_credits">Ảnh thật, có giấy phép</p><p><a href="https://www.flickr.com/photos/10345599@N03/7162746509" data-i18n="credit_lake">Francisco Anzola · Mặt hồ</a> · <a href="https://www.flickr.com/photos/11598937@N08/4927859168" data-i18n="credit_book">Jo Naylor · Sách</a> · <a href="https://commons.wikimedia.org/wiki/File:Peak_to_Peak_Charter_School_soccer_field_and_running_track,_Lafayette,_Colorado,_USA_-_2025.jpg" data-i18n="credit_track">Mikepascoe · Đường chạy (CC0)</a>. <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>. <span data-i18n="photo_edits">Ảnh được cắt và thu nhỏ.</span></p><a href="/assets/screens-v3/CREDITS.md" data-i18n="screen_credits">Nguồn ảnh và giấy phép</a></div>
   </footer>
 
   <script src="/home.js" defer></script>

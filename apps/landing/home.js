@@ -1,627 +1,27 @@
 (() => {
   const root = document.documentElement;
   root.classList.add('js');
+  try {
+    if (!new URLSearchParams(location.search).has('lang') && localStorage.getItem('ourney-lang') === 'en' && root.lang !== 'en') {
+      const url=new URL(location.href);url.searchParams.set('lang','en');location.replace(url);return;
+    }
+  } catch (_) {}
+
   const $ = (id) => document.getElementById(id);
   const reduceMotionMql = matchMedia('(prefers-reduced-motion: reduce)');
   const isReducedMotion = () => reduceMotionMql.matches;
   const darkMql = matchMedia('(prefers-color-scheme: dark)');
 
   /* --- 1. Bilingual Copy Dictionary (vi default + en) --- */
-  const COPY = {
-    vi: {
-      dock_ios: 'Chờ iOS',
-      recap_alt: 'Poster tổng kết Ourney',
-      finish_trip: 'Đà Lạt 7/7',
-      finish_ticket: 'VÉ VỀ ĐÍCH',
-      how_region: 'Ba bước dùng Ourney',
-      real_screen: 'Màn hình thật, bản 1.2.8',
-      photo_credits: 'Ảnh thật, có giấy phép',
-      photo_edits: 'Ảnh được cắt và thu nhỏ.',
-      screen_credits: 'Nguồn ảnh trong màn hình app',
-      trend_aria: 'Xu hướng đang xuống nhẹ',
-      nudge_sent: 'Đã nhắc Minh',
-      nudge_minh: 'Nhắc Minh',
-      hcc_stamp: 'Đã có khung hôm nay',
-      hero_h1_end: 'giữ nhịp mình',
-      hero_h1_start: 'Góp tấm hình,',
-      title: 'Ourney · Góp tấm hình, giữ nhịp mình · nhật ký ảnh mỗi ngày',
-      meta_desc: 'Nhật ký ảnh cho việc bạn muốn làm đều: học tiếng Anh, chạy bộ, giảm cân, du lịch, đọc sách. Mỗi lần check-in là một tấm hình, lưu riêng hoặc cùng hội bạn.',
-      og_title: 'Ourney · Góp tấm hình, giữ nhịp mình',
-      og_image: 'https://ourney.tech/assets/og/og-home-v3.png',
-      og_image_alt: 'Ourney: Góp tấm hình, giữ nhịp mình. Nhật ký ảnh mỗi ngày trên Android (bản thử nghiệm), iOS sắp có',
-      og_url: 'https://ourney.tech/',
-      og_locale: 'vi_VN',
-      og_locale_alt: 'en_US',
-      skip: 'Bỏ qua tới nội dung chính',
-      nav_brand_aria: 'Ourney, về đầu trang',
-      nav_main_aria: 'Điều hướng chính',
-      nav_journeys: '6 giao diện',
-      nav_how: 'cách dùng',
-      nav_squad: 'nhóm',
-      nav_privacy: 'riêng tư',
-      nav_faq: 'hỏi đáp',
-      nav_cta: 'Tải APK',
-      nav_cta_android: 'Tải APK cho Android',
-      nav_cta_ios: 'Chờ bản iOS',
-      nav_lang_aria: 'Chuyển ngôn ngữ sang tiếng Anh',
-      nav_theme_aria: 'Đổi giao diện sáng hoặc tối',
-      stamp_1: 'Góp tấm hình,',
-      stamp_2: 'giữ nhịp mình,',
-      stamp_3: 'đi cùng nhau.',
-      hero_ticket_aria: 'Tải APK cho Android hoặc đăng ký danh sách chờ iOS',
-      hero_ticket_aria_android: 'Tải APK cho Android',
-      hero_ticket_aria_ios: 'Đăng ký danh sách chờ iOS',
-      ticket_kicker: 'BẢN THỬ NGHIỆM',
-      ticket_title: 'Tải APK / Chờ iOS',
-      ticket_title_android: 'Tải APK cho Android',
-      ticket_title_ios: 'Đăng ký danh sách chờ iOS',
-      ticket_sub: 'Tải APK cho Android · Đăng ký danh sách chờ iOS',
-      ticket_sub_android: 'Bản cài đặt trực tiếp (Ourney.apk)',
-      ticket_sub_ios: 'Dành cho iPhone',
-      hero_phone_alt: 'Màn hình hành trình Đà Lạt trong Ourney, bản 1.2.8',
-      hcc_t0: 'Đà Lạt 7 ngày · Ngày 3/7',
-      hcc_b0: '21 ngày đã chụp',
-      hcc_t1: 'Chạy sáng · 5,4 km',
-      hcc_b1: '20 buổi chạy',
-      hcc_t2: 'Đà Lạt 7\u00A0ngày · Khung 3/24',
-      hcc_b2: 'đã lưu 3 khoảnh khắc',
-      hero_h1: 'Góp tấm hình, giữ nhịp mình',
-      hero_lede: 'Mỗi ngày một tấm ảnh cho việc bạn muốn làm đều. Lưu riêng cho mình, hoặc chụp cùng hội bạn.',
-      hero_cta_primary: 'Tải APK / Chờ iOS',
-      hero_cta_secondary: 'xem 6 giao diện',
-      hero_cta_android: 'Tải APK cho Android',
-      hero_cta_ios: 'Chờ bản iOS',
-      hero_apk_note: 'Android đã có bản thử nghiệm để tải (APK). Nếu dùng iPhone, bạn có thể đăng ký danh sách chờ.',
-      hero_scroll_aria: 'Cuộn xuống xem 6 giao diện',
-      dock_cta_aria: 'Tải APK cho Android hoặc đăng ký danh sách chờ iOS',
-      dock_cta_aria_android: 'Tải APK cho Android',
-      dock_cta_aria_ios: 'Đăng ký danh sách chờ iOS',
-      dock_cta_text: 'Bản thử nghiệm',
-      dock_cta_text_android: 'Bản thử nghiệm',
-      dock_cta_text_ios: 'Trên iPhone',
-      dock_cta_btn: 'Tải APK',
-      dock_cta_btn_android: 'Tải APK cho Android',
-      dock_cta_btn_ios: 'Đăng ký danh sách chờ iOS',
-      j_eyebrow: 'mỗi mục tiêu một giao diện',
-      j_h2: 'Đổi mục tiêu, đổi luôn cách bày biện',
-      j_intro: 'Mỗi mục tiêu có giao diện riêng trong app. Chạm thử từng mẫu để xem màn hình thật.',
-      j_tablist_aria: 'Chọn mẫu giao diện',
-      j_tab_0: 'Học tiếng Anh',
-      j_tab_1: 'Chạy sáng',
-      j_tab_2: 'Đà Lạt 7\u00A0ngày',
-      j_tab_3: '30\u00A0ngày cơ thể',
-      j_tab_4: 'Chúng mình',
-      j_tab_5: 'Tự đặt',
-      j_stub_lbl: 'Mẫu',
-      cs_pill: 'CẶP ĐÔI · RIÊNG TƯ',
-      cs_sub: 'Mỗi ngày hai tấm ảnh ghép cạnh nhau',
-      cs_title: 'chúng mình',
-      cs_stat: '18 NGÀY BÊN NHAU · 36 TẤM ẢNH',
-      cs_stat_sub: 'Cả hai đã chụp đủ hôm nay',
-      cs_d18: 'NGÀY 18 · HÔM NAY',
-      cs_d17: 'NGÀY 17 · HÔM QUA',
-      cs_nam: 'Nam · 07:30',
-      cs_linh: 'Linh · 08:12',
-      how_eyebrow: 'cách dùng',
-      how_h2: 'Ba bước gọn trong vài chạm',
-      how_s1_t: 'Chọn một mẫu',
-      how_s1_d: 'Đặt tên mục tiêu, số ngày và ai được xem.',
-      how_s1_alt: 'Bước 1/5: Chọn kiểu hành trình, thẻ Giảm cân',
-      how_s2_t: 'Bấm nút chụp',
-      how_s2_d: 'Nút chụp nằm giữa thanh dưới. Vuốt dải mục tiêu để chọn chụp cho việc nào.',
-      how_s2_alt: 'Màn hình camera: Đọc 10 trang · Ngày 24 và nút chụp ở giữa thanh dưới',
-      how_s3_t: 'Chia sẻ khi muốn',
-      how_s3_d: 'Ảnh tự xếp vào dòng thời gian. Xuất thẻ 9:16 hoặc 4:5 lúc nào cũng được.',
-      how_s3_alt: 'Thẻ chia sẻ Story của mục Chạy sáng: 5,4 km, ngày 21',
-      squad_eyebrow: 'đi cùng nhóm',
-      squad_h2: 'Một mình dễ quên, có hội nhắc nhau thì nhớ',
-      squad_subline: 'Một mình thong thả, có hội rôm rả',
-      squad_desc: 'Nhóm tối đa 10 thành viên, tham gia bằng mã mời 8 ký tự, không bảng xếp hạng hay đếm người theo dõi. Mở ứng dụng để xem hôm nay ai đã check-in và thả cảm xúc vào ảnh của nhau.',
-      squad_chip_1: 'Nhóm tối đa 10 người · Mã mời 8 ký tự',
-      squad_chip_2: 'Chạm thả cảm xúc trực tiếp bên cạnh',
-      squad_wall_title: 'IELTS 7.5 · HỘI 4 NGƯỜI',
-      squad_wall_prog: 'HÔM NAY · 3/4 ĐÃ CÓ KHUNG',
-      sq_c1_cap: '45 phút Reading xong',
-      sq_c2_cap: 'Thêm 30 từ mới vào sổ',
-      sq_c3_cap: 'Ôn Listening ở thư viện',
-      sq_c4_wait: 'chưa có ảnh hôm nay',
-      finish_eyebrow: 'về đích',
-      finish_h2: 'Khép lại một chặng, giữ lại poster tổng kết',
-      finish_subline: 'Lâu lâu mở ra, thấy mình đi xa',
-      finish_desc: 'Khi hành trình kết thúc, ảnh của bạn ghép thành một câu chuyện: ngày đầu, tấm đầu tiên, cả cuộn ảnh, vé về đích.',
-      finish_tick_1: 'Khổ Story 9:16 hoặc bài đăng 4:5',
-      finish_tick_2: 'Làm mờ ảnh hoặc ẩn chữ ourney trước khi chia sẻ',
-      finish_tick_3: 'Số kg không bao giờ hiện trên thẻ',
-      finish_a_alt: 'Poster chuyến đi Đà Lạt 7 ngày với cuộn phim các ngày',
-      finish_b_alt: 'Thẻ tổng kết Chạy sáng: hành trình 30 ngày, tổng quãng đường 145,2 km',
-      priv_eyebrow: 'riêng tư & trên máy',
-      priv_h2: 'Có những mục tiêu chỉ cần lưu cho riêng mình',
-      priv_desc: 'Chọn ai được xem cho từng mục tiêu. Với cân nặng, app chỉ hiện xu hướng đã làm mượt, còn con số được che.',
-      priv_vis_1: 'Chỉ mình tôi',
-      priv_vis_2: 'Ai có link',
-      priv_vis_3: 'Thành viên nhóm',
-      priv_hold_label: 'Xu hướng · đang xuống nhẹ',
-      priv_dec_sep: ',',
-      priv_masked_sr: 'Đã ẩn số cân',
-      priv_hold_revealed: '62,0 kg (-3,2 kg so với Ngày 1)',
-      priv_hold_btn: 'Nhấn giữ để xem thử',
-      priv_tg1_t: 'Ẩn con số với người khác',
-      priv_tg1_d: 'Chỉ hiện ảnh check-in, giấu số kg hoặc số phút.',
-      priv_tg2_t: 'Làm mờ ảnh khi chia sẻ link',
-      priv_tg2_d: 'Ảnh xem trước bên ngoài được làm mờ tự động.',
-      priv_preview_kicker: 'Xem trước thẻ chia sẻ ra ngoài',
-      priv_preview_title: '30 ngày cơ thể · Ngày 21',
-      priv_preview_hidden: 'Đã ẩn số kg',
-      priv_preview_shown: '62,0 kg (-3,2 kg)',
-      priv_local_chip: 'Lưu trước trên máy: chụp và lưu ảnh cá nhân ngay cả khi mất mạng, có mạng sẽ tự đồng bộ. Trang web này chỉ đếm lượt truy cập không dùng cookie qua Cloudflare.',
-      priv_phone_alt: 'Màn hình 30 ngày cơ thể: biểu đồ cân nặng với con số được ẩn và nút Giữ để xem',
-      faq_eyebrow: 'hỏi đáp',
-      faq_h2: 'Một vài câu hỏi thường gặp',
-      faq_q1: 'Mất mạng thì có chụp và lưu ảnh được không?',
-      faq_a1: 'Bạn cần đăng nhập trong lần đầu mở ứng dụng. Sau đó, ngay cả khi mất mạng, bạn vẫn mở được camera để chụp và lưu ảnh check-in trên điện thoại. Khi có mạng trở lại, ứng dụng sẽ tự đồng bộ ảnh lên tài khoản và nhóm của bạn.',
-      faq_q2: 'Một nhóm tối đa bao nhiêu người? Vào muộn có thiệt không?',
-      faq_a2: 'Mỗi nhóm tối đa 10 người, tham gia bằng mã mời 8 ký tự. Tiến độ của người vào sau được tính từ đúng ngày họ bắt đầu tham gia, và vẫn xem được toàn bộ ảnh nhóm đã chụp trước đó.',
-      faq_q3: 'Ai có thể xem ảnh và chỉ số của tôi?',
-      faq_a3: 'Mỗi mục tiêu có cài đặt riêng: Chỉ mình tôi, Ai có link, hoặc Thành viên trong nhóm. Khi xuất thẻ, bạn có thể làm mờ ảnh hoặc ẩn chữ ourney. Số kg không bao giờ hiện. Với hành trình nhóm, chỉ ảnh của thành viên đồng ý mới được chia sẻ ra ngoài.',
-      faq_q4: 'Một ngày chụp nhiều tấm hoặc thêm lại ảnh chuyến đi cũ có được không?',
-      faq_a4: 'Chụp nhiều tấm trong cùng một ngày sẽ được gom gọn vào ngày hôm đó. Bạn cũng có thể chọn ảnh từ chuyến đi đã qua theo ngày chụp trong máy để ứng dụng xếp lại thành dòng thời gian riêng.',
-      faq_q5: 'Khi nào Ourney mở tải trên iOS và Android?',
-      faq_a5: 'Android đã có bản thử nghiệm để tải (APK). Nếu dùng iPhone, bạn có thể đăng ký danh sách chờ.',
-      faq_q6: 'File APK có an toàn không?',
-      faq_a6: 'File Ourney.apk là bản cài đặt chính thức do Ourney đóng gói và phát hành trực tiếp.',
-      faq_a6_link: 'Xem bản phát hành trên GitHub',
-      beta_eyebrow: 'tải APK Android · danh sách chờ iOS',
-      beta_eyebrow_android: 'tải APK thử nghiệm · android',
-      beta_eyebrow_ios: 'danh sách chờ bản thử nghiệm · ios',
-      beta_h2: 'Bắt đầu từ tấm ảnh đầu tiên hôm nay',
-      beta_apk_kicker: 'Đã có bản cài đặt trực tiếp',
-      beta_apk_btn: 'Tải APK cho Android',
-      beta_apk_note: 'Bản thử nghiệm. Tải file Ourney.apk, mở file để cài, rồi đăng nhập để bắt đầu.',
-      beta_ios_lead: 'Bản iOS chưa có. Để lại email, mình báo ngay khi mở.',
-      beta_ios_lead_android: 'Bản iOS chưa có. Để lại email, mình báo ngay khi mở.',
-      beta_ios_lead_ios: 'Bản iOS chưa có. Để lại email, mình báo ngay khi mở.',
-      beta_plat_aria: 'Chọn nền tảng điện thoại',
-      beta_email_label: 'Email',
-      beta_placeholder: 'ban@email-cua-ban.vn',
-      beta_submit: 'Báo tôi khi có iOS',
-      beta_stub_kicker: 'NGÀY 01',
-      beta_stub_title: 'VÉ BETA',
-      form_err: 'Email chưa đúng định dạng, bạn kiểm tra lại giúp nhé.',
-      form_plat_err: 'Bạn chọn giúp ít nhất một nền tảng (iOS hoặc Android) nhé.',
-      form_ok: 'Bạn đã vào danh sách nhận tin bản thử nghiệm.',
-      form_ok_ios: 'Bạn đã vào danh sách chờ bản thử nghiệm iOS.',
-      form_ok_android: 'Bạn đã vào danh sách nhận tin bản thử nghiệm Android.',
-      form_ok_both: 'Bạn đã vào danh sách nhận tin bản thử nghiệm iOS và Android.',
-      form_sending: 'Đang gửi…',
-      form_fail: 'Chưa gửi được, bạn thử lại sau ít phút nhé.',
-      form_rate: 'Bạn gửi hơi nhiều lần rồi, đợi một lúc rồi thử lại nhé.',
-      beta_tiktok_follow: 'Theo dõi @ourney.official trên TikTok trong lúc chờ',
-      footer_tagline: 'Góp tấm hình, giữ nhịp mình',
-      footer_subline: 'Một mình thong thả, có hội rôm rả',
-      footer_journeys: '6 giao diện',
-      footer_privacy: 'riêng tư',
-      footer_faq: 'hỏi đáp',
-      footer_beta: 'Tải APK / Chờ iOS',
-      footer_beta_android: 'Tải APK cho Android',
-      footer_beta_ios: 'Đăng ký danh sách chờ iOS',
-      nf_title: 'ourney · 404 · lạc đường một nhịp',
-      nf_brand_aria: 'Ourney, về trang chủ',
-      nf_eyebrow: '404 · không tìm thấy trang',
-      nf_h1: 'lạc đường một nhịp',
-      nf_lede: 'Trang bạn mở không tồn tại hoặc đã đổi địa chỉ. Quay về trang chủ Ourney nhé.',
-      nf_cta: 'về trang chủ ourney',
-      footer_legal_aria: 'Pháp lý và hỗ trợ',
-      footer_privacy_policy: 'chính sách riêng tư',
-      footer_terms: 'điều khoản',
-      footer_support: 'hỗ trợ',
-      doc_home: 'về trang chủ',
-      doc_privacy_title: 'ourney · chính sách riêng tư',
-      doc_privacy_desc: 'Ourney lưu dữ liệu gì, ai xem được và cách xóa tài khoản cùng dữ liệu của bạn.',
-      doc_terms_title: 'ourney · điều khoản sử dụng',
-      doc_terms_desc: 'Điều khoản sử dụng Ourney: nội dung không được đăng, quyền với nội dung của bạn, báo cáo và chặn.',
-      doc_support_title: 'ourney · hỗ trợ',
-      doc_support_desc: 'Liên hệ Ourney qua support@ourney.tech. Báo cáo nội dung được xem xét trong vòng 24 giờ.'
-    },
-    en: {
-      dock_ios: 'iOS waitlist',
-      recap_alt: 'Ourney journey recap poster',
-      finish_trip: 'Da Lat 7/7',
-      finish_ticket: 'FINISH TICKET',
-      how_region: 'Three steps to use Ourney',
-      real_screen: 'Real app screen, version 1.2.8',
-      photo_credits: 'Real, licensed photographs',
-      photo_edits: 'Photos cropped and resized.',
-      screen_credits: 'Photo credits for app screens',
-      trend_aria: 'A gently declining trend',
-      nudge_sent: 'Minh has been nudged',
-      nudge_minh: 'Nudge Minh',
-      hcc_stamp: 'Today’s frame is here',
-      hero_h1_end: 'at your own pace',
-      hero_h1_start: 'One photo at a time,',
-      title: 'Ourney · One photo at a time, at your own pace',
-      meta_desc: 'A photo diary for what you want to keep up: study, running, body goals, a trip, reading. Each check-in is one photo, kept private or shared with friends.',
-      og_title: 'Ourney · One photo at a time, at your own pace',
-      og_image: 'https://ourney.tech/assets/og/og-home-v3-en.png',
-      og_image_alt: 'Ourney: One photo at a time, at your own pace. Daily photo diary on Android (beta), iOS coming soon',
-      og_url: 'https://ourney.tech/?lang=en',
-      og_locale: 'en_US',
-      og_locale_alt: 'vi_VN',
-      skip: 'Skip to main content',
-      nav_brand_aria: 'Ourney, back to top',
-      nav_main_aria: 'Main navigation',
-      nav_journeys: '6 layouts',
-      nav_how: 'how it works',
-      nav_squad: 'groups',
-      nav_privacy: 'privacy',
-      nav_faq: 'faq',
-      nav_cta: 'Download APK',
-      nav_cta_android: 'Download Android APK',
-      nav_cta_ios: 'Join iOS waitlist',
-      nav_lang_aria: 'Switch language to Vietnamese',
-      nav_theme_aria: 'Toggle light or dark theme',
-      stamp_1: 'One photo at a time,',
-      stamp_2: 'at your own pace,',
-      stamp_3: 'on your own or together.',
-      hero_ticket_aria: 'Download Android APK or join the iOS beta waitlist',
-      hero_ticket_aria_android: 'Download Android APK',
-      hero_ticket_aria_ios: 'Join iOS beta waitlist',
-      ticket_kicker: 'BETA ACCESS',
-      ticket_title: 'Android APK / iOS waitlist',
-      ticket_title_android: 'Download Android APK',
-      ticket_title_ios: 'Join iOS beta waitlist',
-      ticket_sub: 'Download Android APK · Join iOS beta waitlist',
-      ticket_sub_android: 'Direct install (Ourney.apk)',
-      ticket_sub_ios: 'For iPhone',
-      hero_phone_alt: 'Ourney Da Lat journey screen, version 1.2.8',
-      hcc_t0: 'Da Lat, 7 days · Day 3/7',
-      hcc_b0: '21 days logged',
-      hcc_t1: 'Morning Run · 5.4 km',
-      hcc_b1: '20 runs',
-      hcc_t2: 'Da Lat 7\u00A0Days · Frame 3/24',
-      hcc_b2: '3 moments saved',
-      hero_h1: 'One photo at a time, at your own pace',
-      hero_lede: 'One photo a day for what you want to keep up. Keep it for yourself, or take photos with friends.',
-      hero_cta_primary: 'Android APK / iOS waitlist',
-      hero_cta_secondary: 'see 6 layouts',
-      hero_cta_android: 'Download Android APK',
-      hero_cta_ios: 'Join the iOS waitlist',
-      hero_apk_note: 'Android already has a beta APK to download. If you use an iPhone, you can join the iOS waitlist.',
-      hero_scroll_aria: 'Scroll down to explore 6 layouts',
-      dock_cta_aria: 'Download Android APK or join the iOS beta waitlist',
-      dock_cta_aria_android: 'Download Android APK',
-      dock_cta_aria_ios: 'Join iOS beta waitlist',
-      dock_cta_text: 'Beta release',
-      dock_cta_text_android: 'Beta release',
-      dock_cta_text_ios: 'For iPhone',
-      dock_cta_btn: 'Download APK',
-      dock_cta_btn_android: 'Download Android APK',
-      dock_cta_btn_ios: 'Join iOS beta waitlist',
-      j_eyebrow: 'six templates, six distinct layouts',
-      j_h2: 'Each goal gets a layout built for it',
-      j_intro: 'Each goal has its own layout in the app. Tap a template to see the real screen.',
-      j_tablist_aria: 'Choose template layout',
-      j_tab_0: 'Learn English',
-      j_tab_1: 'Morning Run',
-      j_tab_2: 'Da Lat 7\u00A0Days',
-      j_tab_3: '30-Day Body',
-      j_tab_4: 'Just Us Two',
-      j_tab_5: 'Custom',
-      j_stub_lbl: 'Style',
-      cs_pill: 'COUPLE · PRIVATE VAULT',
-      cs_sub: 'Two photos paired side by side each day',
-      cs_title: 'just us two',
-      cs_stat: '18 DAYS TOGETHER · 36 PHOTOS',
-      cs_stat_sub: 'Both partners checked in today',
-      cs_d18: 'DAY 18 · TODAY',
-      cs_d17: 'DAY 17 · YESTERDAY',
-      cs_nam: 'Nam · 07:30',
-      cs_linh: 'Linh · 08:12',
-      how_eyebrow: 'how it works',
-      how_h2: 'Three quick steps each time you check in',
-      how_s1_t: 'Choose a template',
-      how_s1_d: 'Name your goal, choose its duration and who can see it.',
-      how_s1_alt: 'Step 1 of 5: Choose a journey type, Weight Loss card',
-      how_s2_t: 'Tap the shutter',
-      how_s2_d: 'The shutter is in the middle of the dock. Swipe the goals to choose what to photograph.',
-      how_s2_alt: 'Live camera screen: Read 10 Pages · Day 24 and center dock shutter',
-      how_s3_t: 'Share when you want',
-      how_s3_d: 'Photos arrange themselves on the timeline. Export a 9:16 or 4:5 card whenever you want.',
-      how_s3_alt: 'Story share card for Morning Run: 5.4 km, Day 21',
-      squad_eyebrow: 'with close friends',
-      squad_h2: 'Easy to forget alone, easier when friends check in together',
-      squad_subline: 'Easy on your own, louder with friends.',
-      squad_desc: 'Each group holds up to 10 members via an 8-character invite code, with no public follower counts or leaderboards. Open the app to see today’s Polaroid wall and drop sticker reactions on each other’s check-ins.',
-      squad_chip_1: 'Groups up to 10 · 8-char invite code',
-      squad_chip_2: 'Tap sticker reactions on the board',
-      squad_wall_title: 'IELTS 7.5 · GROUP OF 4',
-      squad_wall_prog: 'TODAY · 3/4 FRAMES ADDED',
-      sq_c1_cap: '45 minutes of Reading done',
-      sq_c2_cap: '30 new words in the notebook',
-      sq_c3_cap: 'Listening practice at the library',
-      sq_c4_wait: 'no photo yet today',
-      finish_eyebrow: 'finish line',
-      finish_h2: 'Wrap up a goal with a keepsake poster',
-      finish_subline: 'Look back now and then. You have come a long way.',
-      finish_desc: 'When a journey ends, your photos form a story: the first day, the first photo, the full roll and a finish ticket.',
-      finish_tick_1: 'Story 9:16 or post 4:5',
-      finish_tick_2: 'Blur photos or hide the ourney wordmark before sharing',
-      finish_tick_3: 'Weight never appears on shared cards',
-      finish_a_alt: 'Da Lat 7-day trip poster with 35mm film strip frames',
-      finish_b_alt: 'Morning Run recap card: a 30-day journey covering 145.2 km',
-      priv_eyebrow: 'privacy & local-first',
-      priv_h2: 'Some goals are meant for your eyes only',
-      priv_desc: 'Choose who can see each goal. For weight, the app shows a smoothed trend and keeps the number hidden.',
-      priv_vis_1: 'Only me',
-      priv_vis_2: 'Anyone with link',
-      priv_vis_3: 'Group members',
-      priv_hold_label: 'Trend · gently declining',
-      priv_dec_sep: '.',
-      priv_masked_sr: 'Weight number masked',
-      priv_hold_revealed: '62.0 kg (-3.2 kg since Day 1)',
-      priv_hold_btn: 'Hold to try revealing',
-      priv_tg1_t: 'Hide metrics from others',
-      priv_tg1_d: 'Friends see your photo, never your weight or minutes.',
-      priv_tg2_t: 'Blur photo on external links',
-      priv_tg2_d: 'Link preview thumbnails blur automatically.',
-      priv_preview_kicker: 'External share card preview',
-      priv_preview_title: '30-Day Body · Day 21',
-      priv_preview_hidden: 'Weight hidden',
-      priv_preview_shown: '62.0 kg (-3.2 kg)',
-      priv_local_chip: 'Local-first storage: snap and save check-in photos on your phone even while offline, then sync when connected. This site only counts visits with cookieless Cloudflare analytics.',
-      priv_phone_alt: '30-Day Body screen: weight trend curve with masked numbers and Hold to view button',
-      faq_eyebrow: 'faq',
-      faq_h2: 'Things you might ask',
-      faq_q1: 'Can I snap and save check-in photos while offline?',
-      faq_a1: 'You need to sign in the first time you open Ourney. After that, even when offline, you can open the camera, snap your check-in photo, and save it on your phone. Your photos sync automatically once you are back online.',
-      faq_q2: 'How big can a group be, and what if someone joins late?',
-      faq_a2: 'Each group holds up to 10 people via an 8-character invite code. Late joiners track their days from the date they join while still seeing the group’s earlier photos.',
-      faq_q3: 'Who can see my check-in photos and numbers?',
-      faq_a3: 'Each goal has its own visibility: Only me, Anyone with the link, or Group members. When exporting a card, you can blur photos or hide the ourney wordmark. Weight never appears. For group journeys, only photos from members who consent can be shared outside the group.',
-      faq_q4: 'Can I snap multiple photos a day or import a past trip?',
-      faq_a4: 'Multiple photos taken on the same day group cleanly into that day’s entry. You can also import photos from a past trip by capture date to build a dedicated trip timeline.',
-      faq_q5: 'When will Ourney launch on iOS and Android?',
-      faq_a5: 'Android already has a beta APK to download. If you use an iPhone, you can join the iOS waitlist.',
-      faq_q6: 'Is the APK file safe to install?',
-      faq_a6: 'Ourney.apk is the official installer built and published directly by Ourney.',
-      faq_a6_link: 'View the release on GitHub',
-      beta_eyebrow: 'Android APK · iOS beta waitlist',
-      beta_eyebrow_android: 'Android beta APK · direct download',
-      beta_eyebrow_ios: 'iOS beta waitlist · iPhone',
-      beta_h2: 'Start with your first photo today',
-      beta_apk_kicker: 'Direct install available now',
-      beta_apk_btn: 'Download APK for Android',
-      beta_apk_note: 'Beta release. Download Ourney.apk, open it to install, then sign in to get started.',
-      beta_ios_lead: 'The iOS version is not available yet. Leave your email and we’ll let you know when it opens.',
-      beta_ios_lead_android: 'The iOS version is not available yet. Leave your email and we’ll let you know when it opens.',
-      beta_ios_lead_ios: 'The iOS version is not available yet. Leave your email and we’ll let you know when it opens.',
-      beta_plat_aria: 'Select phone platform',
-      beta_email_label: 'Email',
-      beta_placeholder: 'you@example.com',
-      beta_submit: 'Notify me when iOS is ready',
-      beta_stub_kicker: 'DAY 01',
-      beta_stub_title: 'BETA PASS',
-      form_err: 'That email doesn’t look right, please check and try again.',
-      form_plat_err: 'Please select at least one platform (iOS or Android).',
-      form_ok: 'You’re on the beta list for iOS and Android!',
-      form_ok_ios: 'You’re on the iOS beta waitlist!',
-      form_ok_android: 'You’re on the Android beta list!',
-      form_ok_both: 'You’re on the beta list for iOS and Android!',
-      form_sending: 'Sending…',
-      form_fail: 'Couldn’t send that. Please try again in a few minutes.',
-      form_rate: 'Too many tries. Please wait a bit and try again.',
-      beta_tiktok_follow: 'Follow @ourney.official on TikTok while you wait',
-      footer_tagline: 'One photo at a time, at your own pace',
-      footer_subline: 'Easy on your own, louder with friends.',
-      footer_journeys: '6 layouts',
-      footer_privacy: 'privacy',
-      footer_faq: 'faq',
-      footer_beta: 'Android APK / iOS waitlist',
-      footer_beta_android: 'Download Android APK',
-      footer_beta_ios: 'Join iOS beta waitlist',
-      nf_title: 'ourney · 404 · off the trail for a beat',
-      nf_brand_aria: 'Ourney, back to home',
-      nf_eyebrow: '404 · page not found',
-      nf_h1: 'off the trail for a beat',
-      nf_lede: 'The page you opened doesn’t exist or has moved. Head back to the Ourney homepage.',
-      nf_cta: 'back to ourney home',
-      footer_legal_aria: 'Legal and support',
-      footer_privacy_policy: 'privacy policy',
-      footer_terms: 'terms',
-      footer_support: 'support',
-      doc_home: 'back to home',
-      doc_privacy_title: 'ourney · privacy policy',
-      doc_privacy_desc: 'What Ourney stores, who can see it, and how to delete your account and data.',
-      doc_terms_title: 'ourney · terms of use',
-      doc_terms_desc: 'Ourney terms of use: what you may not post, your rights to your content, reporting and blocking.',
-      doc_support_title: 'ourney · support',
-      doc_support_desc: 'Contact Ourney at support@ourney.tech. Content reports are reviewed within 24 hours.'
-    }
-  };
+  const COPY = {vi: {"nudge_sent":"Đã nhắc Minh","title":"Ourney · Góp tấm hình, giữ nhịp mình · nhật ký ảnh mỗi ngày","meta_desc":"Nhật ký ảnh cho việc bạn muốn làm đều: học tiếng Anh, chạy bộ, giảm cân, du lịch, đọc sách. Mỗi lần check-in là một tấm hình, lưu riêng hoặc cùng hội bạn.","og_title":"Ourney · Góp tấm hình, giữ nhịp mình","og_image":"https://ourney.tech/assets/og/og-home-v3.png","og_image_alt":"Ourney: Góp tấm hình, giữ nhịp mình. Nhật ký ảnh mỗi ngày trên Android (bản thử nghiệm), iOS sắp có","og_url":"https://ourney.tech/","og_locale":"vi_VN","og_locale_alt":"en_US","nav_cta":"Tải APK","nav_cta_android":"Tải APK cho Android","nav_cta_ios":"Chờ bản iOS","ticket_title":"Tải APK / Chờ iOS","ticket_title_android":"Tải APK cho Android","ticket_title_ios":"Đăng ký danh sách chờ iOS","ticket_sub":"Tải APK cho Android · Đăng ký danh sách chờ iOS","ticket_sub_android":"Bản cài đặt trực tiếp (Ourney.apk)","ticket_sub_ios":"Dành cho iPhone","hero_apk_note":"Android đã có bản thử nghiệm để tải (APK). Nếu dùng iPhone, bạn có thể đăng ký danh sách chờ.","dock_cta_aria":"Tải APK cho Android hoặc đăng ký danh sách chờ iOS","dock_cta_aria_android":"Tải APK cho Android","dock_cta_aria_ios":"Đăng ký danh sách chờ iOS","dock_cta_text":"Bản thử nghiệm","dock_cta_text_android":"Bản thử nghiệm","dock_cta_text_ios":"Trên iPhone","dock_cta_btn":"Tải APK","dock_cta_btn_android":"Tải APK cho Android","dock_cta_btn_ios":"Đăng ký danh sách chờ iOS","beta_eyebrow":"tải APK Android · danh sách chờ iOS","beta_eyebrow_android":"tải APK thử nghiệm · android","beta_eyebrow_ios":"danh sách chờ bản thử nghiệm · ios","beta_ios_lead":"Bản iOS chưa có. Để lại email, mình báo ngay khi mở.","beta_ios_lead_android":"Bản iOS chưa có. Để lại email, mình báo ngay khi mở.","beta_ios_lead_ios":"Bản iOS chưa có. Để lại email, mình báo ngay khi mở.","form_err":"Email chưa đúng định dạng, bạn kiểm tra lại giúp nhé.","form_plat_err":"Bạn chọn giúp ít nhất một nền tảng (iOS hoặc Android) nhé.","form_ok":"Bạn đã vào danh sách nhận tin bản thử nghiệm.","form_ok_ios":"Bạn đã vào danh sách chờ bản thử nghiệm iOS.","form_ok_android":"Bạn đã vào danh sách nhận tin bản thử nghiệm Android.","form_ok_both":"Bạn đã vào danh sách nhận tin bản thử nghiệm iOS và Android.","form_sending":"Đang gửi…","form_fail":"Chưa gửi được, bạn thử lại sau ít phút nhé.","form_rate":"Bạn gửi hơi nhiều lần rồi, đợi một lúc rồi thử lại nhé.","footer_beta":"Tải APK / Chờ iOS","footer_beta_android":"Tải APK cho Android","footer_beta_ios":"Đăng ký danh sách chờ iOS","hero_cycle_0":"Đà Lạt 7 ngày · Ngày 3/7","hero_cycle_1":"Chạy sáng · 5,4 km","hero_cycle_2":"Học tiếng Anh · Ngày 3/30","rx_clap":"Vỗ tay cho ảnh của {who} ({n})","rx_heart":"Thả tim cho ảnh của {who} ({n})","rx_laugh":"Cười với ảnh của {who} ({n})","rx_flex":"Thả cơ bắp cho ảnh của {who} ({n})","nav_lang_aria":"VI / EN: Chuyển ngôn ngữ"}, en: {}};
+  try { COPY.en = JSON.parse(document.body.dataset.homeCopy || '{}'); } catch (_) {}
 
   /* --- 2. 6-Persona Chameleon Data (Section 2) --- */
-  const JOURNEYS = [
-  {
-    "skin": "squad",
-    "screen": "j-ielts",
-    "no": "01",
-    "vi": {
-      "label": "Học tiếng Anh",
-      "kind": "Rủ rê",
-      "title": "Học tiếng Anh",
-      "desc": "Lộ trình từng chặng tới chiếc cúp ngày 30. Mỗi buổi học thêm một tấm ảnh lên đường.",
-      "chips": [
-        "Giao diện Rủ rê",
-        "3 bảng màu",
-        "Đi cùng nhóm được"
-      ],
-      "alt": "Màn hình Học tiếng Anh trong Ourney, bản 1.2.8"
-    },
-    "en": {
-      "label": "Learn English",
-      "kind": "Squad",
-      "title": "Learn English",
-      "desc": "A path to the Day 30 trophy. Each study session adds a photo along the way.",
-      "chips": [
-        "Squad layout",
-        "3 palettes",
-        "Works with groups"
-      ],
-      "alt": "Learn English screen in Ourney, version 1.2.8"
-    }
-  },
-  {
-    "skin": "flexer",
-    "screen": "j-run",
-    "no": "02",
-    "vi": {
-      "label": "Chạy sáng",
-      "kind": "Tập luyện",
-      "title": "Chạy sáng",
-      "desc": "Biểu đồ km theo tuần và pace trung bình. Ảnh nào cũng kèm số km.",
-      "chips": [
-        "Giao diện Tập luyện",
-        "3 bảng màu",
-        "Đi cùng nhóm được"
-      ],
-      "alt": "Màn hình Chạy sáng trong Ourney, bản 1.2.8"
-    },
-    "en": {
-      "label": "Morning run",
-      "kind": "Training",
-      "title": "Morning run",
-      "desc": "Weekly distance and average pace. Each photo includes the distance.",
-      "chips": [
-        "Training layout",
-        "3 palettes",
-        "Works with groups"
-      ],
-      "alt": "Morning run screen in Ourney, version 1.2.8"
-    }
-  },
-  {
-    "skin": "memory",
-    "screen": "j-travel",
-    "no": "03",
-    "vi": {
-      "label": "Đà Lạt 7 ngày",
-      "kind": "Kỷ niệm",
-      "title": "Đà Lạt 7 ngày",
-      "desc": "Ảnh nối thành cuộn phim. Mỗi ngày của chuyến đi là một khung phim dán băng keo: cuộn phim 3/24.",
-      "chips": [
-        "Giao diện Kỷ niệm",
-        "3 bảng màu",
-        "Đi cùng nhóm được"
-      ],
-      "alt": "Màn hình Đà Lạt 7 ngày trong Ourney, bản 1.2.8"
-    },
-    "en": {
-      "label": "Da Lat, 7 days",
-      "kind": "Memories",
-      "title": "Da Lat, 7 days",
-      "desc": "Photos form a film roll. Each day of your trip is a taped frame: film roll 3/24.",
-      "chips": [
-        "Memories layout",
-        "3 palettes",
-        "Works with groups"
-      ],
-      "alt": "Da Lat, 7 days screen in Ourney, version 1.2.8"
-    }
-  },
-  {
-    "skin": "quiet",
-    "screen": "j-weight",
-    "no": "04",
-    "vi": {
-      "label": "30 ngày cơ thể",
-      "kind": "Riêng tư",
-      "title": "30 ngày cơ thể",
-      "desc": "Chỉ hiện xu hướng đã làm mượt. Số kg luôn che thành ••,•.",
-      "chips": [
-        "Giao diện Riêng tư",
-        "3 bảng màu"
-      ],
-      "alt": "Màn hình 30 ngày cơ thể trong Ourney, bản 1.2.8"
-    },
-    "en": {
-      "label": "30-day body",
-      "kind": "Quiet",
-      "title": "30-day body",
-      "desc": "Only the smoothed trend is shown. Weight stays masked as dots.",
-      "chips": [
-        "Quiet layout",
-        "3 palettes"
-      ],
-      "alt": "30-day body screen in Ourney, version 1.2.8"
-    }
-  },
-  {
-    "skin": "couple",
-    "screen": "j-couple",
-    "no": "05",
-    "vi": {
-      "label": "Chúng mình",
-      "kind": "Cặp đôi",
-      "title": "Chúng mình",
-      "desc": "Hai người một dòng thời gian. Hôm nay ai đã chụp là thấy ngay.",
-      "chips": [
-        "Giao diện Cặp đôi",
-        "3 bảng màu",
-        "Đi cùng nhóm được"
-      ],
-      "alt": "Màn hình Chúng mình trong Ourney, bản 1.2.8"
-    },
-    "en": {
-      "label": "Just us two",
-      "kind": "Couple",
-      "title": "Just us two",
-      "desc": "Two people, one timeline. See who has taken a photo today.",
-      "chips": [
-        "Couple layout",
-        "3 palettes",
-        "Works with groups"
-      ],
-      "alt": "Just us two screen in Ourney, version 1.2.8"
-    }
-  },
-  {
-    "skin": "minimal",
-    "screen": "j-minimal",
-    "no": "06",
-    "vi": {
-      "label": "Tự đặt",
-      "kind": "Tối giản",
-      "title": "Tự đặt",
-      "desc": "Giao diện gọn cho thói quen bạn tự đặt tên, xem lại theo lịch tháng.",
-      "chips": [
-        "Giao diện Tối giản",
-        "3 bảng màu",
-        "Đi cùng nhóm được"
-      ],
-      "alt": "Màn hình Tự đặt trong Ourney, bản 1.2.8"
-    },
-    "en": {
-      "label": "Custom",
-      "kind": "Minimal",
-      "title": "Custom",
-      "desc": "A simple layout for a habit you name yourself. Look back through the monthly calendar.",
-      "chips": [
-        "Minimal layout",
-        "3 palettes",
-        "Works with groups"
-      ],
-      "alt": "Custom screen in Ourney, version 1.2.8"
-    }
-  }
-];
+  const JOURNEYS = [{"skin":"squad","screen":"j-ielts","no":"01","vi":{"label":"Học tiếng Anh","kind":"Rủ rê","title":"Học tiếng Anh","desc":"Lộ trình từng chặng tới chiếc cúp ngày 30. Mỗi buổi học thêm một tấm ảnh lên đường.","chips":["Giao diện Rủ rê","3 bảng màu","Đi cùng nhóm được"],"alt":"Màn hình Học tiếng Anh trong Ourney, bản 1.2.8"}},{"skin":"flexer","screen":"j-run","no":"02","vi":{"label":"Chạy sáng","kind":"Tập luyện","title":"Chạy sáng","desc":"Biểu đồ km theo tuần và pace trung bình. Ảnh nào cũng kèm số km.","chips":["Giao diện Tập luyện","3 bảng màu","Đi cùng nhóm được"],"alt":"Màn hình Chạy sáng trong Ourney, bản 1.2.8"}},{"skin":"memory","screen":"j-travel","no":"03","vi":{"label":"Đà Lạt 7 ngày","kind":"Kỷ niệm","title":"Đà Lạt 7 ngày","desc":"Ảnh nối thành cuộn phim. Mỗi ngày của chuyến đi là một khung phim dán băng keo: cuộn phim 3/24.","chips":["Giao diện Kỷ niệm","3 bảng màu","Đi cùng nhóm được"],"alt":"Màn hình Đà Lạt 7 ngày trong Ourney, bản 1.2.8"}},{"skin":"quiet","screen":"j-weight","no":"04","vi":{"label":"30 ngày cơ thể","kind":"Riêng tư","title":"30 ngày cơ thể","desc":"Chỉ hiện xu hướng đã làm mượt. Số kg luôn che thành ••,•.","chips":["Giao diện Riêng tư","3 bảng màu"],"alt":"Màn hình 30 ngày cơ thể trong Ourney, bản 1.2.8"}},{"skin":"couple","screen":"j-couple","no":"05","vi":{"label":"Chúng mình","kind":"Cặp đôi","title":"Chúng mình","desc":"Hai người một dòng thời gian. Hôm nay ai đã chụp là thấy ngay.","chips":["Giao diện Cặp đôi","3 bảng màu","Đi cùng nhóm được"],"alt":"Màn hình Chúng mình trong Ourney, bản 1.2.8"}},{"skin":"minimal","screen":"j-minimal","no":"06","vi":{"label":"Tự đặt","kind":"Tối giản","title":"Tự đặt","desc":"Giao diện gọn cho thói quen bạn tự đặt tên, xem lại theo lịch tháng.","chips":["Giao diện Tối giản","3 bảng màu","Đi cùng nhóm được"],"alt":"Màn hình Tự đặt trong Ourney, bản 1.2.8"}}];
+  JOURNEYS.forEach((item,i)=>{item.en=COPY.en.__journeys?.[i] || item.vi;});
 
   /* Resolve initial language strictly inside main.js so no-JS / failed-JS stays truthful to static VI HTML */
-  let curLang = 'vi';
-  try {
-    const q = new URLSearchParams(location.search).get('lang');
-    const saved = localStorage.getItem('ourney-lang');
-    if (q === 'en' || q === 'vi') curLang = q;
-    else if (saved === 'en' || saved === 'vi') curLang = saved;
-  } catch (e) {}
+  let curLang = root.lang === 'en' ? 'en' : 'vi';
 
   const docPage = document.body ? document.body.dataset.doc || '' : '';
   const isSubPage = Boolean(document.querySelector('.notfound-stage')) || Boolean(docPage);
@@ -852,6 +252,13 @@
       }
       if (betaStubCode) betaStubCode.textContent = 'IOS · ANDROID';
     }
+    if(dockCtaBtn) {
+      dockCtaBtn.dataset.i18n='dock_cta_btn';
+      dockCtaBtn.textContent=dict.dock_cta_btn;
+      dockCtaBtn.href='/Ourney.apk';
+      dockCtaBtn.setAttribute('download','Ourney.apk');
+      dockCtaBtn.removeAttribute('data-select-plat');
+    }
   };
   syncPlatformCtas();
 
@@ -892,10 +299,10 @@
     const photo=$('hcc-photo')?.querySelector('img'),title=$('hcc-title');
     if(!photo || !title)return;
     const names=['travel','run','study'];
-    const labels=curLang==='en'?['Da Lat, 7 days · Day 3/7','Morning run · 5.4 km','Learn English · Day 3/30']:['Đà Lạt 7 ngày · Ngày 3/7','Chạy sáng · 5,4 km','Học tiếng Anh · Ngày 3/30'];
     photo.src='/assets/real/'+names[idx]+'.webp';
-    title.textContent=labels[idx];
+    title.textContent=COPY[curLang]['hero_cycle_'+idx];
     $('hero-checkin-card').dataset.journey=names[idx];
+    $('hero-checkin-card').querySelector('.hcc-stamp use')?.setAttribute('href', ['#i-check','#i-workout','#i-book'][idx]);
   }
   let heroVisible=false;
   const heroObserver=new IntersectionObserver(entries=>{heroVisible=entries[0].isIntersecting;});
@@ -986,7 +393,7 @@
       swapScreen();
     } else {
       phoneJ.classList.add('swapping');
-      swapTimer = setTimeout(swapScreen, 130);
+      swapTimer = setTimeout(swapScreen, 80);
     }
   };
 
@@ -1013,47 +420,14 @@
     });
   }
 
-  /* --- 8. Section 3: 3-Step Daily Loop Scrollytelling --- */
-  const steps = [...document.querySelectorAll('.step')];
-  const howPhone = $('phone-how');
-  const stepsFill = $('steps-fill');
-  const setStep = (n) => {
-    steps.forEach((s, i) => s.classList.toggle('active', i === n));
-    if (howPhone) howPhone.dataset.screen = String(n);
-    if (stepsFill) stepsFill.style.transform = `scaleY(${((n + 1) / 3).toFixed(2)})`;
-  };
-  if (steps.length) {
-    const stepIO = new IntersectionObserver((entries) => {
-      entries.forEach((en) => {
-        if (en.isIntersecting) setStep(Number(en.target.dataset.step));
-      });
-    }, { rootMargin: '-42% 0px -42% 0px' });
-    steps.forEach((s) => stepIO.observe(s));
-  }
-
   /* --- 9. Section 4: Interactive Squad Polaroid Wall --- */
-  const RX_LABELS = {
-    vi: {
-      laugh: (who, n) => `Cười với ảnh của ${who} (${n})`,
-      heart: (who, n) => `Thả tim cho ảnh của ${who} (${n})`,
-      clap: (who, n) => `Vỗ tay cho ảnh của ${who} (${n})`,
-      flex: (who, n) => `Thả cơ bắp cho ảnh của ${who} (${n})`
-    },
-    en: {
-      laugh: (who, n) => `Laugh reaction for ${who}'s photo (${n})`,
-      heart: (who, n) => `Heart reaction for ${who}'s photo (${n})`,
-      clap: (who, n) => `Clap reaction for ${who}'s photo (${n})`,
-      flex: (who, n) => `Muscle reaction for ${who}'s photo (${n})`
-    }
-  };
-
   const reactChips = [...document.querySelectorAll('.react-chip')];
   const syncReactChipAria = (chip) => {
     const kind = chip.dataset.rxKind || 'clap';
     const who = (curLang === 'en' && chip.dataset.rxWho === 'Hà') ? 'Ha' : (chip.dataset.rxWho || '');
     const count = chip.dataset.count || '1';
-    const fmt = (RX_LABELS[curLang] && RX_LABELS[curLang][kind]) || RX_LABELS.vi.clap;
-    chip.setAttribute('aria-label', fmt(who, count));
+    const template = COPY[curLang]['rx_'+kind] || COPY.vi.rx_clap;
+    chip.setAttribute('aria-label', template.replace('{who}',who).replace('{n}',count));
   };
 
   reactChips.forEach((chip) => {
@@ -1192,23 +566,7 @@
     });
   }
 
-  const tgHideNum = $('tg-hide-num');
-  const tgBlurImg = $('tg-blur-img');
-  const sharePreview = $('share-preview');
-  const spMetricPill = $('sp-metric-pill');
-
-  const syncPrivacyPreview = () => {
-    if (!sharePreview || !spMetricPill) return;
-    const hideNum = tgHideNum ? tgHideNum.checked : true;
-    const blurImg = tgBlurImg ? tgBlurImg.checked : false;
-    const pillKey = hideNum ? 'priv_preview_hidden' : 'priv_preview_shown';
-    sharePreview.dataset.hideNum = String(hideNum);
-    sharePreview.dataset.blurImg = String(blurImg);
-    spMetricPill.dataset.i18n = pillKey;
-    spMetricPill.textContent = COPY[curLang][pillKey];
-  };
-  if (tgHideNum) tgHideNum.addEventListener('change', syncPrivacyPreview);
-  if (tgBlurImg) tgBlurImg.addEventListener('change', syncPrivacyPreview);
+  const syncPrivacyPreview = () => {};
 
   /* --- 11. Section 8: Platform Pills, Beta Form & Focus Not Obscured Guard --- */
   const form = $('beta-form'), msg = $('form-msg'), email = $('email'), betaFollow = $('beta-follow');
@@ -1350,118 +708,15 @@
     }
   });
 
-  /* --- 12. Bilingual VI / EN Switcher --- */
-  const applyLanguage = (lang, persist) => {
-    curLang = lang === 'en' ? 'en' : 'vi';
-    const dict = COPY[curLang];
-    root.lang = curLang;
-    root.dataset.lang = curLang;
-    const pageTitle = docPage ? dict['doc_' + docPage + '_title'] : (isSubPage && dict.nf_title);
-    const pageDesc = docPage ? dict['doc_' + docPage + '_desc'] : (isSubPage && dict.nf_lede);
-    document.title = pageTitle || dict.title;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) metaDesc.content = pageDesc || dict.meta_desc;
-    if (!isSubPage) {
-      const setAttr = (id, attr, val) => { const el = $(id); if (el && val) el.setAttribute(attr, val); };
-      setAttr('link-canonical', 'href', dict.og_url);
-      setAttr('meta-og-url', 'content', dict.og_url);
-      setAttr('meta-og-locale', 'content', dict.og_locale);
-      setAttr('meta-og-locale-alt', 'content', dict.og_locale_alt);
-      setAttr('meta-og-title', 'content', dict.og_title);
-      setAttr('meta-og-desc', 'content', dict.meta_desc);
-      setAttr('meta-og-image', 'content', dict.og_image);
-      setAttr('meta-og-image-secure', 'content', dict.og_image);
-      setAttr('meta-og-image-alt', 'content', dict.og_image_alt);
-      setAttr('meta-tw-url', 'content', dict.og_url);
-      setAttr('meta-tw-title', 'content', dict.og_title);
-      setAttr('meta-tw-desc', 'content', dict.meta_desc);
-      setAttr('meta-tw-image', 'content', dict.og_image);
-      setAttr('meta-tw-image-alt', 'content', dict.og_image_alt);
-    }
-
-    document.querySelectorAll('[data-i18n]').forEach((el) => {
-      const k = el.dataset.i18n;
-      if (dict[k]) el.textContent = dict[k];
-    });
-    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
-      const k = el.dataset.i18nPlaceholder;
-      if (dict[k]) el.placeholder = dict[k];
-    });
-    document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
-      const k = el.dataset.i18nAria;
-      if (dict[k]) el.setAttribute('aria-label', dict[k]);
-    });
-    document.querySelectorAll('[data-i18n-alt]').forEach((el) => {
-      const k = el.dataset.i18nAlt;
-      if (dict[k]) el.alt = dict[k];
-    });
-    document.querySelectorAll('[data-home-link]').forEach((el) => {
-      el.setAttribute('href', curLang === 'en' ? '/?lang=en' : '/');
-    });
-    document.querySelectorAll('[data-doc-link]').forEach((el) => {
-      const base = el.getAttribute('href').split('?')[0];
-      el.setAttribute('href', curLang === 'en' ? base + '?lang=en' : base);
-    });
-
-    renderHeroCycle(curHeroCycle);
-    applyJourneyTab(curTab, false, false);
-    syncPrivacyPreview();
-    syncPlatformCtas();
-    reactChips.forEach(syncReactChipAria);
-    if (msg && formMsgKey && dict[formMsgKey]) {
-      cancelAnimationFrame(announceRaf);
-      msg.textContent = dict[formMsgKey];
-    }
-
-    if (persist) {
-      try { localStorage.setItem('ourney-lang', curLang); } catch (e) {}
-      try {
-        const url = new URL(location.href);
-        if (curLang === 'en') url.searchParams.set('lang', 'en');
-        else url.searchParams.delete('lang');
-        history.replaceState(null, '', url);
-      } catch (e) {}
-    }
-  };
-
-  /* Support page: copy the support address (the button stays hidden without JS) */
-  document.querySelectorAll('[data-copy-email]').forEach((btn) => {
-    const card = btn.closest('.doc-contact');
-    const ok = card && card.querySelector('[data-copy-ok]');
-    const fail = card && card.querySelector('[data-copy-fail]');
-    const email = card && card.querySelector('.doc-email');
-    let hideTimer = 0;
-    const show = (good) => {
-      clearTimeout(hideTimer);
-      if (ok) ok.hidden = !good;
-      if (fail) fail.hidden = good;
-      if (good) hideTimer = setTimeout(() => { if (ok) ok.hidden = true; }, 4000);
-    };
-    btn.hidden = false;
-    btn.addEventListener('click', () => {
-      const text = btn.dataset.copyEmail;
-      const done = () => show(true);
-      const selectFallback = () => {
-        try {
-          if (email) getSelection().selectAllChildren(email);
-        } catch (e) {}
-        show(false);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, selectFallback);
-      } else {
-        selectFallback();
-      }
-    });
-  });
-
   const langToggle = $('lang-toggle');
   if (langToggle) {
     langToggle.addEventListener('click', () => {
-      applyLanguage(curLang === 'vi' ? 'en' : 'vi', true);
+      const next=curLang === 'vi' ? 'en' : 'vi';
+      try { localStorage.setItem('ourney-lang',next); } catch (_) {}
+      const url=new URL(location.href);url.searchParams.set('lang',next);location.assign(url);
     });
   }
 
-  if (curLang === 'en') applyLanguage('en', false);
+  applyJourneyTab(0, false, false);
+  root.dataset.lang=curLang;
 })();
-

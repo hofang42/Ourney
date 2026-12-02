@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { chromium, firefox, webkit } from 'playwright';
+import { createRequire } from 'node:module';
+const { chromium, firefox, webkit } = createRequire(import.meta.url)('playwright');
 
 const site = 'http://landing.test';
 const root = new URL('../', import.meta.url);
@@ -24,6 +25,10 @@ async function landingContext(browser, options) {
     const file = new URL(url.pathname === '/' ? 'index.html' : '.' + url.pathname, root);
     const type = mime[extname(url.pathname === '/' ? 'index.html' : url.pathname)];
     if (!type || !file.href.startsWith(root.href)) return route.abort();
+    if (url.pathname === '/') {
+      const response = await fetch((process.env.LANDING_BASE_URL || 'http://127.0.0.1:4176') + url.pathname + url.search);
+      return route.fulfill({contentType:'text/html; charset=utf-8',body:await response.text()});
+    }
     return route.fulfill({ contentType: type, path: fileURLToPath(file) });
   });
   return context;
@@ -51,6 +56,7 @@ test(`${engine} loads and shapes the landing fonts`, async (t) => {
   });
   await page.goto(landingUrl);
 
+  assert.match(await page.locator('body').evaluate(el => getComputedStyle(el).fontFamily), /Be Vietnam Pro/, 'Body must inherit the app body font');
   const faces = [
     { family: 'Space Grotesk', weight: 700 },
     { family: 'Be Vietnam Pro', weight: 400 },
@@ -95,13 +101,13 @@ test(`${engine} loads and shapes the landing fonts`, async (t) => {
   assert.deepEqual(fontErrors, []);
 });
 
-test(`${engine} shows waitlist help with JavaScript disabled or main.js unavailable`, async (t) => {
+test(`${engine} shows waitlist help with JavaScript disabled or home.js unavailable`, async (t) => {
   const browser = await launch();
   t.after(() => browser.close());
   for (const javaScriptEnabled of [false, true]) {
     const context = await landingContext(browser, { javaScriptEnabled });
     try {
-      if (javaScriptEnabled) await context.route('**/main.js', (route) => route.abort());
+      if (javaScriptEnabled) await context.route('**/home.js', (route) => route.abort());
       const page = await context.newPage();
       await page.goto(landingUrl);
       assert.equal(await page.locator('#beta-form').getAttribute('method'), 'post');
@@ -144,7 +150,7 @@ test(`${engine} submits JSON and shows failures and enrollment independently of 
   const page = await context.newPage();
   await page.goto(landingUrl);
   const email = page.getByRole('textbox', { name: 'Email' });
-  const submit = page.getByRole('button', { name: 'get beta updates' });
+  const submit = page.getByRole('button', { name: 'Notify me when iOS is ready' });
   const statusMessage = page.locator('#form-msg');
   await email.fill('reader@example.test');
   await submit.click();
