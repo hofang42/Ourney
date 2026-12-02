@@ -37,8 +37,8 @@ async function landingContext(browser, options) {
 
 const engines = {
   chrome: () => chromium.launch({ channel: 'chrome' }),
-  firefox: () => firefox.launch(),
-  webkit: () => webkit.launch(),
+  firefox: () => firefox.launch({ executablePath: process.env.LANDING_FIREFOX_PATH }),
+  webkit: () => webkit.launch({ executablePath: process.env.LANDING_WEBKIT_PATH }),
 };
 const engine = process.env.LANDING_BROWSER || 'chrome';
 const launch = engines[engine];
@@ -179,5 +179,17 @@ test(`${engine} defers video and screenshot requests until keyboard activation`,
   await page.locator('#bakery-video').evaluate(el=>el.play());
   assert.equal(await page.locator('.dock').isVisible(),false);
   assert.ok(media.some(url=>url.endsWith('.mp4')));
+});
+
+test(`${engine} loads English copy only for lang=en`, async (t) => {
+  const browser = await launch(); t.after(()=>browser.close()); const context = await landingContext(browser);
+  const page = await context.newPage(); let dictionaries = 0;
+  page.on('request',r=>{if(r.url().endsWith('/copy-en.json'))dictionaries++;});
+  await page.goto(site); assert.equal(dictionaries,0);
+  await page.goto(site+'/?lang=en'); await page.waitForFunction(()=>document.documentElement.lang==='en');
+  assert.equal(dictionaries,1); assert.match(await page.locator('h1').textContent(),/Take a photo/);
+  assert.equal(await page.locator('#link-canonical').getAttribute('href'),'https://ourney.tech/?lang=en');
+  assert.equal(await page.locator('#language').textContent(),'VI');
+  assert.equal(await page.locator('label[for=email]').textContent(),'Email for iPhone availability');
 });
 
