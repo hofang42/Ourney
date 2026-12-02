@@ -17,99 +17,99 @@
   },
   {
     "file": "j-couple-dark.webp",
-    "width": 700,
-    "height": 302,
-    "bytes": 23952,
-    "quality": 90,
+    "width": 780,
+    "height": 1688,
+    "bytes": 59020,
+    "quality": 68,
     "source_capture": "j-couple-dark.png",
     "crop_bounds_px": [
-      40,
-      208,
-      740,
-      510
+      0,
+      0,
+      780,
+      1688
     ],
-    "crop_note": "Keep first paired photo row and names; exclude all plain day labels and duration header.",
-    "sha256": "459e088d69f382162dd66b421f1fe072ab2575f0eee8621f36bd2244af9107c2"
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
+    "sha256": "a30037ad8f34e21fcf5dcd84d9c2ad425b71cd40cd993ddfb91460b7094c1ec4"
   },
   {
     "file": "j-couple.webp",
-    "width": 700,
-    "height": 302,
-    "bytes": 24612,
-    "quality": 90,
+    "width": 780,
+    "height": 1688,
+    "bytes": 59438,
+    "quality": 66,
     "source_capture": "j-couple.png",
     "crop_bounds_px": [
-      40,
-      208,
-      740,
-      510
+      0,
+      0,
+      780,
+      1688
     ],
-    "crop_note": "Keep first paired photo row and names; exclude all plain day labels and duration header.",
-    "sha256": "c77728305657f8006745663d9a02b1859c9743c2cca7f4854f620d6484119f06"
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
+    "sha256": "50bf54ba1fb7548209b22a401483a5d2cf377d1648bdbb8b7632aca2b83c2595"
   },
   {
     "file": "j-ielts-dark.webp",
     "width": 780,
-    "height": 1398,
-    "bytes": 49534,
-    "quality": 90,
+    "height": 1688,
+    "bytes": 54518,
+    "quality": 88,
     "source_capture": "j-ielts-dark.png",
     "crop_bounds_px": [
       0,
-      290,
+      0,
       780,
       1688
     ],
-    "crop_note": "Remove plain current-day label; retain actual journey title, book timeline and lower controls.",
-    "sha256": "bd00bd014ce7166b13acd235c969248067e19f67d38a4a1026146063f56e19b8"
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
+    "sha256": "50d1c8f88356972747f6e431d25e8efba12fde1d4c4869e61a28e68c03d2d7c5"
   },
   {
     "file": "j-ielts.webp",
     "width": 780,
-    "height": 1398,
-    "bytes": 54426,
-    "quality": 90,
+    "height": 1688,
+    "bytes": 56110,
+    "quality": 86,
     "source_capture": "j-ielts.png",
     "crop_bounds_px": [
       0,
-      290,
+      0,
       780,
       1688
     ],
-    "crop_note": "Remove plain current-day label; retain actual journey title, book timeline and lower controls.",
-    "sha256": "dadf317dfd88d89a839925919d34a44d3fee9fa45d9f2307e7916d85941377dc"
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
+    "sha256": "3fe9d9092cee82acb3a84e26b768020023801f7c8d919f7de1661b31ca85fd2f"
   },
   {
     "file": "j-minimal-dark.webp",
     "width": 780,
-    "height": 1040,
-    "bytes": 56412,
-    "quality": 90,
+    "height": 1688,
+    "bytes": 58108,
+    "quality": 78,
     "source_capture": "j-minimal-dark.png",
     "crop_bounds_px": [
       0,
       0,
       780,
-      1040
+      1688
     ],
-    "crop_note": "Retain fractional day label and photo calendar; exclude plain milestone day labels.",
-    "sha256": "45404c51a88821fe16b9667aef045d89512f6bcc593cfccbd23d5eecdbb7e076"
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
+    "sha256": "a6add3152e2d94011a4eca780f6c6abc516a79f0b97163632354db4d00cc64ec"
   },
   {
     "file": "j-minimal.webp",
     "width": 780,
-    "height": 1040,
-    "bytes": 59660,
-    "quality": 90,
+    "height": 1688,
+    "bytes": 57770,
+    "quality": 74,
     "source_capture": "j-minimal.png",
     "crop_bounds_px": [
       0,
       0,
       780,
-      1040
+      1688
     ],
-    "crop_note": "Retain fractional day label and photo calendar; exclude plain milestone day labels.",
-    "sha256": "14440fd3ce578c1473a85f1a2e11d91701f87b494582b0fd27de91eb77e16284"
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
+    "sha256": "2c3e3fdbd7a19ff6e26f4db602da6c1ec2b2b2679ccbc498936962f06e7e7d6e"
   },
   {
     "file": "j-run-dark.webp",
@@ -124,7 +124,7 @@
       780,
       1688
     ],
-    "crop_note": "Full actual app capture.",
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
     "sha256": "e15b6e1487a4a43e21c1c30185a02ad89d67e9d73f8f67d85421d50553364565"
   },
   {
@@ -140,104 +140,104 @@
       780,
       1688
     ],
-    "crop_note": "Full actual app capture.",
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
     "sha256": "5edc284c1aed852f93a7c138874ddc6775169a5de9792e1a67ad896a2a9e2405"
   },
   {
     "file": "j-travel-dark.webp",
     "width": 780,
-    "height": 1104,
-    "bytes": 39406,
-    "quality": 90,
+    "height": 1688,
+    "bytes": 58268,
+    "quality": 82,
     "source_capture": "j-travel-dark.png",
     "crop_bounds_px": [
       0,
       0,
       780,
-      1104
+      1688
     ],
-    "crop_note": "Retain fractional day label, title and first SG photo; exclude plain polaroid day labels.",
-    "sha256": "7d5aa32f823a0f50b1f343f8d3095b4c2f66e9b92b64b596185a2cabc2fd51d7"
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
+    "sha256": "06dacbad51f5ad9ca4f9a59330e524147f40ce68362ef5539ed9146f64f078b8"
   },
   {
     "file": "j-travel.webp",
     "width": 780,
-    "height": 1104,
-    "bytes": 39958,
-    "quality": 90,
+    "height": 1688,
+    "bytes": 59548,
+    "quality": 80,
     "source_capture": "j-travel.png",
     "crop_bounds_px": [
       0,
       0,
       780,
-      1104
+      1688
     ],
-    "crop_note": "Retain fractional day label, title and first SG photo; exclude plain polaroid day labels.",
-    "sha256": "a1e3c41887ed7e1bdeab6fcff50b928b3caadb68d67c0f46bbee9ffbdff6d8d9"
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
+    "sha256": "2b93db611fb9b8ae35740d81501e06bae9abd31501d317e9c8a971895afacb5a"
   },
   {
     "file": "j-weight-dark.webp",
     "width": 780,
-    "height": 1248,
-    "bytes": 54054,
-    "quality": 90,
+    "height": 1688,
+    "bytes": 59452,
+    "quality": 82,
     "source_capture": "j-weight-dark.png",
     "crop_bounds_px": [
       0,
       0,
       780,
-      1248
+      1688
     ],
-    "crop_note": "Retain fractional day label, chart and paired photos; exclude plain photo day labels.",
-    "sha256": "653f7ec36d678683c9f65b901581e1190bc240231a62585df08f393e054c1bcf"
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
+    "sha256": "8e948f0c2ef76505452038a1fcb9dca6172b8e4dc653d3c0263489cb8e0d36ca"
   },
   {
     "file": "j-weight.webp",
     "width": 780,
-    "height": 1248,
-    "bytes": 55534,
-    "quality": 90,
+    "height": 1688,
+    "bytes": 58734,
+    "quality": 80,
     "source_capture": "j-weight.png",
     "crop_bounds_px": [
       0,
       0,
       780,
-      1248
+      1688
     ],
-    "crop_note": "Retain fractional day label, chart and paired photos; exclude plain photo day labels.",
-    "sha256": "1c246bf7f92d621772d38d8840934d7d1ce4f46ab5a6fa2291e88bc711042afb"
+    "crop_note": "Full genuine phone screen; plain timeline/day labels allowed.",
+    "sha256": "2a3fa9f8037414286922b56a2d04b4162cd04f114281e47a6516790ef31c9d1b"
   },
   {
     "file": "share-run-card.webp",
     "width": 720,
-    "height": 656,
-    "bytes": 57694,
-    "quality": 82,
+    "height": 900,
+    "bytes": 59158,
+    "quality": 74,
     "source_capture": "share-run-card.png",
     "crop_bounds_px": [
       0,
-      400,
+      156,
       720,
       1056
     ],
-    "crop_note": "Keep actual photo, wordmark and activity bars; exclude plain day label and total-day statistic.",
-    "sha256": "158dfef03bb01c3c20ac05cf2f0f2fb0cc5f336dcbf8937d7be577a0eac6489d"
+    "crop_note": "Natural 4:5 rectangular poster crop; total-day statistic excluded.",
+    "sha256": "3a128c51a05778286238aa4e11be3b90ddfe6a8fe79270f887e409eaedcd9404"
   },
   {
     "file": "share-run-dark-card.webp",
     "width": 720,
-    "height": 656,
-    "bytes": 57694,
-    "quality": 82,
+    "height": 900,
+    "bytes": 59158,
+    "quality": 74,
     "source_capture": "share-run-dark-card.png",
     "crop_bounds_px": [
       0,
-      400,
+      156,
       720,
       1056
     ],
-    "crop_note": "Keep actual photo, wordmark and activity bars; exclude plain day label and total-day statistic.",
-    "sha256": "158dfef03bb01c3c20ac05cf2f0f2fb0cc5f336dcbf8937d7be577a0eac6489d"
+    "crop_note": "Natural 4:5 rectangular poster crop; total-day statistic excluded.",
+    "sha256": "3a128c51a05778286238aa4e11be3b90ddfe6a8fe79270f887e409eaedcd9404"
   },
   {
     "file": "share-run-dark.webp",
@@ -273,35 +273,35 @@
   },
   {
     "file": "share-travel-card.webp",
-    "width": 624,
-    "height": 474,
-    "bytes": 55224,
+    "width": 416,
+    "height": 520,
+    "bytes": 36714,
     "quality": 88,
     "source_capture": "share-travel-card.png",
     "crop_bounds_px": [
       48,
       574,
-      672,
-      1048
+      464,
+      1094
     ],
-    "crop_note": "Remove auto-generated 7 NGAY title prefix by cropping the full title row; retain entire film grid.",
-    "sha256": "22f9756e3d93888515be282baf3a83b450bec16e5ee8d7c64e03397c15517f37"
+    "crop_note": "Natural 4:5 crop of complete first two film columns; no partial photo labels or total-day heading.",
+    "sha256": "7fa9681e1281d6306b1429052c60132c763e0dff990249e358f02e7d2df2e999"
   },
   {
     "file": "share-travel-dark-card.webp",
-    "width": 624,
-    "height": 474,
-    "bytes": 55224,
+    "width": 416,
+    "height": 520,
+    "bytes": 36714,
     "quality": 88,
     "source_capture": "share-travel-dark-card.png",
     "crop_bounds_px": [
       48,
       574,
-      672,
-      1048
+      464,
+      1094
     ],
-    "crop_note": "Remove auto-generated 7 NGAY title prefix by cropping the full title row; retain entire film grid.",
-    "sha256": "22f9756e3d93888515be282baf3a83b450bec16e5ee8d7c64e03397c15517f37"
+    "crop_note": "Natural 4:5 crop of complete first two film columns; no partial photo labels or total-day heading.",
+    "sha256": "7fa9681e1281d6306b1429052c60132c763e0dff990249e358f02e7d2df2e999"
   },
   {
     "file": "share-travel.webp",
@@ -322,34 +322,34 @@
   {
     "file": "wrapped-run-card.webp",
     "width": 624,
-    "height": 402,
-    "bytes": 58064,
-    "quality": 84,
+    "height": 780,
+    "bytes": 56210,
+    "quality": 76,
     "source_capture": "wrapped-run-card.png",
     "crop_bounds_px": [
       48,
-      460,
+      82,
       672,
       862
     ],
-    "crop_note": "Keep actual lower photo and activity bars; exclude plain day label and total-day statistic.",
-    "sha256": "37d093d1ae3d8c60e1b9321210614845d3b3b0655b5d6751a6df6f616ed0bf30"
+    "crop_note": "Natural 4:5 rectangular poster crop; total-day statistic excluded.",
+    "sha256": "c15e3dfebd273eb5379ea835e46f7f64f88ab18bdd65a48a2814d7df1602a961"
   },
   {
     "file": "wrapped-run-dark-card.webp",
     "width": 624,
-    "height": 402,
-    "bytes": 58064,
-    "quality": 84,
+    "height": 780,
+    "bytes": 56184,
+    "quality": 76,
     "source_capture": "wrapped-run-dark-card.png",
     "crop_bounds_px": [
       48,
-      460,
+      82,
       672,
       862
     ],
-    "crop_note": "Keep actual lower photo and activity bars; exclude plain day label and total-day statistic.",
-    "sha256": "37d093d1ae3d8c60e1b9321210614845d3b3b0655b5d6751a6df6f616ed0bf30"
+    "crop_note": "Natural 4:5 rectangular poster crop; total-day statistic excluded.",
+    "sha256": "46e17a641fb64519249db1d33b70365b3c33f028901f8852bfdcf70babb81263"
   },
   {
     "file": "wrapped-run-dark.webp",

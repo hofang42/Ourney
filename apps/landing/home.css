@@ -576,8 +576,10 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
 .home .how-card .crop-create {width:230px;border-radius:20px}
 @media(max-width:767px){.home .step-visual{height:546px;margin-bottom:14px}.home .how-card .crop-create{width:230px;max-width:100%}}
 
-/* Count-free app-region crops retain their actual proportions. */
-.home .phone picture,.home .phone .scr-img {aspect-ratio:auto;object-fit:contain}
+/* Genuine phone screens keep a stable portrait viewport across skin tabs. */
+.home .phone picture,.home .phone .scr-img {aspect-ratio:390 / 844;object-fit:cover;object-position:top}
+.home .phone-j picture {overflow:hidden}
+.home .phone-j .scr-img {height:auto}
 .home .real-screen-note {max-width:100%;text-align:center;line-height:1.4}
 /* p6: app-screen loops, shared light artwork in both themes. */
 .home .phone .app-loop { display: block; width: 100%; height: auto; aspect-ratio: 420 / 908; object-fit: cover; border-radius: 28px; }

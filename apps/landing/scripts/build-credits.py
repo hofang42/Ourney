@@ -71,6 +71,14 @@ def main():
     inventory = json.loads((LANDING / 'assets/screens-v3/used-photos.json').read_text(encoding='utf-8'))
     merge_loops(inventory)
     photos = inventory['photos']
+    by_source = {photo['source']: photo for photo in photos}
+    for output in inventory['outputs']:
+        for source in output['photos']:
+            if source not in by_source:
+                raise ValueError(f'Missing photo attribution for {source} in {output["asset"]}')
+            assets = by_source[source]['assets']
+            if output['asset'] not in assets:
+                assets.append(output['asset'])
     grouped = defaultdict(list)
     thumbnails = LANDING / 'assets/credits'
     thumbnails.mkdir(exist_ok=True)

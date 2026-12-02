@@ -36,11 +36,11 @@
   {
     "source": "hoa-don/p02-trang-trang.jpg",
     "assets": [
-      "assets/real/study.webp",
       "assets/screens-v3/j-ielts-dark.webp",
       "assets/screens-v3/j-ielts.webp",
       "assets/screens-v3/j-minimal-dark.webp",
       "assets/screens-v3/j-minimal.webp",
+      "assets/real/study.webp",
       "assets/loops/loop-1.v2.webm",
       "assets/loops/loop-1.v2.mp4",
       "assets/loops/loop-1.v2-poster.webp",
@@ -65,11 +65,11 @@
   {
     "source": "hoa-don/p04-danh-dau.jpg",
     "assets": [
-      "assets/real/study-2.webp",
       "assets/screens-v3/j-ielts-dark.webp",
       "assets/screens-v3/j-ielts.webp",
       "assets/screens-v3/j-minimal-dark.webp",
       "assets/screens-v3/j-minimal.webp",
+      "assets/real/study-2.webp",
       "assets/loops/loop-1.v2.webm",
       "assets/loops/loop-1.v2.mp4",
       "assets/loops/loop-1.v2-poster.webp",
@@ -94,11 +94,11 @@
   {
     "source": "hoa-don/p05-lat-trang.jpg",
     "assets": [
-      "assets/real/study-3.webp",
       "assets/screens-v3/j-ielts-dark.webp",
       "assets/screens-v3/j-ielts.webp",
       "assets/screens-v3/j-minimal-dark.webp",
       "assets/screens-v3/j-minimal.webp",
+      "assets/real/study-3.webp",
       "assets/loops/loop-1.v2.webm",
       "assets/loops/loop-1.v2.mp4",
       "assets/loops/loop-1.v2-poster.webp",
@@ -151,13 +151,13 @@
   {
     "source": "nhom-chat/H1-duong-chay.jpg",
     "assets": [
-      "assets/real/run.webp",
       "assets/screens-v3/j-run-dark.webp",
       "assets/screens-v3/j-run.webp",
       "assets/screens-v3/share-run-card.webp",
       "assets/screens-v3/share-run-dark-card.webp",
       "assets/screens-v3/share-run-dark.webp",
-      "assets/screens-v3/share-run.webp"
+      "assets/screens-v3/share-run.webp",
+      "assets/real/run.webp"
     ],
     "title": "Peak to Peak Charter School soccer field and running track, Lafayette, Colorado, USA - 2025.jpg",
     "author": "Mikepascoe",
@@ -245,13 +245,13 @@
   {
     "source": "photocopy/d16-trada.jpg",
     "assets": [
-      "assets/real/hero-travel-dark.webp",
-      "assets/real/hero-travel.webp",
       "assets/screens-v3/j-travel-dark.webp",
       "assets/screens-v3/j-travel.webp",
       "assets/screens-v3/share-travel-card.webp",
       "assets/screens-v3/share-travel-dark-card.webp",
       "assets/screens-v3/share-travel.webp",
+      "assets/real/hero-travel.webp",
+      "assets/real/hero-travel-dark.webp",
       "assets/loops/loop-3.v2.webm",
       "assets/loops/loop-3.v2.mp4",
       "assets/loops/loop-3.v2-poster.webp",
@@ -272,12 +272,18 @@
   {
     "source": "photocopy/d17-comtam.jpg",
     "assets": [
+      "assets/screens-v3/j-travel-dark.webp",
+      "assets/screens-v3/j-travel.webp",
       "assets/screens-v3/share-travel-card.webp",
       "assets/screens-v3/share-travel-dark-card.webp",
       "assets/screens-v3/share-travel.webp",
+      "assets/real/hero-travel.webp",
+      "assets/real/hero-travel-dark.webp",
       "assets/loops/loop-3.v2.webm",
       "assets/loops/loop-3.v2.mp4",
-      "assets/loops/loop-3.v2-poster.webp"
+      "assets/loops/loop-3.v2-poster.webp",
+      "assets/og/og-home-v3.png",
+      "assets/og/og-home-v3-en.png"
     ],
     "title": "Dĩa cơm tấm SG ng1th5n2022 (2)",
     "author": "Phương Huy",
@@ -293,12 +299,18 @@
   {
     "source": "photocopy/d21-banhmi.jpg",
     "assets": [
+      "assets/screens-v3/j-travel-dark.webp",
+      "assets/screens-v3/j-travel.webp",
       "assets/screens-v3/share-travel-card.webp",
       "assets/screens-v3/share-travel-dark-card.webp",
       "assets/screens-v3/share-travel.webp",
+      "assets/real/hero-travel.webp",
+      "assets/real/hero-travel-dark.webp",
       "assets/loops/loop-3.v2.webm",
       "assets/loops/loop-3.v2.mp4",
-      "assets/loops/loop-3.v2-poster.webp"
+      "assets/loops/loop-3.v2-poster.webp",
+      "assets/og/og-home-v3.png",
+      "assets/og/og-home-v3-en.png"
     ],
     "title": "Bánh mì chả cá SG ng11th10n2022 (1)",
     "author": "Phương Huy",
@@ -314,10 +326,10 @@
   {
     "source": "photocopy/d30-caphesua.jpg",
     "assets": [
-      "assets/real/travel.webp",
       "assets/screens-v3/share-travel-card.webp",
       "assets/screens-v3/share-travel-dark-card.webp",
       "assets/screens-v3/share-travel.webp",
+      "assets/real/travel.webp",
       "assets/loops/loop-3.v2.webm",
       "assets/loops/loop-3.v2.mp4",
       "assets/loops/loop-3.v2-poster.webp",
@@ -333,6 +345,108 @@
     "id": "photocopy-d30-caphesua-jpg",
     "thumbnail": "/assets/credits/photocopy-d30-caphesua-jpg.webp",
     "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "bakery/03.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Making Bread",
+    "author": "Dominic Alves",
+    "source_url": "https://www.flickr.com/photos/dominicspics/55618591120/",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "edits": "Existing prepared photo crop; app crops to its photo frame. Top 1300 pixels removed from prepared input to exclude an appliance brand.",
+    "id": "bakery-03-jpg",
+    "thumbnail": "/assets/credits/bakery-03-jpg.webp",
+    "thumbnail_width": 198,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "bakery/04.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Making Bread",
+    "author": "Dominic Alves",
+    "source_url": "https://www.flickr.com/photos/dominicspics/55618386404/",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "edits": "Existing prepared photo crop; app crops to its photo frame.",
+    "id": "bakery-04-jpg",
+    "thumbnail": "/assets/credits/bakery-04-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "bakery/05.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Baking Bread at Home",
+    "author": "Dejan Krsmanovic",
+    "source_url": "https://www.flickr.com/photos/dejankrsmanovic/33583240488/",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Existing prepared photo crop; app crops to its photo frame.",
+    "id": "bakery-05-jpg",
+    "thumbnail": "/assets/credits/bakery-05-jpg.webp",
+    "thumbnail_width": 240,
+    "thumbnail_height": 158
+  },
+  {
+    "source": "bakery/06.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Making Bread",
+    "author": "Dominic Alves",
+    "source_url": "https://www.flickr.com/photos/dominicspics/55618173241/",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "edits": "Existing prepared photo crop; app crops to its photo frame.",
+    "id": "bakery-06-jpg",
+    "thumbnail": "/assets/credits/bakery-06-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "bakery/07.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Home bakery",
+    "author": "Cristian Bortes",
+    "source_url": "https://www.flickr.com/photos/bortescristian/6904704651/",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Existing prepared photo crop; app crops to its photo frame.",
+    "id": "bakery-07-jpg",
+    "thumbnail": "/assets/credits/bakery-07-jpg.webp",
+    "thumbnail_width": 240,
+    "thumbnail_height": 160
+  },
+  {
+    "source": "nhom-chat/M4-chai-nuoc.jpg",
+    "assets": [
+      "assets/screens-v3/j-weight-dark.webp",
+      "assets/screens-v3/j-weight.webp"
+    ],
+    "title": "Blue Waters bottle no label.jpg",
+    "author": "999real",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Blue_Waters_bottle_no_label.jpg",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Existing square crop and warm grade; app crops to its photo frame.",
+    "id": "nhom-chat-M4-chai-nuoc-jpg",
+    "thumbnail": "/assets/credits/nhom-chat-M4-chai-nuoc-jpg.webp",
+    "thumbnail_width": 187,
     "thumbnail_height": 180
   },
   {
