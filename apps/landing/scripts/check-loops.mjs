@@ -9,11 +9,14 @@ function setup(reduced = false) {
   const motion = { matches: reduced, addEventListener(_, fn) { this.change = fn; } };
   const sources = [{ dataset: { src: '/loop.webm' }, removeAttribute() { delete this.src; } }];
   const video = {
+    listeners: {}, currentTime: 0,
+    addEventListener(name, fn) { this.listeners[name] = fn; },
+    dispatch(name) { this.listeners[name]?.(); },
     dataset: {}, loads: 0, plays: 0, paused: true, blocked: false,
     querySelectorAll: () => sources,
     load() { this.loads++; },
     play() { this.plays++; if (this.blocked) return Promise.reject(new Error('blocked')); this.paused = false; return Promise.resolve(); },
-    pause() { this.paused = true; },
+    pause() { this.paused = true; this.dispatch('pause'); },
     removeAttribute() {},
   };
   const document = { hidden: false, querySelectorAll: () => [video], addEventListener(name, fn) { events[name] = fn; } };
@@ -73,4 +76,39 @@ test('changing motion preference unloads media and can restore playback', () => 
   assert.equal(s.sources[0].src, undefined);
   s.motion.matches = false; s.motion.change();
   assert.equal(s.video.paused, false);
+});
+
+
+test('ended resets time and replays only when playback is allowed', () => {
+  const s = setup(); s.near(true);
+  s.video.currentTime = 8; s.video.paused = true; s.video.dispatch('ended');
+  assert.equal(s.video.currentTime, 0);
+  assert.equal(s.video.paused, false);
+  s.near(false);
+  const plays = s.video.plays;
+  s.video.dispatch('ended');
+  assert.equal(s.video.plays, plays);
+});
+
+test('unexpected pause resumes nearby video without reloading', () => {
+  const s = setup(); s.near(true);
+  const plays = s.video.plays;
+  s.video.pause();
+  assert.equal(s.video.plays, plays + 1);
+  assert.equal(s.video.paused, false);
+  assert.equal(s.video.loads, 1);
+});
+
+test('intentional, hidden and reduced-motion pauses never restart playback', () => {
+  const s = setup(); s.near(true);
+  let plays = s.video.plays;
+  s.near(false);
+  assert.equal(s.video.plays, plays);
+  s.near(true); plays = s.video.plays;
+  s.document.hidden = true; s.events.visibilitychange();
+  assert.equal(s.video.plays, plays);
+  s.document.hidden = false; s.events.visibilitychange(); plays = s.video.plays;
+  s.motion.matches = true; s.motion.change();
+  assert.equal(s.video.plays, plays);
+  assert.equal(s.video.paused, true);
 });

@@ -1,10 +1,10 @@
 // English home copy is rendered by the Pages Function, never bundled into the shared script.
 const EN = {
-  "loop_1_aria": "Create a 30 nights of reading journey",
+  "loop_1_aria": "Creating the journey '30 nights of reading'",
   "loop_2_aria": "Take a photo and post a check-in",
   "loop_3_aria": "Browse daily photos on a seven-column calendar",
-  "loop_4_aria": "Saturday morning group adds photos and reactions",
-  "loop_5_aria": "Look back at the first photo, full roll and daily marks",
+  "loop_4_aria": "The 'Saturday morning' group adds photos and reactions",
+  "loop_5_aria": "Looking back: the first photo, the full roll and every day's mark",
 
   "beta_waitlist_help": "To join the waitlist, enable JavaScript and reload this page.",
   "dock_ios": "iOS waitlist",
@@ -84,9 +84,9 @@ const EN = {
   "how_s1_t": "Choose a template",
   "how_s1_d": "Name your goal, choose its duration and who can see it.",
   "how_s2_t": "Tap the shutter",
-  "how_s2_d": "The shutter sits in the middle of the bottom bar. Swipe the goal strip to pick which goal you're shooting for.",
-  "how_s3_t": "Share when you want",
-  "how_s3_d": "Photos arrange themselves on the timeline. Export a 9:16 or 4:5 card whenever you want.",
+  "how_s2_d": "Tap Snap now, add a line, post.",
+  "how_s3_t": "Browse by day",
+  "how_s3_d": "Photos land on the calendar by day.",
   "squad_eyebrow": "with close friends",
   "squad_h2": "Easy to forget alone. Easier to keep going when friends check in.",
   "squad_subline": "Easy on your own, louder with friends.",
@@ -249,9 +249,6 @@ const EN = {
       "alt": "Custom layout detail in Ourney, version 1.2.8"
     }
   ],
-  "how_s1_alt": "Journey setup detail: goal name and solo or group choice",
-  "how_s2_alt": "Ourney camera screen with the shutter in the middle of the bottom bar",
-  "how_s3_alt": "Saigon food poster export detail",
   "credit_book": "Jo Naylor · Book",
   "credit_track": "Mikepascoe · Running track (CC0)",
   "credit_trip": "Phương Huy · Saigon food photos",

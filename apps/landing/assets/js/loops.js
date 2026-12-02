@@ -6,6 +6,12 @@
   const nearby = new Set();
   const loaded = new Set();
   const blocked = new Set();
+  const expectedPauses = new WeakSet();
+
+  function pause(video) {
+    if (!video.paused) expectedPauses.add(video);
+    video.pause();
+  }
 
   function play(video) {
     if (motion.matches || document.hidden || !nearby.has(video)) return;
@@ -26,13 +32,23 @@
   const observer = new IntersectionObserver(entries => {
     entries.forEach(({ target, isIntersecting }) => {
       if (isIntersecting) { nearby.add(target); play(target); }
-      else { nearby.delete(target); blocked.delete(target); target.pause(); }
+      else { nearby.delete(target); blocked.delete(target); pause(target); }
     });
   }, { rootMargin: '300px', threshold: [0, 0.35] });
-  videos.forEach(video => observer.observe(video));
+  videos.forEach(video => {
+    video.addEventListener('ended', () => {
+      video.currentTime = 0;
+      play(video);
+    });
+    video.addEventListener('pause', () => {
+      if (expectedPauses.delete(video)) return;
+      play(video);
+    });
+    observer.observe(video);
+  });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) videos.forEach(video => video.pause());
+    if (document.hidden) videos.forEach(pause);
     else nearby.forEach(play);
   });
   function retry() { blocked.forEach(play); }
@@ -43,7 +59,7 @@
     if (!motion.matches) { nearby.forEach(play); return; }
     blocked.clear();
     videos.forEach(video => {
-      video.pause();
+      pause(video);
       if (!loaded.delete(video)) return;
       video.querySelectorAll('source[data-src]').forEach(source => source.removeAttribute('src'));
       video.removeAttribute('src');

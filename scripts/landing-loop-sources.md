@@ -54,12 +54,14 @@ Source list: `CapCutVideo/ad-motion/photos/xa-ma-gan/CREDITS.md`
 
 | File | Used as | Author | Source | Licence |
 |---|---|---|---|---|
-| L6-ho.jpg | Linh's frame, 06:40 (a lake, unnamed) | Francisco Anzola | https://www.flickr.com/photos/10345599@N03/7162746509 | CC BY 2.0 |
-| L2-pho.jpg | Nam's frame, 07:15 (phở; shot in Paris, so no place is named) | Guilhem Vellut | https://commons.wikimedia.org/wiki/File:Pho,_Un_jour_%C3%A0_H%C3%A0_N%E1%BB%99i,_Montparnasse,_Paris_22_December_2016_002.jpg | CC BY 2.0 |
-| L3-ca-phe-trung.jpg | Hà's new frame, 09:20 (cà phê trứng) | Phương Huy | https://commons.wikimedia.org/wiki/File:C%C3%A0_ph%C3%AA_tr%E1%BB%A9ng_Gi%E1%BA%A3ng_1_(c%C6%A1_s%E1%BB%9F_1_t%E1%BA%A1i_Nguy%E1%BB%85n_H%E1%BB%AFu_Hu%C3%A2n).jpg | Public domain |
+| L6-ho.jpg | Vy's frame, 06:40 (a lake, unnamed) | Francisco Anzola | https://www.flickr.com/photos/10345599@N03/7162746509 | CC BY 2.0 |
+| L2-pho.jpg | Khoa's frame, 07:15 (phở; shot in Paris, so no place is named) | Guilhem Vellut | https://commons.wikimedia.org/wiki/File:Pho,_Un_jour_%C3%A0_H%C3%A0_N%E1%BB%99i,_Montparnasse,_Paris_22_December_2016_002.jpg | CC BY 2.0 |
+| L3-ca-phe-trung.jpg | Trâm's new frame, 09:20 (cà phê trứng) | Phương Huy | https://commons.wikimedia.org/wiki/File:C%C3%A0_ph%C3%AA_tr%E1%BB%A9ng_Gi%E1%BA%A3ng_1_(c%C6%A1_s%E1%BB%9F_1_t%E1%BA%A1i_Nguy%E1%BB%85n_H%E1%BB%AFu_Hu%C3%A2n).jpg | Public domain |
 
 ## Credit line
 
 Paste this where the clips are shown:
 
 > Ảnh: appealdahal, Markus Spiske, Phương Huy, chuong nguyen, Souradeep.Dasgupta, bánh canh cu (CC0 / PD); Jo Naylor, Push Doctor, pj_vanf, Horia Varlan, jollyUK, charles cars, chadskeers, Francisco Anzola, Guilhem Vellut (CC BY 2.0). Đã cắt khung, chỉnh màu.
+
+Loop 4 members: Vy (06:40), Khoa (07:15), Trâm (09:20), Bảo (CHƯA CÓ KHUNG). Photos, crops and grades are unchanged.

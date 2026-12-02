@@ -20,7 +20,7 @@ def merge_loops(inventory):
     by_url = {photo['source_url'].rstrip('/'): photo for photo in inventory['photos']}
     loop_sources = defaultdict(list)
     group = None
-    for line in (LANDING / 'assets/loops/CREDITS.md').read_text(encoding='utf-8').splitlines():
+    for line in (LANDING.parents[1] / 'scripts/landing-loop-sources.md').read_text(encoding='utf-8').splitlines():
         if line.startswith('## '):
             group = line[3:].split(' ')[0]
         if not line.startswith('| ') or '.jpg |' not in line:
@@ -34,6 +34,12 @@ def merge_loops(inventory):
             _, title, author, url, license_name = cells
             loops = [3] if group == 'photocopy' else [4]
         source = group + '/' + filename
+        # Renderer roles are usage notes, not original photo titles.
+        title = {
+            'L6-ho.jpg': 'Hoan Kiem Lake',
+            'L2-pho.jpg': 'Pho, Un jour à Hà Nội, Montparnasse, Paris 22 December 2016 002',
+            'L3-ca-phe-trung.jpg': 'Cà phê trứng Giảng 1 (cơ sở 1 tại Nguyễn Hữu Huân)',
+        }.get(filename, title)
         photo = by_url.get(url.rstrip('/'))
         if photo is None:
             photo = dict(source=source, assets=[], title=title.strip('"'), author=author,
@@ -51,12 +57,12 @@ def merge_loops(inventory):
         for n in loops:
             loop_sources[n].append(photo['source'])
             for extension in ['webm', 'mp4', '-poster.webp']:
-                asset = f'assets/loops/loop-{n}' + (extension if extension.startswith('-') else '.' + extension)
+                asset = f'assets/loops/loop-{n}.v2' + (extension if extension.startswith('-') else '.' + extension)
                 if asset not in photo['assets']:
                     photo['assets'].append(asset)
     for n, sources in loop_sources.items():
         for suffix in ['.webm', '.mp4', '-poster.webp']:
-            inventory['outputs'].append(dict(asset=f'assets/loops/loop-{n}{suffix}', photos=sources))
+            inventory['outputs'].append(dict(asset=f'assets/loops/loop-{n}.v2{suffix}', photos=sources))
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

@@ -58,4 +58,4 @@ Only j-run keeps the full 780 x 1688 capture. Hero phone derivatives use the tra
 - Actual export cards use fixed colors independent of app theme (`apps/mobile/lib/features/share_card/ui/share_card.dart`, lines 81–85). Their light and dark crops can therefore be identical. Camera and export cards were never recolored to suggest unsupported dark variants.
 - Wrapped outer margins follow app theme, but the source share card inside uses the same fixed export colors. The crop retains only the card photo and activity bars, so the two cropped wrapped cards are also identical.
 
-The five app-screen loops have separate source credits in [../loops/CREDITS.md](../loops/CREDITS.md). Their photographs are merged into the bilingual /credits page by scripts/build-credits.py.
+The five app-screen loops are included in the bilingual [/credits](/credits) page.
