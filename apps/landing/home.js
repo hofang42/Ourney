@@ -9,6 +9,7 @@
   /* --- 1. Bilingual Copy Dictionary (vi default + en) --- */
   const COPY = {
     vi: {
+      real_screen: 'Màn hình thật, bản 1.2.8',
       photo_credits: 'Ảnh thật, có giấy phép',
       photo_edits: 'Ảnh được cắt và thu nhỏ.',
       screen_credits: 'Nguồn ảnh trong màn hình app',
@@ -78,14 +79,14 @@
       dock_cta_btn_ios: 'Đăng ký danh sách chờ iOS',
       j_eyebrow: 'mỗi mục tiêu một giao diện',
       j_h2: 'Đổi mục tiêu, đổi luôn cách bày biện',
-      j_intro: 'Học tiếng Anh đi theo từng chặng tới chiếc cúp ngày 30, chạy bộ vẽ biểu đồ số km, còn chuyến đi nối thành cuộn phim dán băng keo. Chạm thử từng mẫu bên dưới để xem giao diện thật.',
+      j_intro: 'Mỗi mục tiêu có giao diện riêng trong app. Chạm thử từng mẫu để xem màn hình thật.',
       j_tablist_aria: 'Chọn mẫu giao diện',
-      j_tab_0: 'IELTS 7.5',
+      j_tab_0: 'Học tiếng Anh',
       j_tab_1: 'Chạy sáng',
       j_tab_2: 'Đà Lạt 7\u00A0ngày',
       j_tab_3: '30\u00A0ngày cơ thể',
       j_tab_4: 'Chúng mình',
-      j_tab_5: 'Đọc 10\u00A0trang',
+      j_tab_5: 'Tự đặt',
       j_stub_lbl: 'Mẫu',
       cs_pill: 'CẶP ĐÔI · RIÊNG TƯ',
       cs_sub: 'Mỗi ngày hai tấm ảnh ghép cạnh nhau',
@@ -217,6 +218,7 @@
       doc_support_desc: 'Liên hệ Ourney qua support@ourney.tech. Báo cáo nội dung được xem xét trong vòng 24 giờ.'
     },
     en: {
+      real_screen: 'Real app screen, version 1.2.8',
       photo_credits: 'Real, licensed photographs',
       photo_edits: 'Photos cropped and resized.',
       screen_credits: 'Photo credits for app screens',
@@ -286,14 +288,14 @@
       dock_cta_btn_ios: 'Join iOS beta waitlist',
       j_eyebrow: 'six templates, six distinct layouts',
       j_h2: 'Each goal gets a layout built for it',
-      j_intro: 'Language study follows a stepping-stone path to a Day 30 trophy, running plots a kilometer sparkline, and a trip tapes daily photos along a 35mm film roll. Tap each template below to preview the real screen.',
+      j_intro: 'Each goal has its own layout in the app. Tap a template to see the real screen.',
       j_tablist_aria: 'Choose template layout',
-      j_tab_0: 'IELTS 7.5',
+      j_tab_0: 'Learn English',
       j_tab_1: 'Morning Run',
       j_tab_2: 'Da Lat 7\u00A0Days',
       j_tab_3: '30-Day Body',
       j_tab_4: 'Just Us Two',
-      j_tab_5: 'Read 10\u00A0Pages',
+      j_tab_5: 'Custom',
       j_stub_lbl: 'Style',
       cs_pill: 'COUPLE · PRIVATE VAULT',
       cs_sub: 'Two photos paired side by side each day',
@@ -428,115 +430,179 @@
 
   /* --- 2. 6-Persona Chameleon Data (Section 2) --- */
   const JOURNEYS = [
-    {
-      skin: 'squad', screen: 'j-ielts', no: '01',
-      vi: {
-        label: 'IELTS 7.5', kind: 'Học ngoại ngữ · Học cùng nhóm',
-        title: 'Hôm nay học được bao lâu',
-        desc: 'Con đường từng chặng dẫn tới chiếc cúp ngày 30 do bạn tự đặt tên. Mỗi buổi học đính thêm một tấm ảnh lên lộ trình.',
-        chips: ['Con đường cúp', '45 phút/ngày', 'Nhóm 5 người'],
-        alt: 'Màn hình IELTS 7.5 trong ứng dụng Ourney'
-      },
-      en: {
-        label: 'IELTS 7.5', kind: 'Language study · Study with friends',
-        title: 'How long you studied today',
-        desc: 'A winding stepping-stone path leading to a Day 30 trophy you name yourself. Every study session pins a photo checkpoint along the trail.',
-        chips: ['Trophy trail', '45 min/day', 'Group of 5'],
-        alt: 'IELTS 7.5 screen in Ourney app'
-      }
+  {
+    "skin": "squad",
+    "screen": "j-ielts",
+    "no": "01",
+    "vi": {
+      "label": "Học tiếng Anh",
+      "kind": "Rủ rê",
+      "title": "Học tiếng Anh",
+      "desc": "Lộ trình từng chặng tới chiếc cúp ngày 30. Mỗi buổi học thêm một tấm ảnh lên đường.",
+      "chips": [
+        "Giao diện Rủ rê",
+        "3 bảng màu",
+        "Đi cùng nhóm được"
+      ],
+      "alt": "Màn hình Học tiếng Anh trong Ourney, bản 1.2.8"
     },
-    {
-      skin: 'flexer', screen: 'j-run', no: '02',
-      vi: {
-        label: 'Chạy sáng', kind: 'Tập luyện · Theo dõi chỉ số',
-        title: 'Mỗi buổi tập thêm một vạch',
-        desc: 'Quãng đường từng buổi nối thành biểu đồ đầu trang, kèm tiến độ 20/30 buổi và thẻ Story 9:16 xuất ra bất cứ lúc nào.',
-        chips: ['Biểu đồ km', 'Kính mờ neon', 'Story 9:16'],
-        alt: 'Màn hình Chạy sáng trong ứng dụng Ourney'
-      },
-      en: {
-        label: 'Morning Run', kind: 'Workout · Pace & distance',
-        title: 'Every run adds to the chart',
-        desc: 'Daily kilometers plot into a sparkline with 20/30 progress on top, ready to export as a 9:16 Story card.',
-        chips: ['Pace sparkline', 'Neon glass', '9:16 Story'],
-        alt: 'Morning Run screen in Ourney app'
-      }
-    },
-    {
-      skin: 'memory', screen: 'j-travel', no: '03',
-      vi: {
-        label: 'Đà Lạt 7\u00A0ngày', kind: 'Chuyến đi · Sổ ảnh cuộn phim',
-        title: 'Hôm nay cả nhóm đi qua những đâu',
-        desc: 'Cuộn phim 24 khung trên nền giấy ấm, ảnh mỗi ngày dán băng keo dọc sợi chỉ khâu và ghép thành poster 35mm khi kết thúc chuyến đi.',
-        chips: ['Chỉ khâu & băng keo', 'Cuộn 24 tấm', 'Poster 35mm'],
-        alt: 'Màn hình Đà Lạt 7 ngày trong ứng dụng Ourney'
-      },
-      en: {
-        label: 'Da Lat 7\u00A0Days', kind: 'Trip · Film contact sheet',
-        title: 'Where the trip took you today',
-        desc: 'A 24-frame roll on warm paper where daily photos tape along a stitched thread and pack into a 35mm film poster at the end.',
-        chips: ['Stitched scrapbook', '24-frame roll', '35mm poster'],
-        alt: 'Da Lat 7 Days trip screen in Ourney app'
-      }
-    },
-    {
-      skin: 'quiet', screen: 'j-weight', no: '04',
-      vi: {
-        label: '30\u00A0ngày cơ thể', kind: 'Cơ thể & cân nặng · Riêng tư',
-        title: 'Nhìn lại thay đổi từng chút một',
-        desc: 'Mặc định chỉ mình bạn xem. Đường biểu đồ vẫn nối qua từng mốc ảnh, còn số cân được che bằng dấu chấm cho tới khi bạn nhấn giữ.',
-        chips: ['Riêng tư mặc định', 'Khung căn dáng', 'Giữ để xem kg'],
-        alt: 'Màn hình 30 ngày cơ thể trong ứng dụng Ourney'
-      },
-      en: {
-        label: '30-Day Body', kind: 'Body & weight · Private by default',
-        title: 'Track changes privately over time',
-        desc: 'Private to you by default. The trend line connects milestone photos while exact weight numbers stay masked behind dots until you press and hold.',
-        chips: ['Private vault', 'Day-1 ghost guide', 'Hold to view kg'],
-        alt: '30-Day Body screen in Ourney app'
-      }
-    },
-    {
-      skin: 'couple', screen: 'j-couple', no: '05',
-      vi: {
-        label: 'Chúng mình', kind: 'Cặp đôi · Khung ảnh ghép đôi',
-        title: 'Mỗi ngày hai tấm ảnh ghép cạnh nhau',
-        desc: 'Mỗi ngày là một khung ảnh đôi đặt cạnh nhau. Ảnh của người chụp trước hiện ở góc màn hình camera để người kia chụp ghép nốt tấm còn lại.',
-        chips: ['Khung ảnh đôi', 'Ảnh góc PiP', 'Chỉ hai người'],
-        alt: 'Màn hình Chúng mình trong ứng dụng Ourney: 30 ngày nấu ăn cùng nhau, 18 ngày đã chụp và khung ảnh đôi của Nam và Linh'
-      },
-      en: {
-        label: 'Just Us Two', kind: 'Couple · Paired daily photos',
-        title: 'Two photos paired side by side each day',
-        desc: 'Each day pairs both partners side by side: whoever snaps first appears as a corner picture-in-picture guide while the other completes the pair.',
-        chips: ['Paired diptych', 'Partner PiP', '2-person vault'],
-        alt: 'Just Us Two couple screen in Ourney app: 18 days logged and paired daily photos from Nam and Linh'
-      }
-    },
-    {
-      skin: 'minimal', screen: 'j-minimal', no: '06',
-      vi: {
-        label: 'Đọc 10\u00A0trang', kind: 'Thói quen tự chọn · Lưới lịch tối giản',
-        title: 'Mỗi ngày thêm một ô ảnh trên lịch',
-        desc: 'Lưới lịch 7 cột gọn gàng, không bắt gõ chữ. Chụp xong bấm Đăng là tấm ảnh hôm nay hiện ngay vào ô lịch của tháng.',
-        chips: ['Lưới 7 cột', 'Không gõ chữ', 'Mốc 7 · 15 · 30'],
-        alt: 'Màn hình Đọc 10 trang trong ứng dụng Ourney'
-      },
-      en: {
-        label: 'Read 10\u00A0Pages', kind: 'Custom habit · Minimal calendar grid',
-        title: 'One photo square on the calendar each day',
-        desc: 'A clean 7-column monthly calendar grid with no text fields required. Snap and tap Post to place today’s photo square onto the calendar.',
-        chips: ['7-col grid', 'Quick check-in', 'Day 7 · 15 · 30'],
-        alt: 'Read 10 Pages custom habit screen in Ourney app'
-      }
+    "en": {
+      "label": "Learn English",
+      "kind": "Squad",
+      "title": "Learn English",
+      "desc": "A path to the Day 30 trophy. Each study session adds a photo along the way.",
+      "chips": [
+        "Squad layout",
+        "3 palettes",
+        "Works with groups"
+      ],
+      "alt": "Learn English screen in Ourney, version 1.2.8"
     }
-  ];
-
-  const HERO_CYCLES = [
-    { streak: '21', fire: '4', clap: '3' },
-    { streak: '11', fire: '6', clap: '2' },
-    { streak: '7',  fire: '5', clap: '4' }
-  ];
+  },
+  {
+    "skin": "flexer",
+    "screen": "j-run",
+    "no": "02",
+    "vi": {
+      "label": "Chạy sáng",
+      "kind": "Tập luyện",
+      "title": "Chạy sáng",
+      "desc": "Biểu đồ km theo tuần và pace trung bình. Ảnh nào cũng kèm số km.",
+      "chips": [
+        "Giao diện Tập luyện",
+        "3 bảng màu",
+        "Đi cùng nhóm được"
+      ],
+      "alt": "Màn hình Chạy sáng trong Ourney, bản 1.2.8"
+    },
+    "en": {
+      "label": "Morning run",
+      "kind": "Training",
+      "title": "Morning run",
+      "desc": "Weekly distance and average pace. Each photo includes the distance.",
+      "chips": [
+        "Training layout",
+        "3 palettes",
+        "Works with groups"
+      ],
+      "alt": "Morning run screen in Ourney, version 1.2.8"
+    }
+  },
+  {
+    "skin": "memory",
+    "screen": "j-travel",
+    "no": "03",
+    "vi": {
+      "label": "Đà Lạt 7 ngày",
+      "kind": "Kỷ niệm",
+      "title": "Đà Lạt 7 ngày",
+      "desc": "Ảnh nối thành cuộn phim. Mỗi ngày của chuyến đi là một khung phim dán băng keo: cuộn phim 3/24.",
+      "chips": [
+        "Giao diện Kỷ niệm",
+        "3 bảng màu",
+        "Đi cùng nhóm được"
+      ],
+      "alt": "Màn hình Đà Lạt 7 ngày trong Ourney, bản 1.2.8"
+    },
+    "en": {
+      "label": "Da Lat, 7 days",
+      "kind": "Memories",
+      "title": "Da Lat, 7 days",
+      "desc": "Photos form a film roll. Each day of your trip is a taped frame: film roll 3/24.",
+      "chips": [
+        "Memories layout",
+        "3 palettes",
+        "Works with groups"
+      ],
+      "alt": "Da Lat, 7 days screen in Ourney, version 1.2.8"
+    }
+  },
+  {
+    "skin": "quiet",
+    "screen": "j-weight",
+    "no": "04",
+    "vi": {
+      "label": "30 ngày cơ thể",
+      "kind": "Riêng tư",
+      "title": "30 ngày cơ thể",
+      "desc": "Chỉ hiện xu hướng đã làm mượt. Số kg luôn che thành ••,•.",
+      "chips": [
+        "Giao diện Riêng tư",
+        "3 bảng màu"
+      ],
+      "alt": "Màn hình 30 ngày cơ thể trong Ourney, bản 1.2.8"
+    },
+    "en": {
+      "label": "30-day body",
+      "kind": "Quiet",
+      "title": "30-day body",
+      "desc": "Only the smoothed trend is shown. Weight stays masked as dots.",
+      "chips": [
+        "Quiet layout",
+        "3 palettes"
+      ],
+      "alt": "30-day body screen in Ourney, version 1.2.8"
+    }
+  },
+  {
+    "skin": "couple",
+    "screen": "j-couple",
+    "no": "05",
+    "vi": {
+      "label": "Chúng mình",
+      "kind": "Cặp đôi",
+      "title": "Chúng mình",
+      "desc": "Hai người một dòng thời gian. Hôm nay ai đã chụp là thấy ngay.",
+      "chips": [
+        "Giao diện Cặp đôi",
+        "3 bảng màu",
+        "Đi cùng nhóm được"
+      ],
+      "alt": "Màn hình Chúng mình trong Ourney, bản 1.2.8"
+    },
+    "en": {
+      "label": "Just us two",
+      "kind": "Couple",
+      "title": "Just us two",
+      "desc": "Two people, one timeline. See who has taken a photo today.",
+      "chips": [
+        "Couple layout",
+        "3 palettes",
+        "Works with groups"
+      ],
+      "alt": "Just us two screen in Ourney, version 1.2.8"
+    }
+  },
+  {
+    "skin": "minimal",
+    "screen": "j-minimal",
+    "no": "06",
+    "vi": {
+      "label": "Tự đặt",
+      "kind": "Tối giản",
+      "title": "Tự đặt",
+      "desc": "Giao diện gọn cho thói quen bạn tự đặt tên, xem lại theo lịch tháng.",
+      "chips": [
+        "Giao diện Tối giản",
+        "3 bảng màu",
+        "Đi cùng nhóm được"
+      ],
+      "alt": "Màn hình Tự đặt trong Ourney, bản 1.2.8"
+    },
+    "en": {
+      "label": "Custom",
+      "kind": "Minimal",
+      "title": "Custom",
+      "desc": "A simple layout for a habit you name yourself. Look back through the monthly calendar.",
+      "chips": [
+        "Minimal layout",
+        "3 palettes",
+        "Works with groups"
+      ],
+      "alt": "Custom screen in Ourney, version 1.2.8"
+    }
+  }
+];
 
   /* Resolve initial language strictly inside main.js so no-JS / failed-JS stays truthful to static VI HTML */
   let curLang = 'vi';
@@ -812,7 +878,22 @@
 
   const settleHero = () => root.classList.add('hero-settled');
   settleHero();
-  function renderHeroCycle() {}
+  function renderHeroCycle(idx=0) {
+    const photo=$('hcc-photo')?.querySelector('img'),title=$('hcc-title');
+    if(!photo || !title)return;
+    const names=['travel','run','study'];
+    const labels=curLang==='en'?['Da Lat, 7 days · Day 3/7','Morning run · 5.4 km','Learn English · Day 3/30']:['Đà Lạt 7 ngày · Ngày 3/7','Chạy sáng · 5,4 km','Học tiếng Anh · Ngày 3/30'];
+    photo.src='/assets/real/'+names[idx]+'.webp';
+    title.textContent=labels[idx];
+    $('hero-checkin-card').dataset.journey=names[idx];
+  }
+  let heroVisible=false;
+  const heroObserver=new IntersectionObserver(entries=>{heroVisible=entries[0].isIntersecting;});
+  if($('hero'))heroObserver.observe($('hero'));
+  setInterval(()=>{if(!isReducedMotion() && heroVisible && !document.hidden && !$('hero-checkin-card')?.matches(':hover, :focus-within')){curHeroCycle=(curHeroCycle+1)%3;renderHeroCycle(curHeroCycle);}},6000);
+  const tape=document.querySelector('.tape');
+  if(tape)new IntersectionObserver(entries=>{tape.classList.toggle('visible',entries[0].isIntersecting);}).observe(tape);
+
   const resetHeroTransforms = () => {};
   const nav = document.querySelector('.nav');
   const mobileDock = $('mobile-dock-cta');
@@ -864,6 +945,9 @@
     if (moveFocus && tabBtns[idx]) tabBtns[idx].focus();
 
     jStage.dataset.skin = item.skin;
+    const palette = {squad:['#F7F1E5','#FF9F1C'],flexer:['#F3F4F6','#3DE88C'],memory:['#F4EFE6','#CC4A2F'],quiet:['#EFF3F0','#10B981'],couple:['#F9F0EE','#E15B72'],minimal:['#F5F3EE','#EA580C']}[item.skin];
+    jStage.style.setProperty('--v3-skin-bg',palette[0]);
+    jStage.style.setProperty('--v3-skin-accent',palette[1]);
     jPanel.setAttribute('aria-labelledby', `tab-${item.skin}`);
     if (jKind) jKind.textContent = copy.kind;
     if (jTitle) jTitle.textContent = copy.title;
