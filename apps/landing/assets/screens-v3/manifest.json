@@ -1,0 +1,198 @@
+[
+  {
+    "file": "capture-live-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 54840,
+    "quality": 86
+  },
+  {
+    "file": "capture-live.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 54840,
+    "quality": 86
+  },
+  {
+    "file": "create-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 43420,
+    "quality": 78
+  },
+  {
+    "file": "create.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 48740,
+    "quality": 78
+  },
+  {
+    "file": "j-couple-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 56580,
+    "quality": 78
+  },
+  {
+    "file": "j-couple.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 58616,
+    "quality": 78
+  },
+  {
+    "file": "j-ielts-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 58298,
+    "quality": 88
+  },
+  {
+    "file": "j-ielts.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 58832,
+    "quality": 86
+  },
+  {
+    "file": "j-minimal-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 57128,
+    "quality": 76
+  },
+  {
+    "file": "j-minimal.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 59034,
+    "quality": 72
+  },
+  {
+    "file": "j-run-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 59014,
+    "quality": 80
+  },
+  {
+    "file": "j-run.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 58464,
+    "quality": 78
+  },
+  {
+    "file": "j-travel-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 58268,
+    "quality": 82
+  },
+  {
+    "file": "j-travel.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 59548,
+    "quality": 80
+  },
+  {
+    "file": "j-weight-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 59594,
+    "quality": 82
+  },
+  {
+    "file": "j-weight.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 58924,
+    "quality": 80
+  },
+  {
+    "file": "share-run-card.webp",
+    "width": 780,
+    "height": 1387,
+    "bytes": 59444,
+    "quality": 26
+  },
+  {
+    "file": "share-run-dark-card.webp",
+    "width": 780,
+    "height": 1387,
+    "bytes": 59444,
+    "quality": 26
+  },
+  {
+    "file": "share-run-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 59200,
+    "quality": 40
+  },
+  {
+    "file": "share-run.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 59342,
+    "quality": 40
+  },
+  {
+    "file": "share-travel-card.webp",
+    "width": 780,
+    "height": 1387,
+    "bytes": 57924,
+    "quality": 84
+  },
+  {
+    "file": "share-travel-dark-card.webp",
+    "width": 780,
+    "height": 1387,
+    "bytes": 57924,
+    "quality": 84
+  },
+  {
+    "file": "share-travel-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 57544,
+    "quality": 82
+  },
+  {
+    "file": "share-travel.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 58574,
+    "quality": 82
+  },
+  {
+    "file": "wrapped-run-card.webp",
+    "width": 780,
+    "height": 1387,
+    "bytes": 59554,
+    "quality": 50
+  },
+  {
+    "file": "wrapped-run-dark-card.webp",
+    "width": 780,
+    "height": 1387,
+    "bytes": 59754,
+    "quality": 50
+  },
+  {
+    "file": "wrapped-run-dark.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 57962,
+    "quality": 78
+  },
+  {
+    "file": "wrapped-run.webp",
+    "width": 780,
+    "height": 1688,
+    "bytes": 57108,
+    "quality": 76
+  }
+]

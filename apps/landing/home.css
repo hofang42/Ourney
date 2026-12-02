@@ -1,0 +1,66 @@
+/* Home-only upgrades: preserve the original app tokens and all subpage styling. */
+body.home { --text-orange:#B4470F; }
+.home .nav, .home .nav.scrolled {background:var(--bg);backdrop-filter:none;border-bottom:2px solid var(--outline)}
+.home .hero {padding:52px 0 60px;min-height:0;overflow:hidden}
+.home .hero-center {display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:24px}
+.home .hero-copy-stack {grid-column:1;grid-row:1;text-align:left;opacity:1;transform:none;animation:none;padding:0;max-width:none}
+.home .hero h1 {font-size:clamp(42px,4.7vw,66px);line-height:1.18;letter-spacing:-.045em;max-width:660px;opacity:1;transform:none;animation:none}
+.home .hero-highlight {display:inline-block;background:#FFD84D;color:#1A1A1A;border:2px solid #1A1A1A;border-radius:12px;box-shadow:4px 4px 0 var(--hard);padding:0 12px 5px;transform:rotate(-2deg);margin-top:5px}
+.home .hero .lede {font-size:17px;line-height:1.7;max-width:540px;margin:24px 0;animation:none;opacity:1;transform:none}
+.home .hero-cta {justify-content:flex-start;animation:none;opacity:1;transform:none;gap:12px}
+.home .hero-apk-note,.home .hero-scroll-cue {display:none}
+.home .hero-stage {grid-column:2;grid-row:1;position:relative;width:100%;height:560px;margin:0;animation:none;transform:none}
+.home .hero-phone-wrap {position:absolute;left:8%;top:15px;width:240px;transform:rotate(-3deg);animation:none;opacity:1}
+.home .hero-phone-mask {height:auto;overflow:visible;mask-image:none}
+.home .phone-hero {width:240px;margin:0;transform:none;animation:none;opacity:1}
+.home .hero-checkin-card {position:absolute;top:180px;right:0;left:auto;bottom:auto;width:260px;border:2px solid var(--outline);background:var(--surface);padding:12px;border-radius:20px;box-shadow:6px 6px 0 var(--hard);transform:rotate(4deg);opacity:1;animation:checkin-drop 540ms .12s both cubic-bezier(.23,1,.32,1);display:block}
+.home .hcc-photo {height:178px;border-radius:10px;overflow:hidden;position:relative;background:var(--fill);border:0}
+.home .hcc-photo img {width:100%;height:100%;object-fit:cover;display:block}
+.home .hcc-meta {padding:12px 0 0;display:block}
+.home .hcc-meta strong {font-size:12px;line-height:1.5}
+.home .hcc-stamp {display:flex;align-items:center;gap:5px;background:#7EE8A2;color:#1A1A1A;border:2px solid #1A1A1A;border-radius:9px;position:absolute;top:-16px;left:8px;z-index:2;padding:7px 8px;font-size:11px;font-weight:700;transform:rotate(-5deg);animation:stamp-pop 540ms .4s both cubic-bezier(.2,.8,.2,1)}
+.home .hcc-reacts {display:flex;gap:5px;margin-top:10px}
+.home .hcc-reacts .react-chip {min-width:48px;min-height:48px;padding:4px;display:flex;gap:3px;justify-content:center}
+.home .hero-orbit-item {animation:sticker-pop 540ms .5s both cubic-bezier(.23,1,.32,1);opacity:1;z-index:3}
+.home .hero-orbit-item *, .home .orbit-tile {animation:none}
+.home .orbit-1 {top:4%;left:0;right:auto;bottom:auto}
+.home .orbit-3 {top:5%;right:8%;left:auto;bottom:auto}
+.home .orbit-4 {top:48%;left:0;right:auto;bottom:auto}
+.home .orbit-5 {top:auto;left:8%;right:auto;bottom:0}
+.home .orbit-6 {top:auto;right:0;left:auto;bottom:0}
+.home .orbit-desk {display:block}
+.home .btn:active, .home .react-chip:active {transform:translate(3px,3px);box-shadow:0 0 0 var(--hard)}
+.home .privacy-grid {grid-template-columns:1fr;max-width:920px}
+.home .privacy-trend {display:block;max-width:480px;width:100%;height:100px;margin-top:20px}
+.home .section-subline {color:var(--text-orange)}
+.home .how-phone picture {display:block}
+@keyframes checkin-drop {from{opacity:0;transform:translateY(-24px) rotate(8deg)}to{opacity:1;transform:translateY(0) rotate(4deg)}}
+@keyframes stamp-pop {from{opacity:0;transform:scale(1.3) rotate(-5deg)}to{opacity:1;transform:scale(1) rotate(-5deg)}}
+@keyframes sticker-pop {from{opacity:0;transform:translateY(12px) scale(.8)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .home {--text-orange:#FFC39B}}
+:root[data-theme=dark] .home {--text-orange:#FFC39B}
+@media(max-width:767px){
+ .home .hero {padding:30px 0 28px}
+ .home .hero-center {display:flex;flex-direction:column;gap:24px}
+ .home .hero-copy-stack {order:0;width:100%}
+ .home .hero h1 {font-size:42px;line-height:1.18;letter-spacing:-.04em}
+ .home .hero .lede {font-size:15px;line-height:1.65;margin:20px 0}
+ .home .hero-cta {flex-direction:column;align-items:stretch;gap:10px}
+ .home .hero-cta .btn {width:100%;min-height:52px}
+ .home .hero-stage {order:1;flex:none;height:430px;max-width:400px}
+ .home .hero-phone-wrap {width:188px;left:7%;top:0}
+ .home .phone-hero {width:188px}
+ .home .hero-checkin-card {width:208px;top:145px;right:0;padding:10px}
+ .home .hcc-photo {height:135px}
+ .home .hcc-reacts {gap:2px;margin-top:6px}
+ .home .hcc-reacts .react-chip {min-width:44px;min-height:48px}
+ .home .hcc-stamp {font-size:10px;left:-5px;padding:5px}
+ .home .hero-orbit-item .orbit-tile {width:44px;height:44px}
+ .home .orbit-1 {left:0;top:0}.home .orbit-3 {right:0;top:25px}.home .orbit-4 {left:0;top:43%}.home .orbit-5 {left:5%;bottom:0}.home .orbit-6 {right:0;bottom:0}
+}
+@media(prefers-reduced-motion:reduce){.home *, .home *::before, .home *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}.home .hero-checkin-card{opacity:1}.home .hero-orbit-item{opacity:1}}
+
+.home .hcc-photo {width:100%;flex:none}
+.home .hero-orbit-item .orbit-tile {transform:none}
+
+.home .photo-credits {padding-top:28px;font-size:12px;line-height:1.8}.home .photo-credits a{text-decoration:underline}.home .photo-credits p{margin:0 0 8px}
