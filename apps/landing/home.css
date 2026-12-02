@@ -577,3 +577,14 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
 /* Count-free app-region crops retain their actual proportions. */
 .home .phone picture,.home .phone .scr-img {aspect-ratio:auto;object-fit:contain}
 .home .real-screen-note {max-width:100%;text-align:center;line-height:1.4}
+/* p6: app-screen loops, shared light artwork in both themes. */
+.home .phone .app-loop { display: block; width: 100%; height: auto; aspect-ratio: 420 / 908; object-fit: cover; border-radius: 28px; }
+.home .how-card .app-loop { border-radius: 15px; }
+.home .phone-loop { width: min(232px, 100%); margin: 0 auto; padding: 6px; border-radius: 34px; }
+.home .squad-preview, .home .finish-preview { min-width: 0; display: grid; gap: 28px; }
+.home .finish-preview .finish-fan { height: 420px; }
+@media (min-width: 1200px) {
+  .home .squad-preview { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; align-items: center; }
+  .home .squad-preview .phone-loop { width: 190px; }
+  .home .squad-preview .squad-wall { padding: 16px; }
+}

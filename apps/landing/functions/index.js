@@ -1,5 +1,11 @@
 // English home copy is rendered by the Pages Function, never bundled into the shared script.
 const EN = {
+  "loop_1_aria": "Create a 30 nights of reading journey",
+  "loop_2_aria": "Take a photo and post a check-in",
+  "loop_3_aria": "Browse daily photos on a seven-column calendar",
+  "loop_4_aria": "Saturday morning group adds photos and reactions",
+  "loop_5_aria": "Look back at the first photo, full roll and daily marks",
+
   "beta_waitlist_help": "To join the waitlist, enable JavaScript and reload this page.",
   "dock_ios": "iOS waitlist",
   "recap_alt": "Detail of an Ourney recap poster",
