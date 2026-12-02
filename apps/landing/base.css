@@ -1398,3 +1398,7 @@ body[data-doc] .footer { padding-bottom: calc(48px + env(safe-area-inset-bottom)
 }
 
 .tile-study{background:var(--pastel-study)}.tile-flame{background:var(--pastel-trip)}.tile-couple{background:var(--pastel-couple)}.tile-workout{background:var(--pastel-workout)}.tile-trip{background:var(--pastel-weight)}.tile-trophy{background:var(--pastel-custom)}
+/* The 404 card shares the original home action group. */
+.hero-cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:18px;width:100%}
+@media(max-width:767px){.hero-cta .btn-primary,.hero-cta .btn-secondary{width:100%;max-width:340px}}
+@media(max-width:359px){.hero-cta{margin-top:8px;gap:8px}.hero-cta .btn-primary,.hero-cta .btn-secondary{min-height:48px;padding:6px 16px;font-size:.9rem}}
