@@ -75,5 +75,15 @@
   });
   if (form) { form.hidden = false; $('waitlist-help').hidden = true; }
 
-  // VIDEO
+  
+  const video = $('bakery-video');
+  $('play-video')?.addEventListener('click', async () => {
+    $('play-video').hidden = true; video.hidden = false;
+    video.src = '/assets/video/ourney-bakery-720.mp4'; video.focus();
+    try { await video.play(); } catch (_) { /* Native controls allow retry. */ }
+  }, { once: true });
+  ['play', 'pause', 'ended', 'error'].forEach(type => video?.addEventListener(type, () => {
+    playing = !video.paused && !video.ended && !video.error; updateDock();
+  }));
+
 })();

@@ -18,6 +18,7 @@ const mime = {
   '.avif': 'image/avif',
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
+  '.mp4': 'video/mp4',
 };
 
 async function landingContext(browser, options) {
@@ -160,5 +161,23 @@ test(`${engine} submits only iOS JSON to an intercepted waitlist and recovers af
   const noJS = await landingContext(browser,{javaScriptEnabled:false}); const fallback = await noJS.newPage(); await fallback.goto(site);
   assert.equal(await fallback.locator('#waitlist-form').isVisible(),false);
   assert.equal(await fallback.locator('#waitlist-help').isVisible(),true);
+});
+
+test(`${engine} defers video and screenshot requests until keyboard activation`, async (t) => {
+  const browser = await launch(); t.after(() => browser.close());
+  const context = await landingContext(browser,{viewport:{width:390,height:844}});
+  const page = await context.newPage(); const media = [];
+  page.on('request',r => {if (/\.mp4|home-j-/.test(r.url())) media.push(r.url());});
+  await page.goto(site); await page.locator('#play-video').scrollIntoViewIfNeeded();
+  assert.deepEqual(media, []);
+  await page.locator('[data-screen]').first().focus(); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#screen-dialog').evaluate(el=>el.open),true);
+  await page.keyboard.press('Escape'); assert.equal(await page.locator('#screen-dialog').evaluate(el=>el.open),false);
+  await page.locator('#play-video').focus(); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#bakery-video').getAttribute('src'),'/assets/video/ourney-bakery-720.mp4');
+  await page.waitForFunction(()=>document.querySelector('#bakery-video').readyState>=2);
+  await page.locator('#bakery-video').evaluate(el=>el.play());
+  assert.equal(await page.locator('.dock').isVisible(),false);
+  assert.ok(media.some(url=>url.endsWith('.mp4')));
 });
 
