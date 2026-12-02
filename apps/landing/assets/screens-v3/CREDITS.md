@@ -70,3 +70,7 @@ Licences: [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), [CC BY 4.0]
 Photo use by scene: bakery ? learning and couple; hoa-don ? reading and camera; nhom-chat ? running, wellbeing, running share and wrapped; photocopy ? food travel and travel share.
 
 The home page also reuses p02-trang-trang, p04-danh-dau and p05-lat-trang as study Polaroids, L6-ho as the hero photo, and H1-duong-chay as the running photo. Home derivatives are resized to at most 600px. Hero phone derivatives are resized to 390 x 844 from these actual app captures. Their original source licences and authors are listed above and in the footer.
+
+## Hero Polaroid location verification (2026-12-02)
+
+`assets/real/travel.webp` derives from `xa-ma-gan/L6-ho.jpg`: Francisco Anzola, **Hoan Kiem Lake, Hanoi**, 7 June 2012, Flickr photo 7162746509. Verified source and CC BY 2.0 licence: https://commons.wikimedia.org/wiki/File:Hoan_Kiem_Lake_(7162746509).jpg . The hero Polaroid now says Hanoi; it is not a Da Lat photograph. Existing resize/crop attribution applies.

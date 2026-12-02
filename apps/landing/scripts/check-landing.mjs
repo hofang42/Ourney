@@ -168,3 +168,39 @@ test(`${engine} submits JSON and shows failures and enrollment independently of 
     body: { email: 'reader@example.test', lang: 'en', platforms: ['ios'], source: 'landing', website: '' },
   }));
 });
+
+test(`${engine} keeps the waitlist email field single-line in both responsive themes`, async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  for (const width of [390, 1440]) {
+    for (const colorScheme of ['light', 'dark']) {
+      const context = await landingContext(browser, {
+        viewport: { width, height: 844 }, colorScheme, reducedMotion: 'reduce',
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto(landingUrl);
+        await page.locator('#email').waitFor({ state: 'visible' });
+        const field = await page.locator('#email').evaluate((el) => {
+          const style = getComputedStyle(el);
+          return {
+            height: el.getBoundingClientRect().height,
+            flexGrow: style.flexGrow, flexBasis: style.flexBasis,
+            borderWidth: style.borderTopWidth, borderStyle: style.borderTopStyle,
+            radius: style.borderTopLeftRadius, background: style.backgroundColor,
+          };
+        });
+        assert.equal(field.height, 52, `${width}/${colorScheme}: single-line height`);
+        assert.equal(field.flexGrow, '0');
+        assert.equal(field.flexBasis, 'auto');
+        assert.equal(field.borderWidth, '2px');
+        assert.equal(field.borderStyle, 'solid');
+        assert.equal(field.radius, '16px');
+        assert.equal(field.background, colorScheme === 'dark' ? 'rgb(37, 34, 30)' : 'rgb(255, 255, 255)');
+        assert.match(await page.locator('#hcc-title').innerText(), /Hanoi/);
+      } finally {
+        await context.close();
+      }
+    }
+  }
+});

@@ -45,7 +45,7 @@ const EN = {
   "ticket_sub_android": "Direct install (Ourney.apk)",
   "ticket_sub_ios": "For iPhone",
   "hero_phone_alt": "Ourney Da Lat journey screen, version 1.2.8",
-  "hcc_t0": "Da Lat, 7 days · Day 3/7",
+  "hcc_t0": "Hanoi, 7 days · Day 3/7",
   "hero_lede": "One photo a day for what you want to keep up. Keep it for yourself, or take photos with friends.",
   "hero_cta_primary": "Android APK / iOS waitlist",
   "hero_cta_secondary": "see 6 layouts",
@@ -163,7 +163,7 @@ const EN = {
   "footer_privacy_policy": "privacy policy",
   "footer_terms": "terms",
   "footer_support": "support",
-  "hero_cycle_0": "Da Lat, 7 days · Day 3/7",
+  "hero_cycle_0": "Hanoi, 7 days · Day 3/7",
   "hero_cycle_1": "Morning run · 5.4 km",
   "hero_cycle_2": "Learn English · Day 3/30",
   "rx_clap": "Clap reaction for {who} ({n})",
@@ -246,7 +246,7 @@ const EN = {
   "how_s1_alt": "Set the name, duration and visibility for a new journey",
   "how_s2_alt": "Ourney camera screen with the shutter in the middle of the dock",
   "how_s3_alt": "Ourney travel poster export screen",
-  "credit_lake": "Francisco Anzola · Lake",
+  "credit_lake": "Francisco Anzola · Hoan Kiem Lake, Hanoi",
   "credit_book": "Jo Naylor · Book",
   "credit_track": "Mikepascoe · Running track (CC0)"
 };

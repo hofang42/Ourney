@@ -510,7 +510,9 @@ body.home { --text-orange: #B4470F; }
 .home .beta-ios-lead { margin: 0px 0px 20px; line-height: 1.7; }
 .home .beta-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .home .beta-form label { font-size: 14px; font-weight: 700; }
-.home .beta-form input { width: 100%; min-height: 52px; }
+.home .beta-form input:not(.hp) { flex: 0 0 auto; width: 100%; height: 52px; min-height: 52px; max-height: 52px; border: 2px solid var(--outline); border-radius: var(--r-field); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-md); }
+.home .beta-form input::placeholder { color: var(--muted); }
+.home .beta-form input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 3px 3px 0 var(--danger); }
 .home .beta-form .hp { display: none; }
 .home .beta-form button { align-self: flex-start; margin-top: 4px; min-height: 52px; }
 .home .mobile-dock-cta { gap: 10px; background: var(--bg); backdrop-filter: none; }
