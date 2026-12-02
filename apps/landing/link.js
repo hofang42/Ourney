@@ -1830,7 +1830,7 @@
     document.querySelectorAll('[data-home-link]').forEach((el) => {
       el.setAttribute('href', homeHref);
     });
-    const betaHref = curLang === 'en' ? '/?lang=en#tai' : '/#tai';
+    const betaHref = curLang === 'en' ? '/?lang=en#beta' : '/#beta';
     document.querySelectorAll('[data-beta-link]').forEach((el) => {
       el.setAttribute('href', betaHref);
     });
@@ -1841,7 +1841,7 @@
         curLang === 'en' ? 'lang=en' : '',
         targetPlat ? `plat=${targetPlat}` : ''
       ].filter(Boolean).join('&');
-      const waitlistHref = waitlistQuery ? `/?${waitlistQuery}#iphone` : '/#iphone';
+      const waitlistHref = waitlistQuery ? `/?${waitlistQuery}#beta-waitlist-box` : '/#beta-waitlist-box';
       el.setAttribute('href', waitlistHref);
     });
 

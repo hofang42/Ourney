@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="vi"><head>
+<html lang="vi">
+<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Beta waitlist endpoint (supabase/functions/waitlist-signup). -->
   <meta name="ourney-waitlist-endpoint" content="https://dmgpwpaouiphhrtukcie.supabase.co/functions/v1/waitlist-signup">
-  <title>Ourney · Nhật ký ảnh theo ngày cho việc bạn muốn làm đều</title>
-  <meta name="description" content="Mỗi lần làm, chụp một tấm. Ourney xếp ảnh theo ngày trong từng hành trình và ghép thành câu chuyện khi bạn xong. Android tải APK, iPhone có danh sách chờ.">
+  <title>Ourney · Góp tấm hình, giữ nhịp mình · nhật ký ảnh mỗi ngày</title>
+  <meta name="description" content="Nhật ký ảnh cho việc bạn muốn làm đều: học tiếng Anh, chạy bộ, giảm cân, du lịch, đọc sách. Mỗi lần check-in là một tấm hình, lưu riêng hoặc cùng hội bạn.">
   <link rel="canonical" href="https://ourney.tech/" id="link-canonical">
   <link rel="alternate" hreflang="vi" href="https://ourney.tech/">
   <link rel="alternate" hreflang="en" href="https://ourney.tech/?lang=en">
@@ -15,20 +16,20 @@
   <meta property="og:locale" content="vi_VN" id="meta-og-locale">
   <meta property="og:locale:alternate" content="en_US" id="meta-og-locale-alt">
   <meta property="og:url" content="https://ourney.tech/" id="meta-og-url">
-  <meta property="og:title" content="Ourney · Nhật ký ảnh theo ngày cho việc bạn muốn làm đều" id="meta-og-title">
-  <meta property="og:description" content="Mỗi lần làm, chụp một tấm. Ourney xếp ảnh theo ngày trong từng hành trình và ghép thành câu chuyện khi bạn xong. Android tải APK, iPhone có danh sách chờ." id="meta-og-desc">
+  <meta property="og:title" content="Ourney · Góp tấm hình, giữ nhịp mình" id="meta-og-title">
+  <meta property="og:description" content="Nhật ký ảnh cho việc bạn muốn làm đều: học tiếng Anh, chạy bộ, giảm cân, du lịch, đọc sách. Mỗi lần check-in là một tấm hình, lưu riêng hoặc cùng hội bạn." id="meta-og-desc">
   <meta property="og:image" content="https://ourney.tech/assets/og/og-default.png" id="meta-og-image">
   <meta property="og:image:secure_url" content="https://ourney.tech/assets/og/og-default.png" id="meta-og-image-secure">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Ourney: nhật ký ảnh theo ngày. Có bản Android, bản iPhone đang có danh sách chờ." id="meta-og-image-alt">
+  <meta property="og:image:alt" content="Ourney: Góp tấm hình, giữ nhịp mình. Nhật ký ảnh mỗi ngày trên Android và iOS" id="meta-og-image-alt">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://ourney.tech/" id="meta-tw-url">
-  <meta name="twitter:title" content="Ourney · Nhật ký ảnh theo ngày cho việc bạn muốn làm đều" id="meta-tw-title">
-  <meta name="twitter:description" content="Mỗi lần làm, chụp một tấm. Ourney xếp ảnh theo ngày trong từng hành trình và ghép thành câu chuyện khi bạn xong. Android tải APK, iPhone có danh sách chờ." id="meta-tw-desc">
+  <meta name="twitter:title" content="Ourney · Góp tấm hình, giữ nhịp mình" id="meta-tw-title">
+  <meta name="twitter:description" content="Nhật ký ảnh cho việc bạn muốn làm đều: học tiếng Anh, chạy bộ, giảm cân, du lịch, đọc sách. Mỗi lần check-in là một tấm hình, lưu riêng hoặc cùng hội bạn." id="meta-tw-desc">
   <meta name="twitter:image" content="https://ourney.tech/assets/og/og-default.png" id="meta-tw-image">
-  <meta name="twitter:image:alt" content="Ourney: nhật ký ảnh theo ngày. Có bản Android, bản iPhone đang có danh sách chờ." id="meta-tw-image-alt">
+  <meta name="twitter:image:alt" content="Ourney: Góp tấm hình, giữ nhịp mình. Nhật ký ảnh mỗi ngày trên Android và iOS" id="meta-tw-image-alt">
   <meta property="og:see_also" content="https://www.tiktok.com/@ourney.official">
   <meta name="theme-color" content="#FFF8EE" id="meta-theme-light" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1B1916" id="meta-theme-dark" media="(prefers-color-scheme: dark)">
@@ -40,161 +41,1052 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="preload" href="/assets/fonts/BricolageGrotesque-Bold.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="/assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "https://ourney.tech/#organization",
-      "name": "Ourney",
-      "slogan": "Góp tấm hình, giữ nhịp mình",
-      "url": "https://ourney.tech/",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://ourney.tech/assets/brand/icon-512.png",
-        "width": 512,
-        "height": 512
-      },
-      "image": "https://ourney.tech/assets/og/og-default.png",
-      "description": "Mỗi lần làm, chụp một tấm. Ourney xếp ảnh theo ngày trong từng hành trình và ghép thành câu chuyện khi bạn xong. Android tải APK, iPhone có danh sách chờ.",
-      "sameAs": [
-        "https://www.tiktok.com/@ourney.official"
-      ]
-    },
-    {
-      "@type": "WebSite",
-      "@id": "https://ourney.tech/#website",
-      "url": "https://ourney.tech/",
-      "name": "Ourney",
-      "alternateName": "ourney.tech",
-      "description": "Mỗi lần làm, chụp một tấm. Ourney xếp ảnh theo ngày trong từng hành trình và ghép thành câu chuyện khi bạn xong. Android tải APK, iPhone có danh sách chờ.",
-      "inLanguage": [
-        "vi-VN",
-        "en-US"
-      ],
-      "publisher": {
-        "@id": "https://ourney.tech/#organization"
-      }
-    },
-    {
-      "@type": [
-        "MobileApplication",
-        "SoftwareApplication"
-      ],
-      "@id": "https://ourney.tech/#app",
-      "name": "Ourney",
-      "url": "https://ourney.tech/",
-      "operatingSystem": "Android",
-      "applicationCategory": "LifestyleApplication",
-      "inLanguage": [
-        "vi-VN",
-        "en-US"
-      ],
-      "image": "https://ourney.tech/assets/og/og-default.png",
-      "description": "Mỗi lần làm, chụp một tấm. Ourney xếp ảnh theo ngày trong từng hành trình và ghép thành câu chuyện khi bạn xong. Android tải APK, iPhone có danh sách chờ.",
-      "publisher": {
-        "@id": "https://ourney.tech/#organization"
-      },
-      "offers": [
-        {
-          "@type": "Offer",
-          "name": "Ourney Android Beta APK",
-          "price": "0",
-          "priceCurrency": "USD",
-          "availability": "https://schema.org/InStock",
-          "url": "https://ourney.tech/Ourney.apk"
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://ourney.tech/#organization",
+        "name": "Ourney",
+        "slogan": "Góp tấm hình, giữ nhịp mình",
+        "url": "https://ourney.tech/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://ourney.tech/assets/brand/icon-512.png",
+          "width": 512,
+          "height": 512
         },
-        {
-          "@type": "Offer",
-          "name": "Ourney iOS Beta Waitlist",
-          "price": "0",
-          "priceCurrency": "USD",
-          "availability": "https://schema.org/PreOrder",
-          "url": "https://ourney.tech/#iphone"
+        "image": "https://ourney.tech/assets/og/og-default.png",
+        "description": "Nhật ký ảnh cho việc bạn muốn làm đều: học tiếng Anh, chạy bộ, giảm cân, du lịch, đọc sách. Mỗi lần check-in là một tấm hình, lưu riêng hoặc cùng hội bạn.",
+        "sameAs": [
+          "https://www.tiktok.com/@ourney.official"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://ourney.tech/#website",
+        "url": "https://ourney.tech/",
+        "name": "Ourney",
+        "alternateName": "ourney.tech",
+        "description": "Nhật ký ảnh cho việc bạn muốn làm đều: học tiếng Anh, chạy bộ, giảm cân, du lịch, đọc sách. Mỗi lần check-in là một tấm hình, lưu riêng hoặc cùng hội bạn.",
+        "inLanguage": ["vi-VN", "en-US"],
+        "publisher": {
+          "@id": "https://ourney.tech/#organization"
         }
-      ]
-    }
-  ]
-}
-</script>
-  <script>try{var t=localStorage.getItem('ourney-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
-  <link rel="stylesheet" href="/home.css">
+      },
+      {
+        "@type": ["MobileApplication", "SoftwareApplication"],
+        "@id": "https://ourney.tech/#app",
+        "name": "Ourney",
+        "url": "https://ourney.tech/",
+        "operatingSystem": "iOS, Android",
+        "applicationCategory": "LifestyleApplication",
+        "inLanguage": ["vi-VN", "en-US"],
+        "image": "https://ourney.tech/assets/og/og-default.png",
+        "screenshot": [
+          "https://ourney.tech/assets/screens/hub.webp",
+          "https://ourney.tech/assets/screens/j-ielts.webp",
+          "https://ourney.tech/assets/screens/j-run.webp",
+          "https://ourney.tech/assets/screens/j-travel.webp"
+        ],
+        "description": "Nhật ký ảnh cho việc bạn muốn làm đều: học tiếng Anh, chạy bộ, giảm cân, du lịch, đọc sách. Mỗi lần check-in là một tấm hình, lưu riêng hoặc cùng hội bạn.",
+        "publisher": {
+          "@id": "https://ourney.tech/#organization"
+        },
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Ourney Android Beta APK",
+            "price": "0",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "url": "https://ourney.tech/Ourney.apk"
+          },
+          {
+            "@type": "Offer",
+            "name": "Ourney iOS Beta Waitlist",
+            "price": "0",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/PreOrder",
+            "url": "https://ourney.tech/#beta-waitlist-box"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <script>
+    (function () {
+      var d = document.documentElement;
+      try {
+        if (sessionStorage.getItem('ourney-intro-seen') === '1') d.classList.add('intro-seen');
+        var t = localStorage.getItem('ourney-theme');
+        if (t === 'light' || t === 'dark') {
+          d.dataset.theme = t;
+          var m = t === 'dark' ? 'all' : 'not all';
+          var mo = new MutationObserver(function () {
+            var s = d.querySelectorAll('source.src-dark');
+            for (var i = 0; i < s.length; i++) if (s[i].media !== m) s[i].media = m;
+          });
+          mo.observe(d, { childList: true, subtree: true });
+          addEventListener('DOMContentLoaded', function () { mo.disconnect(); }, { once: true });
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<a class="skip" href="#main" data-copy="c0">Đến nội dung</a>
-<header><nav class="wrap nav" aria-label="Điều hướng chính" data-copy-aria-label="c150"><a class="brand" href="/" aria-label="Ourney"><img src="/assets/brand/wordmark.svg" width="112" height="32" alt="ourney" data-copy-alt="c33"></a><div class="nav-links"><a href="#cach-dung" data-copy="c1">Cách dùng</a><a href="#rieng-tu" data-copy="c2">Riêng tư</a><a href="#hoi-dap" data-copy="c3">Hỏi đáp</a></div><div class="nav-actions"><a id="language" href="?lang=en" lang="en" aria-label="Read in English" data-copy="c4" data-copy-aria-label="c151">EN</a><button id="theme-toggle" type="button" aria-label="Đổi giao diện sáng hoặc tối" aria-pressed="false" data-copy-aria-label="c149"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z" fill="none" stroke="currentColor" stroke-width="2"></path></svg></button><a class="button compact" data-platform-cta="" href="#tai" data-copy="c5">Tải Ourney</a></div></nav></header>
-<main id="main">
-<section class="wrap hero" aria-labelledby="hero-title"><div class="hero-copy"><h1 id="hero-title"><span data-copy="c6" class="hero-title-first">Mỗi lần làm, chụp một tấm.</span><br> <span data-copy="c7">Ourney xếp chúng theo ngày.</span></h1><p class="lede" data-copy="c8">Mỗi việc bạn muốn làm đều, như học nướng bánh hay chạy bộ, có một hành trình riêng. Khi hành trình kết thúc, Ourney ghép ảnh thành một câu chuyện để bạn xem lại.</p><div id="hero-actions"><a id="hero-cta" class="button" href="/Ourney.apk" data-copy="c9">Tải Ourney cho Android</a><p id="hero-note" class="small" data-copy="c10">Tải xong, mở file để cài.</p><a id="hero-ios" href="#iphone" data-copy="c11">Dùng iPhone? Đăng ký danh sách chờ</a></div></div><div class="photo-story"><div class="photo-line"><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/01-160.avif 160w, /assets/photos/bakery/01-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/01-320.webp" srcset="/assets/photos/bakery/01-160.webp 160w, /assets/photos/bakery/01-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" alt="Bột vừa nhào trong âu thủy tinh, ngày 03/08" data-copy-alt="c160"></picture><figcaption>03/08</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/02-160.avif 160w, /assets/photos/bakery/02-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/02-320.webp" srcset="/assets/photos/bakery/02-160.webp 160w, /assets/photos/bakery/02-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" alt="Mẻ bánh mì đầu bị xẹp, ngày 06/08" data-copy-alt="c161"></picture><figcaption>06/08</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/03-160.avif 160w, /assets/photos/bakery/03-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/03-320.webp" srcset="/assets/photos/bakery/03-160.webp 160w, /assets/photos/bakery/03-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" alt="Bột đã nở trong âu thủy tinh, ngày 10/08" data-copy-alt="c162"></picture><figcaption>10/08</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/04-160.avif 160w, /assets/photos/bakery/04-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/04-320.webp" srcset="/assets/photos/bakery/04-160.webp 160w, /assets/photos/bakery/04-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Hai ổ bánh đã tạo hình, ngày 18/08" data-copy-alt="c163"></picture><figcaption>18/08</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/05-160.avif 160w, /assets/photos/bakery/05-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/05-320.webp" srcset="/assets/photos/bakery/05-160.webp 160w, /assets/photos/bakery/05-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bánh tròn trong lò nướng, ngày 27/08" data-copy-alt="c164"></picture><figcaption>27/08</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/06-160.avif 160w, /assets/photos/bakery/06-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/06-320.webp" srcset="/assets/photos/bakery/06-160.webp 160w, /assets/photos/bakery/06-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Hai ổ bánh nướng vàng, ngày 08/09" data-copy-alt="c165"></picture><figcaption>08/09</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/07-160.avif 160w, /assets/photos/bakery/07-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/07-320.webp" srcset="/assets/photos/bakery/07-160.webp 160w, /assets/photos/bakery/07-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bột thường và bột cacao, ngày 20/09" data-copy-alt="c166"></picture><figcaption>20/09</figcaption></figure></div><div class="photo-line second"><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/08-160.avif 160w, /assets/photos/bakery/08-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/08-320.webp" srcset="/assets/photos/bakery/08-160.webp 160w, /assets/photos/bakery/08-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Cuộn bánh sừng bò hai màu, ngày 02/10" data-copy-alt="c167"></picture><figcaption>02/10</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/09-160.avif 160w, /assets/photos/bakery/09-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/09-320.webp" srcset="/assets/photos/bakery/09-160.webp 160w, /assets/photos/bakery/09-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bánh sừng bò xếp trên giấy nướng, ngày 14/10" data-copy-alt="c168"></picture><figcaption>14/10</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/10-160.avif 160w, /assets/photos/bakery/10-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/10-320.webp" srcset="/assets/photos/bakery/10-160.webp 160w, /assets/photos/bakery/10-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Âu đầy bánh sừng bò, ngày 24/10" data-copy-alt="c169"></picture><figcaption>24/10</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/11-160.avif 160w, /assets/photos/bakery/11-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/11-320.webp" srcset="/assets/photos/bakery/11-160.webp 160w, /assets/photos/bakery/11-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bánh quy trong hộp giấy, ngày 31/10" data-copy-alt="c170"></picture><figcaption>31/10</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/12-160.avif 160w, /assets/photos/bakery/12-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/12-320.webp" srcset="/assets/photos/bakery/12-160.webp 160w, /assets/photos/bakery/12-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bánh biscotti đã đóng hộp, ngày 05/11" data-copy-alt="c171"></picture><figcaption>05/11</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/13-160.avif 160w, /assets/photos/bakery/13-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/13-320.webp" srcset="/assets/photos/bakery/13-160.webp 160w, /assets/photos/bakery/13-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Những túi bánh trên kệ gỗ, ngày 14/11" data-copy-alt="c172"></picture><figcaption>14/11</figcaption></figure><figure class="print"><picture><source type="image/avif" srcset="/assets/photos/bakery/14-160.avif 160w, /assets/photos/bakery/14-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/14-320.webp" srcset="/assets/photos/bakery/14-160.webp 160w, /assets/photos/bakery/14-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Tủ kính đầy bánh, ngày 20/11" data-copy-alt="c173"></picture><figcaption>20/11</figcaption></figure></div><p class="small" data-copy="c12">Ảnh minh hoạ: hành trình học nướng bánh, 14 tấm từ 03/08 đến 20/11.</p></div></section>
-<section class="section" id="cach-dung"><div class="wrap"><h2 data-copy="c13">Bạn còn nhớ mẻ bánh đầu tiên trông thế nào không?</h2><p class="section-sub" data-copy="c14">Trong Ourney, tấm đó nằm ở ô đầu của lịch ảnh. Mẻ sau xếp ngay sau nó.</p><div class="how-layout"><div class="calendar-paper" id="calendar"><div class="calendar-heading"><h3 data-copy="c15">Học nướng bánh</h3><span>08 / 2026</span></div><div class="weekdays" aria-hidden="true"><span data-copy="c16">T2</span><span data-copy="c17">T3</span><span data-copy="c18">T4</span><span data-copy="c19">T5</span><span data-copy="c20">T6</span><span data-copy="c21">T7</span><span data-copy="c22">CN</span></div><div class="calendar-grid" role="group" aria-label="Lịch ảnh tháng 8 năm 2026" data-copy-aria-label="c153"><div class="calendar-day"></div><div class="calendar-day"></div><div class="calendar-day"></div><div class="calendar-day"></div><div class="calendar-day"></div><div class="calendar-day"><span>01</span></div><div class="calendar-day"><span>02</span></div><div class="calendar-day first-photo"><span>03</span><picture><source type="image/avif" srcset="/assets/photos/bakery/01-160.avif 160w, /assets/photos/bakery/01-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/01-320.webp" srcset="/assets/photos/bakery/01-160.webp 160w, /assets/photos/bakery/01-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bột vừa nhào trong âu thủy tinh, ngày 03/08" data-copy-alt="c160"></picture></div><div class="calendar-day"><span>04</span></div><div class="calendar-day"><span>05</span></div><div class="calendar-day"><span>06</span><picture><source type="image/avif" srcset="/assets/photos/bakery/02-160.avif 160w, /assets/photos/bakery/02-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/02-320.webp" srcset="/assets/photos/bakery/02-160.webp 160w, /assets/photos/bakery/02-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Mẻ bánh mì đầu bị xẹp, ngày 06/08" data-copy-alt="c161"></picture></div><div class="calendar-day"><span>07</span></div><div class="calendar-day"><span>08</span></div><div class="calendar-day"><span>09</span></div><div class="calendar-day"><span>10</span><picture><source type="image/avif" srcset="/assets/photos/bakery/03-160.avif 160w, /assets/photos/bakery/03-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/03-320.webp" srcset="/assets/photos/bakery/03-160.webp 160w, /assets/photos/bakery/03-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bột đã nở trong âu thủy tinh, ngày 10/08" data-copy-alt="c162"></picture></div><div class="calendar-day"><span>11</span></div><div class="calendar-day"><span>12</span></div><div class="calendar-day"><span>13</span></div><div class="calendar-day"><span>14</span></div><div class="calendar-day"><span>15</span></div><div class="calendar-day"><span>16</span></div><div class="calendar-day"><span>17</span></div><div class="calendar-day"><span>18</span><picture><source type="image/avif" srcset="/assets/photos/bakery/04-160.avif 160w, /assets/photos/bakery/04-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/04-320.webp" srcset="/assets/photos/bakery/04-160.webp 160w, /assets/photos/bakery/04-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Hai ổ bánh đã tạo hình, ngày 18/08" data-copy-alt="c163"></picture></div><div class="calendar-day"><span>19</span></div><div class="calendar-day"><span>20</span></div><div class="calendar-day"><span>21</span></div><div class="calendar-day"><span>22</span></div><div class="calendar-day"><span>23</span></div><div class="calendar-day"><span>24</span></div><div class="calendar-day"><span>25</span></div><div class="calendar-day"><span>26</span></div><div class="calendar-day"><span>27</span><picture><source type="image/avif" srcset="/assets/photos/bakery/05-160.avif 160w, /assets/photos/bakery/05-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/05-320.webp" srcset="/assets/photos/bakery/05-160.webp 160w, /assets/photos/bakery/05-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bánh tròn trong lò nướng, ngày 27/08" data-copy-alt="c164"></picture></div><div class="calendar-day"><span>28</span></div><div class="calendar-day"><span>29</span></div><div class="calendar-day"><span>30</span></div><div class="calendar-day"><span>31</span></div><div class="calendar-day"></div><div class="calendar-day"></div><div class="calendar-day"></div><div class="calendar-day"></div><div class="calendar-day"></div><div class="calendar-day"></div></div><p class="small">03/08 · 06/08 · 10/08 · 18/08 · 27/08</p></div><ol class="steps"><li><h3 data-copy="c23">Tạo hành trình</h3><p data-copy="c24">Chọn một trong sáu kiểu và đặt tên. Kiểu Tự đặt hỏi thêm một dòng: vì sao bạn bắt đầu.</p></li><li><h3 data-copy="c25">Chụp mỗi lần làm</h3><p data-copy="c26">Bấm nút chụp ở giữa thanh dưới, hoặc chọn ảnh có sẵn trong máy. Mất mạng thì ảnh lưu trên máy, có mạng sẽ tự gửi.</p></li><li><h3 data-copy="c27">Xem lại theo ngày</h3><p data-copy="c28">Ảnh vào đúng ô ngày của nó. Một ngày chụp nhiều tấm cũng được.</p></li></ol></div></div></section>
-<section class="section finish" id="ve-dich"><div class="wrap"><h2 data-copy="c29">Khi hành trình kết thúc, ảnh thành một câu chuyện</h2><p class="section-sub" data-copy="c30">Trang đầu nhắc lại câu bạn viết hôm bắt đầu. Các trang sau là tấm đầu tiên, cả cuộn ảnh và lời nhắn dài nhất bạn từng ghi.</p><div class="story-cards" tabindex="0" role="region" aria-label="Ba trang câu chuyện, cuộn ngang để xem" data-copy-aria-label="c152"><article class="story-card opening"><p class="eyebrow" data-copy="c31">NGÀY ĐẦU · 03/08</p><h3 data-copy="c15">Học nướng bánh</h3><div class="story-photo"><picture><source type="image/avif" srcset="/assets/photos/bakery/01-160.avif 160w, /assets/photos/bakery/01-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/01-320.webp" srcset="/assets/photos/bakery/01-160.webp 160w, /assets/photos/bakery/01-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bột vừa nhào trong âu thủy tinh, ngày 03/08" data-copy-alt="c160"></picture></div><p data-copy="c32">Ngày đầu bạn viết: "để mở một tiệm bánh nhỏ"</p><span class="card-brand">ourney</span></article><article class="story-card"><p class="eyebrow" data-copy="c34">TẤM ĐẦU TIÊN</p><h3 data-copy="c35">Lần check-in đầu tiên, ngày 03/08</h3><div class="story-photo"><picture><source type="image/avif" srcset="/assets/photos/bakery/01-160.avif 160w, /assets/photos/bakery/01-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/01-320.webp" srcset="/assets/photos/bakery/01-160.webp 160w, /assets/photos/bakery/01-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bột vừa nhào trong âu thủy tinh, ngày 03/08" data-copy-alt="c160"></picture></div><span class="card-brand">ourney</span></article><article class="story-card roll"><p class="eyebrow" data-copy="c36">CẢ CUỘN ẢNH</p><h3 data-copy="c37">14 khoảnh khắc trong 14 ngày</h3><div class="roll-grid"><picture><source type="image/avif" srcset="/assets/photos/bakery/01-160.avif 160w, /assets/photos/bakery/01-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/01-320.webp" srcset="/assets/photos/bakery/01-160.webp 160w, /assets/photos/bakery/01-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Bột vừa nhào trong âu thủy tinh, ngày 03/08" data-copy-alt="c160"></picture><picture><source type="image/avif" srcset="/assets/photos/bakery/02-160.avif 160w, /assets/photos/bakery/02-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/02-320.webp" srcset="/assets/photos/bakery/02-160.webp 160w, /assets/photos/bakery/02-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Mẻ bánh mì đầu bị xẹp, ngày 06/08" data-copy-alt="c161"></picture><picture><source type="image/avif" srcset="/assets/photos/bakery/06-160.avif 160w, /assets/photos/bakery/06-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/06-320.webp" srcset="/assets/photos/bakery/06-160.webp 160w, /assets/photos/bakery/06-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Hai ổ bánh nướng vàng, ngày 08/09" data-copy-alt="c165"></picture><picture><source type="image/avif" srcset="/assets/photos/bakery/10-160.avif 160w, /assets/photos/bakery/10-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/10-320.webp" srcset="/assets/photos/bakery/10-160.webp 160w, /assets/photos/bakery/10-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Âu đầy bánh sừng bò, ngày 24/10" data-copy-alt="c169"></picture><picture><source type="image/avif" srcset="/assets/photos/bakery/14-160.avif 160w, /assets/photos/bakery/14-320.avif 320w" sizes="(max-width: 700px) 100px, 160px"><img src="/assets/photos/bakery/14-320.webp" srcset="/assets/photos/bakery/14-160.webp 160w, /assets/photos/bakery/14-320.webp 320w" sizes="(max-width: 700px) 100px, 160px" width="320" height="400" decoding="async" loading="lazy" alt="Tủ kính đầy bánh, ngày 20/11" data-copy-alt="c173"></picture></div><span class="card-brand">ourney</span></article></div><p class="section-sub" data-copy="c38">Xuất thành thẻ khổ Story hoặc bài đăng. Bạn có thể làm mờ ảnh và ẩn chữ ourney. Kiểu Du lịch có thêm poster cuộn phim 35 mm.</p></div></section>
-<section class="section" id="video-section"><div class="wrap video-layout"><div><h2 data-copy="c39">Xem lại một hành trình làm bánh từ đầu đến cuối</h2><p class="section-sub" data-copy="c40">Có nhạc · khoảng 6,5 MB, chỉ tải khi bạn bấm.</p><details class="transcript"><summary data-copy="c41">Chữ trong video</summary><ol><li data-copy="c42">Ảnh làm bánh nằm rải rác khắp máy?</li><li data-copy="c43">Muốn giữ lại một chặng? Chọn một hành trình.</li><li data-copy="c44">Ngày nào cũng phải viết dài? Một tấm ảnh là đủ.</li><li data-copy="c45">Chặng cũ chưa kịp ghi? Kể lại hành trình đã qua.</li><li data-copy="c46">Ảnh lộn xộn hết rồi? Ourney tự xếp theo ngày chụp.</li><li data-copy="c47">Tấm này hôm đó thế nào? Gõ một dòng là nhớ.</li><li data-copy="c48">Kể xong rồi thì sao? Xem lại thành một câu chuyện.</li><li data-copy="c49">Muốn khoe? Thẻ trước–sau, lưu một chạm.</li></ol><p data-copy="c50">Mở tiệm bánh nhỏ · 03/08 đến 20/11 · 110 ngày · 14 ảnh. Bánh đặt cuối tuần · Tự đặt · Ngày 1/30 · Riêng tư.</p><p data-copy="c51">TẤM ĐẦU TIÊN · Tấm ảnh đầu tiên, ngày 03/08. Lần đầu nhào bột, dính đầy tay mà vẫn vón cục. CẢ CUỘN ẢNH · 14 khoảnh khắc trong 14 ngày. LỜI NHẮN · 05/11 · Đơn đầu tiên của người lạ, gói đi gói lại ba lần.</p><p data-copy="c52">NGÀY 01 · NGÀY 110 · Về đích · Lưu ảnh.</p><p data-copy="c53">Góp tấm hình, giữ nhịp mình. ourney.tech. Android: tải APK · iOS: danh sách chờ. Hình ảnh minh hoạ.</p></details><p class="small video-credit"><span data-copy="video_photos">Ảnh:</span> Dominic Alves (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>); goblinbox, Dejan Krsmanovic, Cristian Bortes, Nenad Stojkovic, Meanwell Packaging (<a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a>); Marie-Lan Nguyen (<a href="https://creativecommons.org/licenses/by/2.5/" rel="noopener">CC BY 2.5</a>); Utsav Singh Rathour, Greenville Daily Photo, Juhele_CZ (<a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0</a>). <span data-copy="video_edits">Đã chỉnh màu, cắt khung. Hình ảnh minh hoạ.</span> <a data-copy="credit_source" href="/assets/photos/bakery/CREDITS.md">Nguồn</a>.</p><p class="small"><span data-copy="c55">Nhạc: “Love Train”, Loyalty Freak Music ·</span> <a href="https://freemusicarchive.org/music/Loyalty_Freak_Music/POSITIVE_ATTITUDE_/" rel="noopener">CC0</a>.</p></div><div class="video-shell"><button type="button" class="video-launch" id="play-video"><picture><source type="image/avif" srcset="/assets/video/ourney-bakery-poster.avif"><img src="/assets/video/ourney-bakery-poster.webp" width="540" height="960" alt="Mở tiệm bánh nhỏ, hành trình làm bánh trong Ourney" loading="lazy" decoding="async" data-copy-alt="c154"></picture><span class="button" data-copy="c57">Phát video · 1:28</span></button><video id="bakery-video" controls="" playsinline="" preload="none" width="720" height="1280" aria-label="Hành trình làm bánh trong Ourney" hidden="" data-copy-aria-label="c155"></video></div></div></section>
-<section class="section" id="rieng-tu"><div class="wrap privacy-layout"><div><h2 data-copy="c58">Ảnh của bạn, bạn quyết ai được xem</h2><p class="section-sub" data-copy="c59">Mỗi hành trình có một mức xem: Chỉ mình tôi, Thành viên trong nhóm, hoặc Ai có link. Link công khai chỉ mở sau khi hành trình kết thúc.</p><p class="section-sub" data-copy="c60">Đi cùng bạn bè thì tạo nhóm, tối đa 10 người, vào bằng mã mời 8 ký tự. Ảnh của cả nhóm về chung một hành trình.</p><p class="section-sub" data-copy="c61">Muốn đưa hành trình nhóm ra ngoài, Ourney hỏi từng người trước. Ảnh của ai chưa đồng ý thì ở lại trong nhóm, và người đã đồng ý vẫn rút ảnh của mình ra được.</p><p class="small analytics-note" data-copy="c62">Trang web này đếm lượt xem bằng Cloudflare Web Analytics, không dùng cookie.</p></div><div class="consent-board"><div class="board-heading"><h3 data-copy="c63">Đồng thuận của nhóm</h3><span class="example" data-copy="c64">Ví dụ</span></div><p class="small" data-copy="c65">Sài Gòn ăn gì · 3 ngày</p><div class="consent-grid"><figure class="consent-photo "><picture><source type="image/avif" srcset="/assets/photos/saigon/d16-trada-160.avif 160w, /assets/photos/saigon/d16-trada-320.avif 320w" sizes="140px"><img src="/assets/photos/saigon/d16-trada-320.webp" width="320" height="400" alt="Ly trà đá Sài Gòn" loading="lazy" decoding="async" data-copy-alt="c156"></picture><figcaption><b>Mai</b><span data-copy="c67">Đã đồng ý</span></figcaption></figure><figure class="consent-photo "><picture><source type="image/avif" srcset="/assets/photos/saigon/d17-comtam-160.avif 160w, /assets/photos/saigon/d17-comtam-320.avif 320w" sizes="140px"><img src="/assets/photos/saigon/d17-comtam-320.webp" width="320" height="400" alt="Dĩa cơm tấm Sài Gòn" loading="lazy" decoding="async" data-copy-alt="c157"></picture><figcaption><b>Khoa</b><span data-copy="c67">Đã đồng ý</span></figcaption></figure><figure class="consent-photo "><picture><source type="image/avif" srcset="/assets/photos/saigon/d21-banhmi-160.avif 160w, /assets/photos/saigon/d21-banhmi-320.avif 320w" sizes="140px"><img src="/assets/photos/saigon/d21-banhmi-320.webp" width="320" height="400" alt="Bánh mì chả cá Sài Gòn" loading="lazy" decoding="async" data-copy-alt="c158"></picture><figcaption><b>Linh</b><span data-copy="c70">Đang chờ</span></figcaption></figure><figure class="consent-photo declined"><picture><source type="image/avif" srcset="/assets/photos/saigon/d30-caphesua-160.avif 160w, /assets/photos/saigon/d30-caphesua-320.avif 320w" sizes="140px"><img src="/assets/photos/saigon/d30-caphesua-320.webp" width="320" height="400" alt="Ly cà phê sữa Sài Gòn" loading="lazy" decoding="async" data-copy-alt="c159"></picture><figcaption><b>Tú</b><span data-copy="c72">Đã từ chối</span><small data-copy="c73">Ở lại trong nhóm</small></figcaption></figure></div></div></div></section>
-<section class="section" id="kieu-hanh-trinh"><div class="wrap"><h2 data-copy="c74">Sáu kiểu hành trình, mỗi kiểu bày ảnh một cách</h2><p class="section-sub" data-copy="c75">Chọn kiểu khi tạo hành trình. Muốn theo bao nhiêu việc cùng lúc cũng được.</p><svg class="icon-sprite" aria-hidden="true"><defs><symbol id="i-trip" viewBox="-2 -2 28 28">
+  <!-- Ourney Brand Sticker SVG Sprite (Geometry from apps/mobile/lib/ui/components/ourney_icons.dart & design/ourney-v2-app/src/app/icons.tsx) -->
+  <svg class="svg-sprite" aria-hidden="true">
+    <defs>
+      <!-- Camera with Lens (#10B981) -->
+      <symbol id="i-camera" viewBox="-2 -2 28 28">
+        <path class="s-die" d="M4 7.5h3l1.5-2h7l1.5 2h3v11H4Z"/>
+        <path class="s-ink" d="M4 7.5h3l1.5-2h7l1.5 2h3v11H4Z"/>
+        <path d="M4 7.5h3l1.5-2h7l1.5 2h3v11H4Z" fill="#10B981" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="12" cy="13" r="3.6" fill="#FFF8EE" stroke="#1A1A1A" stroke-width="2"/>
+        <circle cx="12" cy="13" r="1.4" fill="#1A1A1A"/>
+        <circle cx="17" cy="10" r="1" fill="#FFF8EE"/>
+      </symbol>
+
+      <!-- Flame with Inner Core (#E04F33 + #FFD84D) -->
+      <symbol id="i-flame" viewBox="-2 -2 28 28">
+        <path class="s-die" d="M12 21c-4.4 0-7-2.6-7-6.5 0-3 2-5.2 4.3-7.7.1 2 1.1 3 2 3.5.4-3.5 2.1-5.8 4.3-7.3.1 3.6 3.4 5.7 3.4 10 0 4.8-3 8-7 8Z"/>
+        <path class="s-ink" d="M12 21c-4.4 0-7-2.6-7-6.5 0-3 2-5.2 4.3-7.7.1 2 1.1 3 2 3.5.4-3.5 2.1-5.8 4.3-7.3.1 3.6 3.4 5.7 3.4 10 0 4.8-3 8-7 8Z"/>
+        <path d="M12 21c-4.4 0-7-2.6-7-6.5 0-3 2-5.2 4.3-7.7.1 2 1.1 3 2 3.5.4-3.5 2.1-5.8 4.3-7.3.1 3.6 3.4 5.7 3.4 10 0 4.8-3 8-7 8Z" fill="#E04F33" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M12 18.6c-2 0-3.3-1.2-3.3-3 0-1.4.8-2.5 2-3.6.1 1 .6 1.6 1.2 1.9.2-1.7 1-2.8 2-3.6.1 1.7 1.8 2.8 1.8 5.1 0 2-1.5 3.2-3.7 3.2Z" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.5" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Squad / Two Friends (#FF9F1C) -->
+      <symbol id="i-squad" viewBox="-2 -2 28 28">
         <g class="s-die">
-          <path d="M9 7V4.5h6V7"></path><rect x="5.5" y="7" width="13" height="13" rx="2.4"></rect>
-          <path d="M8.5 20v1.5M15.5 20v1.5"></path>
+          <circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/>
+          <path d="M3.5 19c.4-4 2.2-6 5.5-6s5.1 2 5.5 6ZM13.5 18.5c.3-3.2 1.8-4.7 4.3-4.5 2.1.2 3.3 1.7 3.6 4.5Z"/>
         </g>
         <g class="s-ink">
-          <path d="M9 7V4.5h6V7"></path><rect x="5.5" y="7" width="13" height="13" rx="2.4"></rect>
-          <path d="M8.5 20v1.5M15.5 20v1.5"></path>
+          <circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/>
+          <path d="M3.5 19c.4-4 2.2-6 5.5-6s5.1 2 5.5 6ZM13.5 18.5c.3-3.2 1.8-4.7 4.3-4.5 2.1.2 3.3 1.7 3.6 4.5Z"/>
         </g>
-        <path d="M9 7V4.5h6V7" fill="none" stroke="#1A1A1A" stroke-width="2.2" stroke-linejoin="round"></path>
-        <rect x="5.5" y="7" width="13" height="13" rx="2.4" fill="#E05A47" stroke="#1A1A1A" stroke-width="2"></rect>
-        <path d="M9 7v13M15 7v13" stroke="#1A1A1A" stroke-width="1.8"></path>
-        <rect x="9" y="11.2" width="6" height="3.6" rx="1" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.6"></rect>
-        <path d="M8.5 20v1.5M15.5 20v1.5" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round"></path>
-      </symbol><symbol id="i-book" viewBox="-2 -2 28 28">
-        <path class="s-die" d="M3.5 4.5h6.3c1.3 0 2.2.9 2.2 2.2v13c-.6-.8-1.4-1.2-2.4-1.2H3.5ZM20.5 4.5h-6.3c-1.3 0-2.2.9-2.2 2.2v13c.6-.8 1.4-1.2 2.4-1.2h6.1Z"></path>
-        <path class="s-ink" d="M3.5 4.5h6.3c1.3 0 2.2.9 2.2 2.2v13c-.6-.8-1.4-1.2-2.4-1.2H3.5ZM20.5 4.5h-6.3c-1.3 0-2.2.9-2.2 2.2v13c.6-.8 1.4-1.2 2.4-1.2h6.1Z"></path>
-        <path d="M3.5 4.5h6.3c1.3 0 2.2.9 2.2 2.2v13c-.6-.8-1.4-1.2-2.4-1.2H3.5Z" fill="#FFF8EE" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"></path>
-        <path d="M20.5 4.5h-6.3c-1.3 0-2.2.9-2.2 2.2v13c.6-.8 1.4-1.2 2.4-1.2h6.1Z" fill="#FF9F1C" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"></path>
-        <path d="M6 9h3.5M6 12.5h3.5M14.5 9H18M14.5 12.5H18" stroke="#1A1A1A" stroke-width="1.9" stroke-linecap="round"></path>
-      </symbol><symbol id="i-workout" viewBox="-2 -2 28 28">
+        <circle cx="17" cy="9" r="2.5" fill="#FFD84D" stroke="#1A1A1A" stroke-width="2"/>
+        <path d="M13.5 18.5c.3-3.2 1.8-4.7 4.3-4.5 2.1.2 3.3 1.7 3.6 4.5Z" fill="#FFD84D" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="9" cy="8" r="3" fill="#FF9F1C" stroke="#1A1A1A" stroke-width="2"/>
+        <path d="M3.5 19c.4-4 2.2-6 5.5-6s5.1 2 5.5 6Z" fill="#FF9F1C" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Study / Open Book (Template 1: Study with Friends) -->
+      <symbol id="i-book" viewBox="-2 -2 28 28">
+        <path class="s-die" d="M3.5 4.5h6.3c1.3 0 2.2.9 2.2 2.2v13c-.6-.8-1.4-1.2-2.4-1.2H3.5ZM20.5 4.5h-6.3c-1.3 0-2.2.9-2.2 2.2v13c.6-.8 1.4-1.2 2.4-1.2h6.1Z"/>
+        <path class="s-ink" d="M3.5 4.5h6.3c1.3 0 2.2.9 2.2 2.2v13c-.6-.8-1.4-1.2-2.4-1.2H3.5ZM20.5 4.5h-6.3c-1.3 0-2.2.9-2.2 2.2v13c.6-.8 1.4-1.2 2.4-1.2h6.1Z"/>
+        <path d="M3.5 4.5h6.3c1.3 0 2.2.9 2.2 2.2v13c-.6-.8-1.4-1.2-2.4-1.2H3.5Z" fill="#FFF8EE" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M20.5 4.5h-6.3c-1.3 0-2.2.9-2.2 2.2v13c.6-.8 1.4-1.2 2.4-1.2h6.1Z" fill="#FF9F1C" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M6 9h3.5M6 12.5h3.5M14.5 9H18M14.5 12.5H18" stroke="#1A1A1A" stroke-width="1.9" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Workout / Dumbbell (Journey Type 2: Aesthetic Flexer) -->
+      <symbol id="i-workout" viewBox="-2 -2 28 28">
         <g class="s-die">
-          <rect x="2.8" y="9" width="2.8" height="6" rx="1.2"></rect><rect x="5.6" y="6.5" width="3.2" height="11" rx="1.4"></rect>
-          <rect x="15.2" y="6.5" width="3.2" height="11" rx="1.4"></rect><rect x="18.4" y="9" width="2.8" height="6" rx="1.2"></rect>
-          <path d="M8.8 12h6.4"></path>
+          <rect x="2.8" y="9" width="2.8" height="6" rx="1.2"/><rect x="5.6" y="6.5" width="3.2" height="11" rx="1.4"/>
+          <rect x="15.2" y="6.5" width="3.2" height="11" rx="1.4"/><rect x="18.4" y="9" width="2.8" height="6" rx="1.2"/>
+          <path d="M8.8 12h6.4"/>
         </g>
         <g class="s-ink">
-          <rect x="2.8" y="9" width="2.8" height="6" rx="1.2"></rect><rect x="5.6" y="6.5" width="3.2" height="11" rx="1.4"></rect>
-          <rect x="15.2" y="6.5" width="3.2" height="11" rx="1.4"></rect><rect x="18.4" y="9" width="2.8" height="6" rx="1.2"></rect>
-          <path d="M8.8 12h6.4"></path>
+          <rect x="2.8" y="9" width="2.8" height="6" rx="1.2"/><rect x="5.6" y="6.5" width="3.2" height="11" rx="1.4"/>
+          <rect x="15.2" y="6.5" width="3.2" height="11" rx="1.4"/><rect x="18.4" y="9" width="2.8" height="6" rx="1.2"/>
+          <path d="M8.8 12h6.4"/>
         </g>
-        <path d="M8.5 12h7" stroke="#1A1A1A" stroke-width="3.2" stroke-linecap="round"></path>
-        <rect x="2.8" y="9" width="2.8" height="6" rx="1.2" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.8"></rect>
-        <rect x="18.4" y="9" width="2.8" height="6" rx="1.2" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.8"></rect>
-        <rect x="5.6" y="6.5" width="3.2" height="11" rx="1.4" fill="#A13CC9" stroke="#1A1A1A" stroke-width="2"></rect>
-        <rect x="15.2" y="6.5" width="3.2" height="11" rx="1.4" fill="#A13CC9" stroke="#1A1A1A" stroke-width="2"></rect>
-      </symbol><symbol id="i-couple" viewBox="-2 -2 28 28">
-        <path class="s-die" d="M12 20S4 15.5 4 9.5C4 5 9.5 4 12 8c2.5-4 8-3 8 1.5 0 6-8 10.5-8 10.5Z"></path>
-        <path class="s-ink" d="M12 20S4 15.5 4 9.5C4 5 9.5 4 12 8c2.5-4 8-3 8 1.5 0 6-8 10.5-8 10.5Z"></path>
-        <path d="M12 20S4 15.5 4 9.5C4 5 9.5 4 12 8c2.5-4 8-3 8 1.5 0 6-8 10.5-8 10.5Z" fill="#FF4D6D" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"></path>
-        <path d="M7.2 9.2a2.4 2.4 0 0 1 2.4-2" fill="none" stroke="#FFF8EE" stroke-width="1.8" stroke-linecap="round"></path>
-      </symbol><symbol id="i-scales" viewBox="-2 -2 28 28">
+        <path d="M8.5 12h7" stroke="#1A1A1A" stroke-width="3.2" stroke-linecap="round"/>
+        <rect x="2.8" y="9" width="2.8" height="6" rx="1.2" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.8"/>
+        <rect x="18.4" y="9" width="2.8" height="6" rx="1.2" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.8"/>
+        <rect x="5.6" y="6.5" width="3.2" height="11" rx="1.4" fill="#A13CC9" stroke="#1A1A1A" stroke-width="2"/>
+        <rect x="15.2" y="6.5" width="3.2" height="11" rx="1.4" fill="#A13CC9" stroke="#1A1A1A" stroke-width="2"/>
+      </symbol>
+
+      <!-- Trip / Luggage Suitcase (Journey Type 3: Memory Collectors) -->
+      <symbol id="i-trip" viewBox="-2 -2 28 28">
         <g class="s-die">
-          <path d="M12 4v15.5M7 20h10M5 7h14M5 7l-2.6 6h5.2ZM19 7l-2.6 6h5.2Z"></path>
+          <path d="M9 7V4.5h6V7"/><rect x="5.5" y="7" width="13" height="13" rx="2.4"/>
+          <path d="M8.5 20v1.5M15.5 20v1.5"/>
         </g>
         <g class="s-ink">
-          <path d="M12 4v15.5M7 20h10M5 7h14M5 7l-2.6 6h5.2ZM19 7l-2.6 6h5.2Z"></path>
+          <path d="M9 7V4.5h6V7"/><rect x="5.5" y="7" width="13" height="13" rx="2.4"/>
+          <path d="M8.5 20v1.5M15.5 20v1.5"/>
         </g>
-        <path d="M12 4.5v15M7 20h10M5 7h14" fill="none" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round"></path>
-        <path d="M5 7l-2.6 6h5.2Z" fill="#10B981" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"></path>
-        <path d="M19 7l-2.6 6h5.2Z" fill="#10B981" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"></path>
-        <circle cx="12" cy="7" r="2.1" fill="#FFF8EE" stroke="#1A1A1A" stroke-width="1.9"></circle>
-      </symbol><symbol id="i-custom" viewBox="-2 -2 28 28">
-        <path class="s-die" d="m5 16.8-1.2 4.4 4.4-1.2L20 8.2 15.8 4Z"></path>
-        <path class="s-ink" d="m5 16.8-1.2 4.4 4.4-1.2L20 8.2 15.8 4Z"></path>
-        <path d="m5 16.8-1.2 4.4 4.4-1.2L20 8.2 15.8 4Z" fill="#2AA7E0" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"></path>
-        <path d="m13.5 6.3 4.2 4.2" stroke="#1A1A1A" stroke-width="2"></path>
-        <path d="m5 16.8 3.2 3.2-4.4 1.2Z" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.8" stroke-linejoin="round"></path>
-      </symbol></defs></svg><div class="type-cards"><button type="button" class="type-card" data-screen="travel" aria-haspopup="dialog"><svg width="48" height="48" viewBox="-2 -2 28 28" aria-hidden="true"><use href="#i-trip"></use></svg><span class="type-name" data-copy="c76">Du lịch</span><span class="type-description" data-copy="c77">Mỗi ngày một tấm polaroid trên sợi chỉ</span></button><button type="button" class="type-card" data-screen="ielts" aria-haspopup="dialog"><svg width="48" height="48" viewBox="-2 -2 28 28" aria-hidden="true"><use href="#i-book"></use></svg><span class="type-name" data-copy="c78">Học</span><span class="type-description" data-copy="c79">Lộ trình đến cúp, cả nhóm cùng check-in</span></button><button type="button" class="type-card" data-screen="run" aria-haspopup="dialog"><svg width="48" height="48" viewBox="-2 -2 28 28" aria-hidden="true"><use href="#i-workout"></use></svg><span class="type-name" data-copy="c80">Tập luyện</span><span class="type-description" data-copy="c81">Buổi và phút mỗi tuần, ảnh mỗi buổi</span></button><button type="button" class="type-card" data-screen="couple" aria-haspopup="dialog"><svg width="48" height="48" viewBox="-2 -2 28 28" aria-hidden="true"><use href="#i-couple"></use></svg><span class="type-name" data-copy="c82">Cặp đôi</span><span class="type-description" data-copy="c83">Mỗi ngày hai ảnh, của bạn và người ấy</span></button><button type="button" class="type-card" data-screen="weight" aria-haspopup="dialog"><svg width="48" height="48" viewBox="-2 -2 28 28" aria-hidden="true"><use href="#i-scales"></use></svg><span class="type-name" data-copy="c84">Giảm cân</span><span class="type-description" data-copy="c85">Đường cân nặng, ảnh Ngày 1 cạnh hôm nay</span></button><button type="button" class="type-card" data-screen="minimal" aria-haspopup="dialog"><svg width="48" height="48" viewBox="-2 -2 28 28" aria-hidden="true"><use href="#i-custom"></use></svg><span class="type-name" data-copy="c86">Tự đặt</span><span class="type-description" data-copy="c87">Lịch ảnh 7 cột, tự đặt tên và số ngày</span></button></div><dialog id="screen-dialog" aria-labelledby="screen-title"><div class="dialog-heading"><h3 id="screen-title"></h3><button type="button" id="close-dialog" class="button compact" data-copy="c88">Đóng</button></div><div id="screen-content"></div></dialog></div></section>
-<section class="section" id="hoi-dap"><div class="wrap faq"><h2 data-copy="c3">Hỏi đáp</h2><details name="faq"><summary data-copy="c89">Mất mạng có chụp và lưu ảnh được không?</summary><p data-copy="c90">Được, sau lần đăng nhập đầu tiên. Ảnh lưu trên máy và tự gửi lên khi có mạng lại, kể cả ảnh gửi cho nhóm.</p></details><details name="faq"><summary data-copy="c91">Ảnh cũ trong máy thì sao?</summary><p data-copy="c92">Dùng "Kể lại hành trình đã qua": chọn ảnh, Ourney đọc ngày chụp và xếp thành dòng thời gian.</p></details><details name="faq"><summary data-copy="c93">Vào nhóm muộn có sao không?</summary><p data-copy="c94">Không sao. Tiến độ của bạn tính từ ngày bạn vào, và bạn vẫn xem được ảnh nhóm đã chụp trước đó.</p></details><details name="faq"><summary data-copy="c95">Ai xem được ảnh và số liệu của tôi?</summary><p data-copy="c96">Tùy mức xem bạn chọn cho từng hành trình. Bạn có thể ẩn từng ảnh khỏi mọi lượt chia sẻ. Trên thẻ chia sẻ, số kg luôn ẩn, trừ khi bạn tự chọn hiện.</p></details><details name="faq"><summary data-copy="c97">File APK có an toàn không?</summary><p><span data-copy="c98">Ourney.apk do nhóm Ourney đóng gói và đăng trên trang phát hành GitHub. Bản mới cài đè lên bản cũ và giữ nguyên dữ liệu.</span> <a href="https://github.com/hofang42/ourney-releases/releases/latest" data-copy="c99" rel="noopener">Xem bản phát hành trên GitHub</a>.</p></details><details name="faq"><summary data-copy="c100">Khi nào có bản iPhone?</summary><p data-copy="c101">Chưa có ngày. Đăng ký danh sách chờ, có bản chúng tôi gửi email cho bạn.</p></details></div></section>
-<section class="section download" id="tai"><span id="beta" class="anchor-alias" aria-hidden="true"></span><div class="wrap"><h2 data-copy="c102">Bạn dùng điện thoại nào?</h2><div class="download-grid"><article class="download-box" id="android"><h3>Android</h3><a class="button" href="/Ourney.apk" data-copy="c9">Tải Ourney cho Android</a><p class="small" data-copy="c104">File Ourney.apk. Nếu máy hỏi, cho phép cài ứng dụng từ trình duyệt rồi mở file vừa tải.</p></article><article class="download-box" id="iphone"><span id="beta-waitlist-box" class="anchor-alias" aria-hidden="true"></span><h3>iPhone</h3><p data-copy="c106">Bản iPhone chưa có.</p><p id="waitlist-help"><span data-copy="c107">Cần bật JavaScript để đăng ký danh sách chờ. Bạn có thể</span> <a href="/support" data-copy="c108">liên hệ Hỗ trợ</a>.</p><form id="waitlist-form" method="post" hidden="" novalidate=""><label for="email" data-copy="c109">Email nhận tin khi có bản iPhone</label><input type="email" id="email" name="email" autocomplete="email" inputmode="email" spellcheck="false" required="" aria-describedby="form-msg"><div hidden=""><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div><button class="button" type="submit" data-copy="c111">Báo tôi khi có bản iPhone</button><p id="form-msg" role="status" aria-live="polite"></p></form><a id="waitlist-follow" href="https://www.tiktok.com/@ourney.official" hidden="" data-copy="c112" rel="noopener">Xem Ourney trên TikTok trong lúc chờ</a></article></div></div></section>
-</main>
-<aside class="dock" hidden="" aria-label="Tải Ourney" data-copy-aria-label="c5"><a class="button" data-platform-cta="" href="#tai" data-copy="c5">Tải Ourney</a></aside>
-<footer class="wrap"><div class="footer-top"><p class="slogan" data-copy="c113">Góp tấm hình, giữ nhịp mình</p><div class="footer-links"><a href="/privacy" data-copy="c2">Riêng tư</a><a href="/terms" data-copy="c114">Điều khoản</a><a href="/support" data-copy="c115">Hỗ trợ</a><a href="https://www.tiktok.com/@ourney.official" rel="noopener">TikTok</a></div></div><details><summary data-copy="c117">Nguồn ảnh</summary><p data-copy="c118">Hình ảnh minh hoạ. Ảnh đã chỉnh màu và cắt khung.</p><ul class="credits"><li>01.jpg · Dominic Alves · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> · <a href="https://www.flickr.com/photos/dominicspics/55617165572/" data-copy="c121" rel="noopener">Nguồn</a></li><li>02.jpg · goblinbox (queen of ad hoc bento) · <a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/goblinbox/25534717230/" data-copy="c121" rel="noopener">Nguồn</a></li><li>03.jpg · Dominic Alves · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> · <a href="https://www.flickr.com/photos/dominicspics/55618591120/" data-copy="c121" rel="noopener">Nguồn</a></li><li>04.jpg · Dominic Alves · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> · <a href="https://www.flickr.com/photos/dominicspics/55618386404/" data-copy="c121" rel="noopener">Nguồn</a></li><li>05.jpg · Dejan Krsmanovic · <a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/dejankrsmanovic/33583240488/" data-copy="c121" rel="noopener">Nguồn</a></li><li>06.jpg · Dominic Alves · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> · <a href="https://www.flickr.com/photos/dominicspics/55618173241/" data-copy="c121" rel="noopener">Nguồn</a></li><li>07.jpg · Cristian Bortes · <a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/bortescristian/6904704651/" data-copy="c121" rel="noopener">Nguồn</a></li><li>08.jpg · Cristian Bortes · <a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/bortescristian/6904845493/" data-copy="c121" rel="noopener">Nguồn</a></li><li>09.jpg · Cristian Bortes · <a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/bortescristian/6904918511/" data-copy="c121" rel="noopener">Nguồn</a></li><li>10.jpg · Cristian Bortes · <a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a> · <a href="https://www.flickr.com/photos/bortescristian/6904941193/" data-copy="c121" rel="noopener">Nguồn</a></li><li>11.jpg · Nenad Stojkovic · <a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a> · <a href="https://commons.wikimedia.org/w/index.php?curid=87504793" data-copy="c121" rel="noopener">Nguồn</a></li><li>12.jpg · Nenad Stojkovic · <a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a> · <a href="https://commons.wikimedia.org/w/index.php?curid=87504779" data-copy="c121" rel="noopener">Nguồn</a></li><li>13.jpg · Utsav Singh Rathour · <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0 1.0</a> · <a href="https://wordpress.org/photos/photo/1906a2061b/" data-copy="c121" rel="noopener">Nguồn</a></li><li>14.jpg · Greenville Daily Photo · <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0 1.0</a> · <a href="https://commons.wikimedia.org/w/index.php?curid=144261571" data-copy="c121" rel="noopener">Nguồn</a></li></ul><p><span data-copy="c137">Ảnh Sài Gòn: Phương Huy ·</span> <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0 1.0</a><span data-copy="c138">. Đã cắt khung.</span> <a href="https://commons.wikimedia.org/w/index.php?curid=147436497" data-copy="saigon_tea" rel="noopener">Trà đá</a> · <a href="https://commons.wikimedia.org/wiki/File:D%C4%A9a_c%C6%A1m_t%E1%BA%A5m_SG_ng1th5n2022_%282%29.jpg" data-copy="saigon_rice" rel="noopener">Cơm tấm</a> · <a href="https://commons.wikimedia.org/w/index.php?curid=147967407" data-copy="saigon_bread" rel="noopener">Bánh mì</a> · <a href="https://commons.wikimedia.org/w/index.php?curid=150073598" data-copy="saigon_coffee" rel="noopener">Cà phê sữa</a>.</p></details></footer>
-<script src="/home.js" defer=""></script>
-<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6accad2341fb415da9961f1d8b70f8e6"}'></script>
-</body></html>
+        <path d="M9 7V4.5h6V7" fill="none" stroke="#1A1A1A" stroke-width="2.2" stroke-linejoin="round"/>
+        <rect x="5.5" y="7" width="13" height="13" rx="2.4" fill="#E05A47" stroke="#1A1A1A" stroke-width="2"/>
+        <path d="M9 7v13M15 7v13" stroke="#1A1A1A" stroke-width="1.8"/>
+        <rect x="9" y="11.2" width="6" height="3.6" rx="1" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.6"/>
+        <path d="M8.5 20v1.5M15.5 20v1.5" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Weight & Body Balance Scales (Journey Type 4: Quiet Transformer) -->
+      <symbol id="i-scales" viewBox="-2 -2 28 28">
+        <g class="s-die">
+          <path d="M12 4v15.5M7 20h10M5 7h14M5 7l-2.6 6h5.2ZM19 7l-2.6 6h5.2Z"/>
+        </g>
+        <g class="s-ink">
+          <path d="M12 4v15.5M7 20h10M5 7h14M5 7l-2.6 6h5.2ZM19 7l-2.6 6h5.2Z"/>
+        </g>
+        <path d="M12 4.5v15M7 20h10M5 7h14" fill="none" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M5 7l-2.6 6h5.2Z" fill="#10B981" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M19 7l-2.6 6h5.2Z" fill="#10B981" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="12" cy="7" r="2.1" fill="#FFF8EE" stroke="#1A1A1A" stroke-width="1.9"/>
+      </symbol>
+
+      <!-- Couple Rituals Heart (Journey Type 5: Couple Rituals) -->
+      <symbol id="i-couple" viewBox="-2 -2 28 28">
+        <path class="s-die" d="M12 20S4 15.5 4 9.5C4 5 9.5 4 12 8c2.5-4 8-3 8 1.5 0 6-8 10.5-8 10.5Z"/>
+        <path class="s-ink" d="M12 20S4 15.5 4 9.5C4 5 9.5 4 12 8c2.5-4 8-3 8 1.5 0 6-8 10.5-8 10.5Z"/>
+        <path d="M12 20S4 15.5 4 9.5C4 5 9.5 4 12 8c2.5-4 8-3 8 1.5 0 6-8 10.5-8 10.5Z" fill="#FF4D6D" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M7.2 9.2a2.4 2.4 0 0 1 2.4-2" fill="none" stroke="#FFF8EE" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Custom Habit Pencil (Journey Type 6: Minimalist Habit) -->
+      <symbol id="i-custom" viewBox="-2 -2 28 28">
+        <path class="s-die" d="m5 16.8-1.2 4.4 4.4-1.2L20 8.2 15.8 4Z"/>
+        <path class="s-ink" d="m5 16.8-1.2 4.4 4.4-1.2L20 8.2 15.8 4Z"/>
+        <path d="m5 16.8-1.2 4.4 4.4-1.2L20 8.2 15.8 4Z" fill="#2AA7E0" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="m13.5 6.3 4.2 4.2" stroke="#1A1A1A" stroke-width="2"/>
+        <path d="m5 16.8 3.2 3.2-4.4 1.2Z" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.8" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Day 30 Trophy (#FF9F1C / #FFD84D) -->
+      <symbol id="i-trophy" viewBox="-2 -2 28 28">
+        <g class="s-die">
+          <path d="M7 4h10v5c0 3.5-2 5.5-5 5.5S7 12.5 7 9Z"/>
+          <path d="M7 6H4v2c0 2 1.2 3 3.5 3M17 6h3v2c0 2-1.2 3-3.5 3M12 14.5V19M8 20h8"/>
+        </g>
+        <g class="s-ink">
+          <path d="M7 4h10v5c0 3.5-2 5.5-5 5.5S7 12.5 7 9Z"/>
+          <path d="M7 6H4v2c0 2 1.2 3 3.5 3M17 6h3v2c0 2-1.2 3-3.5 3M12 14.5V19M8 20h8"/>
+        </g>
+        <path d="M7 6H4v2c0 2 1.2 3 3.5 3M17 6h3v2c0 2-1.2 3-3.5 3M12 14.5V19M8 20h8" fill="none" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M7 4h10v5c0 3.5-2 5.5-5 5.5S7 12.5 7 9Z" fill="#FFD84D" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Sticker Checkmark Disc (#7EE8A2) -->
+      <symbol id="i-check" viewBox="-2 -2 28 28">
+        <circle class="s-die" cx="12" cy="12" r="9.2"/>
+        <circle class="s-ink" cx="12" cy="12" r="9.2"/>
+        <circle cx="12" cy="12" r="9.2" fill="#7EE8A2" stroke="#1A1A1A" stroke-width="2.2"/>
+        <path d="m7.8 12.3 3 3.1 5.6-6.2" fill="none" stroke="#1A1A1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Padlock with Open Shackle & Keyhole (#2AA7E0) -->
+      <symbol id="i-lock" viewBox="-2 -2 28 28">
+        <g class="s-die">
+          <rect x="6" y="10" width="12" height="10" rx="2.2"/>
+          <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" fill="none"/>
+        </g>
+        <g class="s-ink">
+          <rect x="6" y="10" width="12" height="10" rx="2.2"/>
+          <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" fill="none"/>
+        </g>
+        <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="6" y="10" width="12" height="10" rx="2.2" fill="#2AA7E0" stroke="#1A1A1A" stroke-width="2"/>
+        <circle cx="12" cy="14.2" r="1.3" fill="#FFF8EE"/>
+        <path d="M12 15.2v2.2" stroke="#FFF8EE" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Chain Link with Open Loops (#2AA7E0) -->
+      <symbol id="i-link" viewBox="-2 -2 28 28">
+        <path class="s-die" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" fill="none"/>
+        <path class="s-ink" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" fill="none"/>
+        <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" fill="none" stroke="#1A1A1A" stroke-width="4.2" stroke-linecap="round"/>
+        <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" fill="none" stroke="#2AA7E0" stroke-width="2.1" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Eye-Off with Pupil & Slash (#7EC8E3) -->
+      <symbol id="i-eye-off" viewBox="-2 -2 28 28">
+        <g class="s-die">
+          <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/>
+          <path d="M4 4l16 16"/>
+        </g>
+        <g class="s-ink">
+          <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/>
+          <path d="M4 4l16 16"/>
+        </g>
+        <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" fill="#7EC8E3" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="12" cy="12" r="3.2" fill="#FFF8EE" stroke="#1A1A1A" stroke-width="2"/>
+        <circle cx="12" cy="12" r="1.3" fill="#1A1A1A"/>
+        <path d="M4 4l16 16" stroke="#FFF8EE" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M4 4l16 16" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Blur Droplet (#CF9FFF) -->
+      <symbol id="i-drop" viewBox="-2 -2 28 28">
+        <path class="s-die" d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/>
+        <path class="s-ink" d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/>
+        <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" fill="#CF9FFF" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M9.2 14.2a3.2 3.2 0 0 0 2.8 2.8" fill="none" stroke="#FFF8EE" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Local-First Shield (#7EE8A2) -->
+      <symbol id="i-shield" viewBox="-2 -2 28 28">
+        <path class="s-die" d="m12 3 8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6Z"/>
+        <path class="s-ink" d="m12 3 8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6Z"/>
+        <path d="m12 3 8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6Z" fill="#7EE8A2" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="m8.8 12.2 2.2 2.2 4.4-4.6" fill="none" stroke="#1A1A1A" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Sparkle (#FF9F1C) -->
+      <symbol id="i-sparkle" viewBox="-2 -2 28 28">
+        <path class="s-die" d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/>
+        <path class="s-ink" d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/>
+        <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z" fill="#FF9F1C" stroke="#1A1A1A" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.5" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Star Sticker (#FFD84D) -->
+      <symbol id="i-star" viewBox="-2 -2 28 28">
+        <path class="s-die" d="m12 3 2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.8Z"/>
+        <path class="s-ink" d="m12 3 2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.8Z"/>
+        <path d="m12 3 2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.8Z" fill="#FFD84D" stroke="#1A1A1A" stroke-width="1.9" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Squad Reaction: Clap (#FF9F1C) -->
+      <symbol id="i-react-clap" viewBox="-2 -2 28 28">
+        <g class="s-die">
+          <path d="m5 13 5-6 2 2 2-4 2 2 2-2 2 2-5 11c-2 4-8 3-10 0l-2-3Z"/>
+          <path d="m4 10-2-2M7 6 6 3M11 5l1-3"/>
+        </g>
+        <g class="s-ink">
+          <path d="m5 13 5-6 2 2 2-4 2 2 2-2 2 2-5 11c-2 4-8 3-10 0l-2-3Z"/>
+          <path d="m4 10-2-2M7 6 6 3M11 5l1-3"/>
+        </g>
+        <path d="m5 13 5-6 2 2 2-4 2 2 2-2 2 2-5 11c-2 4-8 3-10 0l-2-3Z" fill="#FF9F1C" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="m4 10-2-2M7 6 6 3M11 5l1-3" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Squad Reaction: Flex (#CF9FFF) -->
+      <symbol id="i-react-flex" viewBox="-2 -2 28 28">
+        <path class="s-die" d="M5 17c2-1 2-4 3-6l3 1 1-5 3-1 2 3c4 1 5 4 3 7-2 4-6 5-10 4Z"/>
+        <path class="s-ink" d="M5 17c2-1 2-4 3-6l3 1 1-5 3-1 2 3c4 1 5 4 3 7-2 4-6 5-10 4Z"/>
+        <path d="M5 17c2-1 2-4 3-6l3 1 1-5 3-1 2 3c4 1 5 4 3 7-2 4-6 5-10 4Z" fill="#CF9FFF" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M8 11 5 9l-2 3 2 5" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- TikTok Note Sticker (#FF4D6D + #7EC8E3 + #FFF8EE) -->
+      <symbol id="i-tiktok" viewBox="-2 -2 28 28">
+        <g class="s-die">
+          <path d="M13.2 3.5h3c.3 2.1 1.9 3.6 4.3 3.9v3c-1.7-.1-3.2-.7-4.3-1.6v6.4a5.2 5.2 0 1 1-5.2-5.2v3a2.2 2.2 0 1 0 2.2 2.2V3.5Z"/>
+          <path d="M14.6 4.9h3c.3 2.1 1.9 3.6 4.3 3.9v3c-1.7-.1-3.2-.7-4.3-1.6v6.4a5.2 5.2 0 1 1-5.2-5.2v3a2.2 2.2 0 1 0 2.2 2.2V4.9Z"/>
+        </g>
+        <g class="s-ink">
+          <path d="M13.2 3.5h3c.3 2.1 1.9 3.6 4.3 3.9v3c-1.7-.1-3.2-.7-4.3-1.6v6.4a5.2 5.2 0 1 1-5.2-5.2v3a2.2 2.2 0 1 0 2.2 2.2V3.5Z"/>
+          <path d="M14.6 4.9h3c.3 2.1 1.9 3.6 4.3 3.9v3c-1.7-.1-3.2-.7-4.3-1.6v6.4a5.2 5.2 0 1 1-5.2-5.2v3a2.2 2.2 0 1 0 2.2 2.2V4.9Z"/>
+        </g>
+        <path d="M14.6 4.9h3c.3 2.1 1.9 3.6 4.3 3.9v3c-1.7-.1-3.2-.7-4.3-1.6v6.4a5.2 5.2 0 1 1-5.2-5.2v3a2.2 2.2 0 1 0 2.2 2.2V4.9Z" fill="#FF4D6D" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M13.2 3.5h3c.3 2.1 1.9 3.6 4.3 3.9v3c-1.7-.1-3.2-.7-4.3-1.6v6.4a5.2 5.2 0 1 1-5.2-5.2v3a2.2 2.2 0 1 0 2.2 2.2V3.5Z" fill="#7EC8E3" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Direct Download Tray & Arrow Sticker (#7EE8A2 + #FFD84D) -->
+      <symbol id="i-download" viewBox="-2 -2 28 28">
+        <g class="s-die">
+          <path d="M10.2 3.5h3.6v6h3.2L12 14.7 7 9.5h3.2Z"/>
+          <rect x="4" y="16.5" width="16" height="4" rx="1.8"/>
+        </g>
+        <g class="s-ink">
+          <path d="M10.2 3.5h3.6v6h3.2L12 14.7 7 9.5h3.2Z"/>
+          <rect x="4" y="16.5" width="16" height="4" rx="1.8"/>
+        </g>
+        <rect x="4" y="16.5" width="16" height="4" rx="1.8" fill="#FFD84D" stroke="#1A1A1A" stroke-width="2"/>
+        <path d="M10.2 3.5h3.6v6h3.2L12 14.7 7 9.5h3.2Z" fill="#7EE8A2" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <a class="skip" href="#main" data-i18n="skip">Bỏ qua tới nội dung chính</a>
+
+  <header class="nav" id="top">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" translate="no" aria-label="Ourney, về đầu trang" data-i18n-aria="nav_brand_aria">
+        <img src="/assets/brand/wordmark.svg" alt="ourney" width="122" height="45">
+      </a>
+      <nav aria-label="Điều hướng chính" data-i18n-aria="nav_main_aria">
+        <ul class="nav-links">
+          <li><a href="#journeys" data-i18n="nav_journeys">6 giao diện</a></li>
+          <li><a href="#how" data-i18n="nav_how">cách dùng</a></li>
+          <li><a href="#squad" data-i18n="nav_squad">nhóm</a></li>
+          <li><a href="#privacy" data-i18n="nav_privacy">riêng tư</a></li>
+          <li><a href="#faq" data-i18n="nav_faq">hỏi đáp</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button class="lang-btn" id="lang-toggle" type="button" aria-label="Chuyển ngôn ngữ sang tiếng Anh" data-i18n-aria="nav_lang_aria">
+          <svg class="o-svg-flat" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5h10M9 3v2M6 5c.5 4 3 7 6 8M12 5c-.5 4-3 7-7 9M13 20l4-10 4 10M14.5 17h5"/>
+          </svg>
+          <span class="lang-pill" data-lang-opt="vi">VI</span>
+          <span class="lang-pill" data-lang-opt="en">EN</span>
+        </button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Đổi giao diện sáng hoặc tối" data-i18n-aria="nav_theme_aria">
+          <svg class="tg-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <g class="o-halo"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></g>
+            <g class="o-fill"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></g>
+          </svg>
+          <svg class="tg-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <g class="o-halo"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></g>
+            <g class="o-fill"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></g>
+          </svg>
+        </button>
+        <a class="btn btn-primary btn-sm nav-cta" id="nav-cta" href="#beta" data-i18n="nav_cta">Tải APK / Chờ iOS</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- SECTION 1: CENTERED HERO STAGE WITH 3-BEAT STAMP INTRO -->
+    <section class="hero" id="hero">
+      <!-- Non-blocking choreographed first-load intro stamps -->
+      <div class="intro-stage" id="intro-stage" aria-hidden="true">
+        <div class="intro-stack">
+          <div class="intro-recoil-1">
+            <div class="intro-recoil-2">
+              <div class="intro-stamp stamp-1">
+                <svg class="o-sticker" width="36" height="36" aria-hidden="true"><use href="#i-camera"/></svg>
+                <span data-i18n="stamp_1">Góp tấm hình,</span>
+              </div>
+            </div>
+          </div>
+          <div class="intro-recoil-2">
+            <div class="intro-stamp stamp-2">
+              <svg class="o-sticker" width="36" height="36" aria-hidden="true"><use href="#i-sparkle"/></svg>
+              <span data-i18n="stamp_2">giữ nhịp mình,</span>
+            </div>
+          </div>
+          <div class="intro-stamp stamp-3">
+            <svg class="o-sticker" width="36" height="36" aria-hidden="true"><use href="#i-squad"/></svg>
+            <span data-i18n="stamp_3">đi cùng nhau.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap hero-center">
+        <div class="hero-stage" id="hero-stage">
+          <!-- Radial Sticker Orbit -->
+          <div class="hero-orbit-item orbit-1" aria-hidden="true">
+            <span class="orbit-tile tile-study"><svg class="o-sticker" width="36" height="36"><use href="#i-book"/></svg></span>
+          </div>
+          <div class="hero-orbit-item orbit-2" aria-hidden="true">
+            <span class="orbit-tile tile-flame"><svg class="o-sticker" width="36" height="36"><use href="#i-sparkle"/></svg></span>
+          </div>
+          <div class="hero-orbit-item orbit-3" aria-hidden="true">
+            <span class="orbit-tile tile-couple"><svg class="o-sticker" width="36" height="36"><use href="#i-couple"/></svg></span>
+          </div>
+          <div class="hero-orbit-item orbit-4 orbit-desk" aria-hidden="true">
+            <span class="orbit-tile tile-workout"><svg class="o-sticker" width="36" height="36"><use href="#i-workout"/></svg></span>
+          </div>
+          <div class="hero-orbit-item orbit-5 orbit-desk" aria-hidden="true">
+            <span class="orbit-tile tile-trip"><svg class="o-sticker" width="36" height="36"><use href="#i-trip"/></svg></span>
+          </div>
+          <div class="hero-orbit-item orbit-6 orbit-desk" aria-hidden="true">
+            <span class="orbit-tile tile-trophy"><svg class="o-sticker" width="36" height="36"><use href="#i-trophy"/></svg></span>
+          </div>
+
+          <!-- Desktop Left-Shoulder Beta Departure Ticket Stub -->
+          <a class="hero-ticket" id="hero-ticket" href="#beta" aria-label="Tải APK cho Android hoặc đăng ký danh sách chờ iOS" data-i18n-aria="hero_ticket_aria">
+            <div class="ht-top">
+              <svg class="o-sticker" width="20" height="20" aria-hidden="true"><use href="#i-sparkle"/></svg>
+              <span class="ht-kicker" data-i18n="ticket_kicker">BẢN THỬ NGHIỆM</span>
+            </div>
+            <div class="ht-body">
+              <svg class="ht-qr" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3Z"/>
+                <path d="M14 14h3v3h-3M20 14v1M14 20h1M18 18h3v3"/>
+              </svg>
+              <div class="ht-txt">
+                <strong translate="no" id="ticket-title" data-i18n="ticket_title">Tải APK / Chờ iOS</strong>
+                <small id="ticket-sub" data-i18n="ticket_sub">Tải APK cho Android · Đăng ký danh sách chờ iOS</small>
+              </div>
+            </div>
+          </a>
+
+          <!-- Masked Center Hero Phone (LCP Lead Element) -->
+          <div class="hero-phone-wrap" id="hero-phone-wrap">
+            <div class="hero-phone-mask">
+              <figure class="phone phone-hero" id="hero-phone">
+                <picture class="theme-pic">
+                  <source class="src-dark" srcset="/assets/screens/hub-dark.webp" media="(prefers-color-scheme: dark)">
+                  <img class="scr-img" src="/assets/screens/hub.webp" alt="Màn hình chính Ourney với thẻ IELTS 7.5 ngày 21/30 và nút Chụp hôm nay" data-i18n-alt="hero_phone_alt" width="390" height="844" fetchpriority="high" decoding="sync">
+                </picture>
+              </figure>
+            </div>
+          </div>
+
+          <!-- Live Check-In Card (Right shoulder on >=768px; compact dock pill below phone on <768px) -->
+          <div class="hero-checkin-card" id="hero-checkin-card" aria-hidden="true">
+            <div class="hcc-photo" id="hcc-photo" data-cycle="0">
+              <img class="hcc-art art-0" src="/assets/photos/hcc-ielts.webp" alt="" width="186" height="108" decoding="async">
+              <img class="hcc-art art-1" src="/assets/photos/hcc-run.webp" alt="" width="186" height="108" loading="lazy" decoding="async">
+              <img class="hcc-art art-2" src="/assets/photos/hcc-travel.webp" alt="" width="186" height="108" loading="lazy" decoding="async">
+              <span class="hcc-pill">
+                <svg class="o-sticker" width="18" height="18"><use href="#i-camera"/></svg>
+                <b class="hcc-streak" id="hcc-streak">21</b>
+              </span>
+            </div>
+            <div class="hcc-meta">
+              <strong id="hcc-title" data-i18n="hcc_t0">IELTS 7.5 · Ngày 21/30</strong>
+              <div class="hcc-row">
+                <span class="hcc-badge" id="hcc-badge" data-i18n="hcc_b0">21 ngày đã chụp</span>
+                <span class="hcc-reacts">
+                  <svg class="o-sticker" width="16" height="16"><use href="#i-couple"/></svg><b id="hcc-fire-cnt">4</b>
+                  <svg class="o-sticker" width="16" height="16"><use href="#i-react-clap"/></svg><b id="hcc-clap-cnt">3</b>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Headline, Lede & Dual CTAs -->
+        <div class="hero-copy-stack">
+          <h1 data-i18n="hero_h1">Góp tấm hình, giữ nhịp mình</h1>
+          <p class="lede" data-i18n="hero_lede">Nhật ký ảnh cho việc bạn muốn làm đều như học tiếng Anh, chạy bộ, giảm cân, một chuyến đi hay vài trang sách mỗi tối. Tự lưu cho riêng mình hoặc rủ hội bạn cùng chụp.</p>
+          <div class="hero-cta" id="hero-cta">
+            <a class="btn btn-primary" id="hero-android-dl" href="/Ourney.apk" download="Ourney.apk">
+              <svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-download"/></svg>
+              <span data-i18n="hero_cta_android">Tải APK cho Android</span>
+            </a>
+            <a class="btn btn-secondary" id="hero-ios-beta" href="#beta-waitlist-box" data-select-plat="ios">
+              <svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-camera"/></svg>
+              <span data-i18n="hero_cta_ios">Đăng ký danh sách chờ iOS</span>
+            </a>
+          </div>
+          <p class="hero-apk-note" id="hero-apk-note" data-i18n="hero_apk_note">Android đã có bản thử nghiệm để tải (APK). Nếu dùng iPhone, bạn có thể đăng ký danh sách chờ.</p>
+          <a class="hero-scroll-cue" id="hero-scroll-cue" href="#journeys" aria-label="Cuộn xuống xem 6 giao diện" data-i18n-aria="hero_scroll_aria">
+            <svg class="o-svg-flat" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: 6-PERSONA CHAMELEON STAGE -->
+    <section class="journeys" id="journeys">
+      <div class="wrap">
+        <div class="journeys-stage" id="journeys-stage" data-skin="squad">
+          <div class="j-layout">
+            <div class="j-side">
+              <p class="eyebrow" data-i18n="j_eyebrow">mỗi mục tiêu một giao diện</p>
+              <h2 class="section-h" data-i18n="j_h2">Đổi mục tiêu, đổi luôn cách bày biện</h2>
+              <p class="j-intro" data-i18n="j_intro">Học tiếng Anh đi theo từng chặng tới chiếc cúp ngày 30, chạy bộ vẽ biểu đồ số km, còn chuyến đi nối thành cuộn phim dán băng keo. Chạm thử từng mẫu bên dưới để xem giao diện thật.</p>
+
+              <!-- 6 Tactile Persona Tabs (2x3 mobile, 3x2 desktop) -->
+              <div class="j-tabs" role="tablist" aria-label="Chọn mẫu giao diện" data-i18n-aria="j_tablist_aria" id="j-tabs">
+                <button class="j-tab tab-c-squad" type="button" role="tab" id="tab-squad" aria-controls="j-panel" aria-selected="true" tabindex="0" data-idx="0">
+                  <span class="j-tab-badge"><svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-book"/></svg></span>
+                  <span class="j-tab-lbl" data-i18n="j_tab_0">IELTS 7.5</span>
+                </button>
+                <button class="j-tab tab-c-flexer" type="button" role="tab" id="tab-flexer" aria-controls="j-panel" aria-selected="false" tabindex="-1" data-idx="1">
+                  <span class="j-tab-badge"><svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-workout"/></svg></span>
+                  <span class="j-tab-lbl" data-i18n="j_tab_1">Chạy sáng</span>
+                </button>
+                <button class="j-tab tab-c-memory" type="button" role="tab" id="tab-memory" aria-controls="j-panel" aria-selected="false" tabindex="-1" data-idx="2">
+                  <span class="j-tab-badge"><svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-trip"/></svg></span>
+                  <span class="j-tab-lbl" data-i18n="j_tab_2">Đà Lạt 7&nbsp;ngày</span>
+                </button>
+                <button class="j-tab tab-c-quiet" type="button" role="tab" id="tab-quiet" aria-controls="j-panel" aria-selected="false" tabindex="-1" data-idx="3">
+                  <span class="j-tab-badge"><svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-scales"/></svg></span>
+                  <span class="j-tab-lbl" data-i18n="j_tab_3">30&nbsp;ngày cơ thể</span>
+                </button>
+                <button class="j-tab tab-c-couple" type="button" role="tab" id="tab-couple" aria-controls="j-panel" aria-selected="false" tabindex="-1" data-idx="4">
+                  <span class="j-tab-badge"><svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-couple"/></svg></span>
+                  <span class="j-tab-lbl" data-i18n="j_tab_4">Chúng mình</span>
+                </button>
+                <button class="j-tab tab-c-minimal" type="button" role="tab" id="tab-minimal" aria-controls="j-panel" aria-selected="false" tabindex="-1" data-idx="5">
+                  <span class="j-tab-badge"><svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-custom"/></svg></span>
+                  <span class="j-tab-lbl" data-i18n="j_tab_5">Đọc 10&nbsp;trang</span>
+                </button>
+              </div>
+
+              <!-- Template Departure Ticket Card -->
+              <div class="j-ticket" role="tabpanel" id="j-panel" aria-labelledby="tab-squad" tabindex="0">
+                <div class="j-card-main">
+                  <p class="j-kind" id="j-kind">Học ngoại ngữ · Học cùng nhóm</p>
+                  <h3 id="j-title">Hôm nay học được bao lâu</h3>
+                  <p class="j-desc" id="j-desc">Con đường từng chặng dẫn tới chiếc cúp ngày 30 do bạn tự đặt tên. Mỗi buổi học đính thêm một tấm ảnh lên lộ trình.</p>
+                  <div class="j-chips" id="j-chips">
+                    <span class="j-chip">Con đường cúp</span>
+                    <span class="j-chip">45 phút/ngày</span>
+                    <span class="j-chip">Nhóm 5 người</span>
+                  </div>
+                </div>
+                <div class="j-stub" aria-hidden="true">
+                  <small data-i18n="j_stub_lbl">Mẫu</small>
+                  <span class="j-no" id="j-no">01</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Real App Screen (all 6 persona skins) -->
+            <div class="j-phone-stage">
+              <figure class="phone phone-j" id="phone-j">
+                <picture class="theme-pic" id="j-pic">
+                  <source class="src-dark" id="j-src-d" srcset="/assets/screens/j-ielts-dark.webp" media="(prefers-color-scheme: dark)">
+                  <img class="scr-img" id="j-img" src="/assets/screens/j-ielts.webp" alt="Màn hình IELTS 7.5 trong ứng dụng Ourney" width="390" height="844" loading="lazy" decoding="async">
+                </picture>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 3-STEP DAILY LOOP SCROLLYTELLING -->
+    <section class="how" id="how">
+      <div class="wrap">
+        <p class="eyebrow" data-i18n="how_eyebrow">cách dùng</p>
+        <h2 class="section-h" data-i18n="how_h2">Ba bước gọn trong vài chạm</h2>
+      </div>
+      <div class="wrap how-grid">
+        <div class="steps-col">
+          <div class="steps-track" aria-hidden="true"><div class="steps-fill" id="steps-fill"></div></div>
+          <ol class="steps">
+            <li class="step active" data-step="0">
+              <div class="step-head">
+                <span class="step-num">1</span>
+                <h3 data-i18n="how_s1_t">Chọn một mẫu, chụp tấm đầu tiên</h3>
+              </div>
+              <p data-i18n="how_s1_d">Chọn trong 6 mẫu sẵn có và đặt tên mục tiêu, thời gian cùng quyền riêng tư để ứng dụng xếp sẵn giao diện phù hợp.</p>
+              <figure class="phone phone-step">
+                <picture class="theme-pic">
+                  <source class="src-dark" srcset="/assets/screens/create-dark.webp" media="(prefers-color-scheme: dark)">
+                  <img class="scr-img" src="/assets/screens/create.webp" alt="Bước 1/5: Chọn kiểu hành trình, thẻ Giảm cân" data-i18n-alt="how_s1_alt" loading="lazy" decoding="async" width="390" height="844">
+                </picture>
+              </figure>
+            </li>
+            <li class="step" data-step="1">
+              <div class="step-head">
+                <span class="step-num">2</span>
+                <h3 data-i18n="how_s2_t">Bấm nút chụp ở giữa thanh dưới</h3>
+              </div>
+              <p data-i18n="how_s2_d">Nút chụp nằm ngay chính giữa thanh điều hướng. Nhấn giữ để đổi mục tiêu đang theo dõi, bấm chụp rồi bấm Đăng là xong.</p>
+              <figure class="phone phone-step">
+                <picture class="theme-pic">
+                  <source class="src-dark" srcset="/assets/screens/capture-dark.webp" media="(prefers-color-scheme: dark)">
+                  <img class="scr-img" src="/assets/screens/capture.webp" alt="Màn hình camera: Đọc 10 trang · Ngày 24 và nút chụp ở giữa thanh dưới" data-i18n-alt="how_s2_alt" loading="lazy" decoding="async" width="390" height="844">
+                </picture>
+              </figure>
+            </li>
+            <li class="step" data-step="2">
+              <div class="step-head">
+                <span class="step-num">3</span>
+                <h3 data-i18n="how_s3_t">Lưu lại xem dần, chia sẻ lúc nào tùy bạn</h3>
+              </div>
+              <p data-i18n="how_s3_d">Ảnh chụp mỗi ngày tự xếp vào dòng thời gian của mục tiêu đó. Khi muốn khoe với bạn bè, bạn có thể xuất thẻ ảnh 9:16 hoặc 4:5 kèm số liệu tự chọn.</p>
+              <figure class="phone phone-step">
+                <picture class="theme-pic">
+                  <source class="src-dark" srcset="/assets/screens/share-run-dark.webp" media="(prefers-color-scheme: dark)">
+                  <img class="scr-img" src="/assets/screens/share-run.webp" alt="Thẻ chia sẻ Story của mục Chạy sáng: 5,4 km, ngày 21" data-i18n-alt="how_s3_alt" loading="lazy" decoding="async" width="390" height="844">
+                </picture>
+              </figure>
+            </li>
+          </ol>
+        </div>
+
+        <div class="how-visual" aria-hidden="true">
+          <div class="phone phone-how" id="phone-how" data-screen="0">
+            <picture class="swap theme-pic" data-scr="0">
+              <source class="src-dark" srcset="/assets/screens/create-dark.webp" media="(prefers-color-scheme: dark)">
+              <img class="scr-img" src="/assets/screens/create.webp" alt="Bước 1/5: Chọn kiểu hành trình, thẻ Giảm cân" data-i18n-alt="how_s1_alt" loading="lazy" decoding="async" width="390" height="844">
+            </picture>
+            <picture class="swap theme-pic" data-scr="1">
+              <source class="src-dark" srcset="/assets/screens/capture-dark.webp" media="(prefers-color-scheme: dark)">
+              <img class="scr-img" src="/assets/screens/capture.webp" alt="Màn hình camera: Đọc 10 trang · Ngày 24 và nút chụp ở giữa thanh dưới" data-i18n-alt="how_s2_alt" loading="lazy" decoding="async" width="390" height="844">
+            </picture>
+            <picture class="swap theme-pic" data-scr="2">
+              <source class="src-dark" srcset="/assets/screens/share-run-dark.webp" media="(prefers-color-scheme: dark)">
+              <img class="scr-img" src="/assets/screens/share-run.webp" alt="Thẻ chia sẻ Story của mục Chạy sáng: 5,4 km, ngày 21" data-i18n-alt="how_s3_alt" loading="lazy" decoding="async" width="390" height="844">
+            </picture>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: INTERACTIVE SQUAD POLAROID WALL -->
+    <section class="squad" id="squad">
+      <div class="wrap squad-grid">
+        <div class="squad-copy">
+          <p class="eyebrow" data-i18n="squad_eyebrow">đi cùng nhóm</p>
+          <h2 class="section-h" data-i18n="squad_h2">Một mình dễ quên, có hội nhắc nhau thì nhớ</h2>
+          <p class="section-subline" data-i18n="squad_subline">Một mình thong thả, có hội rôm rả</p>
+          <p class="muted" data-i18n="squad_desc">Nhóm tối đa 10 thành viên, tham gia bằng mã mời 8 ký tự, không bảng xếp hạng hay đếm người theo dõi. Mở ứng dụng để xem hôm nay ai đã check-in và thả cảm xúc vào ảnh của nhau.</p>
+          <div class="squad-badges">
+            <span class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-squad"/></svg><span data-i18n="squad_chip_1">Nhóm tối đa 10 người · Mã mời 8 ký tự</span></span>
+            <span class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-couple"/></svg><span data-i18n="squad_chip_2">Chạm thả cảm xúc trực tiếp bên cạnh</span></span>
+          </div>
+        </div>
+
+        <div class="squad-wall card" id="squad-wall">
+          <div class="squad-head">
+            <div class="squad-title-wrap">
+              <span class="squad-badge-icon"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-book"/></svg></span>
+              <strong data-i18n="squad_wall_title">IELTS 7.5 · HỘI 4 NGƯỜI</strong>
+            </div>
+            <span class="squad-prog-pill">
+              <svg class="o-sticker" width="18" height="18" aria-hidden="true"><use href="#i-camera"/></svg>
+              <b id="squad-prog-txt" data-i18n="squad_wall_prog">3/4 đã chụp hôm nay</b>
+            </span>
+          </div>
+
+          <div class="squad-meter" aria-hidden="true">
+            <i class="done"></i><i class="done"></i><i class="done"></i><i class="wait" id="squad-meter-4"></i>
+          </div>
+
+          <div class="polaroid-grid">
+            <!-- Member 1: Linh -->
+            <article class="squad-polaroid">
+              <div class="sp-thumb">
+                <img src="/assets/photos/squad-linh.webp" alt="" width="160" height="104" loading="lazy" decoding="async">
+                <span class="sp-time">06:40</span>
+              </div>
+              <div class="sp-body">
+                <div class="sp-meta"><b>Linh</b><span class="sp-streak"><svg class="o-sticker" width="14" height="14" aria-hidden="true"><use href="#i-camera"/></svg>21</span></div>
+                <p data-i18n="sq_c1_cap">“45 phút Reading xong!”</p>
+                <div class="sp-reacts">
+                  <button type="button" class="react-chip" aria-pressed="false" data-count="4" data-rx-kind="fire" data-rx-who="Linh" aria-label="Thả lửa cho ảnh của Linh (4)">
+                    <svg class="o-sticker" width="18" height="18" aria-hidden="true"><use href="#i-flame"/></svg><span class="rc-num">4</span>
+                  </button>
+                  <button type="button" class="react-chip" aria-pressed="false" data-count="2" data-rx-kind="heart" data-rx-who="Linh" aria-label="Thả tim cho ảnh của Linh (2)">
+                    <svg class="o-sticker" width="18" height="18" aria-hidden="true"><use href="#i-couple"/></svg><span class="rc-num">2</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Member 2: Nam -->
+            <article class="squad-polaroid">
+              <div class="sp-thumb">
+                <img src="/assets/photos/squad-nam.webp" alt="" width="160" height="104" loading="lazy" decoding="async">
+                <span class="sp-time">07:15</span>
+              </div>
+              <div class="sp-body">
+                <div class="sp-meta"><b>Nam</b><span class="sp-streak"><svg class="o-sticker" width="14" height="14" aria-hidden="true"><use href="#i-camera"/></svg>21</span></div>
+                <p data-i18n="sq_c2_cap">“Ngày 21, xong gọn bài Reading”</p>
+                <div class="sp-reacts">
+                  <button type="button" class="react-chip" aria-pressed="true" data-count="3" data-rx-kind="clap" data-rx-who="Nam" aria-label="Vỗ tay cho ảnh của Nam (3)">
+                    <svg class="o-sticker" width="18" height="18" aria-hidden="true"><use href="#i-react-clap"/></svg><span class="rc-num">3</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Member 3: Ha -->
+            <article class="squad-polaroid">
+              <div class="sp-thumb">
+                <img src="/assets/photos/squad-ha.webp" alt="" width="160" height="104" loading="lazy" decoding="async">
+                <span class="sp-time">12:05</span>
+              </div>
+              <div class="sp-body">
+                <div class="sp-meta"><b>Hà</b><span class="sp-streak"><svg class="o-sticker" width="14" height="14" aria-hidden="true"><use href="#i-camera"/></svg>19</span></div>
+                <p data-i18n="sq_c3_cap">“Thêm 30 từ mới vào sổ”</p>
+                <div class="sp-reacts">
+                  <button type="button" class="react-chip" aria-pressed="false" data-count="5" data-rx-kind="flex" data-rx-who="Hà" aria-label="Thả cơ bắp cho ảnh của Hà (5)">
+                    <svg class="o-sticker" width="18" height="18" aria-hidden="true"><use href="#i-react-flex"/></svg><span class="rc-num">5</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Member 4: Minh (Waiting) -->
+            <article class="squad-polaroid polaroid-waiting" id="polaroid-minh">
+              <div class="sp-wait-mid">
+                <b>Minh</b>
+                <p id="minh-status" data-i18n="sq_c4_wait">chưa có ảnh hôm nay</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: FINISH LINE ARTIFACTS -->
+    <section class="finish" id="finish">
+      <div class="wrap finish-grid">
+        <div class="finish-copy">
+          <p class="eyebrow" data-i18n="finish_eyebrow">về đích</p>
+          <h2 class="section-h" data-i18n="finish_h2">Khép lại một chặng, giữ lại poster tổng kết</h2>
+          <p class="section-subline" data-i18n="finish_subline">Lâu lâu mở ra, thấy mình đi xa</p>
+          <p class="muted" data-i18n="finish_desc">Chuyến đi khép lại thành tấm poster cuộn phim 35mm, còn đợt tập chạy hay ôn thi ghép thành bộ thẻ tổng kết từng ngày bạn đã góp ảnh.</p>
+          <ul class="ticks">
+            <li><svg class="o-sticker" width="28" height="28" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="finish_tick_1">Khổ Story 9:16 và bài đăng 4:5 sắc nét</span></li>
+            <li><svg class="o-sticker" width="28" height="28" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="finish_tick_2">Hiện tổng số ngày đã chụp và cột mốc đạt được</span></li>
+            <li><svg class="o-sticker" width="28" height="28" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="finish_tick_3">Ẩn bất kỳ con số nhạy cảm nào trước khi xuất</span></li>
+          </ul>
+        </div>
+        <div class="finish-phones" id="finish-phones">
+          <figure class="phone phone-a">
+            <picture class="theme-pic">
+              <source class="src-dark" srcset="/assets/screens/share-travel-dark.webp" media="(prefers-color-scheme: dark)">
+              <img class="scr-img" src="/assets/screens/share-travel.webp" alt="Poster chuyến đi Đà Lạt 7 ngày với cuộn phim các ngày" data-i18n-alt="finish_a_alt" loading="lazy" decoding="async" width="390" height="844">
+            </picture>
+          </figure>
+          <figure class="phone phone-b">
+            <picture class="theme-pic">
+              <source class="src-dark" srcset="/assets/screens/wrapped-run-dark.webp" media="(prefers-color-scheme: dark)">
+              <img class="scr-img" src="/assets/screens/wrapped-run.webp" alt="Thẻ tổng kết Chạy sáng: hành trình 30 ngày, tổng quãng đường 145,2 km" data-i18n-alt="finish_b_alt" loading="lazy" decoding="async" width="390" height="844">
+            </picture>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: PRIVACY BY DESIGN & LOCAL-FIRST SOLO MODE -->
+    <section class="privacy" id="privacy">
+      <div class="wrap privacy-grid">
+        <div class="privacy-copy">
+          <p class="eyebrow" data-i18n="priv_eyebrow">riêng tư &amp; trên máy</p>
+          <h2 class="section-h" data-i18n="priv_h2">Có những mục tiêu chỉ cần lưu cho riêng mình</h2>
+          <p class="muted" data-i18n="priv_desc">Bạn chọn quyền xem riêng cho từng mục tiêu. Với mục theo dõi cân nặng, số kg luôn được che thành dấu chấm, nhấn giữ nút bên dưới để xem thử.</p>
+
+          <div class="vis-row">
+            <span class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="priv_vis_1">Chỉ mình tôi</span></span>
+            <span class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-link"/></svg><span data-i18n="priv_vis_2">Ai có link</span></span>
+            <span class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-squad"/></svg><span data-i18n="priv_vis_3">Thành viên nhóm</span></span>
+          </div>
+
+          <!-- Interactive Hold-to-Reveal Metric Demo -->
+          <div class="hold-demo card" id="hold-demo">
+            <div class="hold-info">
+              <span class="hold-label" data-i18n="priv_hold_label">Cân nặng hôm nay</span>
+              <strong class="hold-val" id="hold-val" aria-live="polite">
+                <span class="hold-masked" id="hold-masked">
+                  <span class="dot-mask" aria-hidden="true"><i></i><i></i><span data-i18n="priv_dec_sep">,</span><i></i></span>
+                  <span class="sr" data-i18n="priv_masked_sr">Đã ẩn số cân</span>
+                  <span>kg</span>
+                </span>
+                <span class="hold-revealed" id="hold-revealed" hidden data-i18n="priv_hold_revealed">62,0 kg (-3,2 kg so với Ngày 1)</span>
+              </strong>
+            </div>
+            <button type="button" class="btn-hold" id="hold-btn" aria-pressed="false">
+              <svg class="o-svg-flat" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/>
+                <circle cx="12" cy="12" r="2.8"/>
+              </svg>
+              <span data-i18n="priv_hold_btn">Giữ để xem</span>
+            </button>
+          </div>
+
+          <!-- Accessible Privacy Switches + Live Link Preview -->
+          <ul class="toggles">
+            <li class="card">
+              <svg class="o-sticker tg-icon" width="40" height="40" aria-hidden="true"><use href="#i-eye-off"/></svg>
+              <span class="grow">
+                <b data-i18n="priv_tg1_t">Ẩn con số với người khác</b>
+                <small data-i18n="priv_tg1_d">Chỉ hiện ảnh check-in, giấu số kg hoặc số phút.</small>
+              </span>
+              <label class="switch">
+                <input type="checkbox" id="tg-hide-num" checked>
+                <span aria-hidden="true"></span>
+                <span class="sr" data-i18n="priv_tg1_t">Ẩn con số với người khác</span>
+              </label>
+            </li>
+            <li class="card">
+              <svg class="o-sticker tg-icon" width="40" height="40" aria-hidden="true"><use href="#i-drop"/></svg>
+              <span class="grow">
+                <b data-i18n="priv_tg2_t">Làm mờ ảnh khi chia sẻ link</b>
+                <small data-i18n="priv_tg2_d">Ảnh xem trước bên ngoài được làm mờ tự động.</small>
+              </span>
+              <label class="switch">
+                <input type="checkbox" id="tg-blur-img">
+                <span aria-hidden="true"></span>
+                <span class="sr" data-i18n="priv_tg2_t">Làm mờ ảnh khi chia sẻ link</span>
+              </label>
+            </li>
+          </ul>
+
+          <!-- Live Share Link Preview Strip -->
+          <div class="share-preview card" id="share-preview" data-hide-num="true" data-blur-img="false">
+            <div class="sp-mini-thumb" aria-hidden="true">
+              <img src="/assets/photos/priv-weight.webp" alt="" width="48" height="48" loading="lazy" decoding="async">
+            </div>
+            <div class="sp-mini-txt">
+              <small data-i18n="priv_preview_kicker">Xem trước thẻ chia sẻ ra ngoài</small>
+              <strong>
+                <span data-i18n="priv_preview_title">30 ngày cơ thể · Ngày 21</span>
+                <span class="sp-metric-pill" id="sp-metric-pill" data-i18n="priv_preview_hidden">Đã ẩn số kg</span>
+              </strong>
+            </div>
+          </div>
+
+          <!-- Local-First Solo Mode Guarantee -->
+          <div class="local-chip card">
+            <svg class="o-sticker" width="32" height="32" aria-hidden="true"><use href="#i-shield"/></svg>
+            <p data-i18n="priv_local_chip">Lưu trước trên máy: chụp và lưu ảnh cá nhân ngay cả khi mất mạng, có mạng sẽ tự đồng bộ. Trang web này chỉ đếm lượt truy cập không dùng cookie qua Cloudflare.</p>
+          </div>
+        </div>
+
+        <figure class="phone phone-privacy">
+          <picture class="theme-pic">
+            <source class="src-dark" srcset="/assets/screens/j-weight-dark.webp" media="(prefers-color-scheme: dark)">
+            <img class="scr-img" src="/assets/screens/j-weight.webp" alt="Màn hình 30 ngày cơ thể: biểu đồ cân nặng với con số được ẩn và nút Giữ để xem" data-i18n-alt="priv_phone_alt" loading="lazy" decoding="async" width="390" height="844">
+          </picture>
+        </figure>
+      </div>
+    </section>
+
+    <!-- SECTION 7: FAQ -->
+    <section class="faq" id="faq">
+      <div class="wrap faq-grid">
+        <div class="faq-head">
+          <p class="eyebrow" data-i18n="faq_eyebrow">hỏi đáp</p>
+          <h2 class="section-h" data-i18n="faq_h2">Một vài câu hỏi thường gặp</h2>
+        </div>
+        <div class="faq-list">
+          <details name="faq" open>
+            <summary>
+              <span data-i18n="faq_q1">Mất mạng thì có chụp và lưu ảnh được không?</span>
+              <span class="faq-disc" aria-hidden="true">
+                <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+            </summary>
+            <div class="ans"><p data-i18n="faq_a1">Bạn cần đăng nhập trong lần đầu mở ứng dụng. Sau đó, ngay cả khi mất mạng, bạn vẫn mở được camera để chụp và lưu ảnh check-in trên điện thoại. Khi có mạng trở lại, ứng dụng sẽ tự đồng bộ ảnh lên tài khoản và nhóm của bạn.</p></div>
+          </details>
+          <details name="faq">
+            <summary>
+              <span data-i18n="faq_q2">Một nhóm tối đa bao nhiêu người? Vào muộn có thiệt không?</span>
+              <span class="faq-disc" aria-hidden="true">
+                <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+            </summary>
+            <div class="ans"><p data-i18n="faq_a2">Mỗi nhóm tối đa 10 người, tham gia bằng mã mời 8 ký tự. Tiến độ của người vào sau được tính từ đúng ngày họ bắt đầu tham gia, và vẫn xem được toàn bộ ảnh nhóm đã chụp trước đó.</p></div>
+          </details>
+          <details name="faq">
+            <summary>
+              <span data-i18n="faq_q3">Ai có thể xem ảnh và chỉ số của tôi?</span>
+              <span class="faq-disc" aria-hidden="true">
+                <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+            </summary>
+            <div class="ans"><p data-i18n="faq_a3">Mỗi mục tiêu có cài đặt riêng: Chỉ mình tôi, Ai có link, hoặc Thành viên nhóm. Ngay cả khi chia sẻ, bạn vẫn bật tắt được việc ẩn con số theo dõi và làm mờ ảnh xem trước. Trang web này chỉ thống kê lượt truy cập không dùng cookie qua Cloudflare.</p></div>
+          </details>
+          <details name="faq">
+            <summary>
+              <span data-i18n="faq_q4">Một ngày chụp nhiều tấm hoặc thêm lại ảnh chuyến đi cũ có được không?</span>
+              <span class="faq-disc" aria-hidden="true">
+                <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+            </summary>
+            <div class="ans"><p data-i18n="faq_a4">Chụp nhiều tấm trong cùng một ngày sẽ được gom gọn vào ngày hôm đó. Bạn cũng có thể chọn ảnh từ chuyến đi đã qua theo ngày chụp trong máy để ứng dụng xếp lại thành dòng thời gian riêng.</p></div>
+          </details>
+          <details name="faq">
+            <summary>
+              <span data-i18n="faq_q5">Khi nào Ourney mở tải trên iOS và Android?</span>
+              <span class="faq-disc" aria-hidden="true">
+                <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+            </summary>
+            <div class="ans"><p data-i18n="faq_a5">Android đã có bản thử nghiệm để tải (APK). Nếu dùng iPhone, bạn có thể đăng ký danh sách chờ.</p></div>
+          </details>
+          <details name="faq">
+            <summary>
+              <span data-i18n="faq_q6">File APK có an toàn không?</span>
+              <span class="faq-disc" aria-hidden="true">
+                <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+            </summary>
+            <div class="ans"><p><span data-i18n="faq_a6">File Ourney.apk là bản cài đặt chính thức do Ourney đóng gói và phát hành trực tiếp.</span> <a href="https://github.com/hofang42/ourney-releases/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="faq_a6_link">Xem bản phát hành trên GitHub</a></p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 8: DEPARTURE TICKET BETA WAITLIST -->
+    <section class="cta" id="beta">
+      <div class="wrap cta-inner">
+        <div class="cta-ticket card">
+          <svg class="o-sticker cta-sticker" width="78" height="78" aria-hidden="true"><use href="#i-star"/></svg>
+          <div class="cta-main">
+            <p class="eyebrow" id="beta-eyebrow" data-i18n="beta_eyebrow">tải APK Android · danh sách chờ iOS</p>
+            <h2 class="cta-h" data-i18n="beta_h2">Bắt đầu từ tấm ảnh đầu tiên hôm nay</h2>
+
+            <!-- Direct Android APK Download Block -->
+            <div class="beta-apk-box" id="beta-apk-box">
+              <div class="beta-apk-head">
+                <span class="beta-apk-tag" translate="no">ANDROID · APK</span>
+                <span class="beta-apk-status" data-i18n="beta_apk_kicker">Đã có bản cài đặt trực tiếp</span>
+              </div>
+              <a class="btn btn-apk" id="beta-android-dl" href="/Ourney.apk" download="Ourney.apk">
+                <svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-download"/></svg>
+                <span data-i18n="beta_apk_btn">Tải APK cho Android (Ourney.apk)</span>
+              </a>
+              <p class="beta-apk-note" data-i18n="beta_apk_note">Tải trực tiếp file Ourney.apk cho điện thoại Android và mở file vừa tải để cài đặt.</p>
+            </div>
+
+            <!-- iOS & Beta Release Notification Form -->
+            <div class="beta-waitlist-box" id="beta-waitlist-box">
+              <p class="beta-ios-lead" id="beta-ios-lead" data-i18n="beta_ios_lead">Dùng iOS (iPhone) hoặc muốn nhận thông báo khi có bản cập nhật mới? Để lại email nhận thông tin beta:</p>
+              <p class="form-msg" id="beta-waitlist-help">Để đăng ký, hãy bật JavaScript trong trình duyệt rồi tải lại trang.</p>
+              <div class="platform-group" id="platform-group" role="group" aria-label="Chọn nền tảng điện thoại" data-i18n-aria="beta_plat_aria" hidden>
+                <button type="button" class="plat-pill" aria-pressed="false" data-plat="ios">
+                  <svg class="o-svg-flat" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg>
+                  <span translate="no">iOS</span>
+                </button>
+                <button type="button" class="plat-pill" aria-pressed="false" data-plat="android">
+                  <svg class="o-svg-flat" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg>
+                  <span translate="no">Android</span>
+                </button>
+              </div>
+              <form class="beta-form" id="beta-form" method="post" novalidate hidden>
+                <label for="email" class="sr" data-i18n="beta_email_label">Email</label>
+                <input id="email" name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="ban@email-cua-ban.vn" data-i18n-placeholder="beta_placeholder" required aria-describedby="form-msg">
+                <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <button class="btn btn-ticket" type="submit" data-i18n="beta_submit">nhận thông tin beta</button>
+              </form>
+              <p class="form-msg" id="form-msg" role="status" aria-live="polite"></p>
+              <div class="beta-follow" id="beta-follow" hidden>
+                <a class="beta-tiktok-chip" id="beta-tiktok-link" href="https://www.tiktok.com/@ourney.official" target="_blank" rel="noopener noreferrer me" aria-label="Theo dõi @ourney.official trên TikTok trong lúc chờ" data-i18n-aria="beta_tiktok_follow">
+                  <svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-tiktok"/></svg>
+                  <span data-i18n="beta_tiktok_follow">Theo dõi @ourney.official trên TikTok trong lúc chờ</span>
+                  <svg class="o-svg-flat beta-tiktok-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+                </a>
+              </div>
+            </div>
+          </div>
+          <div class="cta-stub" aria-hidden="true">
+            <span class="cta-stub-kicker" data-i18n="beta_stub_kicker">NGÀY 01</span>
+            <strong data-i18n="beta_stub_title">VÉ BETA</strong>
+            <span class="cta-stub-code" id="beta-stub-code" translate="no">IOS · ANDROID</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Thumb-Zone Floating CTA Pill (<768px only) -->
+  <aside class="mobile-dock-cta" id="mobile-dock-cta" aria-label="Tải APK cho Android hoặc đăng ký danh sách chờ iOS" data-i18n-aria="dock_cta_aria" hidden>
+    <span class="mdc-text" id="dock-cta-text" data-i18n="dock_cta_text">Bản thử nghiệm</span>
+    <a class="btn btn-primary btn-sm" id="dock-cta-btn" href="#beta" data-i18n="dock_cta_btn">Tải APK / Chờ iOS</a>
+  </aside>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <img src="/assets/brand/wordmark-compact.svg" alt="ourney" width="98" height="30">
+      <div class="footer-tagline-wrap">
+        <p class="muted" data-i18n="footer_tagline">Góp tấm hình, giữ nhịp mình</p>
+        <p class="footer-subline" data-i18n="footer_subline">Một mình thong thả, có hội rôm rả</p>
+      </div>
+      <div class="footer-social">
+        <a class="footer-tiktok" href="https://www.tiktok.com/@ourney.official" target="_blank" rel="noopener noreferrer me" aria-label="TikTok @ourney.official">
+          <svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-tiktok"/></svg>
+          <span class="footer-tiktok-tag" translate="no">TikTok</span>
+          <span class="footer-tiktok-handle" translate="no">@ourney.official</span>
+        </a>
+      </div>
+      <ul>
+        <li><a href="#journeys" data-i18n="footer_journeys">6 giao diện</a></li>
+        <li><a href="#privacy" data-i18n="footer_privacy">riêng tư</a></li>
+        <li><a href="#faq" data-i18n="footer_faq">hỏi đáp</a></li>
+        <li><a id="footer-beta" href="#beta" data-i18n="footer_beta">Tải APK / Chờ iOS</a></li>
+        <li><a href="/privacy" data-i18n="footer_privacy_policy">chính sách riêng tư</a></li>
+        <li><a href="/terms" data-i18n="footer_terms">điều khoản</a></li>
+        <li><a href="/support" data-i18n="footer_support">hỗ trợ</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="/main.js" defer></script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6accad2341fb415da9961f1d8b70f8e6"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
