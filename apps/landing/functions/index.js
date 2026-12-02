@@ -7,7 +7,7 @@ const EN = {
   og_locale: 'en_US',
   og_locale_alt: 'vi_VN',
   og_image: 'https://ourney.tech/assets/og/og-default-en.png',
-  og_image_alt: 'Ourney: One photo at a time, at your own pace. Daily photo diary on Android and iOS'
+  og_image_alt: 'Ourney: One photo at a time, at your own pace. Photo diary by date. Android available; iPhone waitlist open.'
 };
 
 export async function onRequestGet(context) {
