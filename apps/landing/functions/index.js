@@ -12,10 +12,8 @@ const EN = {
   "finish_trip": "Saigon 7/7",
   "finish_ticket": "FINISH TICKET",
   "how_region": "Three steps to use Ourney",
+  "footer_credits": "Photo credits",
   "real_screen": "Actual app detail, version 1.2.8",
-  "photo_credits": "Real, licensed photographs",
-  "photo_edits": "Photos cropped, resized or color graded.",
-  "screen_credits": "Photo sources and licences",
   "trend_aria": "A gently declining trend",
   "nudge_sent": "Minh has been nudged",
   "nudge_minh": "Nudge Minh",
@@ -248,12 +246,7 @@ const EN = {
       ],
       "alt": "Custom layout detail in Ourney, version 1.2.8"
     }
-  ],
-  "credit_book": "Jo Naylor · Book",
-  "credit_track": "Mikepascoe · Running track (CC0)",
-  "credit_trip": "Phương Huy · Saigon food photos",
-  "credit_bookmark": "pj_vanf · Bookmarked",
-  "credit_pages": "Horia Varlan · Fanned book pages"
+  ]
 };
 
 

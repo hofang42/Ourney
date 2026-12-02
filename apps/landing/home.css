@@ -321,7 +321,6 @@ h3 { font: 700 clamp(1.25rem, 2.1vw, 1.65rem)/1.28 var(--heading); letter-spacin
 .beta-apk-note { font-size: 0.875rem; line-height: 1.5; color: rgb(63, 58, 52); }
 .beta-waitlist-box { margin-top: 22px; padding-top: 20px; max-width: 560px; border-top: 2px dashed rgb(26, 26, 26); scroll-margin-top: 96px; }
 :root[data-platform="ios"] #hero-android-dl, :root[data-platform="ios"] #beta-apk-box, :root[data-platform="android"] #hero-ios-beta { display: none !important; }
-:root[data-platform="ios"] .beta-waitlist-box { padding-top: 0px; border-top: 0px; }
 .platform-group[aria-invalid="true"] .plat-pill { border-color: rgb(179, 38, 30); box-shadow: rgb(179, 38, 30) 3px 3px 0px; }
 .beta-ios-lead { font: 700 1rem/1.4 var(--heading); color: rgb(26, 26, 26); }
 .platform-group { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
@@ -464,9 +463,6 @@ body.home { --text-orange: #B4470F; }
 .home .hero-orbit-item { opacity: 1; }}
 .home .hcc-photo { width: 100%; flex: 0 0 auto; }
 .home .hero-orbit-item .orbit-tile { transform: none; }
-.home .photo-credits { padding-top: 28px; font-size: 12px; line-height: 1.8; }
-.home .photo-credits a { text-decoration: underline; }
-.home .photo-credits p { margin: 0px 0px 8px; }
 .home .tape { overflow: hidden; transform: rotate(-1.2deg); border-block: 2px solid var(--outline); background: rgb(255, 138, 61); color: rgb(26, 26, 26); margin: 0px -5px 52px; padding: 13px 0px; }
 .home .tape-track { display: flex; width: max-content; gap: 36px; animation: 38s linear 0s infinite normal none paused tape-travel; }
 .home .tape.visible .tape-track { animation-play-state: running; }
@@ -500,21 +496,26 @@ body.home { --text-orange: #B4470F; }
 .home .finish-ticket { position: absolute; bottom: 4px; left: 20%; z-index: 2; transform: rotate(-4deg); background: rgb(255, 138, 61); color: rgb(26, 26, 26); border: 2px solid rgb(26, 26, 26); border-radius: 12px; padding: 14px 30px; box-shadow: 4px 4px 0 var(--hard); font: 700 14px var(--heading); }
 .home .finish-ticket b { display: block; font-size: 22px; }
 .home .cta-ticket { display: block; border: 0px; background: none; box-shadow: none; padding: 0px; }
+.home .cta-ticket::before, .home .cta-ticket::after { display: none; }
 .home .cta { background: rgb(255, 138, 61); border-block: 2px solid var(--outline); color: rgb(26, 26, 26); }
 .home .cta-main { padding: 0px; }
 .home .cta-h { max-width: 800px; margin-bottom: 30px; }
 .home .cta .eyebrow { color: rgb(26, 26, 26); }
 .home .cta-sticker { display: none; }
-.home .beta-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: stretch; }
-.home .beta-apk-box, .home .beta-waitlist-box { margin: 0px; border: 2px solid var(--outline); border-radius: 20px; padding: 24px; background: var(--surface); color: var(--ink); box-shadow: 4px 4px 0 var(--hard); }
-.home .beta-ios-lead { margin: 0px 0px 20px; line-height: 1.7; }
-.home .beta-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.home .beta-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.home .beta-apk-box, .home .beta-waitlist-box { min-width: 0; max-width: none; margin: 0px; border: 2px solid var(--outline); border-radius: 20px; padding: 24px; background: var(--surface); color: var(--ink); box-shadow: 4px 4px 0 var(--hard); }
+.home .beta-apk-box { align-items: stretch; gap: 16px; }
+.home .beta-doors .btn { width: 100%; min-width: 0; max-width: 100%; min-height: 52px; padding-inline: 16px; }
+.home .beta-ios-lead { margin: 0px 0px 16px; line-height: 1.6; }
+.home .beta-form { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin-top: 0; }
 .home .beta-form label { font-size: 14px; font-weight: 700; }
 .home .beta-form input:not(.hp) { flex: 0 0 auto; width: 100%; height: 52px; min-height: 52px; max-height: 52px; border: 2px solid var(--outline); border-radius: var(--r-field); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-md); }
 .home .beta-form input::placeholder { color: var(--muted); }
 .home .beta-form input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 3px 3px 0 var(--danger); }
 .home .beta-form .hp { display: none; }
-.home .beta-form button { align-self: flex-start; margin-top: 4px; min-height: 52px; }
+.home .beta-form button { align-self: stretch; margin-top: 4px; min-height: 52px; background: var(--primary); color: var(--on-primary); border-color: #1A1A1A; box-shadow: var(--shadow-lg); }
+.home .beta-form button:active { box-shadow: none; }
+.home .form-msg:empty { min-height: 0; margin: 0; }
 .home .mobile-dock-cta { gap: 10px; background: var(--bg); backdrop-filter: none; }
 @media (max-width: 767px) {.home .how { padding: 36px 0px; }
 .home .how-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 16px; padding: 0px 6px 10px 0px; margin-top: 20px; }
@@ -534,7 +535,8 @@ body.home { --text-orange: #B4470F; }
 .home .finish-ticket b { font-size: 18px; }
 .home .beta-doors { grid-template-columns: 1fr; gap: 22px; }
 .home .beta-apk-box, .home .beta-waitlist-box { padding: 20px; }
-.home .cta-h { font-size: 32px; }
+.home .beta-apk-head { flex-direction: column; align-items: flex-start; gap: 10px; }
+.home .cta-h { font-size: clamp(1.75rem, 7.2vw, 2rem); line-height: 1.2; margin-bottom: 24px; }
 .home .mobile-dock-cta .btn { font-size: 12px; min-height: 48px; }}
 .home .finish { overflow: hidden; }
 .home main { overflow-x: clip; }
@@ -555,7 +557,7 @@ body.home { --text-orange: #B4470F; }
 @media (prefers-reduced-motion: reduce) {.home .hero-orbit-item, .home .hcc-stamp, .home .hcc-reacts .react-chip { animation: auto ease 0s 1 normal none running none !important; }}
 .home .hold-label, .home .beta-apk-status, .home .beta-apk-note, .home .beta-ios-lead { color: var(--ink); }
 .home .j-no { color: var(--text-orange); }
-:root[data-platform] .home #beta-apk-box { display: block !important; }
+:root[data-platform] .home #beta-apk-box { display: flex !important; }
 body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-height:1.6}
 .home .hero-phone-mask {width:100%;padding:0;aspect-ratio:auto}
 .home .phone-hero {aspect-ratio:auto;border-radius:34px;box-shadow:6px 6px 0 var(--hard);filter:none}

@@ -427,7 +427,8 @@
     const who = (curLang === 'en' && chip.dataset.rxWho === 'Hà') ? 'Ha' : (chip.dataset.rxWho || '');
     const count = chip.dataset.count || '1';
     const template = COPY[curLang]['rx_'+kind] || COPY.vi.rx_clap;
-    chip.setAttribute('aria-label', template.replace('{who}',who).replace('{n}',count));
+    // Keep the visible count in the main accessible name, outside parenthetical text.
+    chip.setAttribute('aria-label', template.replace('({n})', '{n}').replace('{who}',who).replace('{n}',count));
   };
 
   reactChips.forEach((chip) => {
