@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const root = document.documentElement;
   root.classList.add('js');
   const $ = (id) => document.getElementById(id);
@@ -9,6 +9,11 @@
   /* --- 1. Bilingual Copy Dictionary (vi default + en) --- */
   const COPY = {
     vi: {
+      dock_ios: 'Chờ iOS',
+      recap_alt: 'Poster tổng kết Ourney',
+      finish_trip: 'Đà Lạt 7/7',
+      finish_ticket: 'VÉ VỀ ĐÍCH',
+      how_region: 'Ba bước dùng Ourney',
       real_screen: 'Màn hình thật, bản 1.2.8',
       photo_credits: 'Ảnh thật, có giấy phép',
       photo_edits: 'Ảnh được cắt và thu nhỏ.',
@@ -74,7 +79,7 @@
       dock_cta_text: 'Bản thử nghiệm',
       dock_cta_text_android: 'Bản thử nghiệm',
       dock_cta_text_ios: 'Trên iPhone',
-      dock_cta_btn: 'Tải APK / Chờ iOS',
+      dock_cta_btn: 'Tải APK',
       dock_cta_btn_android: 'Tải APK cho Android',
       dock_cta_btn_ios: 'Đăng ký danh sách chờ iOS',
       j_eyebrow: 'mỗi mục tiêu một giao diện',
@@ -99,14 +104,14 @@
       cs_linh: 'Linh · 08:12',
       how_eyebrow: 'cách dùng',
       how_h2: 'Ba bước gọn trong vài chạm',
-      how_s1_t: 'Chọn một mẫu, chụp tấm đầu tiên',
-      how_s1_d: 'Chọn trong 6 mẫu sẵn có và đặt tên mục tiêu, thời gian cùng quyền riêng tư để ứng dụng xếp sẵn giao diện phù hợp.',
+      how_s1_t: 'Chọn một mẫu',
+      how_s1_d: 'Đặt tên mục tiêu, số ngày và ai được xem.',
       how_s1_alt: 'Bước 1/5: Chọn kiểu hành trình, thẻ Giảm cân',
-      how_s2_t: 'Bấm nút chụp ở giữa thanh dưới',
-      how_s2_d: 'Nút chụp nằm ngay chính giữa thanh điều hướng. Nhấn giữ để đổi mục tiêu đang theo dõi, bấm chụp rồi bấm Đăng là xong.',
+      how_s2_t: 'Bấm nút chụp',
+      how_s2_d: 'Nút chụp nằm giữa thanh dưới. Vuốt dải mục tiêu để chọn chụp cho việc nào.',
       how_s2_alt: 'Màn hình camera: Đọc 10 trang · Ngày 24 và nút chụp ở giữa thanh dưới',
-      how_s3_t: 'Lưu lại xem dần, chia sẻ lúc nào tùy bạn',
-      how_s3_d: 'Ảnh chụp mỗi ngày tự xếp vào dòng thời gian của mục tiêu đó. Khi muốn khoe với bạn bè, bạn có thể xuất thẻ ảnh 9:16 hoặc 4:5 kèm số liệu tự chọn.',
+      how_s3_t: 'Chia sẻ khi muốn',
+      how_s3_d: 'Ảnh tự xếp vào dòng thời gian. Xuất thẻ 9:16 hoặc 4:5 lúc nào cũng được.',
       how_s3_alt: 'Thẻ chia sẻ Story của mục Chạy sáng: 5,4 km, ngày 21',
       squad_eyebrow: 'đi cùng nhóm',
       squad_h2: 'Một mình dễ quên, có hội nhắc nhau thì nhớ',
@@ -123,7 +128,7 @@
       finish_eyebrow: 'về đích',
       finish_h2: 'Khép lại một chặng, giữ lại poster tổng kết',
       finish_subline: 'Lâu lâu mở ra, thấy mình đi xa',
-      finish_desc: 'Chuyến đi khép lại thành tấm poster cuộn phim 35mm, còn đợt tập chạy hay ôn thi ghép thành bộ thẻ tổng kết từng ngày bạn đã góp ảnh.',
+      finish_desc: 'Khi hành trình kết thúc, ảnh của bạn ghép thành một câu chuyện: ngày đầu, tấm đầu tiên, cả cuộn ảnh, vé về đích.',
       finish_tick_1: 'Khổ Story 9:16 hoặc bài đăng 4:5',
       finish_tick_2: 'Làm mờ ảnh hoặc ẩn chữ ourney trước khi chia sẻ',
       finish_tick_3: 'Số kg không bao giờ hiện trên thẻ',
@@ -170,15 +175,15 @@
       beta_eyebrow_ios: 'danh sách chờ bản thử nghiệm · ios',
       beta_h2: 'Bắt đầu từ tấm ảnh đầu tiên hôm nay',
       beta_apk_kicker: 'Đã có bản cài đặt trực tiếp',
-      beta_apk_btn: 'Tải APK cho Android (Ourney.apk)',
-      beta_apk_note: 'Tải trực tiếp file Ourney.apk cho điện thoại Android và mở file vừa tải để cài đặt.',
-      beta_ios_lead: 'Dùng iOS (iPhone) hoặc muốn nhận thông báo khi có bản cập nhật mới? Để lại email nhận thông tin beta:',
-      beta_ios_lead_android: 'Muốn nhận thông báo khi có bản cập nhật Android mới hoặc khi lên Google Play? Để lại email nhận thông tin beta:',
-      beta_ios_lead_ios: 'Để lại email để đăng ký danh sách chờ beta cho iOS (iPhone):',
+      beta_apk_btn: 'Tải APK cho Android',
+      beta_apk_note: 'Bản thử nghiệm. Tải file Ourney.apk, mở file để cài, rồi đăng nhập để bắt đầu.',
+      beta_ios_lead: 'Bản iOS chưa có. Để lại email, mình báo ngay khi mở.',
+      beta_ios_lead_android: 'Bản iOS chưa có. Để lại email, mình báo ngay khi mở.',
+      beta_ios_lead_ios: 'Bản iOS chưa có. Để lại email, mình báo ngay khi mở.',
       beta_plat_aria: 'Chọn nền tảng điện thoại',
       beta_email_label: 'Email',
       beta_placeholder: 'ban@email-cua-ban.vn',
-      beta_submit: 'nhận thông tin beta',
+      beta_submit: 'Báo tôi khi có iOS',
       beta_stub_kicker: 'NGÀY 01',
       beta_stub_title: 'VÉ BETA',
       form_err: 'Email chưa đúng định dạng, bạn kiểm tra lại giúp nhé.',
@@ -218,6 +223,11 @@
       doc_support_desc: 'Liên hệ Ourney qua support@ourney.tech. Báo cáo nội dung được xem xét trong vòng 24 giờ.'
     },
     en: {
+      dock_ios: 'iOS waitlist',
+      recap_alt: 'Ourney journey recap poster',
+      finish_trip: 'Da Lat 7/7',
+      finish_ticket: 'FINISH TICKET',
+      how_region: 'Three steps to use Ourney',
       real_screen: 'Real app screen, version 1.2.8',
       photo_credits: 'Real, licensed photographs',
       photo_edits: 'Photos cropped and resized.',
@@ -283,7 +293,7 @@
       dock_cta_text: 'Beta release',
       dock_cta_text_android: 'Beta release',
       dock_cta_text_ios: 'For iPhone',
-      dock_cta_btn: 'Android APK / iOS waitlist',
+      dock_cta_btn: 'Download APK',
       dock_cta_btn_android: 'Download Android APK',
       dock_cta_btn_ios: 'Join iOS beta waitlist',
       j_eyebrow: 'six templates, six distinct layouts',
@@ -308,14 +318,14 @@
       cs_linh: 'Linh · 08:12',
       how_eyebrow: 'how it works',
       how_h2: 'Three quick steps each time you check in',
-      how_s1_t: 'Pick a template, snap your first photo',
-      how_s1_d: 'Choose from 6 templates and set your goal name, timeframe, and privacy so Ourney sets up the right layout from Day 1.',
+      how_s1_t: 'Choose a template',
+      how_s1_d: 'Name your goal, choose its duration and who can see it.',
       how_s1_alt: 'Step 1 of 5: Choose a journey type, Weight Loss card',
-      how_s2_t: 'Tap the center shutter to snap',
-      how_s2_d: 'The shutter sits right in the center of the bottom dock. Long-press to switch goals, take your photo, and tap Post.',
+      how_s2_t: 'Tap the shutter',
+      how_s2_d: 'The shutter is in the middle of the dock. Swipe the goals to choose what to photograph.',
       how_s2_alt: 'Live camera screen: Read 10 Pages · Day 24 and center dock shutter',
-      how_s3_t: 'Look back anytime, share only when you want',
-      how_s3_d: 'Each check-in photo lands on your timeline automatically. Whenever you want to share, export a 9:16 Story or 4:5 card with only the stats you pick.',
+      how_s3_t: 'Share when you want',
+      how_s3_d: 'Photos arrange themselves on the timeline. Export a 9:16 or 4:5 card whenever you want.',
       how_s3_alt: 'Story share card for Morning Run: 5.4 km, Day 21',
       squad_eyebrow: 'with close friends',
       squad_h2: 'Easy to forget alone, easier when friends check in together',
@@ -332,7 +342,7 @@
       finish_eyebrow: 'finish line',
       finish_h2: 'Wrap up a goal with a keepsake poster',
       finish_subline: 'Look back now and then. You have come a long way.',
-      finish_desc: 'A trip packs into a 35mm contact-sheet poster, while a study or running goal builds a multi-card recap of the days you checked in.',
+      finish_desc: 'When a journey ends, your photos form a story: the first day, the first photo, the full roll and a finish ticket.',
       finish_tick_1: 'Story 9:16 or post 4:5',
       finish_tick_2: 'Blur photos or hide the ourney wordmark before sharing',
       finish_tick_3: 'Weight never appears on shared cards',
@@ -379,15 +389,15 @@
       beta_eyebrow_ios: 'iOS beta waitlist · iPhone',
       beta_h2: 'Start with your first photo today',
       beta_apk_kicker: 'Direct install available now',
-      beta_apk_btn: 'Download Android APK (Ourney.apk)',
-      beta_apk_note: 'Download Ourney.apk directly for Android phones and open the file to install.',
-      beta_ios_lead: 'Using iOS (iPhone) or want notifications when a new update drops? Leave your email for beta updates:',
-      beta_ios_lead_android: 'Want notifications when a new Android beta update or Google Play release drops? Leave your email for beta updates:',
-      beta_ios_lead_ios: 'Leave your email to join the iOS beta waitlist:',
+      beta_apk_btn: 'Download APK for Android',
+      beta_apk_note: 'Beta release. Download Ourney.apk, open it to install, then sign in to get started.',
+      beta_ios_lead: 'The iOS version is not available yet. Leave your email and we’ll let you know when it opens.',
+      beta_ios_lead_android: 'The iOS version is not available yet. Leave your email and we’ll let you know when it opens.',
+      beta_ios_lead_ios: 'The iOS version is not available yet. Leave your email and we’ll let you know when it opens.',
       beta_plat_aria: 'Select phone platform',
       beta_email_label: 'Email',
       beta_placeholder: 'you@example.com',
-      beta_submit: 'get beta updates',
+      beta_submit: 'Notify me when iOS is ready',
       beta_stub_kicker: 'DAY 01',
       beta_stub_title: 'BETA PASS',
       form_err: 'That email doesn’t look right, please check and try again.',
@@ -661,7 +671,7 @@
     const dict = COPY[curLang];
     if (platform === 'ios') {
       if (heroAndroidDl) heroAndroidDl.hidden = true;
-      if (betaApkBox) betaApkBox.hidden = true;
+      if (betaApkBox) betaApkBox.hidden = false;
       if (heroIosBeta) {
         heroIosBeta.hidden = false;
         heroIosBeta.classList.remove('btn-secondary');
@@ -724,7 +734,7 @@
     } else if (platform === 'android') {
       if (heroAndroidDl) heroAndroidDl.hidden = false;
       if (betaApkBox) betaApkBox.hidden = false;
-      if (heroIosBeta) heroIosBeta.hidden = true;
+      if (heroIosBeta) heroIosBeta.hidden = false;
       if (heroTicket) {
         heroTicket.dataset.i18nAria = 'hero_ticket_aria_android';
         heroTicket.setAttribute('aria-label', dict.hero_ticket_aria_android);
@@ -804,7 +814,7 @@
       if (navCta) {
         navCta.dataset.i18n = 'nav_cta';
         navCta.textContent = dict.nav_cta;
-        navCta.setAttribute('href', '#beta');
+        navCta.setAttribute('href', '/Ourney.apk');
         navCta.removeAttribute('data-select-plat');
       }
       if (mobileDockEl) {
@@ -818,7 +828,7 @@
       if (dockCtaBtn) {
         dockCtaBtn.dataset.i18n = 'dock_cta_btn';
         dockCtaBtn.textContent = dict.dock_cta_btn;
-        dockCtaBtn.setAttribute('href', '#beta');
+        dockCtaBtn.setAttribute('href', '/Ourney.apk');
         dockCtaBtn.removeAttribute('download');
         dockCtaBtn.removeAttribute('data-select-plat');
       }
@@ -1216,58 +1226,8 @@
     });
   };
 
-  const getSelectedPlatforms = () =>
-    platPills
-      .filter((b) => b.getAttribute('aria-pressed') === 'true')
-      .map((b) => b.getAttribute('data-plat'))
-      .filter((p) => p === 'ios' || p === 'android');
-
-  const setSelectedPlatforms = (targets) => {
-    const set = new Set(targets);
-    platPills.forEach((pill) => {
-      const p = pill.getAttribute('data-plat');
-      pill.setAttribute('aria-pressed', String(set.has(p)));
-    });
-    if (platGroup && set.size > 0) {
-      platGroup.removeAttribute('aria-invalid');
-    }
-  };
-
-  /* Initialize platform selection without preselecting a wrong OS:
-     - Explicit ?plat=ios|android query param wins
-     - iOS device preselects iOS
-     - Android device preselects Android
-     - Desktop preselects neither until the user chooses */
-  (() => {
-    let initialPlat = '';
-    try {
-      const qp = (new URLSearchParams(location.search).get('plat') || '').toLowerCase();
-      if (qp === 'ios' || qp === 'android') initialPlat = qp;
-    } catch (e) {}
-    if (!initialPlat && (platform === 'ios' || platform === 'android')) {
-      initialPlat = platform;
-    }
-    setSelectedPlatforms(initialPlat ? [initialPlat] : []);
-  })();
-
-  platPills.forEach((pill) => {
-    pill.addEventListener('click', () => {
-      const cur = pill.getAttribute('aria-pressed') === 'true';
-      if (cur) {
-        const activeCount = getSelectedPlatforms().length;
-        if (activeCount <= 1) {
-          if (platGroup) platGroup.setAttribute('aria-invalid', 'true');
-          announce('form_plat_err');
-          return;
-        }
-        pill.setAttribute('aria-pressed', 'false');
-      } else {
-        pill.setAttribute('aria-pressed', 'true');
-        if (platGroup) platGroup.removeAttribute('aria-invalid');
-        if (formMsgKey === 'form_plat_err') announce('');
-      }
-    });
-  });
+  const getSelectedPlatforms = () => ['ios'];
+  const setSelectedPlatforms = () => {};
 
   const platSelectLinks = new Set(
     [...document.querySelectorAll('[data-select-plat]'), heroIosBeta, heroTicket, navCta, dockCtaBtn, footerBeta]
@@ -1366,7 +1326,7 @@
     });
     // Only reveal the controls once the JSON submit handler is installed.
     form.hidden = false;
-    if (platGroup) platGroup.hidden = false;
+
     const waitlistHelp = $('beta-waitlist-help');
     if (waitlistHelp) waitlistHelp.hidden = true;
   }

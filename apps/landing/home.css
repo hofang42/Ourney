@@ -80,3 +80,59 @@ body.home { --text-orange:#B4470F; }
 :root[data-theme=dark] .home .journeys-stage {background:color-mix(in srgb,var(--v3-skin-accent,#FF9F1C) 16%,#1B1916)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .home .journeys-stage {background:color-mix(in srgb,var(--v3-skin-accent,#FF9F1C) 16%,#1B1916)}}
 @media(prefers-reduced-motion:reduce){.home .tape .tape-track{animation:none!important}}
+
+.home .how {padding:64px 0}
+.home .how-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px}
+.home .how-card {border:2px solid var(--outline);border-radius:20px;background:var(--surface);padding:20px;box-shadow:4px 4px 0 var(--hard);min-width:0}
+.home .how-card .phone-step {position:relative;inset:auto;margin:0 auto 20px;width:160px;transform:none}
+.home .how-card h3 {font-size:18px;display:flex;align-items:center;gap:10px;line-height:1.35}
+.home .how-card p {font-size:13px;line-height:1.65;color:var(--muted);margin-top:12px}
+.home .step-number {display:grid;place-items:center;flex:none;width:32px;height:32px;border:2px solid var(--outline);border-radius:9px;background:#FFD84D;color:#1A1A1A}
+.home .finish-fan {position:relative;height:460px;min-width:0}
+.home .recap-poster {position:absolute;top:20px;width:205px;border:2px solid var(--outline);border-radius:12px;padding:8px;background:var(--surface);box-shadow:5px 5px 0 var(--hard);overflow:hidden}
+.home .recap-poster img {width:100%;height:auto;display:block;border-radius:5px}
+.home .recap-poster:nth-child(1){left:0;transform:rotate(-11deg)}
+.home .recap-poster:nth-child(2){left:25%;top:0;transform:rotate(1deg);z-index:1}
+.home .recap-poster:nth-child(3){right:0;transform:rotate(12deg)}
+.home .finish-ticket {position:absolute;bottom:4px;left:20%;z-index:2;transform:rotate(-4deg);background:#FF8A3D;color:#1A1A1A;border:2px solid #1A1A1A;border-radius:12px;padding:14px 30px;box-shadow:4px 4px 0 var(--hard);font:700 14px var(--heading)}
+.home .finish-ticket b {display:block;font-size:22px}
+.home .cta-ticket {display:block;border:0;background:none;box-shadow:none;padding:0}
+.home .cta {background:#FF8A3D;border-block:2px solid var(--outline);color:#1A1A1A}
+.home .cta-main {padding:0}
+.home .cta-h {max-width:800px;margin-bottom:30px}
+.home .cta .eyebrow {color:#1A1A1A}
+.home .cta-sticker {display:none}
+.home .beta-doors {display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch}
+.home .beta-apk-box,.home .beta-waitlist-box {margin:0;border:2px solid var(--outline);border-radius:20px;padding:24px;background:var(--surface);color:var(--ink);box-shadow:4px 4px 0 var(--hard)}
+.home .beta-ios-lead {margin:0 0 20px;line-height:1.7}
+.home .beta-form {display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.home .beta-form label {font-size:14px;font-weight:700}
+.home .beta-form input {width:100%;min-height:52px}
+.home .beta-form .hp {display:none}
+.home .beta-form button {align-self:flex-start;margin-top:4px;min-height:52px}
+.home .mobile-dock-cta {gap:10px;background:var(--bg);backdrop-filter:none}
+@media(max-width:767px){
+ .home .how {padding:36px 0}
+ .home .how-row {display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding:0 6px 10px 0;margin-top:20px}
+ .home .how-card {flex:0 0 88%;scroll-snap-align:start;padding:16px}
+ .home .how-card .phone-step {width:120px;margin-bottom:14px}
+ .home .how-card h3 {font-size:17px}.home .how-card p {font-size:12px}
+ .home .phone-j {width:210px}
+ .home .journeys-stage {padding:22px}
+ .home .squad {padding:48px 0}.home .squad-badges,.home .squad-copy .section-subline {display:none}
+ .home .squad-grid {gap:24px}.home .squad-wall{padding:14px}
+ .home .finish-fan {height:330px;width:100%;max-width:400px;margin:12px auto 0}
+ .home .recap-poster {width:142px;padding:5px;top:20px}
+ .home .finish-ticket {left:15%;bottom:0;padding:10px 20px;font-size:12px}
+ .home .finish-ticket b{font-size:18px}
+ .home .beta-doors {grid-template-columns:1fr;gap:22px}
+ .home .beta-apk-box,.home .beta-waitlist-box{padding:20px}
+ .home .cta-h{font-size:32px}
+ .home .mobile-dock-cta .btn{font-size:12px;min-height:48px}
+}
+
+.home .finish {overflow:hidden}
+
+
+.home main {overflow-x:clip}
+
