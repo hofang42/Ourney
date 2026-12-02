@@ -44,6 +44,36 @@
     updateDock();
   });
   ['hero-actions', 'tai', 'calendar'].forEach(id => { if ($(id)) observer.observe($(id)); });
-  // PHASE3
+  
+  if (ios) $('iphone')?.parentElement.prepend($('iphone'));
+  const dialog = $('screen-dialog');
+  document.querySelectorAll('[data-screen]').forEach(button => button.addEventListener('click', () => {
+    $('screen-title').textContent = button.querySelector('h3').textContent;
+    const img = new Image(); img.width = 390; img.height = 844; img.decoding = 'async';
+    img.alt = button.querySelector('p').textContent;
+    img.src = '/assets/screens/home-j-' + button.dataset.screen + '.webp';
+    $('screen-content').replaceChildren(img); dialog.showModal();
+  }));
+  $('close-dialog')?.addEventListener('click', () => dialog.close());
+  const form = $('waitlist-form'), email = $('email'), message = $('form-msg');
+  const endpoint = document.querySelector('meta[name="ourney-waitlist-endpoint"]').content;
+  form?.addEventListener('submit', async event => {
+    event.preventDefault(); if (form.getAttribute('aria-busy') === 'true') return;
+    const announce = text => { message.textContent = text; };
+    $('waitlist-follow').hidden = true;
+    if (!email.value.trim() || !email.checkValidity()) { email.setAttribute('aria-invalid', 'true'); announce('Email chưa đúng. Bạn kiểm tra lại nhé.'); email.focus(); return; }
+    email.removeAttribute('aria-invalid'); const submit = form.querySelector('button');
+    form.setAttribute('aria-busy', 'true'); submit.disabled = true; announce('Đang gửi…');
+    try {
+      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.value.trim(), lang: root.lang === 'en' ? 'en' : 'vi', platforms: ['ios'], source: 'landing', website: $('website').value }) });
+      if (response.ok && (await response.json())?.ok === true) { form.reset(); announce('Đã ghi email của bạn. Có bản iPhone, chúng tôi sẽ gửi email.'); $('waitlist-follow').hidden = false; }
+      else if (response.status === 400) { announce('Email chưa đúng. Bạn kiểm tra lại nhé.'); email.setAttribute('aria-invalid', 'true'); email.focus(); }
+      else if (response.status === 429) announce('Bạn thử lại sau vài phút nhé.');
+      else announce('Chưa gửi được. Bạn thử lại sau vài phút nhé.');
+    } catch (_) { announce('Chưa gửi được. Bạn thử lại sau vài phút nhé.'); }
+    finally { form.removeAttribute('aria-busy'); submit.disabled = false; }
+  });
+  if (form) { form.hidden = false; $('waitlist-help').hidden = true; }
+
   // VIDEO
 })();

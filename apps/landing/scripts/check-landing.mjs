@@ -132,3 +132,33 @@ test('home inline scripts are allowed by both deployment CSPs', async () => {
   assert.doesNotMatch(html, /i-flame|streak|liên tiếp|🔥/i);
 });
 
+test(`${engine} submits only iOS JSON to an intercepted waitlist and recovers after failure`, async (t) => {
+  const browser = await launch(); t.after(() => browser.close());
+  const context = await landingContext(browser);
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const endpoint = html.match(/name="ourney-waitlist-endpoint" content="([^"]+)"/)[1];
+  const requests = []; let status = 500;
+  await context.route(endpoint, async route => {
+    if (route.request().method() !== 'OPTIONS') requests.push(route.request().postDataJSON());
+    await route.fulfill({status: route.request().method() === 'OPTIONS' ? 204 : status,
+      headers: {'access-control-allow-origin': site, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type'},
+      contentType: 'application/json', body: route.request().method() === 'OPTIONS' ? undefined : JSON.stringify({ok:status===200})});
+  });
+  const page = await context.newPage(); await page.goto(site);
+  await page.locator('#email').fill('reader@example.test');
+  await page.locator('#waitlist-form button').click();
+  await page.locator('#form-msg').getByText('Chưa gửi được. Bạn thử lại sau vài phút nhé.').waitFor();
+  assert.equal(await page.locator('#email').inputValue(),'reader@example.test');
+  status = 200; await page.locator('#waitlist-form button').click();
+  await page.locator('#form-msg').getByText('Đã ghi email của bạn. Có bản iPhone, chúng tôi sẽ gửi email.').waitFor();
+  assert.equal(await page.locator('#email').inputValue(),'');
+  assert.equal(await page.locator('#waitlist-follow').isVisible(),true);
+  assert.deepEqual(requests,Array(2).fill({email:'reader@example.test',lang:'vi',platforms:['ios'],source:'landing',website:''}));
+  await page.locator('#hoi-dap summary').first().focus(); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#hoi-dap details').first().getAttribute('open'),'');
+  await context.close();
+  const noJS = await landingContext(browser,{javaScriptEnabled:false}); const fallback = await noJS.newPage(); await fallback.goto(site);
+  assert.equal(await fallback.locator('#waitlist-form').isVisible(),false);
+  assert.equal(await fallback.locator('#waitlist-help').isVisible(),true);
+});
+
