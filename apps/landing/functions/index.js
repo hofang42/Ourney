@@ -2,11 +2,11 @@
 const EN = {
   "beta_waitlist_help": "To join the waitlist, enable JavaScript and reload this page.",
   "dock_ios": "iOS waitlist",
-  "recap_alt": "Ourney journey recap poster",
-  "finish_trip": "Da Lat 7/7",
+  "recap_alt": "Detail of an Ourney recap poster",
+  "finish_trip": "Saigon 7/7",
   "finish_ticket": "FINISH TICKET",
   "how_region": "Three steps to use Ourney",
-  "real_screen": "Real app screen, version 1.2.8",
+  "real_screen": "Actual app detail, version 1.2.8",
   "photo_credits": "Real, licensed photographs",
   "photo_edits": "Photos cropped and resized.",
   "screen_credits": "Photo sources and licences",
@@ -44,8 +44,8 @@ const EN = {
   "ticket_sub": "Download Android APK · Join iOS beta waitlist",
   "ticket_sub_android": "Direct install (Ourney.apk)",
   "ticket_sub_ios": "For iPhone",
-  "hero_phone_alt": "Ourney Da Lat journey screen, version 1.2.8",
-  "hcc_t0": "Hanoi, 7 days · Day 3/7",
+  "hero_phone_alt": "Ourney Saigon eats journey detail, version 1.2.8",
+  "hcc_t0": "Saigon eats · Day 3/7",
   "hero_lede": "One photo a day for what you want to keep up. Keep it for yourself, or take photos with friends.",
   "hero_cta_primary": "Android APK / iOS waitlist",
   "hero_cta_secondary": "see 6 layouts",
@@ -67,10 +67,10 @@ const EN = {
   "j_intro": "Each goal has its own layout in the app. Tap a template to see the real screen.",
   "j_tablist_aria": "Choose template layout",
   "j_tab_0": "Learn English",
-  "j_tab_1": "Morning Run",
-  "j_tab_2": "Da Lat 7 Days",
-  "j_tab_3": "30-Day Body",
-  "j_tab_4": "Just Us Two",
+  "j_tab_1": "Morning run",
+  "j_tab_2": "Saigon eats",
+  "j_tab_3": "Body trend",
+  "j_tab_4": "Just us two",
   "j_tab_5": "Custom",
   "j_stub_lbl": "Style",
   "how_eyebrow": "how it works",
@@ -78,11 +78,11 @@ const EN = {
   "how_s1_t": "Choose a template",
   "how_s1_d": "Name your goal, choose its duration and who can see it.",
   "how_s2_t": "Tap the shutter",
-  "how_s2_d": "The shutter is in the middle of the dock. Swipe the goals to choose what to photograph.",
+  "how_s2_d": "The shutter sits in the middle of the bottom bar. Swipe the goal strip to pick which goal you're shooting for.",
   "how_s3_t": "Share when you want",
   "how_s3_d": "Photos arrange themselves on the timeline. Export a 9:16 or 4:5 card whenever you want.",
   "squad_eyebrow": "with close friends",
-  "squad_h2": "Easy to forget alone, easier when friends check in together",
+  "squad_h2": "Easy to forget alone. Easier to keep going when friends check in.",
   "squad_subline": "Easy on your own, louder with friends.",
   "squad_desc": "Groups hold up to 10 people and use an 8-character invite code. No leaderboards or follower counts. React to each other’s photos, or tap to nudge a friend who hasn’t added one today.",
   "squad_chip_1": "Groups up to 10 · 8-char invite code",
@@ -95,7 +95,7 @@ const EN = {
   "sq_c4_wait": "no photo yet today",
   "finish_eyebrow": "finish line",
   "finish_h2": "Wrap up a goal with a keepsake poster",
-  "finish_subline": "Look back now and then. You have come a long way.",
+  "finish_subline": "See how far you've come.",
   "finish_desc": "When a journey ends, your photos form a story: the first day, the first photo, the full roll and a finish ticket.",
   "finish_tick_1": "Story 9:16 or post 4:5",
   "finish_tick_2": "Blur photos or hide the ourney wordmark before sharing",
@@ -110,12 +110,12 @@ const EN = {
   "priv_dec_sep": ".",
   "priv_masked_sr": "Weight number masked",
   "priv_hold_revealed": "62.0 kg (-3.2 kg since Day 1)",
-  "priv_hold_btn": "Hold to try revealing",
+  "priv_hold_btn": "Hold to reveal",
   "priv_preview_hidden": "Weight hidden",
   "priv_preview_shown": "62.0 kg (-3.2 kg)",
   "priv_local_chip": "Local-first storage: snap and save check-in photos on your phone even while offline, then sync when connected. This site only counts visits with cookieless Cloudflare analytics.",
   "faq_eyebrow": "faq",
-  "faq_h2": "Things you might ask",
+  "faq_h2": "Questions",
   "faq_q1": "Can I snap and save check-in photos while offline?",
   "faq_a1": "You need to sign in the first time you open Ourney. After that, even when offline, you can open the camera, snap your check-in photo, and save it on your phone. Your photos sync automatically once you are back online.",
   "faq_q2": "How big can a group be, and what if someone joins late?",
@@ -163,7 +163,7 @@ const EN = {
   "footer_privacy_policy": "privacy policy",
   "footer_terms": "terms",
   "footer_support": "support",
-  "hero_cycle_0": "Hanoi, 7 days · Day 3/7",
+  "hero_cycle_0": "Saigon eats · Day 3/7",
   "hero_cycle_1": "Morning run · 5.4 km",
   "hero_cycle_2": "Learn English · Day 3/30",
   "rx_clap": "Clap reaction for {who} ({n})",
@@ -175,13 +175,13 @@ const EN = {
       "label": "Learn English",
       "kind": "Squad",
       "title": "Learn English",
-      "desc": "A path to the Day 30 trophy. Each study session adds a photo along the way.",
+      "desc": "Each study session adds a photo along the path.",
       "chips": [
         "Squad layout",
         "3 palettes",
         "Works with groups"
       ],
-      "alt": "Learn English screen in Ourney, version 1.2.8"
+      "alt": "Learn English layout detail in Ourney, version 1.2.8"
     },
     {
       "label": "Morning run",
@@ -193,30 +193,30 @@ const EN = {
         "3 palettes",
         "Works with groups"
       ],
-      "alt": "Morning run screen in Ourney, version 1.2.8"
+      "alt": "Morning run layout detail in Ourney, version 1.2.8"
     },
     {
-      "label": "Da Lat, 7 days",
+      "label": "Saigon eats",
       "kind": "Memories",
-      "title": "Da Lat, 7 days",
+      "title": "Saigon eats",
       "desc": "Photos form a film roll. Each day of your trip is a taped frame: film roll 3/24.",
       "chips": [
         "Memories layout",
         "3 palettes",
         "Works with groups"
       ],
-      "alt": "Da Lat, 7 days screen in Ourney, version 1.2.8"
+      "alt": "Saigon eats layout detail in Ourney, version 1.2.8"
     },
     {
-      "label": "30-day body",
+      "label": "Body trend",
       "kind": "Quiet",
-      "title": "30-day body",
+      "title": "Body trend",
       "desc": "Only the smoothed trend is shown. Weight stays masked as dots.",
       "chips": [
         "Quiet layout",
         "3 palettes"
       ],
-      "alt": "30-day body screen in Ourney, version 1.2.8"
+      "alt": "Body trend layout detail in Ourney, version 1.2.8"
     },
     {
       "label": "Just us two",
@@ -228,7 +228,7 @@ const EN = {
         "3 palettes",
         "Works with groups"
       ],
-      "alt": "Just us two screen in Ourney, version 1.2.8"
+      "alt": "Just us two layout detail in Ourney, version 1.2.8"
     },
     {
       "label": "Custom",
@@ -240,15 +240,17 @@ const EN = {
         "3 palettes",
         "Works with groups"
       ],
-      "alt": "Custom screen in Ourney, version 1.2.8"
+      "alt": "Custom layout detail in Ourney, version 1.2.8"
     }
   ],
-  "how_s1_alt": "Set the name, duration and visibility for a new journey",
-  "how_s2_alt": "Ourney camera screen with the shutter in the middle of the dock",
-  "how_s3_alt": "Ourney travel poster export screen",
-  "credit_lake": "Francisco Anzola · Hoan Kiem Lake, Hanoi",
+  "how_s1_alt": "Journey setup detail: goal name and solo or group choice",
+  "how_s2_alt": "Ourney camera screen with the shutter in the middle of the bottom bar",
+  "how_s3_alt": "Saigon food poster export detail",
   "credit_book": "Jo Naylor · Book",
-  "credit_track": "Mikepascoe · Running track (CC0)"
+  "credit_track": "Mikepascoe · Running track (CC0)",
+  "credit_trip": "Phương Huy · Saigon food photos",
+  "credit_bookmark": "pj_vanf · Bookmarked",
+  "credit_pages": "Horia Varlan · Fanned book pages"
 };
 
 

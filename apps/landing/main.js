@@ -8,6 +8,10 @@
 
   const COPY = {
     vi: {
+      credits_lang_aria: 'VI / EN: Chuyển ngôn ngữ',
+      doc_credits_title: 'ourney · nguồn ảnh và giấy phép',
+      doc_credits_desc: 'Nguồn ảnh, tác giả và giấy phép của các ảnh trên trang chủ Ourney, kể cả ảnh trong màn hình app.',
+      doc_credits_link: 'nguồn ảnh',
       skip: 'Bỏ qua tới nội dung chính',
       nav_lang_aria: 'Chuyển ngôn ngữ sang tiếng Anh',
       nav_theme_aria: 'Đổi giao diện sáng hoặc tối',
@@ -32,6 +36,10 @@
       doc_support_desc: 'Liên hệ Ourney qua support@ourney.tech. Báo cáo nội dung được xem xét trong vòng 24 giờ.'
     },
     en: {
+      credits_lang_aria: 'VI / EN: Change language',
+      doc_credits_title: 'ourney · photo credits',
+      doc_credits_desc: 'Authors, sources and licences for the photos on the Ourney home page, including its app screens.',
+      doc_credits_link: 'photo credits',
       skip: 'Skip to main content',
       nav_lang_aria: 'Switch language to Vietnamese',
       nav_theme_aria: 'Toggle light or dark theme',

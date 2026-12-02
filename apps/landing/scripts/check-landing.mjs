@@ -65,7 +65,7 @@ test(`${engine} loads and shapes the landing fonts`, async (t) => {
   for (const { family, weight } of faces) {
     const font = `${weight} 72px "${family}"`;
     const results = await page.evaluate(async ({ font, family }) => {
-      const vietnamese = 'Nguyễn Thị Ánh · Đà Lạt · ệ ữ ấ ễ ặ ộ ỳ ỵ';
+      const vietnamese = 'Nguyễn Thị Ánh · Sài Gòn · ặ ẫ ữ ỡ ậ · ệ ữ ấ ễ ặ ộ ỳ ỵ';
       const loaded = await document.fonts.load(font, vietnamese + ' 35mm film roll fl');
       const specimen = document.createElement('span');
       specimen.style.cssText = 'position:absolute; display:inline-block; white-space:pre; letter-spacing:normal';
@@ -197,7 +197,7 @@ test(`${engine} keeps the waitlist email field single-line in both responsive th
         assert.equal(field.borderStyle, 'solid');
         assert.equal(field.radius, '16px');
         assert.equal(field.background, colorScheme === 'dark' ? 'rgb(37, 34, 30)' : 'rgb(255, 255, 255)');
-        assert.match(await page.locator('#hcc-title').innerText(), /Hanoi/);
+        assert.match(await page.locator('#hcc-title').innerText(), /Saigon eats/);
       } finally {
         await context.close();
       }
