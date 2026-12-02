@@ -15,11 +15,55 @@ def esc(value):
 def slug(value):
     return re.sub(r'[^a-zA-Z0-9]+', '-', value).strip('-')
 
+def merge_loops(inventory):
+    """Merge the renderer's audited sources by original photo URL."""
+    by_url = {photo['source_url'].rstrip('/'): photo for photo in inventory['photos']}
+    loop_sources = defaultdict(list)
+    group = None
+    for line in (LANDING / 'assets/loops/CREDITS.md').read_text(encoding='utf-8').splitlines():
+        if line.startswith('## '):
+            group = line[3:].split(' ')[0]
+        if not line.startswith('| ') or '.jpg |' not in line:
+            continue
+        cells = [cell.strip() for cell in line.strip('|').split('|')]
+        filename = cells[0]
+        if group == 'hoa-don':
+            _, _, title, author, url, license_name = cells
+            loops = [1, 2, 5]
+        else:
+            _, title, author, url, license_name = cells
+            loops = [3] if group == 'photocopy' else [4]
+        source = group + '/' + filename
+        photo = by_url.get(url.rstrip('/'))
+        if photo is None:
+            photo = dict(source=source, assets=[], title=title.strip('"'), author=author,
+                         source_url=url, license=license_name,
+                         license_url=('https://creativecommons.org/licenses/by/2.0/' if license_name == 'CC BY 2.0'
+                                      else 'https://creativecommons.org/publicdomain/zero/1.0/' if license_name == 'CC0 1.0'
+                                      else 'https://creativecommons.org/publicdomain/mark/1.0/'),
+                         edits='Cropped and color graded for the app-screen loops.')
+            inventory['photos'].append(photo)
+            by_url[url.rstrip('/')] = photo
+        if filename == 'L2-pho.jpg':
+            photo['location_note'] = {
+                'vi': 'Ảnh phở được chụp tại Paris. Nhóm “Sáng thứ Bảy” không ghi địa danh.',
+                'en': 'The phở photo was taken in Paris. The “Saturday morning” group names no city.'}
+        for n in loops:
+            loop_sources[n].append(photo['source'])
+            for extension in ['webm', 'mp4', '-poster.webp']:
+                asset = f'assets/loops/loop-{n}' + (extension if extension.startswith('-') else '.' + extension)
+                if asset not in photo['assets']:
+                    photo['assets'].append(asset)
+    for n, sources in loop_sources.items():
+        for suffix in ['.webm', '.mp4', '-poster.webp']:
+            inventory['outputs'].append(dict(asset=f'assets/loops/loop-{n}{suffix}', photos=sources))
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--photo-root', type=Path, default=Path('E:/Ourney/CapCutVideo/ad-motion/photos'))
     args = parser.parse_args()
     inventory = json.loads((LANDING / 'assets/screens-v3/used-photos.json').read_text(encoding='utf-8'))
+    merge_loops(inventory)
     photos = inventory['photos']
     grouped = defaultdict(list)
     thumbnails = LANDING / 'assets/credits'
@@ -55,7 +99,7 @@ def main():
         'vi': {'title': 'nguồn ảnh và giấy phép.', 'lede': 'Các ảnh dưới đây xuất hiện trên trang chủ, kể cả bên trong màn hình app. Ảnh được cắt, thu nhỏ hoặc chỉnh màu như ghi chú.', 'toc': 'Trong trang này', 'author': 'Tác giả', 'source': 'Ảnh gốc', 'license': 'Giấy phép', 'used': 'Dùng trong', 'edits': 'Chỉnh sửa', 'assets': 'Ảnh trên trang chủ', 'interface': 'Giao diện, logo và phông chữ', 'photo_note': 'Tên ảnh và tên tác giả được giữ theo nguồn gốc. / Original photo titles and author names.', 'blank': 'Giao diện Ourney, không chứa ảnh bên thứ ba.', 'brand_note': 'Giao diện, logo và icon: dự án Ourney. Liên kết dưới đây dẫn tới các tệp gốc trong dự án.', 'font_note': 'Các phông chữ sử dụng SIL Open Font License.', 'og_note': 'Hai ảnh xem trước khi chia sẻ trang chủ được chụp từ phần mở đầu, dùng cùng ảnh món ăn Sài Gòn và logo được liệt kê ở đây.'},
         'en': {'title': 'photo credits.', 'lede': 'These photos appear on the home page, including in the app screens. Cropping, resizing and color adjustments are noted below.', 'toc': 'On this page', 'author': 'Author', 'source': 'Original photo', 'license': 'Licence', 'used': 'Used in', 'edits': 'Edits', 'assets': 'Home image files', 'interface': 'Interface, logos and fonts', 'photo_note': 'Original photo titles and author names.', 'blank': 'Ourney interface, without third-party photographs.', 'brand_note': 'Interface, logos and icons: the Ourney project. The links below lead to the original project files.', 'font_note': 'The fonts use the SIL Open Font License.', 'og_note': 'Both home social-preview images are captured from the hero, using the same Saigon food photos and logos credited here.'},
     }
-    group_labels = {'hoa-don': ('Sách và học tập', 'Books and study'), 'bakery': ('Ảnh trong hành trình cặp đôi', 'Photos in the couple journey'), 'nhom-chat': ('Chạy và vận động', 'Running and exercise'), 'photocopy': ('Món ăn Sài Gòn', 'Saigon food')}
+    group_labels = {'hoa-don': ('Sách và học tập', 'Books and study'), 'bakery': ('Ảnh trong hành trình cặp đôi', 'Photos in the couple journey'), 'nhom-chat': ('Chạy và vận động', 'Running and exercise'), 'photocopy': ('Món ăn Sài Gòn', 'Saigon food'), 'xa-ma-gan': ('Ảnh trong nhóm Sáng thứ Bảy', 'Saturday morning group photos')}
     sections = []
     for lang, text in labels.items():
         toc = ''.join(f'<li><a href="#{lang}-{group}">{esc(group_labels[group][lang == "en"])}</a></li>' for group in group_labels)
@@ -67,7 +111,7 @@ def main():
                 original_edits = photo.get('edits', '')
                 if lang == 'vi':
                     edits = 'Ảnh được cắt theo khung và thu nhỏ.'
-                    if 'warm grade' in original_edits or group in ('hoa-don', 'nhom-chat', 'photocopy'):
+                    if 'warm grade' in original_edits or group in ('hoa-don', 'nhom-chat', 'photocopy', 'xa-ma-gan'):
                         edits += ' Bản ảnh chuẩn bị có chỉnh màu ấm.'
                     if photo['source'] == 'bakery/03.jpg':
                         edits += ' Đã cắt 1.300 px phía trên để bỏ một phần nhãn thiết bị.'
@@ -75,6 +119,8 @@ def main():
                         edits += ' Bản ảnh chuẩn bị làm mờ nhẹ 1,2 px để chữ trên trang sách không đọc được.'
                 else:
                     edits = original_edits + ' Credit thumbnail resized to fit 240 × 180 pixels.'
+                if photo.get('location_note'):
+                    edits += ' ' + photo['location_note'][lang]
                 assets = ', '.join(f'<a href="/{esc(asset)}"><code>{esc(Path(asset).name)}</code></a>' for asset in photo['assets'])
                 cards.append(f'''<article class="credit-photo" id="{lang}-{photo['id']}"><img src="{photo['thumbnail']}" width="{photo['thumbnail_width']}" height="{photo['thumbnail_height']}" loading="lazy" decoding="async" alt=""><div><h3>{esc(photo['title'])}</h3><p><b>{text['author']}:</b> {esc(photo['author'])}</p><p><a href="{esc(photo['source_url'])}">{text['source']}</a> · <a href="{esc(photo['license_url'])}">{esc(photo['license'])}</a></p><p>{text['edits']}: {esc(edits)}</p><details><summary>{text['used']}</summary><p class="credit-paths">{assets}</p></details></div></article>''')
             body.append(f'<section class="doc-section" id="{lang}-{group}"><h2>{esc(names[lang == "en"])}</h2>{"".join(cards)}</section>')

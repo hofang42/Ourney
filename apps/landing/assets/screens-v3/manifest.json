@@ -1,53 +1,5 @@
 [
   {
-    "file": "capture-live-dark.webp",
-    "width": 780,
-    "height": 1588,
-    "bytes": 55312,
-    "quality": 88,
-    "source_capture": "capture-live-dark.png",
-    "crop_bounds_px": [
-      0,
-      100,
-      780,
-      1688
-    ],
-    "crop_note": "Remove camera HUD plain day label; preserve actual camera photo and lower controls.",
-    "sha256": "168a646415fbecf5a99b379e828b7bd7c3004be0b7ed1a4db2a8e1d13986aa47"
-  },
-  {
-    "file": "capture-live.webp",
-    "width": 780,
-    "height": 1588,
-    "bytes": 55312,
-    "quality": 88,
-    "source_capture": "capture-live.png",
-    "crop_bounds_px": [
-      0,
-      100,
-      780,
-      1688
-    ],
-    "crop_note": "Remove camera HUD plain day label; preserve actual camera photo and lower controls.",
-    "sha256": "168a646415fbecf5a99b379e828b7bd7c3004be0b7ed1a4db2a8e1d13986aa47"
-  },
-  {
-    "file": "create-dark.webp",
-    "width": 780,
-    "height": 490,
-    "bytes": 15962,
-    "quality": 90,
-    "source_capture": "create-dark.png",
-    "crop_bounds_px": [
-      0,
-      700,
-      780,
-      1190
-    ],
-    "crop_note": "Remove preview ticket and duration options; retain journey name and solo/group controls.",
-    "sha256": "20fe26f2ded57a1a7cdcf60e5f8f59c9a45928d9489747c60ce3e16827d292fb"
-  },
-  {
     "file": "create.webp",
     "width": 780,
     "height": 490,
@@ -350,22 +302,6 @@
     ],
     "crop_note": "Remove auto-generated 7 NGAY title prefix by cropping the full title row; retain entire film grid.",
     "sha256": "22f9756e3d93888515be282baf3a83b450bec16e5ee8d7c64e03397c15517f37"
-  },
-  {
-    "file": "share-travel-dark.webp",
-    "width": 780,
-    "height": 868,
-    "bytes": 59732,
-    "quality": 90,
-    "source_capture": "share-travel-dark.png",
-    "crop_bounds_px": [
-      0,
-      820,
-      780,
-      1688
-    ],
-    "crop_note": "Remove duplicated auto-generated duration heading; retain film grid and share controls.",
-    "sha256": "98216baa633a9d1d06fc0503326dfa32f024f990771ec10d553b826ddcb4a225"
   },
   {
     "file": "share-travel.webp",

@@ -37,7 +37,6 @@ The exact per-output photograph list and image dimensions are in [used-photos.js
 
 | Scene (both themes) | Final dimensions | Original PNG crop | Reason |
 |---|---|---|---|
-| `capture-live.webp` | 780 x 1588 | [0, 100, 780, 1688] | Remove camera HUD plain day label; preserve actual camera photo and lower controls. |
 | `create.webp` | 780 x 490 | [0, 700, 780, 1190] | Remove preview ticket and duration options; retain journey name and solo/group controls. |
 | `j-couple.webp` | 700 x 302 | [40, 208, 740, 510] | Keep first paired photo row and names; exclude all plain day labels and duration header. |
 | `j-ielts.webp` | 780 x 1398 | [0, 290, 780, 1688] | Remove plain current-day label; retain actual journey title, book timeline and lower controls. |
@@ -58,3 +57,5 @@ Only j-run keeps the full 780 x 1688 capture. Hero phone derivatives use the tra
 - Both themes were freshly rendered independently. Camera images are identical by design: `CLAUDE.md` section 1.2 documents the 2026-11-20 owner decision that the camera uses the fixed UiCamera palette in both themes.
 - Actual export cards use fixed colors independent of app theme (`apps/mobile/lib/features/share_card/ui/share_card.dart`, lines 81–85). Their light and dark crops can therefore be identical. Camera and export cards were never recolored to suggest unsupported dark variants.
 - Wrapped outer margins follow app theme, but the source share card inside uses the same fixed export colors. The crop retains only the card photo and activity bars, so the two cropped wrapped cards are also identical.
+
+The five app-screen loops have separate source credits in [../loops/CREDITS.md](../loops/CREDITS.md). Their photographs are merged into the bilingual /credits page by scripts/build-credits.py.

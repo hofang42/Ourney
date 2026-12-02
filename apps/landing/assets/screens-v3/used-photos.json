@@ -32,8 +32,6 @@
       "source": "hoa-don/p02-trang-trang.jpg",
       "assets": [
         "assets/real/study.webp",
-        "assets/screens-v3/capture-live-dark.webp",
-        "assets/screens-v3/capture-live.webp",
         "assets/screens-v3/j-ielts-dark.webp",
         "assets/screens-v3/j-ielts.webp",
         "assets/screens-v3/j-minimal-dark.webp",
@@ -176,7 +174,6 @@
         "assets/screens-v3/j-travel.webp",
         "assets/screens-v3/share-travel-card.webp",
         "assets/screens-v3/share-travel-dark-card.webp",
-        "assets/screens-v3/share-travel-dark.webp",
         "assets/screens-v3/share-travel.webp"
       ],
       "title": "Ly trà đá SG, ng3th5n2022",
@@ -191,7 +188,6 @@
       "assets": [
         "assets/screens-v3/share-travel-card.webp",
         "assets/screens-v3/share-travel-dark-card.webp",
-        "assets/screens-v3/share-travel-dark.webp",
         "assets/screens-v3/share-travel.webp"
       ],
       "title": "Dĩa cơm tấm SG ng1th5n2022 (2)",
@@ -206,7 +202,6 @@
       "assets": [
         "assets/screens-v3/share-travel-card.webp",
         "assets/screens-v3/share-travel-dark-card.webp",
-        "assets/screens-v3/share-travel-dark.webp",
         "assets/screens-v3/share-travel.webp"
       ],
       "title": "Bánh mì chả cá SG ng11th10n2022 (1)",
@@ -222,7 +217,6 @@
         "assets/real/travel.webp",
         "assets/screens-v3/share-travel-card.webp",
         "assets/screens-v3/share-travel-dark-card.webp",
-        "assets/screens-v3/share-travel-dark.webp",
         "assets/screens-v3/share-travel.webp"
       ],
       "title": "Ly cà phê sữa nóng lề đường Q1 ng30th5n2022 (4)",
@@ -234,55 +228,6 @@
     }
   ],
   "outputs": [
-    {
-      "asset": "assets/screens-v3/capture-live-dark.webp",
-      "width": 780,
-      "height": 1588,
-      "bytes": 55312,
-      "photos": [
-        "hoa-don/p02-trang-trang.jpg"
-      ],
-      "source_capture": "capture-live-dark.png",
-      "crop_bounds_px": [
-        0,
-        100,
-        780,
-        1688
-      ],
-      "note": "Remove camera HUD plain day label; preserve actual camera photo and lower controls."
-    },
-    {
-      "asset": "assets/screens-v3/capture-live.webp",
-      "width": 780,
-      "height": 1588,
-      "bytes": 55312,
-      "photos": [
-        "hoa-don/p02-trang-trang.jpg"
-      ],
-      "source_capture": "capture-live.png",
-      "crop_bounds_px": [
-        0,
-        100,
-        780,
-        1688
-      ],
-      "note": "Remove camera HUD plain day label; preserve actual camera photo and lower controls."
-    },
-    {
-      "asset": "assets/screens-v3/create-dark.webp",
-      "width": 780,
-      "height": 490,
-      "bytes": 15962,
-      "photos": [],
-      "source_capture": "create-dark.png",
-      "crop_bounds_px": [
-        0,
-        700,
-        780,
-        1190
-      ],
-      "note": "Remove preview ticket and duration options; retain journey name and solo/group controls."
-    },
     {
       "asset": "assets/screens-v3/create.webp",
       "width": 780,
@@ -629,26 +574,6 @@
         1048
       ],
       "note": "Remove auto-generated 7 NGAY title prefix by cropping the full title row; retain entire film grid."
-    },
-    {
-      "asset": "assets/screens-v3/share-travel-dark.webp",
-      "width": 780,
-      "height": 868,
-      "bytes": 59732,
-      "photos": [
-        "photocopy/d16-trada.jpg",
-        "photocopy/d17-comtam.jpg",
-        "photocopy/d21-banhmi.jpg",
-        "photocopy/d30-caphesua.jpg"
-      ],
-      "source_capture": "share-travel-dark.png",
-      "crop_bounds_px": [
-        0,
-        820,
-        780,
-        1688
-      ],
-      "note": "Remove duplicated auto-generated duration heading; retain film grid and share controls."
     },
     {
       "asset": "assets/screens-v3/share-travel.webp",

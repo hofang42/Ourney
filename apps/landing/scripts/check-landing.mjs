@@ -43,6 +43,20 @@ const engine = process.env.LANDING_BROWSER || 'chrome';
 const launch = engines[engine];
 assert.ok(launch, 'LANDING_BROWSER must be chrome, firefox, or webkit');
 
+test(`${engine} reserves the final mobile hero CTA layout before home.js runs`, async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const context = await landingContext(browser, {
+    viewport: { width: 412, height: 823 }, isMobile: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/136.0.0.0 Mobile Safari/537.36',
+  });
+  await context.route('**/home.js', route => route.abort());
+  const page = await context.newPage();
+  await page.goto(site + '/');
+  assert.equal(await page.locator('html').getAttribute('data-platform'), 'android');
+  assert.equal(await page.locator('.hero-cta').evaluate(el => el.getBoundingClientRect().height), 52);
+});
+
 test(`${engine} loads and shapes the landing fonts`, async (t) => {
   const browser = await launch();
   t.after(() => browser.close());

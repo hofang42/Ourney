@@ -14,7 +14,7 @@ const EN = {
   "how_region": "Three steps to use Ourney",
   "real_screen": "Actual app detail, version 1.2.8",
   "photo_credits": "Real, licensed photographs",
-  "photo_edits": "Photos cropped and resized.",
+  "photo_edits": "Photos cropped, resized or color graded.",
   "screen_credits": "Photo sources and licences",
   "trend_aria": "A gently declining trend",
   "nudge_sent": "Minh has been nudged",
