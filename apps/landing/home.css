@@ -585,6 +585,41 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
 .home .phone-loop { width: min(232px, 100%); margin: 0 auto; padding: 6px; border-radius: 34px; }
 .home .squad-preview, .home .finish-preview { min-width: 0; display: grid; gap: 28px; }
 .home .finish-preview .finish-fan { height: 420px; }
+/* Reserve both value states so a press never changes the card's geometry. */
+.home .hold-demo { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.home .hold-info { min-width: 0; }
+.home .hold-val { display: grid; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.home .hold-val > span { grid-area: 1 / 1; }
+.home .hold-val > [hidden] { display: inline-flex; visibility: hidden; }
+.home .hold-demo .privacy-trend { grid-column: 1 / -1; width: 100%; max-width: none; height: 44px; margin: 0; }
+.home .btn-hold { -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.home .btn-hold:active, .home .btn-hold[aria-pressed="true"] { transform: none; }
+@media (max-width: 767px) {
+  body.home { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .home .footer { padding-bottom: 24px; }
+}
+@media (max-width: 600px) {
+  .home .finish, .home .privacy { padding-block: 40px; }
+  .home .finish-grid { gap: 32px; }
+  .home .finish-preview { gap: 24px; }
+  /* In-flow overlapping grid: no desktop canvas height or bottom offset. */
+  .home .finish-preview .finish-fan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; height: auto; margin: 0 auto; padding-top: 12px; }
+  .home .finish-fan .recap-poster { position: relative; inset: auto; grid-row: 1; width: min(36vw, 142px); margin: 0; }
+  .home .recap-poster:nth-child(1) { grid-column: 1; margin-top: 16px; }
+  .home .recap-poster:nth-child(2) { grid-column: 2; justify-self: center; }
+  .home .recap-poster:nth-child(3) { grid-column: 3; justify-self: end; margin-top: 16px; }
+  .home .finish-ticket { position: relative; inset: auto; grid-area: 2 / 1 / auto / -1; justify-self: end; margin: -24px 24px 0 0; }
+  .home .hold-demo { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .home .hold-val { font-size: 14px; }
+  .home .btn-hold { justify-self: start; }
+  .home .hold-demo .privacy-trend { grid-row: 2; }
+  /* Match the compact section rhythm; the how phones size to their content. */
+  .home .journeys { padding-block: 40px; }
+  .home .tape { margin-bottom: 32px; }
+  .home .step-visual { height: auto; min-height: 0; }
+  .home .faq { padding-bottom: 40px; }
+  .home .cta { padding-bottom: 40px; }
+}
 @media (min-width: 1200px) {
   .home .squad-preview { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; align-items: center; }
   .home .squad-preview .phone-loop { width: 190px; }
