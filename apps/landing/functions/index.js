@@ -1,4 +1,4 @@
-import EN from '../copy-en.json' with { type: 'json' };
+import EN from '../copy-en.json';
 
 export async function onRequestGet(context) {
   if (new URL(context.request.url).searchParams.get('lang') !== 'en') {
