@@ -3,16 +3,22 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import { chromium, firefox, webkit } from 'playwright';
 
 const site = 'http://landing.test';
 const root = new URL('../', import.meta.url);
-const landingUrl = site + '/?lang=en&plat=ios#beta';
+const landingUrl = site + '/';
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.woff2': 'font/woff2',
+  '.json': 'application/json',
+  '.avif': 'image/avif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.mp4': 'video/mp4',
 };
 
 async function landingContext(browser, options) {
@@ -24,6 +30,15 @@ async function landingContext(browser, options) {
     const file = new URL(url.pathname === '/' ? 'index.html' : '.' + url.pathname, root);
     const type = mime[extname(url.pathname === '/' ? 'index.html' : url.pathname)];
     if (!type || !file.href.startsWith(root.href)) return route.abort();
+    if (type === 'video/mp4') {
+      const bytes = await readFile(file);
+      const range = route.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/);
+      if (range) {
+        const start = Number(range[1]), end = Math.min(Number(range[2] || bytes.length - 1), bytes.length - 1);
+        return route.fulfill({status:206,contentType:type,headers:{'accept-ranges':'bytes','content-range':`bytes ${start}-${end}/${bytes.length}`},body:bytes.subarray(start,end+1)});
+      }
+      return route.fulfill({contentType:type,headers:{'accept-ranges':'bytes'},body:bytes});
+    }
     return route.fulfill({ contentType: type, path: fileURLToPath(file) });
   });
   return context;
@@ -31,8 +46,8 @@ async function landingContext(browser, options) {
 
 const engines = {
   chrome: () => chromium.launch({ channel: 'chrome' }),
-  firefox: () => firefox.launch(),
-  webkit: () => webkit.launch(),
+  firefox: () => firefox.launch({ executablePath: process.env.LANDING_FIREFOX_PATH }),
+  webkit: () => webkit.launch({ executablePath: process.env.LANDING_WEBKIT_PATH }),
 };
 const engine = process.env.LANDING_BROWSER || 'chrome';
 const launch = engines[engine];
@@ -52,14 +67,14 @@ test(`${engine} loads and shapes the landing fonts`, async (t) => {
   await page.goto(landingUrl);
 
   const faces = [
-    { family: 'Space Grotesk', weight: 700 },
+    { family: 'Bricolage', weight: 700 },
     { family: 'Be Vietnam Pro', weight: 400 },
     { family: 'Be Vietnam Pro', weight: 600 },
   ];
   for (const { family, weight } of faces) {
     const font = `${weight} 72px "${family}"`;
     const results = await page.evaluate(async ({ font, family }) => {
-      const vietnamese = 'Nguyễn Thị Ánh · Đà Lạt · ệ ữ ấ ễ ặ ộ ỳ ỵ';
+      const vietnamese = 'Mỗi lần làm, chụp một tấm. Ourney xếp chúng theo ngày. Nguyễn Thị Ánh · Đà Lạt · ệ ữ ấ ễ ặ ộ ỳ ỵ';
       const loaded = await document.fonts.load(font, vietnamese + ' 35mm film roll fl');
       const specimen = document.createElement('span');
       specimen.style.cssText = 'position:absolute; display:inline-block; white-space:pre; letter-spacing:normal';
@@ -85,7 +100,7 @@ test(`${engine} loads and shapes the landing fonts`, async (t) => {
       return measures;
     }, { font, family });
     assert.ok(results.loaded, `${font} was not loaded`);
-    assert.ok(results.vietnameseDelta < 1, `${font} shapes decomposed Vietnamese differently`);
+    assert.ok(results.vietnameseDelta < 1, `${font} shapes decomposed Vietnamese differently: ${JSON.stringify(results)}`);
     if (family === 'Be Vietnam Pro') {
       assert.ok(Math.abs(results.film - results.separatedFilm) > 0.1, `${font} did not substitute fi in film`);
       assert.ok(Math.abs(results.film - results.unicodeFilm) < 1, `${font} did not render the fi ligature glyph`);
@@ -95,70 +110,133 @@ test(`${engine} loads and shapes the landing fonts`, async (t) => {
   assert.deepEqual(fontErrors, []);
 });
 
-test(`${engine} shows waitlist help with JavaScript disabled or main.js unavailable`, async (t) => {
-  const browser = await launch();
-  t.after(() => browser.close());
-  for (const javaScriptEnabled of [false, true]) {
-    const context = await landingContext(browser, { javaScriptEnabled });
-    try {
-      if (javaScriptEnabled) await context.route('**/main.js', (route) => route.abort());
-      const page = await context.newPage();
-      await page.goto(landingUrl);
-      assert.equal(await page.locator('#beta-form').getAttribute('method'), 'post');
-      assert.equal(await page.locator('#email').isVisible(), false);
-      assert.equal(await page.locator('#beta-waitlist-help').isVisible(), true);
-      assert.equal(page.url(), landingUrl);
-    } finally {
-      await context.close();
-    }
+test(`${engine} keeps the primary action visible and respects platform, theme and reduced motion`, async (t) => {
+  const browser = await launch(); t.after(() => browser.close());
+  for (const [platform, userAgent] of [
+    ['android', 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36'],
+    ['ios', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1'],
+    ['desktop', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36'],
+  ]) {
+    const context = await landingContext(browser, { viewport: { width: 390, height: 844 }, userAgent, reducedMotion: 'reduce', colorScheme: 'dark' });
+    const page = await context.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(site); await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.locator('html').getAttribute('data-platform'), platform);
+    const box = await page.locator('#hero-cta').boundingBox(); assert.ok(box.y + box.height < 844);
+    assert.equal(await page.locator('#hero-cta').getAttribute('href'), platform === 'ios' ? '#iphone' : '/Ourney.apk');
+    assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'), 'true');
+    await page.locator('#theme-toggle').click(); assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    assert.equal(await page.locator('.print').first().evaluate(el => getComputedStyle(el).animationName), 'none');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.deepEqual(errors, []); await context.close();
   }
 });
 
-test(`${engine} submits JSON and shows failures and enrollment independently of mail`, async (t) => {
-  const browser = await launch();
-  t.after(() => browser.close());
+test('home inline scripts are allowed by both deployment CSPs', async () => {
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const headers = await readFile(new URL('_headers', root), 'utf8');
+  const vercel = await readFile(new URL('vercel.json', root), 'utf8');
+  for (const [, script] of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+    const hash = createHash('sha256').update(script).digest('base64');
+    assert.ok(headers.includes(hash)); assert.ok(vercel.includes(hash));
+  }
+  assert.doesNotMatch(html, /i-flame|streak|liên tiếp|🔥/i);
+});
+
+test(`${engine} submits only iOS JSON to an intercepted waitlist and recovers after failure`, async (t) => {
+  const browser = await launch(); t.after(() => browser.close());
   const context = await landingContext(browser);
   const html = await readFile(new URL('index.html', root), 'utf8');
   const endpoint = html.match(/name="ourney-waitlist-endpoint" content="([^"]+)"/)[1];
-  const requests = [];
-  let status = 500;
-  await context.route(endpoint, async (route) => {
-    const request = route.request();
-    if (request.method() !== 'OPTIONS') {
-      requests.push({ method: request.method(), url: request.url(), body: request.postDataJSON(),
-        contentType: request.headers()['content-type'] });
-    }
-    await route.fulfill({
-      status: request.method() === 'OPTIONS' ? 204 : status,
-      headers: {
-        'access-control-allow-origin': site,
-        'access-control-allow-methods': 'POST, OPTIONS',
-        'access-control-allow-headers': 'content-type',
-      },
-      body: request.method() === 'OPTIONS' ? undefined : JSON.stringify(
-        status === 200 ? { ok: true, mailSent: false } : { error: 'internal' },
-      ),
-      contentType: 'application/json',
-    });
+  const requests = []; let status = 500;
+  await context.route(endpoint, async route => {
+    if (route.request().method() !== 'OPTIONS') requests.push(route.request().postDataJSON());
+    await route.fulfill({status: route.request().method() === 'OPTIONS' ? 204 : status,
+      headers: {'access-control-allow-origin': site, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type'},
+      contentType: 'application/json', body: route.request().method() === 'OPTIONS' ? undefined : JSON.stringify({ok:status===200})});
   });
-  const page = await context.newPage();
-  await page.goto(landingUrl);
-  const email = page.getByRole('textbox', { name: 'Email' });
-  const submit = page.getByRole('button', { name: 'get beta updates' });
-  const statusMessage = page.locator('#form-msg');
-  await email.fill('reader@example.test');
-  await submit.click();
-  await statusMessage.getByText('Couldn’t send that. Please try again in a few minutes.').waitFor();
-  assert.equal(await email.inputValue(), 'reader@example.test');
-  status = 200;
-  await submit.click();
-  await statusMessage.getByText('You’re on the iOS beta waitlist!', { exact: true }).waitFor();
-  assert.equal(await email.inputValue(), '');
-  assert.equal(page.url(), landingUrl);
-  assert.deepEqual(requests, Array(2).fill({
-    method: 'POST',
-    url: endpoint,
-    contentType: 'application/json',
-    body: { email: 'reader@example.test', lang: 'en', platforms: ['ios'], source: 'landing', website: '' },
-  }));
+  const page = await context.newPage(); await page.goto(site);
+  await page.locator('#email').fill('reader@example.test');
+  await page.locator('#waitlist-form button').click();
+  await page.locator('#form-msg').getByText('Chưa gửi được. Bạn thử lại sau vài phút nhé.').waitFor();
+  assert.equal(await page.locator('#email').inputValue(),'reader@example.test');
+  status = 200; await page.locator('#waitlist-form button').click();
+  await page.locator('#form-msg').getByText('Đã ghi email của bạn. Có bản iPhone, chúng tôi sẽ gửi email.').waitFor();
+  assert.equal(await page.locator('#email').inputValue(),'');
+  assert.equal(await page.locator('#waitlist-follow').isVisible(),true);
+  assert.deepEqual(requests,Array(2).fill({email:'reader@example.test',lang:'vi',platforms:['ios'],source:'landing',website:''}));
+  await page.locator('#hoi-dap summary').first().focus(); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#hoi-dap details').first().getAttribute('open'),'');
+  await context.close();
+  for (const javaScriptEnabled of [false,true]) {
+    const fallbackContext = await landingContext(browser,{javaScriptEnabled});
+    if (javaScriptEnabled) await fallbackContext.route('**/home.js',route=>route.abort());
+    const fallback = await fallbackContext.newPage(); await fallback.goto(site);
+    assert.equal(await fallback.locator('#waitlist-form').isVisible(),false);
+    assert.equal(await fallback.locator('#waitlist-help').isVisible(),true);
+    await fallbackContext.close();
+  }
 });
+
+test(`${engine} defers video and screenshot requests until keyboard activation`, async (t) => {
+  const browser = await launch(); t.after(() => browser.close());
+  const context = await landingContext(browser,{viewport:{width:390,height:844}});
+  const page = await context.newPage(); const media = [];
+  page.on('request',r => {if (/\.mp4|home-j-/.test(r.url())) media.push(r.url());});
+  await page.goto(site); await page.locator('#play-video').scrollIntoViewIfNeeded();
+  assert.deepEqual(media, []);
+  await page.locator('[data-screen]').first().focus(); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#screen-dialog').evaluate(el=>el.open),true);
+  await page.keyboard.press('Escape'); assert.equal(await page.locator('#screen-dialog').evaluate(el=>el.open),false);
+  await page.locator('#play-video').focus(); await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#bakery-video').getAttribute('src'),'/assets/video/ourney-bakery-720.mp4');
+  await t.test('native MP4 playback hides the dock', async playback => {
+    const supported = await page.locator('#bakery-video').evaluate(el => el.canPlayType('video/mp4; codecs="avc1.64001f,mp4a.40.2"'));
+    if (!supported) { playback.skip('Installed browser build has no H.264/AAC decoder; activation and lazy loading were checked above.'); return; }
+    await page.waitForFunction(()=>{const v=document.querySelector('#bakery-video');return v.readyState>=2||v.error;});
+    const mediaError = await page.locator('#bakery-video').evaluate(el=>el.error?{code:el.error.code,message:el.error.message}:null);
+    if (engine === 'webkit' && process.platform === 'win32' && mediaError?.code === 4) {
+      playback.skip('Windows WebKit reports MEDIA_ERR_SRC_NOT_SUPPORTED for the verified H.264/AAC file; Chrome and Firefox playback is tested.'); return;
+    }
+    assert.equal(mediaError,null,JSON.stringify(mediaError));
+    await page.locator('#bakery-video').evaluate(el=>el.play());
+    assert.equal(await page.locator('.dock').isVisible(),false);
+    assert.ok(media.some(url=>url.endsWith('.mp4')));
+  });
+});
+
+test(`${engine} loads English copy only for lang=en`, async (t) => {
+  const browser = await launch(); t.after(()=>browser.close()); const context = await landingContext(browser);
+  const page = await context.newPage(); let dictionaries = 0;
+  page.on('request',r=>{if(r.url().endsWith('/copy-en.json'))dictionaries++;});
+  await page.goto(site); assert.equal(dictionaries,0);
+  await page.goto(site+'/?lang=en'); await page.waitForFunction(()=>document.documentElement.lang==='en');
+  assert.equal(dictionaries,1); assert.match(await page.locator('h1').textContent(),/Take a photo/);
+  assert.equal(await page.locator('#link-canonical').getAttribute('href'),'https://ourney.tech/?lang=en');
+  assert.equal(await page.locator('#language').textContent(),'VI');
+  assert.equal(await page.locator('label[for=email]').textContent(),'Email for iPhone availability');
+  const untranslated = await page.evaluate(() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement.closest('script,style,svg')) continue;
+      const text = node.textContent.trim().replace(/Phương Huy/g,'').replace(/^Tú$/,'');
+      if (/[ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]/i.test(text)) found.push(text);
+    }
+    return found;
+  });
+  assert.deepEqual(untranslated, [], 'English body contains Vietnamese prose');
+});
+
+test('review fixes preserve anchors, linked licences, valid card markup and media budgets', async () => {
+  const html = await readFile(new URL('index.html',root),'utf8');
+  assert.match(html,/id="beta"/); assert.match(html,/id="beta-waitlist-box"/);
+  assert.match(html,/static\.cloudflareinsights\.com\/beacon\.min\.js/);
+  assert.match(html,/khoảng 6,5 MB/); assert.match(html,/Tấm ảnh đầu tiên, ngày 03\/08/);
+  assert.doesNotMatch(html,/curid=87504793[^"<]*(?:Flickr|%20)/);
+  for (const f of ['link.js','p.html','j.html','f.html']) {
+    const text=await readFile(new URL(f,root),'utf8'); assert.doesNotMatch(text,/#beta/); assert.match(text,/#tai/); assert.match(text,/#iphone/);
+  }
+  for (const [, card] of html.matchAll(/<button[^>]*class="type-card"[^>]*>([\s\S]*?)<\/button>/g)) assert.doesNotMatch(card,/<h3|<p\b/);
+  assert.match(html,/class="calendar-grid" role="group"/);
+});
+

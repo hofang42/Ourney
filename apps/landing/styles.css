@@ -3178,3 +3178,7 @@ body[data-doc] .footer { padding-bottom: calc(48px + env(safe-area-inset-bottom)
     transition: none !important;
   }
 }
+
+/* Home: show the heading and download action immediately. */
+html:not(.intro-seen):not(.intro-skip):not(.hero-settled) .hero-copy-stack,
+html.intro-seen:not(.intro-skip):not(.hero-settled) .hero-copy-stack { animation: none; }

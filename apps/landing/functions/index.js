@@ -1,14 +1,4 @@
-// Keep these strings in sync with main.js COPY.en.
-const EN = {
-  title: 'Ourney · One photo at a time, at your own pace',
-  meta_desc: 'A photo diary for what you want to keep up: study, running, body goals, a trip, reading. Each check-in is one photo, kept private or shared with friends.',
-  og_title: 'Ourney · One photo at a time, at your own pace',
-  og_url: 'https://ourney.tech/?lang=en',
-  og_locale: 'en_US',
-  og_locale_alt: 'vi_VN',
-  og_image: 'https://ourney.tech/assets/og/og-default-en.png',
-  og_image_alt: 'Ourney: One photo at a time, at your own pace. Daily photo diary on Android and iOS'
-};
+import EN from '../copy-en.json';
 
 export async function onRequestGet(context) {
   if (new URL(context.request.url).searchParams.get('lang') !== 'en') {
@@ -23,12 +13,27 @@ export async function onRequestGet(context) {
     .on('title', { element(el) { el.setInnerContent(EN.title, { html: false }); } })
     .on('#link-canonical', { element(el) { el.setAttribute('href', EN.og_url); } });
 
+  rewriter.on('[data-copy]', { element(el) {
+    const text = EN.text[el.getAttribute('data-copy')];
+    if (text !== undefined) el.setInnerContent(text, { html: false });
+  } });
+  for (const name of ['alt', 'aria-label']) rewriter.on(`[data-copy-${name}]`, { element(el) {
+    const text = EN.text[el.getAttribute(`data-copy-${name}`)];
+    if (text !== undefined) el.setAttribute(name, text);
+  } });
+  rewriter.on('#language', { element(el) {
+    el.setAttribute('href', '/'); el.setAttribute('lang', 'vi');
+  } });
+  rewriter.on('script[type="application/ld+json"]', { element(el) {
+    el.setInnerContent(JSON.stringify(EN.schema), { html: true });
+  } });
+
   for (const [selector, content] of [
     ['meta[name="description"], #meta-og-desc, #meta-tw-desc', EN.meta_desc],
     ['#meta-og-url, #meta-tw-url', EN.og_url],
-    ['#meta-og-title, #meta-tw-title', EN.og_title],
-    ['#meta-og-locale', EN.og_locale],
-    ['#meta-og-locale-alt', EN.og_locale_alt],
+    ['#meta-og-title, #meta-tw-title', EN.title],
+    ['#meta-og-locale', 'en_US'],
+    ['#meta-og-locale-alt', 'vi_VN'],
     ['#meta-og-image, #meta-og-image-secure, #meta-tw-image', EN.og_image],
     ['#meta-og-image-alt, #meta-tw-image-alt', EN.og_image_alt]
   ]) {
