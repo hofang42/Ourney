@@ -133,7 +133,7 @@
       priv_tg1_t: 'Ẩn con số với người khác',
       priv_tg1_d: 'Chỉ hiện ảnh check-in, giấu số kg hoặc số phút.',
       priv_tg2_t: 'Làm mờ ảnh khi chia sẻ link',
-      priv_tg2_d: 'Bạn có thể làm mờ ảnh và ẩn từng ảnh khỏi mọi lượt chia sẻ.',
+      priv_tg2_d: 'Ảnh xem trước bên ngoài được làm mờ tự động.',
       priv_preview_kicker: 'Xem trước thẻ chia sẻ ra ngoài',
       priv_preview_title: '30 ngày cơ thể · Ngày 21',
       priv_preview_hidden: 'Đã ẩn số kg',
@@ -1037,6 +1037,23 @@
         applyJourneyTab(JOURNEYS.length - 1, true, true);
       }
     });
+  }
+
+  /* Preload remaining journey screenshots only when #journeys approaches viewport */
+  const journeysSec = $('journeys');
+  if (journeysSec) {
+    const jPreloadIO = new IntersectionObserver((entries) => {
+      if (!entries[0].isIntersecting) return;
+      jPreloadIO.disconnect();
+      const suffix = isDark() ? '-dark' : '';
+      JOURNEYS.forEach((j) => {
+        if (j.screen && j.screen !== 'j-ielts') {
+          const pre = new Image();
+          pre.src = `/assets/screens/${j.screen}${suffix}.webp`;
+        }
+      });
+    }, { rootMargin: '480px 0px' });
+    jPreloadIO.observe(journeysSec);
   }
 
   /* --- 8. Section 3: 3-Step Daily Loop Scrollytelling --- */

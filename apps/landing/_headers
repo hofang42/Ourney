@@ -2,7 +2,7 @@
 # Docs: https://developers.cloudflare.com/pages/configuration/headers/
 
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-FD/ApBv157+wp2LTgYhg4PPXk551qeipQjyeyfMr6FE=' 'sha256-NaxCngGk6anN8drDfnUvU98WN2ffMUJad8eCi6M2KZE=' 'sha256-7Ell7Gec8SOlxhzjR2SVBlF08SI2nvspP9uqLvFWVyI=' 'sha256-FDLzmcGnQOXtzjKMubSoGi7bFnkIoS0YfSFEfKMtEYE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co https://cloudflareinsights.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-FD/ApBv157+wp2LTgYhg4PPXk551qeipQjyeyfMr6FE=' 'sha256-iB0Qlhy++DHBqN/mlXE/sDS5hOmBE5sXnepweiNa+rE=' 'sha256-Mc2SaFMpVMd3Q+BbLVFP45bpbQvC6IsFzpFXqLy01kM=' 'sha256-FrCD9N9TW2rxxWR8nRn/ZQlPvFW1ySgEZP6Lnq7g5GY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co https://cloudflareinsights.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()

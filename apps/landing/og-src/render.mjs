@@ -222,11 +222,11 @@ async function patchFinishSectionPosterScreenshots(cdp, port) {
 }
 
 async function main() {
-  const homeOnly = process.argv.includes('--home-only');
   const { server, port } = await startServer(LANDING_DIR);
   const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
   const debugPort = 9244;
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ourney-landing-og-'));
+  const userDataDir = path.join(REPORT_SHOTS_DIR, '.chrome-profile');
+  fs.mkdirSync(userDataDir, { recursive: true });
 
   const chrome = spawn(chromePath, [
     '--headless=new',
@@ -246,7 +246,7 @@ async function main() {
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
 
-    if (!homeOnly) await patchFinishSectionPosterScreenshots(cdp, port);
+    await patchFinishSectionPosterScreenshots(cdp, port);
 
     const cards = [
       { name: 'og-default', file: 'og-default.html', width: 1200, height: 630 },
@@ -258,7 +258,6 @@ async function main() {
     ];
 
     for (const card of cards) {
-      if (homeOnly && !card.name.startsWith('og-default')) continue;
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: card.width,
         height: card.height,
@@ -302,7 +301,6 @@ async function main() {
       console.log(`Rendered ${card.name} (${card.width}x${card.height}): PNG=${(pngBuf.length / 1024).toFixed(1)}KB, JPG=${(jpgBuf.length / 1024).toFixed(1)}KB`);
     }
 
-    if (homeOnly) { cdp.close(); return; }
     // Render App Icons (apple-touch-icon 180x180, icon-192, icon-512, favicon-16x16, favicon-32x32, and 16/32/48 for favicon.ico)
     await cdp.send('Emulation.setDefaultBackgroundColorOverride', {
       color: { r: 0, g: 0, b: 0, a: 0 },
@@ -394,11 +392,6 @@ async function main() {
   } finally {
     chrome.kill();
     server.close();
-    // Delete only the unique profile created by this invocation, inside the OS temp directory.
-    if (path.dirname(userDataDir) === path.resolve(os.tmpdir()) && path.basename(userDataDir).startsWith('ourney-landing-og-')) {
-      await new Promise(resolve => setTimeout(resolve, 500));
-      fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-    }
   }
 }
 
