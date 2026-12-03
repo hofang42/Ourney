@@ -56,6 +56,29 @@
     });
   });
 
+  // Dark pages get the dark app loops (loop-N.v2-dark.*); same timing, same photos.
+  const root = document.documentElement;
+  const darkMql = window.matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : darkMql.matches);
+  const themed = url => url && url.replace(/\.v2(-dark)?(?=[.-])/, isDark() ? '.v2-dark' : '.v2');
+  function syncTheme() {
+    videos.forEach(video => {
+      const poster = themed(video.getAttribute('poster'));
+      if (poster === video.getAttribute('poster')) return;
+      video.setAttribute('poster', poster);
+      video.querySelectorAll('source[data-src]').forEach(source => { source.dataset.src = themed(source.dataset.src); });
+      if (!loaded.delete(video)) return;
+      pause(video);
+      video.querySelectorAll('source[data-src]').forEach(source => source.removeAttribute('src'));
+      video.removeAttribute('src');
+      video.load();
+      play(video);
+    });
+  }
+  syncTheme();
+  new MutationObserver(syncTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  darkMql.addEventListener('change', syncTheme);
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) videos.forEach(pause);
     else nearby.forEach(play);

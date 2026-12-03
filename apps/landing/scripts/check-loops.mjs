@@ -4,10 +4,14 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const player = new URL('../assets/js/loops.js', import.meta.url);
-function setup(reduced = false) {
+function setup(reduced = false, { dark = false, theme } = {}) {
   const events = {};
+  const scheme = { matches: dark, addEventListener(_, fn) { this.change = fn; } };
+  const mutations = [];
+  class MutationObserver { constructor(fn) { mutations.push(fn); } observe() {} }
+  const root = { dataset: theme ? { theme } : {} };
   const motion = { matches: reduced, addEventListener(_, fn) { this.change = fn; } };
-  const sources = [{ dataset: { src: '/loop.webm' }, removeAttribute() { delete this.src; } }];
+  const sources = [{ dataset: { src: '/assets/loops/loop-1.v2.webm' }, removeAttribute() { delete this.src; } }];
   const video = {
     listeners: {}, currentTime: 0,
     addEventListener(name, fn) { this.listeners[name] = fn; },
@@ -17,17 +21,21 @@ function setup(reduced = false) {
     load() { this.loads++; },
     play() { this.plays++; if (this.blocked) return Promise.reject(new Error('blocked')); this.paused = false; return Promise.resolve(); },
     pause() { this.paused = true; this.dispatch('pause'); },
+    attrs: { poster: '/assets/loops/loop-1.v2-poster.webp' },
+    getAttribute(name) { return this.attrs[name] ?? null; },
+    setAttribute(name, value) { this.attrs[name] = value; },
     removeAttribute() {},
   };
-  const document = { hidden: false, querySelectorAll: () => [video], addEventListener(name, fn) { events[name] = fn; } };
+  const document = { hidden: false, documentElement: root, querySelectorAll: () => [video], addEventListener(name, fn) { events[name] = fn; } };
   const observers = [];
   class IntersectionObserver {
     constructor(callback, options) { this.callback = callback; this.options = options; observers.push(this); }
     observe() {}
   }
-  runInNewContext(readFileSync(player, 'utf8'), { document, window: { matchMedia: () => motion }, IntersectionObserver });
+  runInNewContext(readFileSync(player, 'utf8'), { document, window: { matchMedia: (q) => (q.includes('color-scheme') ? scheme : motion) }, IntersectionObserver, MutationObserver });
+  const setTheme = (value) => { root.dataset.theme = value; mutations.forEach(fn => fn()); };
   const near = (value) => observers[0].callback([{ target: video, isIntersecting: value, intersectionRatio: value ? 0.1 : 0 }]);
-  return { video, sources, document, events, motion, near };
+  return { video, sources, document, events, motion, near, setTheme, scheme };
 }
 
 test('loads only near view, keeps playing at low intersection, pauses offscreen', () => {
@@ -35,7 +43,7 @@ test('loads only near view, keeps playing at low intersection, pauses offscreen'
   assert.equal(s.video.loads, 0);
   assert.equal(s.sources[0].src, undefined);
   s.near(true);
-  assert.equal(s.sources[0].src, '/loop.webm');
+  assert.equal(s.sources[0].src, '/assets/loops/loop-1.v2.webm');
   assert.equal(s.video.paused, false);
   s.near(true);
   assert.equal(s.video.loads, 1);
@@ -137,4 +145,26 @@ test('intentional, hidden and reduced-motion pauses never restart playback', () 
   s.motion.matches = true; s.motion.change();
   assert.equal(s.video.plays, plays);
   assert.equal(s.video.paused, true);
+});
+
+test('dark theme swaps posters and sources to the v2-dark loops, live', () => {
+  const s = setup(false, { dark: true });
+  assert.equal(s.video.getAttribute('poster'), '/assets/loops/loop-1.v2-dark-poster.webp');
+  s.near(true);
+  assert.equal(s.sources[0].src, '/assets/loops/loop-1.v2-dark.webm');
+  const loads = s.video.loads;
+  s.setTheme('light');
+  assert.equal(s.video.getAttribute('poster'), '/assets/loops/loop-1.v2-poster.webp');
+  assert.equal(s.sources[0].src, '/assets/loops/loop-1.v2.webm');
+  assert.equal(s.video.loads, loads + 2);
+  assert.equal(s.video.paused, false);
+  s.setTheme('light');
+  assert.equal(s.video.loads, loads + 2);
+});
+
+test('light theme keeps the original v2 loops', () => {
+  const s = setup(false, { dark: true, theme: 'light' });
+  assert.equal(s.video.getAttribute('poster'), '/assets/loops/loop-1.v2-poster.webp');
+  s.near(true);
+  assert.equal(s.sources[0].src, '/assets/loops/loop-1.v2.webm');
 });
