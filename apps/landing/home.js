@@ -395,10 +395,36 @@
     if (!animate || isReducedMotion() || idx === prevTab || !phoneJ) {
       swapScreen();
     } else {
-      phoneJ.classList.add('swapping');
-      swapTimer = setTimeout(swapScreen, 80);
+      // Fade only once the next screen is decoded, so the swap never waits on the network.
+      const ready = item.screen ? warmScreen(item.screen) : Promise.resolve();
+      ready.then(() => {
+        if (curTab !== idx) return;
+        phoneJ.classList.add('swapping');
+        swapTimer = setTimeout(swapScreen, 80);
+      });
     }
   };
+
+  // Warm the other skin screens (current theme) as the section approaches.
+  const warmed = new Map();
+  function warmScreen(screen) {
+    const url = `/assets/screens-v3/${screen}${isDark() ? '-dark' : ''}.webp`;
+    if (!warmed.has(url)) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      warmed.set(url, (img.decode ? img.decode() : Promise.resolve()).catch(() => {}));
+    }
+    return warmed.get(url);
+  }
+  if (jStage && 'IntersectionObserver' in window) {
+    const warmObserver = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      warmObserver.disconnect();
+      JOURNEYS.forEach((item) => { if (item.screen) warmScreen(item.screen); });
+    }, { rootMargin: '600px 0px' });
+    warmObserver.observe(jStage);
+  }
 
   if (jTabs) {
     jTabs.addEventListener('click', (e) => {
