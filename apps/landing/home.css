@@ -332,9 +332,6 @@ h3 { font: 700 clamp(1.25rem, 2.1vw, 1.65rem)/1.28 var(--heading); letter-spacin
 .beta-form input[aria-invalid="true"] { border-color: rgb(179, 38, 30); box-shadow: rgb(179, 38, 30) 3px 3px 0px; }
 .beta-form input.hp { position: absolute; left: -10000px; width: 1px; height: 1px; min-height: 0px; padding: 0px; opacity: 0; pointer-events: none; }
 .beta-form button:disabled { opacity: 0.6; cursor: progress; }
-.btn-ticket { min-height: 54px; background: rgb(26, 26, 26); color: rgb(255, 248, 238); border-color: rgb(26, 26, 26); box-shadow: rgb(255, 248, 238) 4px 4px 0px; }
-@media (hover: hover) and (pointer: fine) {.btn-ticket:hover { transform: translate(-1px, -1px); box-shadow: rgb(255, 248, 238) 5px 5px 0px; }}
-.btn-ticket:active { transform: translate(4px, 4px); box-shadow: rgb(255, 248, 238) 0px 0px 0px; }
 .form-msg { min-height: 1.6em; margin-top: 12px; font-weight: 600; max-width: 560px; }
 .beta-follow { margin-top: 10px; max-width: 560px; }
 .beta-tiktok-chip { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; max-width: 100%; padding: 8px 16px 8px 12px; border: 2px solid rgb(26, 26, 26); border-radius: var(--r-pill); background: rgb(255, 248, 238); color: rgb(26, 26, 26); font: 700 0.9375rem/1.3 var(--heading); text-decoration: none; box-shadow: rgb(26, 26, 26) 3px 3px 0px; transition: transform 110ms, box-shadow 110ms, background-color 160ms; }
@@ -510,7 +507,7 @@ body.home { --text-orange: #B4470F; }
 .home .beta-form input::placeholder { color: var(--muted); }
 .home .beta-form input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 3px 3px 0 var(--danger); }
 .home .beta-form .hp { display: none; }
-.home .beta-form button { align-self: stretch; margin-top: 4px; min-height: 52px; background: var(--primary); color: var(--on-primary); border-color: #1A1A1A; box-shadow: var(--shadow-lg); }
+.home .beta-form button { align-self: stretch; margin-top: 4px; min-height: 52px; background: #FFF8EE; color: #1A1A1A; border-color: #1A1A1A; }
 .home .beta-form button:active { box-shadow: none; }
 .home .form-msg:empty { min-height: 0; margin: 0; }
 .home .mobile-dock-cta { gap: 10px; background: var(--bg); backdrop-filter: none; }
