@@ -730,4 +730,6 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
   .home .footer-inner { grid-template-columns: auto 1fr minmax(380px, 0.9fr); }
   .home .footer-groups { grid-column: 3; }
 }
+/* Shared EN labels are lowercase for subpage footers; capitalise them here. */
+html[lang="en"] .home .footer-group ul a { text-transform: capitalize; }
 /* End p13-s4. */
