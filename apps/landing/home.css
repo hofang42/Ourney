@@ -678,6 +678,34 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
 
 }
 
+/* p16 #squad: fill the phone's left column on phones only. */
+.home #squad .squad-mobile-state { display: none; }
+@media (max-width: 767px) {
+  .home #squad .squad-preview { --squad-phone-width: clamp(134px, 37.18vw, 160px); }
+  .home #squad .phone-loop { width: var(--squad-phone-width); }
+  .home #squad .app-loop { object-fit: contain; }
+  .home #squad .squad-head { min-height: calc(var(--squad-phone-width) * 908 / 420 + 36px); padding: 2px calc(var(--squad-phone-width) + 12px) 0 0; justify-content: flex-start; gap: 14px; margin-bottom: 16px; }
+  .home #squad .squad-title-wrap { gap: 8px; }
+  .home #squad .squad-mobile-state { display: grid; gap: 12px; width: 100%; min-width: 0; }
+  .home #squad .squad-today { display: grid; gap: 2px; margin: 0; font-size: 12px; line-height: 1.4; }
+  .home #squad .squad-today b { font: 700 36px/1.1 var(--heading); font-variant-numeric: tabular-nums; }
+  .home #squad .squad-mobile-meter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .home #squad .squad-mobile-meter i { height: 8px; border: 1.5px solid var(--outline); border-radius: 99px; background: var(--primary); }
+  .home #squad .squad-mobile-meter .wait { background: var(--fill); }
+  .home #squad .squad-members { display: grid; gap: 6px; padding: 0 3px 3px 0; margin: 0; list-style: none; }
+  .home #squad .squad-members li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px; border: 2px solid var(--outline); border-radius: 10px; background: var(--fill); box-shadow: 2px 2px 0 var(--hard); }
+  .home #squad .squad-members img, .home #squad .squad-member-wait { flex: 0 0 24px; width: 24px; height: 24px; border: 1.5px solid var(--outline); border-radius: 50%; object-fit: cover; }
+  .home #squad .squad-member-wait { display: grid; place-items: center; border-style: dashed; font: 700 11px/1 var(--heading); }
+  .home #squad .squad-members li > span:last-child { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 4px; min-width: 0; }
+  .home #squad .squad-member-name { font-size: 11px; line-height: 1.4; }
+  .home #squad .squad-member-time { font-size: 10px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .home #squad .squad-prog-pill, .home #squad .squad-wall > .squad-meter { display: none; }
+  .home #squad .screen-zoom-trigger { inset: auto -12px -36px auto; width: 48px; height: 48px; border-radius: 50%; }
+  .home #squad .screen-zoom-hint { inset: 8px; width: 32px; height: 32px; max-width: none; padding: 5px; transform: none; font-size: 0; line-height: 0; display: grid; place-items: center; }
+  .home #squad .screen-zoom-trigger:active .screen-zoom-hint { transform: translate(2px, 2px); }
+  .home #squad .screen-zoom-hint .squad-zoom-icon { display: block; width: 20px; height: 20px; }
+}
+
 /* p13 #squad: the magnifier replaces only this phone's mobile text hint. */
 .home #squad .squad-zoom-icon { display: none; }
 /* p13-s4: home privacy, FAQ, footer and the hero category cue only. */

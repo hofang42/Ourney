@@ -99,6 +99,10 @@ const EN = {
   "squad_chip_2": "Tap sticker reactions on the board",
   "squad_wall_title": "Saturday morning",
   "squad_wall_prog": "Today · 3/4 have added a photo",
+  // p16: mobile group state.
+  "squad_today": "Today",
+  "squad_photo_added": "have added a photo",
+  "squad_no_photo": "no photo yet",
   "sq_c1_cap": "A lap around the lake",
   "sq_c2_cap": "Morning phở",
   "sq_c3_cap": "Egg coffee",
