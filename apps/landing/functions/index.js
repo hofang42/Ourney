@@ -124,6 +124,8 @@ const EN = {
   "footer_need": "Good to know",
   "footer_meet": "Meet Ourney",
   "footer_top": "Back to top",
+  // p14-d1: privacy real-app proof.
+  "priv_screen_alt": "Body trend screen in the Ourney app",
   "priv_eyebrow": "privacy & local-first",
   "priv_h2": "You choose who sees each goal.",
   "priv_desc": "Each goal has its own visibility settings. For weight, the app shows a smoothed trend and keeps the number hidden.",

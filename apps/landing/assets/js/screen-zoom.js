@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   // p13-s2: keep the secondary recap replay readable at its smaller size.
-  const phones = document.querySelectorAll('#phone-j, #how .phone, #squad .phone, #finish .phone');
+  const phones = document.querySelectorAll('#phone-j, #how .phone, #squad .phone, #finish .phone, #privacy .phone');
   if (!phones.length || typeof HTMLDialogElement === 'undefined') return;
   const english = document.documentElement.lang === 'en';
   const hint = english ? 'Tap to zoom' : 'Chạm để phóng to';
