@@ -85,6 +85,8 @@
   });
   function retry() { blocked.forEach(play); }
   document.addEventListener('pointerdown', retry, { passive: true });
+  // Touch activation arrives on release in WebKit; retry inside the tap's click.
+  document.addEventListener('click', retry, { passive: true });
   document.addEventListener('keydown', retry);
 
   motion.addEventListener('change', () => {

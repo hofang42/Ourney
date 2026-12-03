@@ -103,6 +103,28 @@ test('blocked autoplay retries on interaction without loading distant videos', a
   assert.equal(s.video.plays, plays);
 });
 
+test('blocked autoplay recovers on the first touch when activation starts at release', async () => {
+  const s = setup(); s.video.blocked = true; s.near(true);
+  await new Promise(resolve => setImmediate(resolve));
+  // A touch pointerdown has no user activation in WebKit, so this retry fails.
+  s.events.pointerdown();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.video.paused, true);
+  // Model the trusted release/click sequence of that same first tap. Playback
+  // must be requested synchronously while activation is available.
+  s.video.blocked = false;
+  s.events.pointerup?.();
+  s.events.touchend?.();
+  s.events.click?.();
+  s.video.blocked = true;
+  assert.equal(s.video.paused, false);
+  await new Promise(resolve => setImmediate(resolve));
+  s.near(false);
+  const plays = s.video.plays;
+  s.events.click?.();
+  assert.equal(s.video.plays, plays);
+});
+
 test('changing motion preference unloads media and can restore playback', () => {
   const s = setup(); s.near(true);
   s.motion.matches = true; s.motion.change();

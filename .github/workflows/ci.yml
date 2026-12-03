@@ -87,6 +87,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Test landing loop playback and media ranges
+        run: node --test apps/landing/scripts/check-loops.mjs apps/landing/scripts/check-range.mjs
       - name: Decode and shape WOFF2 fonts
         run: |
           python -m pip install 'fonttools[woff]==4.69.1' 'opentype-sanitizer==9.2.0' 'uharfbuzz==0.57.0'
