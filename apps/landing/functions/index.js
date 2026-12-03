@@ -79,6 +79,8 @@ const EN = {
   "j_stub_lbl": "Style",
   "how_eyebrow": "how it works",
   "how_h2": "Three quick steps each time you check in",
+  // p13-s1: step navigation copy.
+  "how_next_prefix": "Next:",
   "how_s1_t": "Choose a template",
   "how_s1_d": "Name your goal, choose its duration and who can see it.",
   "how_s2_t": "Tap the shutter",

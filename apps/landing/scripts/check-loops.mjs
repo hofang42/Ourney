@@ -44,6 +44,32 @@ test('loads only near view, keeps playing at low intersection, pauses offscreen'
   assert.equal(s.video.paused, true);
 });
 
+test('how selection gates playback and pause recovery until the card is active again', () => {
+  const s = setup();
+  s.video.dataset.loopInactive = 'true';
+  s.near(true);
+  assert.equal(s.video.loads, 0);
+  assert.equal(s.video.plays, 0);
+  s.video.dataset.loopInactive = 'false';
+  s.events['ourney:how-step-change']();
+  assert.equal(s.video.paused, false);
+  const plays = s.video.plays;
+  s.video.dataset.loopInactive = 'true';
+  s.events['ourney:how-step-change']();
+  s.video.dispatch('pause');
+  s.video.dispatch('ended');
+  s.events.visibilitychange();
+  assert.equal(s.video.paused, true);
+  assert.equal(s.video.plays, plays);
+  s.video.dataset.loopInactive = 'false';
+  s.events['ourney:how-step-change']();
+  assert.equal(s.video.paused, false);
+  assert.equal(s.video.loads, 1);
+  s.near(false);
+  s.events['ourney:how-step-change']();
+  assert.equal(s.video.paused, true);
+});
+
 test('reduced motion never loads or plays, including after scrolling', () => {
   const s = setup(true);
   s.near(true);

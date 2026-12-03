@@ -14,7 +14,8 @@
   }
 
   function play(video) {
-    if (motion.matches || document.hidden || !nearby.has(video)) return;
+    // p13-s1: the native how carousel gates inactive mobile cards only.
+    if (video.dataset.loopInactive === 'true' || motion.matches || document.hidden || !nearby.has(video)) return;
     if (!loaded.has(video)) {
       video.querySelectorAll('source[data-src]').forEach(source => { source.src = source.dataset.src; });
       video.muted = true;
@@ -45,6 +46,14 @@
       play(video);
     });
     observer.observe(video);
+  });
+
+  // p13-s1: use the player's expected-pause path so pause recovery respects selection.
+  document.addEventListener('ourney:how-step-change', () => {
+    videos.forEach(video => {
+      if (video.dataset.loopInactive === 'true') { blocked.delete(video); pause(video); }
+      else if (video.dataset.loopInactive === 'false' && video.paused) play(video);
+    });
   });
 
   document.addEventListener('visibilitychange', () => {

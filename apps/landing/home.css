@@ -477,9 +477,9 @@ body.home { --text-orange: #B4470F; }
 .home .how { padding: 64px 0px; }
 .home .how-row { display: grid; grid-template-columns: repeat(3, minmax(0px, 1fr)); gap: 24px; margin-top: 28px; }
 .home .how-card { border: 2px solid var(--outline); border-radius: 20px; background: var(--surface); padding: 20px; box-shadow: 4px 4px 0 var(--hard); min-width: 0px; }
-.home .how-card .phone-step { position: relative; inset: auto; margin: 0px auto 20px; width: 264px; max-width: 100%; transform: none; }
+.home .how-card .phone-step { position: relative; inset: auto; margin: 0px auto; width: 264px; max-width: 100%; transform: none; }
 .home .how-card h3 { font-size: 18px; display: flex; align-items: center; gap: 10px; line-height: 1.35; }
-.home .how-card p { font-size: 13px; line-height: 1.65; color: var(--muted); margin-top: 12px; }
+.home .how-card p { font-size: 14px; line-height: 1.65; color: var(--muted); margin-top: 12px; }
 .home .step-number { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border: 2px solid var(--outline); border-radius: 9px; background: rgb(255, 216, 77); color: rgb(26, 26, 26); }
 .home .finish-fan { position: relative; height: 460px; min-width: 0px; }
 .home .recap-poster { position: absolute; top: 20px; width: 205px; border: 2px solid var(--outline); border-radius: 12px; padding: 8px; background: var(--surface); box-shadow: 5px 5px 0 var(--hard); overflow: hidden; }
@@ -514,9 +514,9 @@ body.home { --text-orange: #B4470F; }
 @media (max-width: 767px) {.home .how { padding: 36px 0px; }
 .home .how-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 16px; padding: 0px 6px 10px 0px; margin-top: 20px; }
 .home .how-card { flex: 0 0 88%; scroll-snap-align: start; padding: 16px; }
-.home .how-card .phone-step { width: 264px; max-width: 100%; margin-bottom: 14px; }
+.home .how-card .phone-step { width: 200px; max-width: 100%; margin-bottom: 0; }
 .home .how-card h3 { font-size: 17px; }
-.home .how-card p { font-size: 12px; }
+.home .how-card p { font-size: 14px; }
 .home .phone-j { width: 210px; }
 .home .journeys-stage { padding: 22px; }
 .home .squad { padding: 48px 0px; }
@@ -649,3 +649,20 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
   .home .j-phone-stage { padding-bottom: 22px; }
   .home .real-screen-note { font-size: 10px; }
 }
+
+/* p13-s1: action copy precedes the demonstration; mobile navigation is app styled. */
+.home .how-copy { min-height: 120px; margin-bottom: 20px; }
+.home #how .step-visual { margin-bottom: 0; }
+.home .how-nav { display: none; }
+@media (max-width: 767px) {
+  .home .how-copy { min-height: 108px; margin-bottom: 16px; }
+  .home .how-nav:not([hidden]) { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+  .home .how-progress { flex: 0 0 auto; display: grid; place-items: center; min-width: 52px; min-height: 48px; padding: 0 8px; border: 2px solid var(--outline); border-radius: 12px; background: rgb(255, 216, 77); color: rgb(26, 26, 26); box-shadow: 3px 3px 0 var(--hard); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .home .how-next { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; min-height: 48px; padding: 10px 12px; border: 2px solid var(--outline); border-radius: 12px; background: var(--primary); color: rgb(26, 26, 26); box-shadow: 3px 3px 0 var(--hard); font: inherit; font-size: 14px; font-weight: 600; line-height: 1.45; text-align: left; cursor: pointer; transition: transform 110ms var(--ease-ui), box-shadow 110ms var(--ease-ui); }
+  .home .how-next svg { flex: 0 0 auto; }
+  .home .how-next:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--hard); }
+  .home .how-next:active { transform: translate(3px, 3px); box-shadow: none; }
+  .home .how-next:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
+  .home #how .step-visual { height: auto; }
+}
+/* End p13-s1. */

@@ -721,6 +721,61 @@
     });
   }
 
+  /* p13-s1: native step carousel and a minimal playback gate for loops.js. */
+  const howRow = $('how-steps');
+  if (howRow) {
+    const cards = [...howRow.querySelectorAll('.how-card')];
+    const nav = document.querySelector('#how .how-nav');
+    const progress = $('how-progress');
+    const nextTitle = $('how-next-title');
+    const mobile = matchMedia('(max-width: 767px)');
+    let active = -1;
+    let frame = 0;
+
+    function syncHow() {
+      frame = 0;
+      const left = howRow.getBoundingClientRect().left;
+      const selected = mobile.matches ? cards.reduce((best, card, i) =>
+        Math.abs(card.getBoundingClientRect().left - left) < Math.abs(cards[best].getBoundingClientRect().left - left) ? i : best, 0) : 0;
+      cards.forEach((card, i) => {
+        card.querySelector('video').dataset.loopInactive = String(mobile.matches && i !== selected);
+      });
+      if (active !== selected) {
+        active = selected;
+        progress.textContent = `${active + 1}/${cards.length}`;
+        // Titles come from server-rendered VI/EN copy; no duplicated translations.
+        nextTitle.removeAttribute('data-i18n');
+        nextTitle.textContent = cards[(active + 1) % cards.length].querySelector('h3 [data-i18n]').textContent;
+      }
+      document.dispatchEvent(new Event('ourney:how-step-change'));
+    }
+    function queueHow() {
+      if (!frame) frame = requestAnimationFrame(syncHow);
+    }
+    function goHow(index) {
+      const left = cards[index].getBoundingClientRect().left - howRow.getBoundingClientRect().left + howRow.scrollLeft;
+      howRow.scrollTo({ left, behavior: isReducedMotion() ? 'instant' : 'smooth' });
+    }
+    $('how-next').addEventListener('click', () => goHow((active + 1) % cards.length));
+    howRow.addEventListener('scroll', queueHow, { passive: true });
+    howRow.addEventListener('keydown', event => {
+      if (event.target !== howRow || !mobile.matches) return;
+      let target;
+      if (event.key === 'ArrowRight') target = Math.min(active + 1, cards.length - 1);
+      if (event.key === 'ArrowLeft') target = Math.max(active - 1, 0);
+      if (event.key === 'Home') target = 0;
+      if (event.key === 'End') target = cards.length - 1;
+      if (target === undefined) return;
+      event.preventDefault();
+      goHow(target);
+    });
+    mobile.addEventListener('change', queueHow);
+    window.addEventListener('resize', queueHow, { passive: true });
+    syncHow();
+    nav.hidden = false;
+  }
+  /* End p13-s1. */
+
   applyJourneyTab(0, false, false);
   root.dataset.lang=curLang;
 })();
