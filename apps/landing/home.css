@@ -693,6 +693,15 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
 }
 @media (max-width: 599px) {
   .home #squad { padding-block: 28px; }
-  .home #squad .phone-loop { width: 112px; }
-  .home #squad .squad-head { min-height: 252px; padding-right: 124px; }
+  .home #squad .phone-loop { width: clamp(134px, 37.18vw, 160px); }
+  .home #squad .app-loop { object-fit: contain; }
+  .home #squad .squad-head { min-height: calc(clamp(134px, 37.18vw, 160px) * 908 / 420 + 18px); padding-right: calc(clamp(134px, 37.18vw, 160px) + 8px); justify-content: flex-start; padding-top: 2px; }
+  .home #squad .screen-zoom-trigger { inset: auto -12px -36px auto; width: 48px; height: 48px; border-radius: 50%; }
+  .home #squad .screen-zoom-hint { inset: 8px; width: 32px; height: 32px; max-width: none; padding: 5px; transform: none; font-size: 0; line-height: 0; display: grid; place-items: center; }
+  .home #squad .screen-zoom-trigger:active .screen-zoom-hint { transform: translate(2px, 2px); }
+  .home #squad .screen-zoom-hint .squad-zoom-icon { display: block; width: 20px; height: 20px; }
+
 }
+
+/* p13 #squad: the magnifier replaces only this phone's mobile text hint. */
+.home #squad .squad-zoom-icon { display: none; }

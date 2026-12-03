@@ -69,6 +69,10 @@
     const chip = document.createElement('span');
     chip.className = 'screen-zoom-hint';
     chip.textContent = hint;
+    // p13 #squad: mobile CSS replaces this hint with a compact bezel badge.
+    if (figure.closest('#squad')) {
+      chip.insertAdjacentHTML('beforeend', '<svg class="squad-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15 15 6 6M7 10h6M10 7v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
+    }
     button.append(chip);
     figure.append(button);
     button.addEventListener('click', () => {
