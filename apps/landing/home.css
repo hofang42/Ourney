@@ -855,3 +855,44 @@ html[lang="en"] .home .footer-group ul a { text-transform: capitalize; }
   .home #privacy .btn-hold { justify-self: start; }
 }
 /* End p14-d1. */
+/* p14-d2: desktop density; preserve the existing phone layout below 768px. */
+.home .squad-reactions, .home .faq-head-support { display: none; }
+.home #beta { padding-top: 32px; }
+@media (min-width: 768px) {
+  /* One compact hand-off from the hero tape to the first journey card. */
+  .home .tape { margin-bottom: 12px; }
+  .home #journeys { padding-top: 40px; }
+
+  .home #how .how-copy { min-height: 0; margin-bottom: 16px; }
+  .home #how .how-card h3 { min-height: 32px; }
+  .home #how .how-card p { min-height: 46px; margin-top: 8px; }
+  .home #how .step-visual { height: auto; align-items: flex-start; }
+  .home #how .phone-step { width: 280px; max-width: 100%; }
+
+  .home #squad { padding-block: 64px; }
+  .home #squad .squad-grid { align-items: start; }
+  .home #squad .squad-reactions { display: flex; gap: 12px; margin-top: 28px; }
+  .home #squad .squad-reactions span { display: grid; place-items: center; width: 60px; height: 60px; border: 2px solid var(--outline); border-radius: 16px; background: var(--pastel-study); box-shadow: 3px 3px 0 var(--hard); transform: rotate(-8deg); }
+  .home #squad .squad-reactions span:nth-child(2) { background: var(--pastel-couple); transform: translateY(10px) rotate(6deg); }
+  .home #squad .squad-reactions span:nth-child(3) { background: var(--pastel-workout); transform: rotate(-4deg); }
+
+  .home #beta { padding-block: 48px 64px; }
+  .home #beta .beta-doors { align-items: stretch; }
+  .home #beta .beta-apk-box { justify-content: space-between; }
+  .home #beta .beta-apk-head { min-height: 32px; }
+}
+@media (min-width: 900px) {
+  .home #faq .faq-head { position: sticky; top: 104px; align-self: start; }
+  .home #faq .faq-head-support { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 24px; padding: 10px 14px; border: 2px solid var(--outline); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 3px 3px 0 var(--hard); font-size: 14px; font-weight: 600; text-underline-offset: 3px; }
+  .home .footer-inner { grid-template-columns: 98px minmax(0, 300px) minmax(380px, 1fr); gap: 24px 32px; }
+  .home .footer-groups { width: 100%; max-width: none; justify-self: start; }
+}
+@media (min-width: 960px) {
+  .home #squad .squad-grid { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 40px; }
+}
+@media (min-width: 960px) and (max-width: 1199px) {
+  .home #squad .squad-preview { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; }
+  .home #squad .phone-loop { position: relative; inset: auto; width: 140px; z-index: auto; }
+  .home #squad .squad-head { min-height: 0; padding-right: 0; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+}
+/* End p14-d2. */
