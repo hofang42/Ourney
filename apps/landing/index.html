@@ -482,6 +482,7 @@
 
         <!-- Hero Headline, Lede & Dual CTAs -->
         <div class="hero-copy-stack">
+          <p class="hero-category chip" data-i18n="hero_category">Nhật ký ảnh cho mục tiêu của bạn</p>
           <h1><span data-i18n="hero_h1_start">Góp tấm hình,</span> <span class="hero-highlight" data-i18n="hero_h1_end">giữ nhịp mình</span></h1>
           <p class="lede" data-i18n="hero_lede">Mỗi ngày một tấm ảnh cho việc bạn muốn làm đều. Lưu riêng cho mình, hoặc chụp cùng hội bạn.</p>
           <div class="hero-cta" id="hero-cta">
@@ -704,14 +705,14 @@
       <div class="wrap privacy-grid">
         <div class="privacy-copy">
           <p class="eyebrow" data-i18n="priv_eyebrow">riêng tư &amp; trên máy</p>
-          <h2 class="section-h" data-i18n="priv_h2">Có những mục tiêu chỉ cần lưu cho riêng mình</h2>
-          <p class="muted" data-i18n="priv_desc">Chọn ai được xem cho từng mục tiêu. Với cân nặng, app chỉ hiện xu hướng đã làm mượt, còn con số được che.</p>
+          <h2 class="section-h" data-i18n="priv_h2">Bạn chọn ai được xem.</h2>
+          <p class="muted" data-i18n="priv_desc">Mỗi mục tiêu có cài đặt riêng. Với cân nặng, app hiện xu hướng đã làm mượt và che con số.</p>
 
-          <div class="vis-row">
-            <span class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="priv_vis_1">Chỉ mình tôi</span></span>
-            <span class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-link"/></svg><span data-i18n="priv_vis_2">Ai có link</span></span>
-            <span class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-squad"/></svg><span data-i18n="priv_vis_3">Thành viên nhóm</span></span>
-          </div>
+          <ul class="vis-row" role="list">
+            <li class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="priv_vis_1">Chỉ mình tôi</span></li>
+            <li class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-link"/></svg><span data-i18n="priv_vis_2">Ai có link</span></li>
+            <li class="chip"><svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-squad"/></svg><span data-i18n="priv_vis_3">Thành viên nhóm</span></li>
+          </ul>
 
           <!-- Interactive Hold-to-Reveal Metric Demo -->
           <div class="hold-demo card" id="hold-demo">
@@ -735,11 +736,7 @@
             </button>
             <svg class="privacy-trend" viewBox="0 0 300 90" role="img" aria-label="Xu hướng đang xuống nhẹ" data-i18n-aria="trend_aria"><path d="M5 15C75 22 90 36 145 42S240 66 295 75" fill="none" stroke="#10B981" stroke-width="4" stroke-linecap="round"/></svg>
           </div>
-          <!-- Local-First Solo Mode Guarantee -->
-          <div class="local-chip card">
-            <svg class="o-sticker" width="32" height="32" aria-hidden="true"><use href="#i-shield"/></svg>
-            <p data-i18n="priv_local_chip">Lưu trước trên máy: chụp và lưu ảnh cá nhân ngay cả khi mất mạng, có mạng sẽ tự đồng bộ. Trang web này chỉ đếm lượt truy cập không dùng cookie qua Cloudflare.</p>
-          </div>
+          <p class="privacy-local-note" data-i18n="priv_local_note">Sau lần đăng nhập đầu, bạn có thể chụp và lưu ảnh khi mất mạng; có mạng sẽ tự đồng bộ.</p>
         </div>
 
 
@@ -754,14 +751,38 @@
           <h2 class="section-h" data-i18n="faq_h2">Một vài câu hỏi thường gặp</h2>
         </div>
         <div class="faq-list">
-          <details name="faq" open>
+          <div class="faq-decision card">
+            <h3 data-i18n="faq_decision_title">Bắt đầu trên điện thoại của bạn</h3>
+            <p data-i18n="faq_decision_android">Android có APK thử nghiệm. Tải file, mở để cài rồi đăng nhập.</p>
+            <p data-i18n="faq_decision_ios">Dùng iPhone? Bạn có thể đăng ký danh sách chờ iOS.</p>
+            <a href="#beta" data-i18n="faq_decision_link">Tới phần tải và đăng ký</a>
+          </div>
+          <details name="faq">
+            <summary>
+              <span data-i18n="faq_q5">Dùng Android hay iPhone thì bắt đầu thế nào?</span>
+              <span class="faq-disc" aria-hidden="true">
+                <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+            </summary>
+            <div class="ans"><p data-i18n="faq_a5">Android đã có bản thử nghiệm để tải (APK). Nếu dùng iPhone, bạn có thể đăng ký danh sách chờ.</p></div>
+          </details>
+          <details name="faq">
+            <summary>
+              <span data-i18n="faq_q6">File APK có an toàn không?</span>
+              <span class="faq-disc" aria-hidden="true">
+                <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+            </summary>
+            <div class="ans"><p><span data-i18n="faq_a6">File Ourney.apk là bản cài đặt chính thức do Ourney đóng gói và phát hành trực tiếp.</span> <a href="https://github.com/hofang42/ourney-releases/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="faq_a6_link">Xem bản phát hành trên GitHub</a></p></div>
+          </details>
+          <details name="faq">
             <summary>
               <span data-i18n="faq_q1">Mất mạng thì có chụp và lưu ảnh được không?</span>
               <span class="faq-disc" aria-hidden="true">
                 <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
               </span>
             </summary>
-            <div class="ans"><p data-i18n="faq_a1">Bạn cần đăng nhập trong lần đầu mở ứng dụng. Sau đó, ngay cả khi mất mạng, bạn vẫn mở được camera để chụp và lưu ảnh check-in trên điện thoại. Khi có mạng trở lại, ứng dụng sẽ tự đồng bộ ảnh lên tài khoản và nhóm của bạn.</p></div>
+            <div class="ans"><p data-i18n="faq_a1">Bạn cần đăng nhập trong lần đầu mở ứng dụng. Sau đó, ngay cả khi mất mạng, bạn vẫn mở được camera để chụp và lưu ảnh check-in trên điện thoại. Khi có mạng trở lại, ứng dụng sẽ tự đồng bộ ảnh lên tài khoản và nhóm của bạn.</p><p data-i18n="faq_local_storage">Lưu trước trên máy: chụp và lưu ảnh cá nhân ngay cả khi mất mạng, có mạng sẽ tự đồng bộ. Trang web này chỉ đếm lượt truy cập không dùng cookie qua Cloudflare.</p></div>
           </details>
           <details name="faq">
             <summary>
@@ -790,24 +811,7 @@
             </summary>
             <div class="ans"><p data-i18n="faq_a4">Chụp nhiều tấm trong cùng một ngày sẽ được gom gọn vào ngày hôm đó. Bạn cũng có thể chọn ảnh từ chuyến đi đã qua theo ngày chụp trong máy để ứng dụng xếp lại thành dòng thời gian riêng.</p></div>
           </details>
-          <details name="faq">
-            <summary>
-              <span data-i18n="faq_q5">Khi nào Ourney mở tải trên iOS và Android?</span>
-              <span class="faq-disc" aria-hidden="true">
-                <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-              </span>
-            </summary>
-            <div class="ans"><p data-i18n="faq_a5">Android đã có bản thử nghiệm để tải (APK). Nếu dùng iPhone, bạn có thể đăng ký danh sách chờ.</p></div>
-          </details>
-          <details name="faq">
-            <summary>
-              <span data-i18n="faq_q6">File APK có an toàn không?</span>
-              <span class="faq-disc" aria-hidden="true">
-                <svg class="o-svg-flat" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-              </span>
-            </summary>
-            <div class="ans"><p><span data-i18n="faq_a6">File Ourney.apk là bản cài đặt chính thức do Ourney đóng gói và phát hành trực tiếp.</span> <a href="https://github.com/hofang42/ourney-releases/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="faq_a6_link">Xem bản phát hành trên GitHub</a></p></div>
-          </details>
+          <p class="faq-support"><span data-i18n="faq_more">Còn câu hỏi khác?</span> <a href="/support" data-i18n="faq_support">Trang hỗ trợ</a></p>
         </div>
       </div>
     </section>
@@ -874,23 +878,29 @@
         <p class="muted" data-i18n="footer_tagline">Góp tấm hình, giữ nhịp mình</p>
         <p class="footer-subline" data-i18n="footer_subline">Một mình thong thả, có hội rôm rả</p>
       </div>
-      <div class="footer-social">
-        <a class="footer-tiktok" href="https://www.tiktok.com/@ourney.official" target="_blank" rel="noopener noreferrer me" aria-label="TikTok @ourney.official">
-          <svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-tiktok"/></svg>
-          <span class="footer-tiktok-tag" translate="no">TikTok</span>
-          <span class="footer-tiktok-handle" translate="no">@ourney.official</span>
-        </a>
+      <div class="footer-groups">
+        <div class="footer-group">
+          <h2 data-i18n="footer_need">Cần biết</h2>
+          <ul>
+            <li><a href="/support" data-i18n="footer_support">Hỗ trợ</a></li>
+            <li><a href="/privacy" data-i18n="footer_privacy_policy">Chính sách riêng tư</a></li>
+            <li><a href="/terms" data-i18n="footer_terms">Điều khoản</a></li>
+            <li><a href="/credits" data-i18n="footer_credits">Nguồn ảnh</a></li>
+          </ul>
+        </div>
+        <div class="footer-group">
+          <h2 data-i18n="footer_meet">Gặp Ourney</h2>
+          <ul>
+            <li><a class="footer-tiktok" href="https://www.tiktok.com/@ourney.official" target="_blank" rel="noopener noreferrer me" aria-label="TikTok @ourney.official">
+              <svg class="o-sticker" width="22" height="22" aria-hidden="true"><use href="#i-tiktok"/></svg>
+              <span class="footer-tiktok-tag" translate="no">TikTok</span>
+              <span class="footer-tiktok-handle" translate="no">@ourney.official</span>
+            </a></li>
+            <li><a id="footer-beta" href="#beta" data-i18n="footer_beta">Tải APK / Chờ iOS</a></li>
+            <li><a href="#hero" data-i18n="footer_top">Về đầu trang</a></li>
+          </ul>
+        </div>
       </div>
-      <ul>
-        <li><a href="#journeys" data-i18n="footer_journeys">6 giao diện</a></li>
-        <li><a href="#privacy" data-i18n="footer_privacy">riêng tư</a></li>
-        <li><a href="#faq" data-i18n="footer_faq">hỏi đáp</a></li>
-        <li><a id="footer-beta" href="#beta" data-i18n="footer_beta">Tải APK / Chờ iOS</a></li>
-        <li><a href="/privacy" data-i18n="footer_privacy_policy">chính sách riêng tư</a></li>
-        <li><a href="/terms" data-i18n="footer_terms">điều khoản</a></li>
-        <li><a href="/support" data-i18n="footer_support">hỗ trợ</a></li>
-        <li><a href="/credits" data-i18n="footer_credits">Nguồn ảnh</a></li>
-      </ul>
     </div>
   </footer>
 
