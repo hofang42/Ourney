@@ -315,9 +315,6 @@ h3 { font: 700 clamp(1.25rem, 2.1vw, 1.65rem)/1.28 var(--heading); letter-spacin
 .beta-apk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .beta-apk-tag { padding: 4px 10px; border: 1.5px solid rgb(26, 26, 26); border-radius: var(--r-pill); background: var(--pastel-weight); color: rgb(26, 26, 26); font: 700 0.75rem/1.2 var(--heading); letter-spacing: 0.04em; }
 .beta-apk-status { font: 700 0.875rem/1.3 var(--heading); color: rgb(26, 26, 26); }
-.btn-apk { width: 100%; min-height: 54px; background: rgb(26, 26, 26); color: rgb(255, 248, 238); border-color: rgb(26, 26, 26); box-shadow: 4px 4px 0 var(--pastel-weight); }
-@media (hover: hover) and (pointer: fine) {.btn-apk:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--pastel-weight); }}
-.btn-apk:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--pastel-weight); }
 .beta-apk-note { font-size: 0.875rem; line-height: 1.5; color: rgb(63, 58, 52); }
 .beta-waitlist-box { margin-top: 22px; padding-top: 20px; max-width: 560px; border-top: 2px dashed rgb(26, 26, 26); scroll-margin-top: 96px; }
 :root[data-platform="ios"] #hero-android-dl, :root[data-platform="ios"] #beta-apk-box, :root[data-platform="android"] #hero-ios-beta { display: none !important; }
