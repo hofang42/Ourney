@@ -70,6 +70,14 @@ def main():
     args = parser.parse_args()
     inventory = json.loads((LANDING / 'assets/screens-v3/used-photos.json').read_text(encoding='utf-8'))
     merge_loops(inventory)
+    # p13 #squad: interactive wall reuses the loop-4 source photographs.
+    squad_thumbnails = {
+        'xa-ma-gan/L6-ho.jpg': 'assets/real/squad-lake.webp',
+        'xa-ma-gan/L2-pho.jpg': 'assets/real/squad-pho.webp',
+        'xa-ma-gan/L3-ca-phe-trung.jpg': 'assets/real/squad-egg-coffee.webp',
+    }
+    for source, asset in squad_thumbnails.items():
+        inventory['outputs'].append(dict(asset=asset, photos=[source]))
     photos = inventory['photos']
     by_source = {photo['source']: photo for photo in photos}
     for output in inventory['outputs']:

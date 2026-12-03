@@ -666,3 +666,33 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
   .home #how .step-visual { height: auto; }
 }
 /* End p13-s1. */
+/* p13 #squad: one Saturday story, one composed phone + interactive wall. */
+.home #squad .squad-badges { display: flex; margin-top: 16px; }
+.home #squad .squad-copy .muted { max-width: 38ch; }
+.home #squad .squad-preview { position: relative; gap: 16px; }
+.home #squad .squad-demo-label { grid-column: 1 / -1; justify-self: start; font-size: 12px; }
+.home #squad .squad-prog-pill { font-size: 12px; }
+.home #squad .squad-title-wrap { min-width: 0; }
+.home #squad .squad-wall { border-width: 2px; }
+.home #squad .sp-wait-mid .btn { margin-top: 12px; padding-inline: 12px; min-height: 48px; }
+@media (max-width: 1199px) {
+  .home #squad .squad-preview { display: block; }
+  .home #squad .squad-demo-label { display: inline-flex; margin-bottom: 16px; }
+  .home #squad .phone-loop { position: absolute; width: 124px; right: 16px; top: 64px; z-index: 1; }
+  .home #squad .squad-head { min-height: 284px; padding-right: 140px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 16px; }
+  .home #squad .squad-title-wrap { flex-wrap: wrap; }
+  .home #squad .squad-prog-pill { padding: 6px 8px; gap: 4px; }
+  .home #squad .squad-prog-pill svg { flex-shrink: 0; }
+  .home #squad .squad-meter { margin: 12px 0 16px; }
+  .home #squad .squad-polaroid { padding: 8px; }
+  .home #squad .sp-reacts { gap: 6px; }
+  .home #squad .react-chip { min-width: 48px; padding-inline: 8px; }
+}
+@media (min-width: 600px) and (max-width: 1199px) {
+  .home #squad .squad-preview { max-width: 600px; width: 100%; margin-inline: auto; }
+}
+@media (max-width: 599px) {
+  .home #squad { padding-block: 28px; }
+  .home #squad .phone-loop { width: 112px; }
+  .home #squad .squad-head { min-height: 252px; padding-right: 124px; }
+}
