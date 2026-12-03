@@ -1,0 +1,15 @@
+.screen-zoom-trigger { position: absolute; inset: 0; z-index: 2; width: 100%; border: 0; border-radius: inherit; background: transparent; cursor: zoom-in; color: #1e1b18; }
+.screen-zoom-hint { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); padding: 7px 11px; border: 1.5px solid #1e1b18; border-radius: 20px; background: #fff8ee; box-shadow: 2px 2px 0 #1e1b18; font: 700 11px/1.4 var(--heading); }
+.screen-zoom-trigger:focus-visible { outline: 3px solid var(--skin-accent, var(--ink)); outline-offset: 5px; }
+.screen-zoom-trigger:hover .screen-zoom-hint { background: #ffd84d; }
+.screen-zoom-trigger:active .screen-zoom-hint { transform: translate(calc(-50% + 2px), 2px); box-shadow: none; }
+.screen-zoom { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; margin: 0; border: 0; background: transparent; overflow: hidden; touch-action: none; overscroll-behavior: contain; }
+.screen-zoom[open] { display: grid; place-items: center; }
+.screen-zoom::backdrop { background: rgba(18, 16, 14, .88); }
+.screen-zoom-media { max-width: calc(100vw - 40px); animation: screen-zoom-in 180ms cubic-bezier(.23, 1, .32, 1); }
+.screen-zoom-media img, .screen-zoom-media video { display: block; width: auto; height: auto; max-width: calc(100vw - 40px); max-height: 90vh; max-height: 90dvh; object-fit: contain; border-radius: 18px; }
+.screen-zoom-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 2px solid #1e1b18; border-radius: 50%; background: #fff8ee; color: #1e1b18; cursor: pointer; }
+.screen-zoom-close:focus-visible { outline: 3px solid #ffd84d; outline-offset: 3px; }
+.screen-zoom-close:active { transform: translateY(2px); }
+@keyframes screen-zoom-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .screen-zoom-media { animation: none; } }

@@ -146,6 +146,7 @@
     })();
   </script>
   <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/screen-zoom.css">
 </head>
 <body class="home">
   <!-- Ourney Brand Sticker SVG Sprite (Geometry from apps/mobile/lib/ui/components/ourney_icons.dart & design/ourney-v2-app/src/app/icons.tsx) -->
@@ -513,7 +514,7 @@
               <h2 class="section-h" data-i18n="j_h2">Đổi mục tiêu, đổi luôn cách bày biện</h2>
               <p class="j-intro" data-i18n="j_intro">Mỗi mục tiêu có giao diện riêng trong app. Chạm thử từng mẫu để xem màn hình thật.</p>
 
-              <!-- 6 Tactile Persona Tabs (2x3 mobile, 3x2 desktop) -->
+              <!-- 6 Tactile Persona Tabs (swipeable mobile strip, desktop grid) -->
               <div class="j-tabs" role="tablist" aria-label="Chọn mẫu giao diện" data-i18n-aria="j_tablist_aria" id="j-tabs">
                 <button class="j-tab tab-c-squad" type="button" role="tab" id="tab-squad" aria-controls="j-panel" aria-selected="true" tabindex="0" data-idx="0">
                   <span class="j-tab-badge"><svg class="o-sticker" width="24" height="24" aria-hidden="true"><use href="#i-book"/></svg></span>
@@ -546,8 +547,8 @@
                 <div class="j-card-main">
                   <p class="j-kind" id="j-kind">Rủ rê</p>
                   <h3 id="j-title">Học tiếng Anh</h3>
-                  <p class="j-desc" id="j-desc">Mỗi buổi học thêm một tấm ảnh lên lộ trình.</p>
-                  <div class="j-chips" id="j-chips"><span class="j-chip">Giao diện Rủ rê</span><span class="j-chip">3 bảng màu</span><span class="j-chip">Đi cùng nhóm được</span></div>
+                  <p class="j-desc" id="j-desc">Ảnh buổi học nối thành lộ trình.</p>
+                  <div class="j-chips" id="j-chips"><span class="j-chip">Rủ rê</span><span class="j-chip">3 bảng màu</span><span class="j-chip">Cùng nhóm</span></div>
                 </div>
                 <div class="j-stub" aria-hidden="true">
                   <small data-i18n="j_stub_lbl">Mẫu</small>
@@ -888,6 +889,7 @@
   </footer>
 
   <script src="/home.js" defer></script>
+  <script src="/assets/js/screen-zoom.js" defer></script>
   <script src="/assets/js/loops.js" defer></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6accad2341fb415da9961f1d8b70f8e6"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

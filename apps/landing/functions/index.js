@@ -179,11 +179,11 @@ const EN = {
       "label": "Learn English",
       "kind": "Squad",
       "title": "Learn English",
-      "desc": "Each study session adds a photo along the path.",
+      "desc": "Study photos along your path.",
       "chips": [
-        "Squad layout",
+        "Squad",
         "3 palettes",
-        "Works with groups"
+        "With friends"
       ],
       "alt": "Learn English layout detail in Ourney, version 1.2.8"
     },
@@ -191,11 +191,11 @@ const EN = {
       "label": "Morning run",
       "kind": "Training",
       "title": "Morning run",
-      "desc": "Weekly distance and average pace. Each photo includes the distance.",
+      "desc": "Run photos with distance and pace.",
       "chips": [
-        "Training layout",
+        "Training",
         "3 palettes",
-        "Works with groups"
+        "With friends"
       ],
       "alt": "Morning run layout detail in Ourney, version 1.2.8"
     },
@@ -203,11 +203,11 @@ const EN = {
       "label": "Saigon eats",
       "kind": "Memories",
       "title": "Saigon eats",
-      "desc": "Photos form a film roll. Each day of your trip is a taped frame: film roll 3/24.",
+      "desc": "One day, one film frame.",
       "chips": [
-        "Memories layout",
+        "Memories",
         "3 palettes",
-        "Works with groups"
+        "With friends"
       ],
       "alt": "Saigon eats layout detail in Ourney, version 1.2.8"
     },
@@ -215,9 +215,9 @@ const EN = {
       "label": "Body trend",
       "kind": "Quiet",
       "title": "Body trend",
-      "desc": "Only the smoothed trend is shown. Weight stays masked as dots.",
+      "desc": "See the trend, hide your weight.",
       "chips": [
-        "Quiet layout",
+        "Quiet",
         "3 palettes"
       ],
       "alt": "Body trend layout detail in Ourney, version 1.2.8"
@@ -226,11 +226,11 @@ const EN = {
       "label": "Just us two",
       "kind": "Couple",
       "title": "Just us two",
-      "desc": "Two people, one timeline. See who has taken a photo today.",
+      "desc": "Who took a photo today?",
       "chips": [
-        "Couple layout",
+        "Couple",
         "3 palettes",
-        "Works with groups"
+        "With friends"
       ],
       "alt": "Just us two layout detail in Ourney, version 1.2.8"
     },
@@ -238,11 +238,11 @@ const EN = {
       "label": "Custom",
       "kind": "Minimal",
       "title": "Custom",
-      "desc": "A simple layout for a habit you name yourself. Look back through the monthly calendar.",
+      "desc": "Your habit, month by month.",
       "chips": [
-        "Minimal layout",
+        "Minimal",
         "3 palettes",
-        "Works with groups"
+        "With friends"
       ],
       "alt": "Custom layout detail in Ourney, version 1.2.8"
     }

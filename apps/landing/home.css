@@ -621,3 +621,31 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
   .home .squad-preview .phone-loop { width: 190px; }
   .home .squad-preview .squad-wall { padding: 16px; }
 }
+
+/* Keep the selector and actual screen together on a phone. */
+.j-side { min-width: 0; }
+@media (max-width: 767px) {
+  .home .journeys { padding-block: 24px; }
+  .home .journeys-stage { padding: 16px; }
+  .home .j-layout { gap: 14px; }
+  .home .journeys-stage .eyebrow { margin-bottom: 8px; font-size: 10px; }
+  .home .journeys-stage .section-h { font-size: 25px; line-height: 1.24; }
+  .home .j-intro { display: none; }
+  .home .j-tabs { display: flex; position: relative; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 4px; overscroll-behavior-x: contain; gap: 10px; margin: 14px -4px 12px; padding: 4px 4px 10px; scrollbar-width: thin; scrollbar-color: var(--skin-muted) transparent; }
+  .home .j-tabs::-webkit-scrollbar { height: 3px; }
+  .home .j-tabs::-webkit-scrollbar-thumb { background: var(--skin-muted); border-radius: 3px; }
+  .home .j-tab { flex: 0 0 auto; max-width: 85%; min-height: 48px; scroll-snap-align: start; padding: 6px 12px 6px 6px; font-size: 12px; gap: 7px; }
+  .home .j-tab-lbl { white-space: nowrap; }
+  .home .j-tab-badge { width: 30px; height: 30px; flex-basis: 30px; border-radius: 9px; }
+  .home .j-ticket { display: block; padding: 12px; border-radius: 16px; }
+  .home .j-ticket::before, .home .j-ticket::after, .home .j-stub, .home .j-kind { display: none; }
+  .home .j-card-main h3 { font-size: 18px; line-height: 1.4; margin-bottom: 3px; }
+  .home .j-desc { font-size: 12px; line-height: 1.5; min-height: 18px; }
+  .home .j-chips { gap: 5px; margin-top: 8px; }
+  .home .j-chip { padding: 4px 6px; font-size: 10px; }
+  .home .phone-j { width: 188px; padding: 5px; border-radius: 30px; transform: none; }
+  .home .phone-j picture, .home .phone-j .scr-img { border-radius: 22px; }
+  .home .phone-j.swapping { transform: translateY(6px); }
+  .home .j-phone-stage { padding-bottom: 22px; }
+  .home .real-screen-note { font-size: 10px; }
+}
