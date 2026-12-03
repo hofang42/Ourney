@@ -261,12 +261,8 @@ h3 { font: 700 clamp(1.25rem, 2.1vw, 1.65rem)/1.28 var(--heading); letter-spacin
 .sp-wait-mid p { font-size: 0.8125rem; color: var(--muted); margin-top: 4px; }
 .finish { padding: clamp(64px, 9vw, 120px) 0px; background: color-mix(in srgb, var(--pastel-workout) var(--tint), var(--bg)); border-block: 2px solid var(--outline); }
 .finish .eyebrow::before { background: var(--pastel-workout); }
-.finish-grid { display: grid; gap: 44px; align-items: center; }
-@media (min-width: 960px) {.finish-grid { grid-template-columns: 1fr 1.1fr; gap: 56px; }}
-.finish-copy .muted { margin-top: 16px; max-width: 46ch; }
 .ticks { margin-top: 24px; display: grid; gap: 12px; }
 .ticks li { display: flex; align-items: center; gap: 12px; font-weight: 600; }
-.finish-phones { display: flex; justify-content: center; gap: 18px; }
 .privacy { padding: clamp(64px, 9vw, 120px) 0px; }
 .privacy .eyebrow::before { background: var(--pastel-weight); }
 .privacy-grid { display: grid; gap: 44px; align-items: center; }
@@ -481,14 +477,6 @@ body.home { --text-orange: #B4470F; }
 .home .how-card h3 { font-size: 18px; display: flex; align-items: center; gap: 10px; line-height: 1.35; }
 .home .how-card p { font-size: 14px; line-height: 1.65; color: var(--muted); margin-top: 12px; }
 .home .step-number { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border: 2px solid var(--outline); border-radius: 9px; background: rgb(255, 216, 77); color: rgb(26, 26, 26); }
-.home .finish-fan { position: relative; height: 460px; min-width: 0px; }
-.home .recap-poster { position: absolute; top: 20px; width: 205px; border: 2px solid var(--outline); border-radius: 12px; padding: 8px; background: var(--surface); box-shadow: 5px 5px 0 var(--hard); overflow: hidden; }
-.home .recap-poster img { width: 100%; height: auto; display: block; border-radius: 5px; }
-.home .recap-poster:nth-child(1) { left: 0px; transform: rotate(-11deg); }
-.home .recap-poster:nth-child(2) { left: 25%; top: 0px; transform: rotate(1deg); z-index: 1; }
-.home .recap-poster:nth-child(3) { right: 0px; transform: rotate(12deg); }
-.home .finish-ticket { position: absolute; bottom: 4px; left: 20%; z-index: 2; transform: rotate(-4deg); background: rgb(255, 138, 61); color: rgb(26, 26, 26); border: 2px solid rgb(26, 26, 26); border-radius: 12px; padding: 14px 30px; box-shadow: 4px 4px 0 var(--hard); font: 700 14px var(--heading); }
-.home .finish-ticket b { display: block; font-size: 22px; }
 .home .cta-ticket { display: block; border: 0px; background: none; box-shadow: none; padding: 0px; }
 .home .cta-ticket::before, .home .cta-ticket::after { display: none; }
 .home .cta { background: rgb(255, 138, 61); border-block: 2px solid var(--outline); color: rgb(26, 26, 26); }
@@ -523,10 +511,6 @@ body.home { --text-orange: #B4470F; }
 .home .squad-badges, .home .squad-copy .section-subline { display: none; }
 .home .squad-grid { gap: 24px; }
 .home .squad-wall { padding: 14px; }
-.home .finish-fan { height: 330px; width: 100%; max-width: 400px; margin: 12px auto 0px; }
-.home .recap-poster { width: 142px; padding: 5px; top: 20px; }
-.home .finish-ticket { left: 15%; bottom: 0px; padding: 10px 20px; font-size: 12px; }
-.home .finish-ticket b { font-size: 18px; }
 .home .beta-doors { grid-template-columns: 1fr; gap: 22px; }
 .home .beta-apk-box, .home .beta-waitlist-box { padding: 20px; }
 .home .beta-apk-head { flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -579,8 +563,7 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
 .home .phone .app-loop { display: block; width: 100%; height: auto; aspect-ratio: 420 / 908; object-fit: cover; border-radius: 28px; }
 .home .how-card .app-loop { border-radius: 15px; }
 .home .phone-loop { width: min(232px, 100%); margin: 0 auto; padding: 6px; border-radius: 34px; }
-.home .squad-preview, .home .finish-preview { min-width: 0; display: grid; gap: 28px; }
-.home .finish-preview .finish-fan { height: 420px; }
+.home .squad-preview { min-width: 0; display: grid; gap: 28px; }
 /* Reserve both value states so a press never changes the card's geometry. */
 .home .hold-demo { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .home .hold-info { min-width: 0; }
@@ -596,15 +579,6 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
 }
 @media (max-width: 600px) {
   .home .finish, .home .privacy { padding-block: 40px; }
-  .home .finish-grid { gap: 32px; }
-  .home .finish-preview { gap: 24px; }
-  /* In-flow overlapping grid: no desktop canvas height or bottom offset. */
-  .home .finish-preview .finish-fan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; height: auto; margin: 0 auto; padding-top: 12px; }
-  .home .finish-fan .recap-poster { position: relative; inset: auto; grid-row: 1; width: min(36vw, 142px); margin: 0; }
-  .home .recap-poster:nth-child(1) { grid-column: 1; margin-top: 16px; }
-  .home .recap-poster:nth-child(2) { grid-column: 2; justify-self: center; }
-  .home .recap-poster:nth-child(3) { grid-column: 3; justify-self: end; margin-top: 16px; }
-  .home .finish-ticket { position: relative; inset: auto; grid-area: 2 / 1 / auto / -1; justify-self: end; margin: -24px 24px 0 0; }
   .home .hold-demo { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .home .hold-val { font-size: 14px; }
   .home .btn-hold { justify-self: start; }
@@ -733,3 +707,38 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
 /* Shared EN labels are lowercase for subpage footers; capitalise them here. */
 html[lang="en"] .home .footer-group ul a { text-transform: capitalize; }
 /* End p13-s4. */
+/* p13-s2 · #finish: one exported poster, sharing notes, secondary app replay. */
+.home #finish { padding-block: 48px; background: color-mix(in srgb, var(--pastel-trip) var(--tint), var(--bg)); }
+.home #finish .eyebrow::before { background: var(--primary); }
+.home #finish .finish-grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "poster" "notes" "replay"; gap: 24px; align-items: start; }
+.home #finish .finish-copy { grid-area: copy; }
+.home #finish .finish-artifact { grid-area: poster; position: relative; width: min(100% - 20px, 320px); margin: 0 auto; padding-bottom: 22px; }
+.home #finish .recap-poster { padding: 8px; border: 2px solid var(--outline); border-radius: 12px; background: var(--sheet); box-shadow: 6px 6px 0 var(--hard); }
+.home #finish .recap-poster figcaption { padding: 2px 4px 10px; font: 700 16px/1.4 var(--heading); }
+.home #finish .recap-poster img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.home #finish .finish-ticket { position: absolute; right: -8px; bottom: 4px; transform: rotate(-5deg); border: 2px solid #1a1a1a; border-radius: 12px; padding: 10px 18px; background: var(--primary); color: #1a1a1a; box-shadow: 4px 4px 0 var(--hard); font: 700 11px/1.4 var(--heading); }
+.home #finish .finish-ticket b { display: block; font-size: 20px; }
+.home #finish .ticks { grid-area: notes; width: 100%; max-width: 460px; justify-self: center; margin: 0; gap: 10px; }
+.home #finish .ticks li { padding: 10px 12px; gap: 10px; border: 2px solid var(--outline); border-radius: 12px; background: var(--sheet); box-shadow: 2px 2px 0 var(--hard); font-size: 13px; line-height: 1.5; }
+.home #finish .ticks .o-sticker { width: 24px; height: 24px; }
+.home #finish .finish-preview { grid-area: replay; min-width: 0; display: grid; gap: 10px; justify-items: center; }
+.home #finish .phone-loop { width: 128px; padding: 4px; border-radius: 22px; }
+.home #finish .phone-loop .app-loop { border-radius: 16px; }
+.home #finish .real-screen-note { position: static; margin: 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 767px) {
+  .home #finish { padding-block: 40px; }
+  .home #finish .section-h { font-size: 30px; }
+  .home #finish .finish-artifact { max-width: 300px; }
+}
+@media (min-width: 960px) {
+  .home #finish { padding-block: 64px; }
+  .home #finish .finish-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-areas: "copy poster" "replay poster" "replay notes"; column-gap: 48px; row-gap: 24px; }
+  .home #finish .finish-artifact { width: min(100% - 24px, 416px); }
+  .home #finish .finish-preview { align-self: center; }
+  .home #finish .phone-loop { width: 176px; border-radius: 28px; padding: 5px; }
+  .home #finish .phone-loop .app-loop { border-radius: 22px; }
+  .home #finish .finish-ticket { padding: 12px 24px; font-size: 13px; }
+  .home #finish .finish-ticket b { font-size: 24px; }
+  .home #finish .ticks li { font-size: 14px; }
+}
+/* End p13-s2. */
