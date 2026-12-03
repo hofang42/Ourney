@@ -667,18 +667,19 @@ body.home {font-family:var(--body);font-size:1.0625rem;font-weight:400;line-heig
 }
 /* End p13-s1. */
 /* p13 #squad: one Saturday story, one composed phone + interactive wall. */
-.home #squad .squad-badges { display: flex; margin-top: 16px; }
+.home #squad .squad-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.home #squad .squad-badges .chip { min-height: 36px; padding: 6px; gap: 4px; font-size: 12px; white-space: nowrap; }
+.home #squad .squad-badges .o-sticker { width: 16px; height: 16px; }
 .home #squad .squad-copy .muted { max-width: 38ch; }
 .home #squad .squad-preview { position: relative; gap: 16px; }
-.home #squad .squad-demo-label { grid-column: 1 / -1; justify-self: start; font-size: 12px; }
-.home #squad .squad-prog-pill { font-size: 12px; }
+.home #squad .squad-demo-label { margin: 0; }
+.home #squad .squad-prog-pill { display: flex; width: 100%; font-size: 12px; white-space: nowrap; }
 .home #squad .squad-title-wrap { min-width: 0; }
 .home #squad .squad-wall { border-width: 2px; }
 .home #squad .sp-wait-mid .btn { margin-top: 12px; padding-inline: 12px; min-height: 48px; }
 @media (max-width: 1199px) {
   .home #squad .squad-preview { display: block; }
-  .home #squad .squad-demo-label { display: inline-flex; margin-bottom: 16px; }
-  .home #squad .phone-loop { position: absolute; width: 124px; right: 16px; top: 64px; z-index: 1; }
+  .home #squad .phone-loop { position: absolute; width: 124px; right: 16px; top: 16px; z-index: 1; }
   .home #squad .squad-head { min-height: 284px; padding-right: 140px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 16px; }
   .home #squad .squad-title-wrap { flex-wrap: wrap; }
   .home #squad .squad-prog-pill { padding: 6px 8px; gap: 4px; }
