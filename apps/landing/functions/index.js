@@ -8,7 +8,7 @@ const EN = {
 
   "beta_waitlist_help": "To join the waitlist, enable JavaScript and reload this page.",
   "dock_ios": "iOS waitlist",
-  "recap_alt": "Saigon eats poster with food and coffee photos from the journey",
+  "recap_alt": "Six food and coffee photo frames from the Saigon eats journey",
   "finish_trip": "Saigon 7/7",
   "finish_ticket": "FINISH TICKET",
   "how_region": "Three steps to use Ourney",
@@ -105,6 +105,7 @@ const EN = {
   "sq_c4_wait": "no photo yet today",
   "finish_eyebrow": "finish line",
   "finish_h2": "Your whole trip, in one poster",
+  "finish_desc": "Keep or share your trip photos.",
   "finish_example": "Saigon eats",
   "finish_replay": "Replay the journey in the app",
   "finish_tick_1": "Story 9:16 or post 4:5",

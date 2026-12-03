@@ -70,9 +70,10 @@
     const chip = document.createElement('span');
     chip.className = 'screen-zoom-hint';
     chip.textContent = hint;
-    // p13 #squad: mobile CSS replaces this hint with a compact bezel badge.
-    if (figure.closest('#squad')) {
-      chip.insertAdjacentHTML('beforeend', '<svg class="squad-zoom-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15 15 6 6M7 10h6M10 7v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
+    // p13 #squad/#finish: CSS swaps this hint for a compact magnifier badge.
+    const badge = figure.closest('#squad') ? 'squad-zoom-icon' : figure.closest('#finish') ? 'finish-zoom-icon' : '';
+    if (badge) {
+      chip.insertAdjacentHTML('beforeend', `<svg class="${badge}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15 15 6 6M7 10h6M10 7v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`);
     }
     button.append(chip);
     figure.append(button);
