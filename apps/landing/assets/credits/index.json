@@ -1,0 +1,813 @@
+[
+  {
+    "source": "bakery/01.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Making Bread",
+    "author": "Dominic Alves",
+    "source_url": "https://www.flickr.com/photos/dominicspics/55617165572/",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "edits": "Existing prepared source crop. App uses object-fit cropping.",
+    "id": "bakery-01-jpg",
+    "thumbnail": "/assets/credits/bakery-01-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "bakery/02.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Baguette Disaster 1: The Top",
+    "author": "goblinbox (queen of ad hoc bento)",
+    "source_url": "https://www.flickr.com/photos/goblinbox/25534717230/",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Existing prepared source crop. App uses object-fit cropping.",
+    "id": "bakery-02-jpg",
+    "thumbnail": "/assets/credits/bakery-02-jpg.webp",
+    "thumbnail_width": 240,
+    "thumbnail_height": 137
+  },
+  {
+    "source": "hoa-don/p02-trang-trang.jpg",
+    "assets": [
+      "assets/screens-v3/j-ielts-dark.webp",
+      "assets/screens-v3/j-ielts.webp",
+      "assets/screens-v3/j-minimal-dark.webp",
+      "assets/screens-v3/j-minimal.webp",
+      "assets/real/study.webp",
+      "assets/loops/loop-1.v2.webm",
+      "assets/loops/loop-1.v2.mp4",
+      "assets/loops/loop-1.v2-poster.webp",
+      "assets/loops/loop-2.v2.webm",
+      "assets/loops/loop-2.v2.mp4",
+      "assets/loops/loop-2.v2-poster.webp",
+      "assets/loops/loop-5.v2.webm",
+      "assets/loops/loop-5.v2.mp4",
+      "assets/loops/loop-5.v2-poster.webp"
+    ],
+    "title": "blank book opene",
+    "author": "Jo Naylor",
+    "source_url": "https://www.flickr.com/photos/11598937@N08/4927859168",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Existing square crop and warm grade; app crops to its photo frame.",
+    "id": "hoa-don-p02-trang-trang-jpg",
+    "thumbnail": "/assets/credits/hoa-don-p02-trang-trang-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "hoa-don/p04-danh-dau.jpg",
+    "assets": [
+      "assets/screens-v3/j-ielts-dark.webp",
+      "assets/screens-v3/j-ielts.webp",
+      "assets/screens-v3/j-minimal-dark.webp",
+      "assets/screens-v3/j-minimal.webp",
+      "assets/real/study-2.webp",
+      "assets/loops/loop-1.v2.webm",
+      "assets/loops/loop-1.v2.mp4",
+      "assets/loops/loop-1.v2-poster.webp",
+      "assets/loops/loop-2.v2.webm",
+      "assets/loops/loop-2.v2.mp4",
+      "assets/loops/loop-2.v2-poster.webp",
+      "assets/loops/loop-5.v2.webm",
+      "assets/loops/loop-5.v2.mp4",
+      "assets/loops/loop-5.v2-poster.webp"
+    ],
+    "title": "bookmarked",
+    "author": "pj_vanf",
+    "source_url": "https://www.flickr.com/photos/48066826@N02/4988207324",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Existing square crop and warm grade; app crops to its photo frame.",
+    "id": "hoa-don-p04-danh-dau-jpg",
+    "thumbnail": "/assets/credits/hoa-don-p04-danh-dau-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "hoa-don/p05-lat-trang.jpg",
+    "assets": [
+      "assets/screens-v3/j-ielts-dark.webp",
+      "assets/screens-v3/j-ielts.webp",
+      "assets/screens-v3/j-minimal-dark.webp",
+      "assets/screens-v3/j-minimal.webp",
+      "assets/real/study-3.webp",
+      "assets/loops/loop-1.v2.webm",
+      "assets/loops/loop-1.v2.mp4",
+      "assets/loops/loop-1.v2-poster.webp",
+      "assets/loops/loop-2.v2.webm",
+      "assets/loops/loop-2.v2.mp4",
+      "assets/loops/loop-2.v2-poster.webp",
+      "assets/loops/loop-5.v2.webm",
+      "assets/loops/loop-5.v2.mp4",
+      "assets/loops/loop-5.v2-poster.webp"
+    ],
+    "title": "Red hardcover book with flipping pages",
+    "author": "Horia Varlan",
+    "source_url": "https://www.flickr.com/photos/10361931@N06/4268153789",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Existing square crop and warm grade; app crops to its photo frame.",
+    "id": "hoa-don-p05-lat-trang-jpg",
+    "thumbnail": "/assets/credits/hoa-don-p05-lat-trang-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "hoa-don/p08-den-dau.jpg",
+    "assets": [
+      "assets/screens-v3/j-ielts-dark.webp",
+      "assets/screens-v3/j-ielts.webp",
+      "assets/screens-v3/j-minimal-dark.webp",
+      "assets/screens-v3/j-minimal.webp",
+      "assets/loops/loop-1.v2.webm",
+      "assets/loops/loop-1.v2.mp4",
+      "assets/loops/loop-1.v2-poster.webp",
+      "assets/loops/loop-2.v2.webm",
+      "assets/loops/loop-2.v2.mp4",
+      "assets/loops/loop-2.v2-poster.webp",
+      "assets/loops/loop-5.v2.webm",
+      "assets/loops/loop-5.v2.mp4",
+      "assets/loops/loop-5.v2-poster.webp"
+    ],
+    "title": "Night Reading",
+    "author": "chadskeers",
+    "source_url": "https://www.flickr.com/photos/56846427@N02/5528639271",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Existing square crop and warm grade; app crops to its photo frame. Existing 1.2 pixel blur keeps page text unreadable.",
+    "id": "hoa-don-p08-den-dau-jpg",
+    "thumbnail": "/assets/credits/hoa-don-p08-den-dau-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "nhom-chat/H1-duong-chay.jpg",
+    "assets": [
+      "assets/screens-v3/j-run-dark.webp",
+      "assets/screens-v3/j-run.webp",
+      "assets/screens-v3/share-run-card.webp",
+      "assets/screens-v3/share-run-dark-card.webp",
+      "assets/screens-v3/share-run-dark.webp",
+      "assets/screens-v3/share-run.webp",
+      "assets/real/run.webp"
+    ],
+    "title": "Peak to Peak Charter School soccer field and running track, Lafayette, Colorado, USA - 2025.jpg",
+    "author": "Mikepascoe",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Peak_to_Peak_Charter_School_soccer_field_and_running_track,_Lafayette,_Colorado,_USA_-_2025.jpg",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "crop 0.50,0.62,1.00,1.00; square, light warm grade",
+    "id": "nhom-chat-H1-duong-chay-jpg",
+    "thumbnail": "/assets/credits/nhom-chat-H1-duong-chay-jpg.webp",
+    "thumbnail_width": 240,
+    "thumbnail_height": 137
+  },
+  {
+    "source": "nhom-chat/H3-loi-cong-vien.jpg",
+    "assets": [
+      "assets/screens-v3/j-run-dark.webp",
+      "assets/screens-v3/j-run.webp"
+    ],
+    "title": "Morning Light Along a Forest Trail.jpg",
+    "author": "Lieman Suleimanova",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Morning_Light_Along_a_Forest_Trail.jpg",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "crop 0.00,0.25,1.00,1.00; square, light warm grade",
+    "id": "nhom-chat-H3-loi-cong-vien-jpg",
+    "thumbnail": "/assets/credits/nhom-chat-H3-loi-cong-vien-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "nhom-chat/H5-duong-piste.jpg",
+    "assets": [
+      "assets/screens-v3/j-run-dark.webp",
+      "assets/screens-v3/j-run.webp",
+      "assets/screens-v3/wrapped-run-card.webp",
+      "assets/screens-v3/wrapped-run-dark-card.webp",
+      "assets/screens-v3/wrapped-run-dark.webp",
+      "assets/screens-v3/wrapped-run.webp"
+    ],
+    "title": "Stoke Mandeville track circuit.jpg",
+    "author": "Lee Vilenski",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Stoke_Mandeville_track_circuit.jpg",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "crop 0.50,0.45,1.00,1.00; square, light warm grade",
+    "id": "nhom-chat-H5-duong-piste-jpg",
+    "thumbnail": "/assets/credits/nhom-chat-H5-duong-piste-jpg.webp",
+    "thumbnail_width": 218,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "nhom-chat/L2-ta-luc-giac.jpg",
+    "assets": [
+      "assets/screens-v3/j-weight-dark.webp",
+      "assets/screens-v3/j-weight.webp"
+    ],
+    "title": "Trap bar with load.jpg",
+    "author": "RickyBennison",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Trap_bar_with_load.jpg",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "crop 0.00,0.10,1.00,0.90; square, light warm grade",
+    "id": "nhom-chat-L2-ta-luc-giac-jpg",
+    "thumbnail": "/assets/credits/nhom-chat-L2-ta-luc-giac-jpg.webp",
+    "thumbnail_width": 169,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "nhom-chat/M3-ta-day-chun.jpg",
+    "assets": [
+      "assets/screens-v3/j-weight-dark.webp",
+      "assets/screens-v3/j-weight.webp"
+    ],
+    "title": "Exercise equipment (rubber ball, light-weight dumbbells, jump rope).jpg",
+    "author": "CDC/ Debora Cartagena",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Exercise_equipment_(rubber_ball,_light-weight_dumbbells,_jump_rope).jpg",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-HHS-CDC",
+    "edits": "crop 0.20,0.00,0.88,1.00; square, light warm grade",
+    "id": "nhom-chat-M3-ta-day-chun-jpg",
+    "thumbnail": "/assets/credits/nhom-chat-M3-ta-day-chun-jpg.webp",
+    "thumbnail_width": 184,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d16-trada.jpg",
+    "assets": [
+      "assets/screens-v3/j-travel-dark.webp",
+      "assets/screens-v3/j-travel.webp",
+      "assets/screens-v3/share-travel-card.webp",
+      "assets/screens-v3/share-travel-dark-card.webp",
+      "assets/screens-v3/share-travel.webp",
+      "assets/real/hero-travel.webp",
+      "assets/real/hero-travel-dark.webp",
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp",
+      "assets/og/og-home-v3.png",
+      "assets/og/og-home-v3-en.png"
+    ],
+    "title": "Ly trà đá SG, ng3th5n2022",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=147436497",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Existing 4:5 crop and warm grade; faces, logos and readable signage excluded.",
+    "id": "photocopy-d16-trada-jpg",
+    "thumbnail": "/assets/credits/photocopy-d16-trada-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d17-comtam.jpg",
+    "assets": [
+      "assets/screens-v3/j-travel-dark.webp",
+      "assets/screens-v3/j-travel.webp",
+      "assets/screens-v3/share-travel-card.webp",
+      "assets/screens-v3/share-travel-dark-card.webp",
+      "assets/screens-v3/share-travel.webp",
+      "assets/real/hero-travel.webp",
+      "assets/real/hero-travel-dark.webp",
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp",
+      "assets/og/og-home-v3.png",
+      "assets/og/og-home-v3-en.png"
+    ],
+    "title": "Dĩa cơm tấm SG ng1th5n2022 (2)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/wiki/File:D%C4%A9a_c%C6%A1m_t%E1%BA%A5m_SG_ng1th5n2022_%282%29.jpg",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Existing 4:5 crop and warm grade; faces, logos and readable signage excluded.",
+    "id": "photocopy-d17-comtam-jpg",
+    "thumbnail": "/assets/credits/photocopy-d17-comtam-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d21-banhmi.jpg",
+    "assets": [
+      "assets/screens-v3/j-travel-dark.webp",
+      "assets/screens-v3/j-travel.webp",
+      "assets/screens-v3/share-travel-card.webp",
+      "assets/screens-v3/share-travel-dark-card.webp",
+      "assets/screens-v3/share-travel.webp",
+      "assets/real/hero-travel.webp",
+      "assets/real/hero-travel-dark.webp",
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp",
+      "assets/og/og-home-v3.png",
+      "assets/og/og-home-v3-en.png"
+    ],
+    "title": "Bánh mì chả cá SG ng11th10n2022 (1)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=147967407",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Existing 4:5 crop and warm grade; faces, logos and readable signage excluded.",
+    "id": "photocopy-d21-banhmi-jpg",
+    "thumbnail": "/assets/credits/photocopy-d21-banhmi-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d30-caphesua.jpg",
+    "assets": [
+      "assets/screens-v3/share-travel-card.webp",
+      "assets/screens-v3/share-travel-dark-card.webp",
+      "assets/screens-v3/share-travel.webp",
+      "assets/real/travel.webp",
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp",
+      "assets/og/og-home-v3.png",
+      "assets/og/og-home-v3-en.png"
+    ],
+    "title": "Ly cà phê sữa nóng lề đường Q1 ng30th5n2022 (4)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=150073598",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Existing 4:5 crop and warm grade; faces, logos and readable signage excluded.",
+    "id": "photocopy-d30-caphesua-jpg",
+    "thumbnail": "/assets/credits/photocopy-d30-caphesua-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "bakery/03.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Making Bread",
+    "author": "Dominic Alves",
+    "source_url": "https://www.flickr.com/photos/dominicspics/55618591120/",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "edits": "Existing prepared photo crop; app crops to its photo frame. Top 1300 pixels removed from prepared input to exclude an appliance brand.",
+    "id": "bakery-03-jpg",
+    "thumbnail": "/assets/credits/bakery-03-jpg.webp",
+    "thumbnail_width": 198,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "bakery/04.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Making Bread",
+    "author": "Dominic Alves",
+    "source_url": "https://www.flickr.com/photos/dominicspics/55618386404/",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "edits": "Existing prepared photo crop; app crops to its photo frame.",
+    "id": "bakery-04-jpg",
+    "thumbnail": "/assets/credits/bakery-04-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "bakery/05.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Baking Bread at Home",
+    "author": "Dejan Krsmanovic",
+    "source_url": "https://www.flickr.com/photos/dejankrsmanovic/33583240488/",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Existing prepared photo crop; app crops to its photo frame.",
+    "id": "bakery-05-jpg",
+    "thumbnail": "/assets/credits/bakery-05-jpg.webp",
+    "thumbnail_width": 240,
+    "thumbnail_height": 158
+  },
+  {
+    "source": "bakery/06.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Making Bread",
+    "author": "Dominic Alves",
+    "source_url": "https://www.flickr.com/photos/dominicspics/55618173241/",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "edits": "Existing prepared photo crop; app crops to its photo frame.",
+    "id": "bakery-06-jpg",
+    "thumbnail": "/assets/credits/bakery-06-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "bakery/07.jpg",
+    "assets": [
+      "assets/screens-v3/j-couple-dark.webp",
+      "assets/screens-v3/j-couple.webp"
+    ],
+    "title": "Home bakery",
+    "author": "Cristian Bortes",
+    "source_url": "https://www.flickr.com/photos/bortescristian/6904704651/",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Existing prepared photo crop; app crops to its photo frame.",
+    "id": "bakery-07-jpg",
+    "thumbnail": "/assets/credits/bakery-07-jpg.webp",
+    "thumbnail_width": 240,
+    "thumbnail_height": 160
+  },
+  {
+    "source": "nhom-chat/M4-chai-nuoc.jpg",
+    "assets": [
+      "assets/screens-v3/j-weight-dark.webp",
+      "assets/screens-v3/j-weight.webp"
+    ],
+    "title": "Blue Waters bottle no label.jpg",
+    "author": "999real",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Blue_Waters_bottle_no_label.jpg",
+    "license": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Existing square crop and warm grade; app crops to its photo frame.",
+    "id": "nhom-chat-M4-chai-nuoc-jpg",
+    "thumbnail": "/assets/credits/nhom-chat-M4-chai-nuoc-jpg.webp",
+    "thumbnail_width": 187,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "hoa-don/p01-den-ngu.jpg",
+    "assets": [
+      "assets/loops/loop-1.v2.webm",
+      "assets/loops/loop-1.v2.mp4",
+      "assets/loops/loop-1.v2-poster.webp",
+      "assets/loops/loop-2.v2.webm",
+      "assets/loops/loop-2.v2.mp4",
+      "assets/loops/loop-2.v2-poster.webp",
+      "assets/loops/loop-5.v2.webm",
+      "assets/loops/loop-5.v2.mp4",
+      "assets/loops/loop-5.v2-poster.webp"
+    ],
+    "title": "A cozy bedside lamp emits a warm orange glow…",
+    "author": "appealdahal",
+    "source_url": "https://wordpress.org/photos/photo/657697b869/",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "hoa-don-p01-den-ngu-jpg",
+    "thumbnail": "/assets/credits/hoa-don-p01-den-ngu-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "hoa-don/p03-ly-sua.jpg",
+    "assets": [
+      "assets/loops/loop-1.v2.webm",
+      "assets/loops/loop-1.v2.mp4",
+      "assets/loops/loop-1.v2-poster.webp",
+      "assets/loops/loop-2.v2.webm",
+      "assets/loops/loop-2.v2.mp4",
+      "assets/loops/loop-2.v2-poster.webp",
+      "assets/loops/loop-5.v2.webm",
+      "assets/loops/loop-5.v2.mp4",
+      "assets/loops/loop-5.v2-poster.webp"
+    ],
+    "title": "Glass of Milk",
+    "author": "Push Doctor",
+    "source_url": "https://www.flickr.com/photos/150669121@N05/38641303596",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "hoa-don-p03-ly-sua-jpg",
+    "thumbnail": "/assets/credits/hoa-don-p03-ly-sua-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "hoa-don/p06-goi.jpg",
+    "assets": [
+      "assets/loops/loop-1.v2.webm",
+      "assets/loops/loop-1.v2.mp4",
+      "assets/loops/loop-1.v2-poster.webp",
+      "assets/loops/loop-2.v2.webm",
+      "assets/loops/loop-2.v2.mp4",
+      "assets/loops/loop-2.v2-poster.webp",
+      "assets/loops/loop-5.v2.webm",
+      "assets/loops/loop-5.v2.mp4",
+      "assets/loops/loop-5.v2-poster.webp"
+    ],
+    "title": "Sleepy weylin",
+    "author": "jollyUK",
+    "source_url": "https://www.flickr.com/photos/18724406@N06/2440024103",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "hoa-don-p06-goi-jpg",
+    "thumbnail": "/assets/credits/hoa-don-p06-goi-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "hoa-don/p07-xe-buyt.jpg",
+    "assets": [
+      "assets/loops/loop-1.v2.webm",
+      "assets/loops/loop-1.v2.mp4",
+      "assets/loops/loop-1.v2-poster.webp",
+      "assets/loops/loop-2.v2.webm",
+      "assets/loops/loop-2.v2.mp4",
+      "assets/loops/loop-2.v2-poster.webp",
+      "assets/loops/loop-5.v2.webm",
+      "assets/loops/loop-5.v2.mp4",
+      "assets/loops/loop-5.v2-poster.webp"
+    ],
+    "title": "Interior of Leyland Olympian (TIL6717) Damory Coaches, 23/3/13",
+    "author": "charles cars",
+    "source_url": "https://www.flickr.com/photos/92622665@N08/8612199405",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "hoa-don-p07-xe-buyt-jpg",
+    "thumbnail": "/assets/credits/hoa-don-p07-xe-buyt-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "hoa-don/p09-den-ban.jpg",
+    "assets": [
+      "assets/loops/loop-1.v2.webm",
+      "assets/loops/loop-1.v2.mp4",
+      "assets/loops/loop-1.v2-poster.webp",
+      "assets/loops/loop-2.v2.webm",
+      "assets/loops/loop-2.v2.mp4",
+      "assets/loops/loop-2.v2-poster.webp",
+      "assets/loops/loop-5.v2.webm",
+      "assets/loops/loop-5.v2.mp4",
+      "assets/loops/loop-5.v2-poster.webp"
+    ],
+    "title": "Bedside lamp",
+    "author": "Markus Spiske",
+    "source_url": "https://www.rawpixel.com/image/431872/free-photo-image-lamp-modern-room-bedside",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "hoa-don-p09-den-ban-jpg",
+    "thumbnail": "/assets/credits/hoa-don-p09-den-ban-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d18-caphe.jpg",
+    "assets": [
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp"
+    ],
+    "title": "Ly cà phê sữa nóng lề đường ở SG n10th5n2022 (4)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=150073572",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "photocopy-d18-caphe-jpg",
+    "thumbnail": "/assets/credits/photocopy-d18-caphe-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d19-caycanh.jpg",
+    "assets": [
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp"
+    ],
+    "title": "Chậu cây kiểng, tháng 2 năm 2022 (8)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=148141518",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "photocopy-d19-caycanh-jpg",
+    "thumbnail": "/assets/credits/photocopy-d19-caycanh-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d22-saumua.jpg",
+    "assets": [
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp"
+    ],
+    "title": "Đá lát đường ở Q1, ng27th9n2023 (sau cơn mưa)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=147157042",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "photocopy-d22-saumua-jpg",
+    "thumbnail": "/assets/credits/photocopy-d22-saumua-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d23-pho.jpg",
+    "assets": [
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp"
+    ],
+    "title": "Tô phở bò tái ở Q1 (Phở 24) ng4th6n2020 (1)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=148309298",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "photocopy-d23-pho-jpg",
+    "thumbnail": "/assets/credits/photocopy-d23-pho-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d24-bunoc.jpg",
+    "assets": [
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp"
+    ],
+    "title": "Bún ốc 2 (the opened day)",
+    "author": "chuong nguyen",
+    "source_url": "https://commons.wikimedia.org/wiki/File:B%C3%BAn_%E1%BB%91c_2.jpg",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "photocopy-d24-bunoc-jpg",
+    "thumbnail": "/assets/credits/photocopy-d24-bunoc-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d25-hutieu.jpg",
+    "assets": [
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp"
+    ],
+    "title": "Tô hủ tiếu Mỹ Tho, ng14th8n2022 (chén gan thêm) (4)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=150072993",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "photocopy-d25-hutieu-jpg",
+    "thumbnail": "/assets/credits/photocopy-d25-hutieu-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d26-banhbao.jpg",
+    "assets": [
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp"
+    ],
+    "title": "Món ăn cúng mồng 2 Tết 2022 (bánh bao chay) (2)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=147925679",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "photocopy-d26-banhbao-jpg",
+    "thumbnail": "/assets/credits/photocopy-d26-banhbao-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d27-xoi.jpg",
+    "assets": [
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp"
+    ],
+    "title": "Xôi Gà Trứng Non Lạp Xướng",
+    "author": "Souradeep.Dasgupta",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=187536109",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "photocopy-d27-xoi-jpg",
+    "thumbnail": "/assets/credits/photocopy-d27-xoi-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d28-traicay.jpg",
+    "assets": [
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp"
+    ],
+    "title": "KND Intercon Đà Nẵng, th10n2023 (trái cây phục vụ, táo và xoài) (2)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=147231296",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "photocopy-d28-traicay-jpg",
+    "thumbnail": "/assets/credits/photocopy-d28-traicay-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "photocopy/d01-banhcanh.jpg",
+    "assets": [
+      "assets/loops/loop-3.v2.webm",
+      "assets/loops/loop-3.v2.mp4",
+      "assets/loops/loop-3.v2-poster.webp"
+    ],
+    "title": "Bánh Canh Cua",
+    "author": "bánh canh cu",
+    "source_url": "https://commons.wikimedia.org/w/index.php?curid=139529159",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "photocopy-d01-banhcanh-jpg",
+    "thumbnail": "/assets/credits/photocopy-d01-banhcanh-jpg.webp",
+    "thumbnail_width": 144,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "xa-ma-gan/L6-ho.jpg",
+    "assets": [
+      "assets/loops/loop-4.v2.webm",
+      "assets/loops/loop-4.v2.mp4",
+      "assets/loops/loop-4.v2-poster.webp",
+      "assets/real/squad-lake.webp"
+    ],
+    "title": "Hoan Kiem Lake",
+    "author": "Francisco Anzola",
+    "source_url": "https://www.flickr.com/photos/10345599@N03/7162746509",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "xa-ma-gan-L6-ho-jpg",
+    "thumbnail": "/assets/credits/xa-ma-gan-L6-ho-jpg.webp",
+    "thumbnail_width": 180,
+    "thumbnail_height": 180
+  },
+  {
+    "source": "xa-ma-gan/L2-pho.jpg",
+    "assets": [
+      "assets/loops/loop-4.v2.webm",
+      "assets/loops/loop-4.v2.mp4",
+      "assets/loops/loop-4.v2-poster.webp",
+      "assets/real/squad-pho.webp"
+    ],
+    "title": "Pho, Un jour à Hà Nội, Montparnasse, Paris 22 December 2016 002",
+    "author": "Guilhem Vellut",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Pho,_Un_jour_%C3%A0_H%C3%A0_N%E1%BB%99i,_Montparnasse,_Paris_22_December_2016_002.jpg",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "location_note": {
+      "vi": "Ảnh phở được chụp tại Paris. Nhóm “Sáng thứ Bảy” không ghi địa danh.",
+      "en": "The phở photo was taken in Paris. The “Saturday morning” group names no city."
+    },
+    "id": "xa-ma-gan-L2-pho-jpg",
+    "thumbnail": "/assets/credits/xa-ma-gan-L2-pho-jpg.webp",
+    "thumbnail_width": 240,
+    "thumbnail_height": 160
+  },
+  {
+    "source": "xa-ma-gan/L3-ca-phe-trung.jpg",
+    "assets": [
+      "assets/loops/loop-4.v2.webm",
+      "assets/loops/loop-4.v2.mp4",
+      "assets/loops/loop-4.v2-poster.webp",
+      "assets/real/squad-egg-coffee.webp"
+    ],
+    "title": "Cà phê trứng Giảng 1 (cơ sở 1 tại Nguyễn Hữu Huân)",
+    "author": "Phương Huy",
+    "source_url": "https://commons.wikimedia.org/wiki/File:C%C3%A0_ph%C3%AA_tr%E1%BB%A9ng_Gi%E1%BA%A3ng_1_(c%C6%A1_s%E1%BB%9F_1_t%E1%BA%A1i_Nguy%E1%BB%85n_H%E1%BB%AFu_Hu%C3%A2n).jpg",
+    "license": "Public domain",
+    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "edits": "Cropped and color graded for the app-screen loops.",
+    "id": "xa-ma-gan-L3-ca-phe-trung-jpg",
+    "thumbnail": "/assets/credits/xa-ma-gan-L3-ca-phe-trung-jpg.webp",
+    "thumbnail_width": 186,
+    "thumbnail_height": 180
+  }
+]

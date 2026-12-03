@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { chromium, firefox, webkit } from 'playwright';
+import { createRequire } from 'node:module';
+const { chromium, firefox, webkit } = createRequire(import.meta.url)('playwright');
 
 const site = 'http://landing.test';
 const root = new URL('../', import.meta.url);
@@ -24,6 +25,10 @@ async function landingContext(browser, options) {
     const file = new URL(url.pathname === '/' ? 'index.html' : '.' + url.pathname, root);
     const type = mime[extname(url.pathname === '/' ? 'index.html' : url.pathname)];
     if (!type || !file.href.startsWith(root.href)) return route.abort();
+    if (url.pathname === '/') {
+      const response = await fetch((process.env.LANDING_BASE_URL || 'http://127.0.0.1:4176') + url.pathname + url.search);
+      return route.fulfill({contentType:'text/html; charset=utf-8',body:await response.text()});
+    }
     return route.fulfill({ contentType: type, path: fileURLToPath(file) });
   });
   return context;
@@ -38,6 +43,20 @@ const engine = process.env.LANDING_BROWSER || 'chrome';
 const launch = engines[engine];
 assert.ok(launch, 'LANDING_BROWSER must be chrome, firefox, or webkit');
 
+test(`${engine} reserves the final mobile hero CTA layout before home.js runs`, async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const context = await landingContext(browser, {
+    viewport: { width: 412, height: 823 }, isMobile: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/136.0.0.0 Mobile Safari/537.36',
+  });
+  await context.route('**/home.js', route => route.abort());
+  const page = await context.newPage();
+  await page.goto(site + '/');
+  assert.equal(await page.locator('html').getAttribute('data-platform'), 'android');
+  assert.equal(await page.locator('.hero-cta').evaluate(el => el.getBoundingClientRect().height), 52);
+});
+
 test(`${engine} loads and shapes the landing fonts`, async (t) => {
   const browser = await launch();
   t.after(() => browser.close());
@@ -51,6 +70,7 @@ test(`${engine} loads and shapes the landing fonts`, async (t) => {
   });
   await page.goto(landingUrl);
 
+  assert.match(await page.locator('body').evaluate(el => getComputedStyle(el).fontFamily), /Be Vietnam Pro/, 'Body must inherit the app body font');
   const faces = [
     { family: 'Space Grotesk', weight: 700 },
     { family: 'Be Vietnam Pro', weight: 400 },
@@ -59,7 +79,7 @@ test(`${engine} loads and shapes the landing fonts`, async (t) => {
   for (const { family, weight } of faces) {
     const font = `${weight} 72px "${family}"`;
     const results = await page.evaluate(async ({ font, family }) => {
-      const vietnamese = 'Nguyễn Thị Ánh · Đà Lạt · ệ ữ ấ ễ ặ ộ ỳ ỵ';
+      const vietnamese = 'Nguyễn Thị Ánh · Sài Gòn · ặ ẫ ữ ỡ ậ · ệ ữ ấ ễ ặ ộ ỳ ỵ';
       const loaded = await document.fonts.load(font, vietnamese + ' 35mm film roll fl');
       const specimen = document.createElement('span');
       specimen.style.cssText = 'position:absolute; display:inline-block; white-space:pre; letter-spacing:normal';
@@ -95,13 +115,13 @@ test(`${engine} loads and shapes the landing fonts`, async (t) => {
   assert.deepEqual(fontErrors, []);
 });
 
-test(`${engine} shows waitlist help with JavaScript disabled or main.js unavailable`, async (t) => {
+test(`${engine} shows waitlist help with JavaScript disabled or home.js unavailable`, async (t) => {
   const browser = await launch();
   t.after(() => browser.close());
   for (const javaScriptEnabled of [false, true]) {
     const context = await landingContext(browser, { javaScriptEnabled });
     try {
-      if (javaScriptEnabled) await context.route('**/main.js', (route) => route.abort());
+      if (javaScriptEnabled) await context.route('**/home.js', (route) => route.abort());
       const page = await context.newPage();
       await page.goto(landingUrl);
       assert.equal(await page.locator('#beta-form').getAttribute('method'), 'post');
@@ -144,7 +164,7 @@ test(`${engine} submits JSON and shows failures and enrollment independently of 
   const page = await context.newPage();
   await page.goto(landingUrl);
   const email = page.getByRole('textbox', { name: 'Email' });
-  const submit = page.getByRole('button', { name: 'get beta updates' });
+  const submit = page.getByRole('button', { name: 'Notify me when iOS is ready' });
   const statusMessage = page.locator('#form-msg');
   await email.fill('reader@example.test');
   await submit.click();
@@ -161,4 +181,40 @@ test(`${engine} submits JSON and shows failures and enrollment independently of 
     contentType: 'application/json',
     body: { email: 'reader@example.test', lang: 'en', platforms: ['ios'], source: 'landing', website: '' },
   }));
+});
+
+test(`${engine} keeps the waitlist email field single-line in both responsive themes`, async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  for (const width of [390, 1440]) {
+    for (const colorScheme of ['light', 'dark']) {
+      const context = await landingContext(browser, {
+        viewport: { width, height: 844 }, colorScheme, reducedMotion: 'reduce',
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto(landingUrl);
+        await page.locator('#email').waitFor({ state: 'visible' });
+        const field = await page.locator('#email').evaluate((el) => {
+          const style = getComputedStyle(el);
+          return {
+            height: el.getBoundingClientRect().height,
+            flexGrow: style.flexGrow, flexBasis: style.flexBasis,
+            borderWidth: style.borderTopWidth, borderStyle: style.borderTopStyle,
+            radius: style.borderTopLeftRadius, background: style.backgroundColor,
+          };
+        });
+        assert.equal(field.height, 52, `${width}/${colorScheme}: single-line height`);
+        assert.equal(field.flexGrow, '0');
+        assert.equal(field.flexBasis, 'auto');
+        assert.equal(field.borderWidth, '2px');
+        assert.equal(field.borderStyle, 'solid');
+        assert.equal(field.radius, '16px');
+        assert.equal(field.background, colorScheme === 'dark' ? 'rgb(37, 34, 30)' : 'rgb(255, 255, 255)');
+        assert.match(await page.locator('#hcc-title').innerText(), /Saigon eats/);
+      } finally {
+        await context.close();
+      }
+    }
+  }
 });

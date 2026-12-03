@@ -1,0 +1,10 @@
+﻿body[data-doc="credits"] {--accent:var(--pastel-weight)}
+.credit-photo {display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:24px 0;border-bottom:1px solid var(--divider)}
+.credit-photo img {width:120px;height:100px;object-fit:contain;border:2px solid var(--outline);border-radius:12px;background:var(--surface)}
+.credit-photo h3 {font-size:1.1rem;line-height:1.4;margin-bottom:8px}
+.credit-photo p {font-size:.875rem;overflow-wrap:anywhere}
+.credit-photo summary {min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600;text-decoration:underline}
+.credit-paths {line-height:1.8}
+.credit-output-list {display:grid;gap:16px;margin-top:24px}
+.credit-output-list code,.credit-paths code {white-space:normal;overflow-wrap:anywhere;font-size:.75rem}
+@media(max-width:600px){.credit-photo{grid-template-columns:1fr}.credit-photo img{width:160px;height:120px}.credit-photo h3{font-size:1.05rem}}

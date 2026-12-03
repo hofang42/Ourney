@@ -22,13 +22,18 @@ VIETNAMESE = "ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯàáâãèéêìíòóô
 )
 VIETNAMESE_REQUIRED = set(map(ord, VIETNAMESE + normalize("NFD", VIETNAMESE)))
 WEB_RANGES = (
-    (0x0000, 0x024F),  # Latin, including Vietnamese extended letters
-    (0x0300, 0x036F),  # Vietnamese combining marks
-    (0x1E00, 0x1EFF),  # Latin Extended Additional, including Vietnamese vowels
-    (0x2000, 0x25FF),  # Punctuation, currency, arrows, symbols and geometric shapes
+    (0x0000, 0x00FF),
+    (0x0102, 0x0103), (0x0110, 0x0111),
+    (0x0128, 0x0129), (0x0168, 0x0169),
+    (0x01A0, 0x01A1), (0x01AF, 0x01B0),
+    (0x0300, 0x0301), (0x0303, 0x0304), (0x0308, 0x0309),
+    (0x0323, 0x0323), (0x0329, 0x0329),
+    (0x1EA0, 0x1EF9), (0x20AB, 0x20AB),
+    (0x2000, 0x206F), (0x2190, 0x2193), (0x2212, 0x2212),
+    # Preserve the existing NFD and direct-ligature shaping contract. The
+    # outlines already survive layout closure; these keep their cmap aliases.
+    (0x0302, 0x0302), (0x0306, 0x0306), (0x031B, 0x031B),
     (0xFB00, 0xFB04),
-    (0xFEFF, 0xFEFF),
-    (0xFFFD, 0xFFFD),
 )
 
 

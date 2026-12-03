@@ -1,0 +1,126 @@
+(() => {
+  'use strict';
+  // p13-s2: keep the secondary recap replay readable at its smaller size.
+  const phones = document.querySelectorAll('#phone-j, #how .phone, #squad .phone, #finish .phone, #privacy .phone');
+  if (!phones.length || typeof HTMLDialogElement === 'undefined') return;
+  const english = document.documentElement.lang === 'en';
+  const hint = english ? 'Tap to zoom' : 'Chạm để phóng to';
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const dialog = document.createElement('dialog');
+  dialog.className = 'screen-zoom';
+  dialog.setAttribute('aria-label', english ? 'App screen preview' : 'Xem màn hình ứng dụng');
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'screen-zoom-close';
+  close.setAttribute('aria-label', english ? 'Close preview' : 'Đóng màn hình phóng to');
+  close.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const media = document.createElement('div');
+  media.className = 'screen-zoom-media';
+  dialog.append(close, media);
+  document.body.append(dialog);
+  let trigger, phone, scrollY = 0, bodyStyle, rootBehavior, start;
+
+  function clearMedia() {
+    const video = media.querySelector('video');
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.querySelectorAll('source').forEach(source => source.removeAttribute('src'));
+      video.load();
+    }
+    media.replaceChildren();
+  }
+
+  function showMedia() {
+    clearMedia();
+    const video = phone.querySelector('video');
+    const image = phone.querySelector('img');
+    if (video && !motion.matches) {
+      const large = document.createElement('video');
+      large.muted = true;
+      large.autoplay = true;
+      large.loop = true;
+      large.playsInline = true;
+      large.poster = video.poster;
+      large.setAttribute('aria-label', video.getAttribute('aria-label') || hint);
+      video.querySelectorAll('source').forEach(source => {
+        const copy = document.createElement('source');
+        copy.src = source.getAttribute('src') || source.dataset.src;
+        copy.type = source.type;
+        large.append(copy);
+      });
+      if (!large.children.length && video.currentSrc) large.src = video.currentSrc;
+      media.append(large);
+      large.play().catch(() => { /* The poster remains visible if autoplay is unavailable. */ });
+    } else {
+      const large = document.createElement('img');
+      large.draggable = false;
+      large.src = video ? video.poster : image.currentSrc || image.src;
+      large.alt = video ? video.getAttribute('aria-label') || hint : image.alt;
+      media.append(large);
+    }
+  }
+
+  phones.forEach(figure => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'screen-zoom-trigger';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-label', hint);
+    const chip = document.createElement('span');
+    chip.className = 'screen-zoom-hint';
+    chip.textContent = hint;
+    // p13 #squad/#finish: CSS swaps this hint for a compact magnifier badge.
+    const badge = figure.closest('#squad') ? 'squad-zoom-icon' : figure.closest('#finish') ? 'finish-zoom-icon' : '';
+    if (badge) {
+      chip.insertAdjacentHTML('beforeend', `<svg class="${badge}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15 15 6 6M7 10h6M10 7v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`);
+    }
+    button.append(chip);
+    figure.append(button);
+    button.addEventListener('click', () => {
+      if (dialog.open) return;
+      trigger = button;
+      phone = figure;
+      scrollY = window.scrollY;
+      bodyStyle = document.body.getAttribute('style');
+      rootBehavior = document.documentElement.style.scrollBehavior;
+      document.documentElement.style.scrollBehavior = 'auto';
+      Object.assign(document.body.style, { position: 'fixed', top: `-${scrollY}px`, width: '100%', overflow: 'hidden' });
+      showMedia();
+      dialog.showModal();
+      close.focus({ preventScroll: true });
+    });
+  });
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    clearMedia();
+    if (bodyStyle === null) document.body.removeAttribute('style');
+    else document.body.setAttribute('style', bodyStyle);
+    window.scrollTo(0, scrollY);
+    trigger?.focus({ preventScroll: true });
+    document.documentElement.style.scrollBehavior = rootBehavior;
+    start = null;
+  });
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Tab') { event.preventDefault(); close.focus(); }
+  });
+  dialog.addEventListener('pointerdown', event => {
+    if (close.contains(event.target)) { start = null; return; }
+    start = { x: event.clientX, y: event.clientY, backdrop: event.target === dialog };
+    dialog.setPointerCapture(event.pointerId);
+  });
+  dialog.addEventListener('pointerup', event => {
+    if (!start) return;
+    const dx = event.clientX - start.x, dy = event.clientY - start.y;
+    if ((event.target === dialog && start.backdrop && Math.hypot(dx, dy) < 12) || (dy > 80 && dy > Math.abs(dx) * 1.5)) dialog.close();
+    start = null;
+  });
+  dialog.addEventListener('pointercancel', () => { start = null; });
+  motion.addEventListener('change', () => { if (dialog.open) showMedia(); });
+  document.addEventListener('visibilitychange', () => {
+    const video = media.querySelector('video');
+    if (!video) return;
+    if (document.hidden) video.pause();
+    else video.play().catch(() => {});
+  });
+})();

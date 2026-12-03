@@ -1,0 +1,865 @@
+{
+  "generated": "2026-12-02",
+  "method": "Archived genuine Flutter renders. Full phone screens restored; export cards use rectangular 4:5 crops. Plain day labels allowed; no UI painting or compositing.",
+  "photos": [
+    {
+      "source": "bakery/01.jpg",
+      "assets": [
+        "assets/screens-v3/j-couple-dark.webp",
+        "assets/screens-v3/j-couple.webp"
+      ],
+      "title": "Making Bread",
+      "author": "Dominic Alves",
+      "source_url": "https://www.flickr.com/photos/dominicspics/55617165572/",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "edits": "Existing prepared source crop. App uses object-fit cropping."
+    },
+    {
+      "source": "bakery/02.jpg",
+      "assets": [
+        "assets/screens-v3/j-couple-dark.webp",
+        "assets/screens-v3/j-couple.webp"
+      ],
+      "title": "Baguette Disaster 1: The Top",
+      "author": "goblinbox (queen of ad hoc bento)",
+      "source_url": "https://www.flickr.com/photos/goblinbox/25534717230/",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "edits": "Existing prepared source crop. App uses object-fit cropping."
+    },
+    {
+      "source": "hoa-don/p02-trang-trang.jpg",
+      "assets": [
+        "assets/screens-v3/j-ielts-dark.webp",
+        "assets/screens-v3/j-ielts.webp",
+        "assets/screens-v3/j-minimal-dark.webp",
+        "assets/screens-v3/j-minimal.webp",
+        "assets/real/study.webp"
+      ],
+      "title": "blank book opene",
+      "author": "Jo Naylor",
+      "source_url": "https://www.flickr.com/photos/11598937@N08/4927859168",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "edits": "Existing square crop and warm grade; app crops to its photo frame."
+    },
+    {
+      "source": "hoa-don/p04-danh-dau.jpg",
+      "assets": [
+        "assets/screens-v3/j-ielts-dark.webp",
+        "assets/screens-v3/j-ielts.webp",
+        "assets/screens-v3/j-minimal-dark.webp",
+        "assets/screens-v3/j-minimal.webp",
+        "assets/real/study-2.webp"
+      ],
+      "title": "bookmarked",
+      "author": "pj_vanf",
+      "source_url": "https://www.flickr.com/photos/48066826@N02/4988207324",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "edits": "Existing square crop and warm grade; app crops to its photo frame."
+    },
+    {
+      "source": "hoa-don/p05-lat-trang.jpg",
+      "assets": [
+        "assets/screens-v3/j-ielts-dark.webp",
+        "assets/screens-v3/j-ielts.webp",
+        "assets/screens-v3/j-minimal-dark.webp",
+        "assets/screens-v3/j-minimal.webp",
+        "assets/real/study-3.webp"
+      ],
+      "title": "Red hardcover book with flipping pages",
+      "author": "Horia Varlan",
+      "source_url": "https://www.flickr.com/photos/10361931@N06/4268153789",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "edits": "Existing square crop and warm grade; app crops to its photo frame."
+    },
+    {
+      "source": "hoa-don/p08-den-dau.jpg",
+      "assets": [
+        "assets/screens-v3/j-ielts-dark.webp",
+        "assets/screens-v3/j-ielts.webp",
+        "assets/screens-v3/j-minimal-dark.webp",
+        "assets/screens-v3/j-minimal.webp"
+      ],
+      "title": "Night Reading",
+      "author": "chadskeers",
+      "source_url": "https://www.flickr.com/photos/56846427@N02/5528639271",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "edits": "Existing square crop and warm grade; app crops to its photo frame. Existing 1.2 pixel blur keeps page text unreadable."
+    },
+    {
+      "source": "nhom-chat/H1-duong-chay.jpg",
+      "assets": [
+        "assets/screens-v3/j-run-dark.webp",
+        "assets/screens-v3/j-run.webp",
+        "assets/screens-v3/share-run-card.webp",
+        "assets/screens-v3/share-run-dark-card.webp",
+        "assets/screens-v3/share-run-dark.webp",
+        "assets/screens-v3/share-run.webp",
+        "assets/real/run.webp"
+      ],
+      "title": "Peak to Peak Charter School soccer field and running track, Lafayette, Colorado, USA - 2025.jpg",
+      "author": "Mikepascoe",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Peak_to_Peak_Charter_School_soccer_field_and_running_track,_Lafayette,_Colorado,_USA_-_2025.jpg",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "edits": "crop 0.50,0.62,1.00,1.00; square, light warm grade"
+    },
+    {
+      "source": "nhom-chat/H3-loi-cong-vien.jpg",
+      "assets": [
+        "assets/screens-v3/j-run-dark.webp",
+        "assets/screens-v3/j-run.webp"
+      ],
+      "title": "Morning Light Along a Forest Trail.jpg",
+      "author": "Lieman Suleimanova",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Morning_Light_Along_a_Forest_Trail.jpg",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "edits": "crop 0.00,0.25,1.00,1.00; square, light warm grade"
+    },
+    {
+      "source": "nhom-chat/H5-duong-piste.jpg",
+      "assets": [
+        "assets/screens-v3/j-run-dark.webp",
+        "assets/screens-v3/j-run.webp",
+        "assets/screens-v3/wrapped-run-card.webp",
+        "assets/screens-v3/wrapped-run-dark-card.webp",
+        "assets/screens-v3/wrapped-run-dark.webp",
+        "assets/screens-v3/wrapped-run.webp"
+      ],
+      "title": "Stoke Mandeville track circuit.jpg",
+      "author": "Lee Vilenski",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Stoke_Mandeville_track_circuit.jpg",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "edits": "crop 0.50,0.45,1.00,1.00; square, light warm grade"
+    },
+    {
+      "source": "nhom-chat/L2-ta-luc-giac.jpg",
+      "assets": [
+        "assets/screens-v3/j-weight-dark.webp",
+        "assets/screens-v3/j-weight.webp"
+      ],
+      "title": "Trap bar with load.jpg",
+      "author": "RickyBennison",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Trap_bar_with_load.jpg",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "edits": "crop 0.00,0.10,1.00,0.90; square, light warm grade"
+    },
+    {
+      "source": "nhom-chat/M3-ta-day-chun.jpg",
+      "assets": [
+        "assets/screens-v3/j-weight-dark.webp",
+        "assets/screens-v3/j-weight.webp"
+      ],
+      "title": "Exercise equipment (rubber ball, light-weight dumbbells, jump rope).jpg",
+      "author": "CDC/ Debora Cartagena",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Exercise_equipment_(rubber_ball,_light-weight_dumbbells,_jump_rope).jpg",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-USGov-HHS-CDC",
+      "edits": "crop 0.20,0.00,0.88,1.00; square, light warm grade"
+    },
+    {
+      "source": "photocopy/d16-trada.jpg",
+      "assets": [
+        "assets/screens-v3/j-travel-dark.webp",
+        "assets/screens-v3/j-travel.webp",
+        "assets/screens-v3/share-travel-card.webp",
+        "assets/screens-v3/share-travel-dark-card.webp",
+        "assets/screens-v3/share-travel.webp",
+        "assets/real/hero-travel.webp",
+        "assets/real/hero-travel-dark.webp"
+      ],
+      "title": "Ly trà đá SG, ng3th5n2022",
+      "author": "Phương Huy",
+      "source_url": "https://commons.wikimedia.org/w/index.php?curid=147436497",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "edits": "Existing 4:5 crop and warm grade; faces, logos and readable signage excluded."
+    },
+    {
+      "source": "photocopy/d17-comtam.jpg",
+      "assets": [
+        "assets/screens-v3/j-travel-dark.webp",
+        "assets/screens-v3/j-travel.webp",
+        "assets/screens-v3/share-travel-card.webp",
+        "assets/screens-v3/share-travel-dark-card.webp",
+        "assets/screens-v3/share-travel.webp",
+        "assets/real/hero-travel.webp",
+        "assets/real/hero-travel-dark.webp"
+      ],
+      "title": "Dĩa cơm tấm SG ng1th5n2022 (2)",
+      "author": "Phương Huy",
+      "source_url": "https://commons.wikimedia.org/wiki/File:D%C4%A9a_c%C6%A1m_t%E1%BA%A5m_SG_ng1th5n2022_%282%29.jpg",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "edits": "Existing 4:5 crop and warm grade; faces, logos and readable signage excluded."
+    },
+    {
+      "source": "photocopy/d21-banhmi.jpg",
+      "assets": [
+        "assets/screens-v3/j-travel-dark.webp",
+        "assets/screens-v3/j-travel.webp",
+        "assets/screens-v3/share-travel-card.webp",
+        "assets/screens-v3/share-travel-dark-card.webp",
+        "assets/screens-v3/share-travel.webp",
+        "assets/real/hero-travel.webp",
+        "assets/real/hero-travel-dark.webp"
+      ],
+      "title": "Bánh mì chả cá SG ng11th10n2022 (1)",
+      "author": "Phương Huy",
+      "source_url": "https://commons.wikimedia.org/w/index.php?curid=147967407",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "edits": "Existing 4:5 crop and warm grade; faces, logos and readable signage excluded."
+    },
+    {
+      "source": "photocopy/d30-caphesua.jpg",
+      "assets": [
+        "assets/screens-v3/share-travel-card.webp",
+        "assets/screens-v3/share-travel-dark-card.webp",
+        "assets/screens-v3/share-travel.webp",
+        "assets/real/travel.webp"
+      ],
+      "title": "Ly cà phê sữa nóng lề đường Q1 ng30th5n2022 (4)",
+      "author": "Phương Huy",
+      "source_url": "https://commons.wikimedia.org/w/index.php?curid=150073598",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "edits": "Existing 4:5 crop and warm grade; faces, logos and readable signage excluded."
+    },
+    {
+      "source": "bakery/03.jpg",
+      "assets": [
+        "assets/screens-v3/j-couple-dark.webp",
+        "assets/screens-v3/j-couple.webp"
+      ],
+      "title": "Making Bread",
+      "author": "Dominic Alves",
+      "source_url": "https://www.flickr.com/photos/dominicspics/55618591120/",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "edits": "Existing prepared photo crop; app crops to its photo frame. Top 1300 pixels removed from prepared input to exclude an appliance brand."
+    },
+    {
+      "source": "bakery/04.jpg",
+      "assets": [
+        "assets/screens-v3/j-couple-dark.webp",
+        "assets/screens-v3/j-couple.webp"
+      ],
+      "title": "Making Bread",
+      "author": "Dominic Alves",
+      "source_url": "https://www.flickr.com/photos/dominicspics/55618386404/",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "edits": "Existing prepared photo crop; app crops to its photo frame."
+    },
+    {
+      "source": "bakery/05.jpg",
+      "assets": [
+        "assets/screens-v3/j-couple-dark.webp",
+        "assets/screens-v3/j-couple.webp"
+      ],
+      "title": "Baking Bread at Home",
+      "author": "Dejan Krsmanovic",
+      "source_url": "https://www.flickr.com/photos/dejankrsmanovic/33583240488/",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "edits": "Existing prepared photo crop; app crops to its photo frame."
+    },
+    {
+      "source": "bakery/06.jpg",
+      "assets": [
+        "assets/screens-v3/j-couple-dark.webp",
+        "assets/screens-v3/j-couple.webp"
+      ],
+      "title": "Making Bread",
+      "author": "Dominic Alves",
+      "source_url": "https://www.flickr.com/photos/dominicspics/55618173241/",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "edits": "Existing prepared photo crop; app crops to its photo frame."
+    },
+    {
+      "source": "bakery/07.jpg",
+      "assets": [
+        "assets/screens-v3/j-couple-dark.webp",
+        "assets/screens-v3/j-couple.webp"
+      ],
+      "title": "Home bakery",
+      "author": "Cristian Bortes",
+      "source_url": "https://www.flickr.com/photos/bortescristian/6904704651/",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "edits": "Existing prepared photo crop; app crops to its photo frame."
+    },
+    {
+      "source": "nhom-chat/M4-chai-nuoc.jpg",
+      "assets": [
+        "assets/screens-v3/j-weight-dark.webp",
+        "assets/screens-v3/j-weight.webp"
+      ],
+      "title": "Blue Waters bottle no label.jpg",
+      "author": "999real",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Blue_Waters_bottle_no_label.jpg",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "edits": "Existing square crop and warm grade; app crops to its photo frame."
+    }
+  ],
+  "outputs": [
+    {
+      "asset": "assets/screens-v3/create.webp",
+      "width": 780,
+      "height": 490,
+      "bytes": 16584,
+      "photos": [],
+      "source_capture": "create.png",
+      "crop_bounds_px": [
+        0,
+        700,
+        780,
+        1190
+      ],
+      "note": "Remove preview ticket and duration options; retain journey name and solo/group controls."
+    },
+    {
+      "asset": "assets/screens-v3/j-couple-dark.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 59020,
+      "photos": [
+        "bakery/01.jpg",
+        "bakery/02.jpg",
+        "bakery/03.jpg",
+        "bakery/04.jpg",
+        "bakery/05.jpg",
+        "bakery/06.jpg",
+        "bakery/07.jpg"
+      ],
+      "source_capture": "j-couple-dark.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-couple.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 59438,
+      "photos": [
+        "bakery/01.jpg",
+        "bakery/02.jpg",
+        "bakery/03.jpg",
+        "bakery/04.jpg",
+        "bakery/05.jpg",
+        "bakery/06.jpg",
+        "bakery/07.jpg"
+      ],
+      "source_capture": "j-couple.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-ielts-dark.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 54518,
+      "photos": [
+        "hoa-don/p02-trang-trang.jpg",
+        "hoa-don/p04-danh-dau.jpg",
+        "hoa-don/p05-lat-trang.jpg",
+        "hoa-don/p08-den-dau.jpg"
+      ],
+      "source_capture": "j-ielts-dark.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-ielts.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 56110,
+      "photos": [
+        "hoa-don/p02-trang-trang.jpg",
+        "hoa-don/p04-danh-dau.jpg",
+        "hoa-don/p05-lat-trang.jpg",
+        "hoa-don/p08-den-dau.jpg"
+      ],
+      "source_capture": "j-ielts.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-minimal-dark.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 58108,
+      "photos": [
+        "hoa-don/p02-trang-trang.jpg",
+        "hoa-don/p04-danh-dau.jpg",
+        "hoa-don/p05-lat-trang.jpg",
+        "hoa-don/p08-den-dau.jpg"
+      ],
+      "source_capture": "j-minimal-dark.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-minimal.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 57770,
+      "photos": [
+        "hoa-don/p02-trang-trang.jpg",
+        "hoa-don/p04-danh-dau.jpg",
+        "hoa-don/p05-lat-trang.jpg",
+        "hoa-don/p08-den-dau.jpg"
+      ],
+      "source_capture": "j-minimal.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-run-dark.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 59014,
+      "photos": [
+        "nhom-chat/H1-duong-chay.jpg",
+        "nhom-chat/H3-loi-cong-vien.jpg",
+        "nhom-chat/H5-duong-piste.jpg"
+      ],
+      "source_capture": "j-run-dark.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-run.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 58464,
+      "photos": [
+        "nhom-chat/H1-duong-chay.jpg",
+        "nhom-chat/H3-loi-cong-vien.jpg",
+        "nhom-chat/H5-duong-piste.jpg"
+      ],
+      "source_capture": "j-run.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-travel-dark.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 58268,
+      "photos": [
+        "photocopy/d16-trada.jpg",
+        "photocopy/d17-comtam.jpg",
+        "photocopy/d21-banhmi.jpg"
+      ],
+      "source_capture": "j-travel-dark.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-travel.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 59548,
+      "photos": [
+        "photocopy/d16-trada.jpg",
+        "photocopy/d17-comtam.jpg",
+        "photocopy/d21-banhmi.jpg"
+      ],
+      "source_capture": "j-travel.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-weight-dark.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 59452,
+      "photos": [
+        "nhom-chat/L2-ta-luc-giac.jpg",
+        "nhom-chat/M3-ta-day-chun.jpg",
+        "nhom-chat/M4-chai-nuoc.jpg"
+      ],
+      "source_capture": "j-weight-dark.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/j-weight.webp",
+      "width": 780,
+      "height": 1688,
+      "bytes": 58734,
+      "photos": [
+        "nhom-chat/L2-ta-luc-giac.jpg",
+        "nhom-chat/M3-ta-day-chun.jpg",
+        "nhom-chat/M4-chai-nuoc.jpg"
+      ],
+      "source_capture": "j-weight.png",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ],
+      "note": "Full genuine phone screen; plain timeline/day labels allowed."
+    },
+    {
+      "asset": "assets/screens-v3/share-run-card.webp",
+      "width": 720,
+      "height": 900,
+      "bytes": 59158,
+      "photos": [
+        "nhom-chat/H1-duong-chay.jpg"
+      ],
+      "source_capture": "share-run-card.png",
+      "crop_bounds_px": [
+        0,
+        156,
+        720,
+        1056
+      ],
+      "note": "Natural 4:5 rectangular poster crop; total-day statistic excluded."
+    },
+    {
+      "asset": "assets/screens-v3/share-run-dark-card.webp",
+      "width": 720,
+      "height": 900,
+      "bytes": 59158,
+      "photos": [
+        "nhom-chat/H1-duong-chay.jpg"
+      ],
+      "source_capture": "share-run-dark-card.png",
+      "crop_bounds_px": [
+        0,
+        156,
+        720,
+        1056
+      ],
+      "note": "Natural 4:5 rectangular poster crop; total-day statistic excluded."
+    },
+    {
+      "asset": "assets/screens-v3/share-run-dark.webp",
+      "width": 780,
+      "height": 490,
+      "bytes": 58592,
+      "photos": [
+        "nhom-chat/H1-duong-chay.jpg"
+      ],
+      "source_capture": "share-run-dark.png",
+      "crop_bounds_px": [
+        0,
+        570,
+        780,
+        1060
+      ],
+      "note": "Keep actual photo and activity bars; exclude plain day frame label and total-day statistic."
+    },
+    {
+      "asset": "assets/screens-v3/share-run.webp",
+      "width": 780,
+      "height": 490,
+      "bytes": 58658,
+      "photos": [
+        "nhom-chat/H1-duong-chay.jpg"
+      ],
+      "source_capture": "share-run.png",
+      "crop_bounds_px": [
+        0,
+        570,
+        780,
+        1060
+      ],
+      "note": "Keep actual photo and activity bars; exclude plain day frame label and total-day statistic."
+    },
+    {
+      "asset": "assets/screens-v3/share-travel-card.webp",
+      "width": 416,
+      "height": 520,
+      "bytes": 36714,
+      "photos": [
+        "photocopy/d16-trada.jpg",
+        "photocopy/d17-comtam.jpg",
+        "photocopy/d21-banhmi.jpg",
+        "photocopy/d30-caphesua.jpg"
+      ],
+      "source_capture": "share-travel-card.png",
+      "crop_bounds_px": [
+        48,
+        574,
+        464,
+        1094
+      ],
+      "note": "Natural 4:5 crop of complete first two film columns; no partial photo labels or total-day heading."
+    },
+    {
+      "asset": "assets/screens-v3/share-travel-dark-card.webp",
+      "width": 416,
+      "height": 520,
+      "bytes": 36714,
+      "photos": [
+        "photocopy/d16-trada.jpg",
+        "photocopy/d17-comtam.jpg",
+        "photocopy/d21-banhmi.jpg",
+        "photocopy/d30-caphesua.jpg"
+      ],
+      "source_capture": "share-travel-dark-card.png",
+      "crop_bounds_px": [
+        48,
+        574,
+        464,
+        1094
+      ],
+      "note": "Natural 4:5 crop of complete first two film columns; no partial photo labels or total-day heading."
+    },
+    {
+      "asset": "assets/screens-v3/share-travel.webp",
+      "width": 780,
+      "height": 868,
+      "bytes": 54162,
+      "photos": [
+        "photocopy/d16-trada.jpg",
+        "photocopy/d17-comtam.jpg",
+        "photocopy/d21-banhmi.jpg",
+        "photocopy/d30-caphesua.jpg"
+      ],
+      "source_capture": "share-travel.png",
+      "crop_bounds_px": [
+        0,
+        820,
+        780,
+        1688
+      ],
+      "note": "Remove duplicated auto-generated duration heading; retain film grid and share controls."
+    },
+    {
+      "asset": "assets/screens-v3/wrapped-run-card.webp",
+      "width": 624,
+      "height": 780,
+      "bytes": 56210,
+      "photos": [
+        "nhom-chat/H5-duong-piste.jpg"
+      ],
+      "source_capture": "wrapped-run-card.png",
+      "crop_bounds_px": [
+        48,
+        82,
+        672,
+        862
+      ],
+      "note": "Natural 4:5 rectangular poster crop; total-day statistic excluded."
+    },
+    {
+      "asset": "assets/screens-v3/wrapped-run-dark-card.webp",
+      "width": 624,
+      "height": 780,
+      "bytes": 56184,
+      "photos": [
+        "nhom-chat/H5-duong-piste.jpg"
+      ],
+      "source_capture": "wrapped-run-dark-card.png",
+      "crop_bounds_px": [
+        48,
+        82,
+        672,
+        862
+      ],
+      "note": "Natural 4:5 rectangular poster crop; total-day statistic excluded."
+    },
+    {
+      "asset": "assets/screens-v3/wrapped-run-dark.webp",
+      "width": 780,
+      "height": 234,
+      "bytes": 34528,
+      "photos": [
+        "nhom-chat/H5-duong-piste.jpg"
+      ],
+      "source_capture": "wrapped-run-dark.png",
+      "crop_bounds_px": [
+        0,
+        790,
+        780,
+        1024
+      ],
+      "note": "Keep actual lower photo and activity bars; exclude plain day frame label and total-day statistic."
+    },
+    {
+      "asset": "assets/screens-v3/wrapped-run.webp",
+      "width": 780,
+      "height": 234,
+      "bytes": 34514,
+      "photos": [
+        "nhom-chat/H5-duong-piste.jpg"
+      ],
+      "source_capture": "wrapped-run.png",
+      "crop_bounds_px": [
+        0,
+        790,
+        780,
+        1024
+      ],
+      "note": "Keep actual lower photo and activity bars; exclude plain day frame label and total-day statistic."
+    },
+    {
+      "asset": "assets/real/hero-travel.webp",
+      "width": 390,
+      "height": 844,
+      "bytes": 34546,
+      "photos": [
+        "photocopy/d16-trada.jpg",
+        "photocopy/d17-comtam.jpg",
+        "photocopy/d21-banhmi.jpg"
+      ],
+      "note": "Full genuine phone capture proportionally resized to 390 x 844.",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ]
+    },
+    {
+      "asset": "assets/real/hero-travel-dark.webp",
+      "width": 390,
+      "height": 844,
+      "bytes": 32320,
+      "photos": [
+        "photocopy/d16-trada.jpg",
+        "photocopy/d17-comtam.jpg",
+        "photocopy/d21-banhmi.jpg"
+      ],
+      "note": "Full genuine phone capture proportionally resized to 390 x 844.",
+      "crop_bounds_px": [
+        0,
+        0,
+        780,
+        1688
+      ]
+    },
+    {
+      "asset": "assets/real/travel.webp",
+      "width": 480,
+      "height": 360,
+      "bytes": 19120,
+      "photos": [
+        "photocopy/d30-caphesua.jpg"
+      ],
+      "note": "Center crop of prepared SG coffee photograph to 4:3, resized to 480 x 360, WebP quality 76.",
+      "source_crop_bounds_px": [
+        0,
+        270,
+        1080,
+        1080
+      ],
+      "source_dimensions_px": [
+        1080,
+        1350
+      ]
+    },
+    {
+      "asset": "assets/real/study.webp",
+      "width": 600,
+      "height": 600,
+      "bytes": 8868,
+      "photos": [
+        "hoa-don/p02-trang-trang.jpg"
+      ],
+      "note": "Existing home derivative; source provenance retained."
+    },
+    {
+      "asset": "assets/real/study-2.webp",
+      "width": 600,
+      "height": 600,
+      "bytes": 25456,
+      "photos": [
+        "hoa-don/p04-danh-dau.jpg"
+      ],
+      "note": "Existing home derivative; source provenance retained."
+    },
+    {
+      "asset": "assets/real/study-3.webp",
+      "width": 600,
+      "height": 600,
+      "bytes": 25462,
+      "photos": [
+        "hoa-don/p05-lat-trang.jpg"
+      ],
+      "note": "Existing home derivative; source provenance retained."
+    },
+    {
+      "asset": "assets/real/run.webp",
+      "width": 480,
+      "height": 274,
+      "bytes": 32076,
+      "photos": [
+        "nhom-chat/H1-duong-chay.jpg"
+      ],
+      "note": "Licensed running-track photo proportionally resized to 480px and WebP quality 72."
+    }
+  ]
+}
