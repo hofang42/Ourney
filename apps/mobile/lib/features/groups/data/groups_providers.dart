@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ourney_core/ourney_core.dart';
@@ -5,6 +7,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../app/providers.dart';
 import '../../../data/data_providers.dart' show dataLayerProvider;
+import '../../profile/share_privacy_sync.dart';
+import '../../reminders/data/reminder_scheduler.dart';
 import 'group_invite_admin_repository.dart';
 import 'group_invite_repository.dart';
 
@@ -116,6 +120,20 @@ final groupInvitationsProvider =
       (ref) => ref.watch(groupInviteRepositoryProvider).pending(),
       retry: _noRetry,
     );
+
+/// Finish the join even if its originating inbox or Squad tab is disposed.
+/// A failed preference write is retried by the account's privacy heal hook.
+Future<String> acceptGroupInvitation(ProviderContainer container, String invitationId) async {
+  final userId = container.read(currentUserIdProvider);
+  final id = await container.read(groupInviteRepositoryProvider).accept(invitationId);
+  if (container.read(currentUserIdProvider) != userId) {
+    throw const GroupException.of(OurneyErrorCode.unauthenticated);
+  }
+  await applySharePrivacyToJourney(container.read, id);
+  container.invalidate(groupInvitationsProvider);
+  unawaited(container.read(reminderSchedulerProvider).reschedule());
+  return id;
+}
 
 /// Inviter-side management (list / revoke pending, rename couple; 0010).
 /// Falls back to an always-offline repository when the data layer is absent.

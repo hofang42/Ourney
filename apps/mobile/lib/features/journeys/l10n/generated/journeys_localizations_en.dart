@@ -1826,6 +1826,19 @@ class JourneysL10nEn extends JourneysL10n {
   }
 
   @override
+  String get journeys_create_groupCreated => 'Group created';
+
+  @override
+  String journeys_create_inviteSent(String handle) {
+    return 'Group created. Invitation sent to @$handle.';
+  }
+
+  @override
+  String journeys_create_inviteUnconfirmed(String handle) {
+    return 'Couldn’t confirm the invitation to @$handle.';
+  }
+
+  @override
   String get journeys_wrapped_menu => 'Finish story';
 
   @override

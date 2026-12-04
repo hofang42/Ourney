@@ -9,8 +9,12 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../app/providers.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../ui/ui.dart';
 import '../../../groups/data/groups_providers.dart';
+import '../../../groups/groups_paths.dart';
+import '../../../groups/l10n/generated/groups_localizations.dart';
+import '../../../groups/ui/group_errors.dart';
 import '../../../onboarding/onboarding_providers.dart';
 import '../../../profile/share_privacy_sync.dart';
 import '../../../reminders/data/reminder_scheduler.dart';
@@ -114,6 +118,7 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
   /// Saved in the draft so a resumed submit reuses it too (U8).
   String _clientId = const Uuid().v4();
   late String? _inviteHandle = widget.inviteHandle;
+  ({String journeyId, String handle, Object error})? _failedInvitation;
 
   @override
   void dispose() {
@@ -427,6 +432,7 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
       // The journey exists: the saved draft must not resurrect it (U8).
       unawaited(progress.clear());
       final invite = _inviteHandle?.trim();
+      Object? inviteError;
       if (invite != null &&
           invite.isNotEmpty &&
           journey.kind == JourneyKind.group) {
@@ -434,8 +440,8 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
           await container
               .read(groupInviteRepositoryProvider)
               .send(journey.id, handle: invite);
-        } on Object {
-          // Non-fatal: the journey exists; the owner can still invite from the journey screen.
+        } on Object catch (e) {
+          inviteError = e;
         }
       }
       final weight = _dna['weight'];
@@ -452,12 +458,6 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
         }
       }
       if (!mounted) return;
-      if (settingsNotSaved) {
-        showJourneySnack(
-          context,
-          JourneysL10n.of(context).journeys_createSettingsNotSaved,
-        );
-      }
       final rt = ReminderTime.tryParse(_reminder);
       if (rt != null) {
         await ref
@@ -491,6 +491,20 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
       if (rt != null) await offerReminderPermission(context, ref, time: rt);
       if (!mounted) return;
       unawaited(activeJourney.select(journey.id));
+      final l10n = JourneysL10n.of(context);
+      final messages = [
+        if (invite != null && invite.isNotEmpty && journey.kind == JourneyKind.group && inviteError == null)
+          l10n.journeys_create_inviteSent(invite),
+        if (settingsNotSaved) l10n.journeys_createSettingsNotSaved,
+      ];
+      if (messages.isNotEmpty) showJourneySnack(context, messages.join('\n'));
+      if (inviteError != null) {
+        setState(() {
+          _failedInvitation = (journeyId: journey.id, handle: invite!, error: inviteError!);
+          _busy = false;
+        });
+        return;
+      }
       context.go(AppRoutes.journey(journey.id));
     } on Object catch (e) {
       final root = rootError(e);
@@ -506,9 +520,71 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
     }
   }
 
+  Future<void> _retryInvitation() async {
+    final failed = _failedInvitation;
+    if (failed == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      // The first send may have committed before its response was lost.
+      // The RPC lists only unexpired pending invitations for this group.
+      final pending = await ref.read(groupInviteAdminRepositoryProvider).sent(failed.journeyId);
+      if (!mounted) return;
+      final username = failed.handle.replaceFirst(RegExp(r'^@+'), '').toLowerCase();
+      if (!pending.any((inv) => inv.invitee.username.toLowerCase() == username)) {
+        await ref.read(groupInviteRepositoryProvider).send(failed.journeyId, handle: failed.handle);
+      }
+      if (!mounted) return;
+      ref.invalidate(sentGroupInvitationsProvider(failed.journeyId));
+      showJourneySnack(context, JourneysL10n.of(context).journeys_create_inviteSent(failed.handle));
+      context.go(AppRoutes.journey(failed.journeyId));
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _failedInvitation = (journeyId: failed.journeyId, handle: failed.handle, error: e);
+        _busy = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = JourneysL10n.of(context);
+    final failed = _failedInvitation;
+    if (failed != null) {
+      void openGroup() => context.go(AppRoutes.journey(failed.journeyId));
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) { if (!didPop) openGroup(); },
+        child: UiScaffold(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              UiBackHeader(
+                title: l10n.journeys_create_groupCreated,
+                backLabel: MaterialLocalizations.of(context).backButtonTooltip,
+                onBack: openGroup,
+              ),
+              const SizedBox(height: UiSpace.lg),
+              Text(l10n.journeys_create_inviteUnconfirmed(failed.handle), style: UiText.h2(color: context.ui.ink)),
+              const SizedBox(height: UiSpace.sm),
+              Text(groupErrorMessage(context, failed.error), style: UiText.body(color: context.ui.ink)),
+              const SizedBox(height: UiSpace.lg),
+              UiButton(
+                key: const ValueKey('create-retry-invite'),
+                label: AppLocalizations.of(context).common_retry,
+                onPressed: _busy ? null : _retryInvitation,
+                loading: _busy,
+              ),
+              const SizedBox(height: UiSpace.sm),
+              UiButton.secondary(
+                label: GroupsL10n.of(context).groups_inviteShareCode,
+                onPressed: _busy ? null : () => context.go(GroupsPaths.invite(failed.journeyId)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final gutter = UiSpace.gutter(MediaQuery.sizeOf(context).width);
     // Keeps the timezone provider alive and rebuilds when it resolves.
     ref.watch(deviceTimezoneProvider);

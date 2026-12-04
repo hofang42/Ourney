@@ -82,6 +82,13 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     }
   }
 
+  bool _privacyUnknown(AsyncValue<Membership?> membership, Journey journey) =>
+      membership.isLoading ||
+      membership.hasError ||
+      (membership.value == null &&
+          (journey.kind != JourneyKind.solo ||
+              ref.read(appConfigProvider).hasBackend));
+
   @override
   Widget build(BuildContext context) {
     final l10n = ShareCardL10n.of(context);
@@ -137,6 +144,8 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
 
     final membershipAsync = ref.watch(shareMembershipProvider(id));
     final membership = membershipAsync.value;
+    final privacyUnknown = _privacyUnknown(membershipAsync, journey);
+    final globalBlur = ref.watch(blurPhotosOnShareProvider);
     final hasBackend = ref.watch(appConfigProvider).hasBackend;
     final currentUserId = ref.watch(currentUserIdProvider);
     final skinId = uiSkinIdFor(personaSkinOf(journey));
@@ -221,12 +230,12 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       dayNumber: effectiveDayNumber,
       checkIns: checkIns,
       number: _number,
-      forceHideMetric: widget.initialHideMetric ?? false,
+      forceHideMetric: privacyUnknown || (widget.initialHideMetric ?? false),
       weightNumbersOptIn: widget.weightNumbersOptIn &&
           (!hasBackend || membershipAsync.asData?.value != null),
       // Global Settings > privacy switches (FR-B7).
       hideMetricOnShare: ref.watch(hideWeightOnShareProvider),
-      blurPhotosOnShare: ref.watch(blurPhotosOnShareProvider),
+      blurPhotosOnShare: globalBlur,
       photoCount: coupleMosaic ? candidates.length : null,
     );
     final selected = coupleMosaic
@@ -236,7 +245,8 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     final photo = selected == null
         ? null
         : _photoProvider(selected, thumb: false);
-    final blur = _blurOverride ?? content.blurPhoto;
+    final blurLocked = privacyUnknown || globalBlur;
+    final blur = blurLocked || (_blurOverride ?? content.blurPhoto);
     final showLink = canHavePublicLink(
       journey: journey,
       membership: membership,
@@ -439,7 +449,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                                     final overlayAlpha = targetBlur
                                         ? (1.0 - blurT)
                                         : blurT;
-                                    if (coupleMosaic || overlayAlpha <= 0.001) {
+                                    if (blurLocked || coupleMosaic || overlayAlpha <= 0.001) {
                                       return baseChild!;
                                     }
                                     return Stack(
@@ -646,7 +656,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                         : null,
                     value: quiet || blur,
                     divider: false,
-                    onChanged: quiet
+                    onChanged: quiet || blurLocked
                         ? null
                         : (v) {
                             unawaited(UiHaptics.selection());
@@ -684,7 +694,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                   const SizedBox(height: UiSpace.xl),
                   PublicLinkSection(
                     journey: journey,
-                    forceHideMetric: widget.initialHideMetric ?? false,
+                    forceHideMetric: privacyUnknown || (widget.initialHideMetric ?? false),
                   ),
                 ],
               ],
@@ -769,6 +779,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       if (!mounted) return;
       bool shouldHideTitle() =>
           !mounted ||
+          _privacyUnknown(ref.read(shareMembershipProvider(journey.id)), journey) ||
           shareMetricHidden(
             journey,
             ref.read(shareMembershipProvider(journey.id)).value,

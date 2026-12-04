@@ -83,13 +83,14 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   /// Accept joins the group and opens it (Figma "Tham gia"); skip declines.
   void _respondGroupInvite(GroupInvitation inv, {required bool accept}) =>
       _act('g:${inv.id}', () async {
-        final repo = ref.read(groupInviteRepositoryProvider);
         if (accept) {
-          final journeyId = await repo.accept(inv.id);
-          ref.invalidate(groupInvitationsProvider);
+          final journeyId = await acceptGroupInvitation(
+            ProviderScope.containerOf(context, listen: false),
+            inv.id,
+          );
           if (mounted) context.go(GroupsPaths.today(journeyId));
         } else {
-          await repo.decline(inv.id);
+          await ref.read(groupInviteRepositoryProvider).decline(inv.id);
           ref.invalidate(groupInvitationsProvider);
         }
       });

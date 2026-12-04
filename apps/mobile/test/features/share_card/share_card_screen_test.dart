@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/providers.dart';
@@ -394,6 +395,66 @@ void main() {
   });
 
   group('privacy (FR-B7)', () {
+    testWidgets('preview, Save and Share redact until membership allows the metric', (tester) async {
+      final j = testJourney(metricName: 'Weight', metricUnit: 'kg');
+      final members = StreamController<Membership?>.broadcast();
+      addTearDown(members.close);
+      final h = await pumpShare(tester,
+        journey: j, backend: true, checkIns: streakCheckIns(j.id, metricValue: 62.5),
+        overrides: [
+          shareMembershipProvider(j.id).overrideWith((ref) => members.stream),
+          sharingRepositoryProvider.overrideWithValue(sharing.FakeSharingRepository()),
+        ],
+      );
+      final captures = <bool>[];
+      h.exporter.onCapture = (boundary) {
+        final text = StringBuffer();
+        void visit(RenderObject node) {
+          if (node is RenderParagraph) text.write(node.text.toPlainText());
+          node.visitChildren(visit);
+        }
+        visit(boundary);
+        captures.add(text.toString().contains('62,5'));
+      };
+      Future<void> check({required bool visible}) async {
+        await tester.pumpAndSettle();
+        expect(_allText(tester).any((s) => s.contains('62,5')), visible);
+        for (final action in ['save', 'share']) {
+          await _tap(tester, _key('share-card-share'));
+          await _tap(tester, _key('share-card-sheet-$action'));
+        }
+        expect(captures, [visible, visible]);
+        captures.clear();
+      }
+      await check(visible: false); // First membership read is in flight.
+      members.add(testMembership(j));
+      await check(visible: true);
+      members.addError(const OurneyException(OurneyErrorCode.offline));
+      await check(visible: false); // Ignore any previous permissive value.
+      members.add(null);
+      await check(visible: false);
+      members.add(testMembership(j, hideMetric: true));
+      await check(visible: false);
+      expect(h.saver.saved, hasLength(5));
+      expect(h.sharer.shared, hasLength(5));
+    });
+
+    testWidgets('local solo export uses device settings without a server membership', (tester) async {
+      final j = testJourney(metricName: 'Weight', metricUnit: 'kg');
+      final h = await pumpShare(tester,
+        journey: j, checkIns: streakCheckIns(j.id, metricValue: 62.5),
+        overrides: [
+          shareMembershipProvider(j.id).overrideWith((ref) => Stream.value(null)),
+        ],
+      );
+      expect(_text(tester, 'share-card-number'), contains('62,5'));
+      await h.container.read(hideWeightOnShareProvider.notifier).set(true);
+      await tester.pumpAndSettle();
+      expect(_allText(tester).any((s) => s.contains('62,5')), isFalse);
+      await _tap(tester, _key('share-card-share'));
+      await _tap(tester, _key('share-card-sheet-save'));
+      expect(h.saver.saved, hasLength(1));
+    });
     testWidgets('weight loss: no kg anywhere, photo blurred by default', (
       tester,
     ) async {
