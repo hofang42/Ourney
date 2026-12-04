@@ -287,6 +287,7 @@ export async function onRequestGet(context) {
   for (const field of ["kind", "title", "desc"]) {
     rewriter.on("#j-" + field, { element(el) { el.setInnerContent(journey[field]); } });
   }
+  rewriter.on("#j-img", { element(el) { el.setAttribute("alt", journey.alt); } });
   journey.chips.forEach((chip, i) => {
     rewriter.on("#j-chips > span:nth-child(" + (i + 1) + ")", { element(el) { el.setInnerContent(chip); } });
   });

@@ -230,6 +230,7 @@ test('first journey matches the rendered language before and after hydration', a
       const context = await landingContext(browser, {javaScriptEnabled});
       const page = await context.newPage();
       await page.goto(site + '/?lang=' + lang);
+      assert.match(await page.locator('#j-img').getAttribute('alt'), lang === 'en' ? /Learn English layout/ : /giao diện Học tiếng Anh/);
       assert.deepEqual(await page.locator('#j-kind,#j-title,#j-desc,#j-chips .j-chip').allTextContents(), expected);
       await context.close();
     }
