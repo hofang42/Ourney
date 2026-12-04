@@ -13,6 +13,7 @@ import 'package:ourney/app/theme/app_theme.dart';
 import 'package:ourney/features/checkin/captured_photo.dart';
 import 'package:ourney/features/checkin/checkin_clock.dart';
 import 'package:ourney/features/groups/data/groups_providers.dart';
+import 'package:ourney/features/groups/groups_paths.dart';
 import 'package:ourney/features/journeys/data/create_progress.dart';
 import 'package:ourney/features/journeys/data/journeys_providers.dart';
 import 'package:ourney/features/journeys/ui/create/create_flow_screen.dart';
@@ -962,9 +963,62 @@ void _dnaGroup() {
           isNull,
         );
         expect(h.location, AppRoutes.journey(journeyId));
-        expect(find.text("Some settings couldn't be saved"), findsOneWidget);
+        expect(
+          find.textContaining("Some settings couldn't be saved"),
+          findsOneWidget,
+        );
       },
     );
+
+    for (final action in ['resend', 'already pending', 'share code']) {
+      testWidgets('created group invitation recovery: $action', (tester) async {
+        final invites = _RateLimitedInvite();
+        final admin = _PendingInvites(alreadySent: action == 'already pending');
+        const location = '${AppRoutes.journeyNew}?who=group&invite=nam';
+        final h = await pumpJourneys(
+          tester,
+          locale: const Locale('en'),
+          config: testBackendConfig,
+          userId: 'u1',
+          extraOverrides: [
+            groupInviteRepositoryProvider.overrideWithValue(invites),
+            groupInviteAdminRepositoryProvider.overrideWithValue(admin),
+          ],
+        );
+        h.container.read(routerProvider).go(location, extra: 'u2');
+        await tester.pumpAndSettle();
+        await _pick(tester, 'template-workout_30');
+        for (var i = 0; i < 3; i++) {
+          await _tap(tester, 'create-next');
+        }
+        await _tap(tester, 'journey-create');
+        final id = h.journeys.journeys.last.id;
+        expect(find.text('Squad created'), findsOneWidget);
+        expect(find.textContaining('invitation to @nam'), findsOneWidget);
+        expect(
+          find.text('Too many tries. Wait a little, then try again.'),
+          findsOneWidget,
+        );
+        if (action == 'share code') {
+          await tester.tap(find.text('Share the code instead'));
+          await tester.pumpAndSettle();
+          expect(h.location, GroupsPaths.invite(id));
+        } else {
+          await _tap(tester, 'create-retry-invite');
+          expect(admin.lookups, [id]);
+          expect(h.location, AppRoutes.journey(id));
+          expect(
+            find.text('Squad created. Invitation sent to @nam.'),
+            findsOneWidget,
+          );
+        }
+        expect(invites.targets, [
+          (id, 'u2', 'nam'),
+          if (action == 'resend') (id, 'u2', 'nam'),
+        ]);
+        expect(h.journeys.created, hasLength(1));
+      });
+    }
 
     testWidgets(
       'weight loss: 0.1 kg precision is persisted without a ghost preference (UX-02)',
@@ -1151,6 +1205,45 @@ void _dnaGroup() {
       },
     );
   });
+}
+
+final class _RateLimitedInvite extends FakeGroupInviteRepository {
+  final targets = <(String, String?, String?)>[];
+
+  @override
+  Future<void> send(String journeyId, {String? userId, String? handle}) async {
+    targets.add((journeyId, userId, handle));
+    if (targets.length == 1) {
+      throw const GroupException.of(OurneyErrorCode.rateLimited);
+    }
+  }
+}
+
+final class _PendingInvites extends Fake implements GroupInviteAdminRepository {
+  _PendingInvites({required this.alreadySent});
+  final bool alreadySent;
+  final lookups = <String>[];
+
+  @override
+  Future<List<SentGroupInvitation>> sent(String journeyId) async {
+    lookups.add(journeyId);
+    const friend = PersonSummary(
+      userId: 'u2',
+      username: 'renamed',
+      displayName: 'Nam',
+    );
+    return [
+      if (alreadySent)
+        SentGroupInvitation(
+          id: 'i1',
+          invitee: friend,
+          inviter: friend,
+          canRevoke: true,
+          createdAt: DateTime.utc(2026),
+          expiresAt: DateTime.utc(2027),
+        ),
+    ];
+  }
 }
 
 final class _FailingWeightPreferences extends InMemorySharedPreferencesAsync {

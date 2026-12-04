@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/features/groups/ui/group_safety_hooks.dart';
 import 'package:ourney/features/groups/ui/squad_tab_sections.dart';
+import 'package:ourney/features/profile/settings_providers.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/test_helpers.dart';
@@ -398,10 +399,14 @@ void main() {
         findsOneWidget,
       );
       final accept = find.byKey(const ValueKey('squad-invite-accept-i1'));
+      await h.container.read(blurPhotosOnShareProvider.notifier).set(true);
       await tester.ensureVisible(accept);
       await tester.tap(accept);
       await tester.pumpAndSettle();
       expect(invites.calls, contains('accept:i1'));
+      expect(h.journeys.prefUpdates, [
+        (id: 'g1', hideMetric: null, blurMedia: true),
+      ]);
       expect(h.location, '/groups/g1');
     });
 

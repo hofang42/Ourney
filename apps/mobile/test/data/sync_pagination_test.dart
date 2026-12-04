@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -42,6 +43,7 @@ RemoteRow _reaction(String user) => {
 
 class _PagedRemote extends FakeRemoteApi {
   String? interruptTable;
+  Future<void> Function()? afterCheckInScan;
 
   @override
   Future<List<RemoteRow>> select(
@@ -52,6 +54,11 @@ class _PagedRemote extends FakeRemoteApi {
     bool onlyLive = false,
     int? limit,
   }) async {
+    if (table == 'check_in_metrics' && afterCheckInScan != null) {
+      final wait = afterCheckInScan!;
+      afterCheckInScan = null;
+      await wait();
+    }
     if (table == interruptTable && page != null && page.keys.isNotEmpty) {
       interruptTable = null;
       throw const OurneyException(OurneyErrorCode.offline);
@@ -118,6 +125,37 @@ void main() {
     for (var i = 0; i < 1001; i++) _checkIn(_id(i)),
     _checkIn(_id(1001), time: _later),
   ];
+
+  test(
+    'a long refresh preserves a peer check-in synced after its scan',
+    () async {
+      final sync = layer.ctx.sync!;
+      remote.tables['check_ins'] = [...rows];
+      final scanned = Completer<void>();
+      final resume = Completer<void>();
+      remote.afterCheckInScan = () {
+        scanned.complete();
+        return resume.future;
+      };
+      final refresh = sync.pullJourney(_journey);
+      await scanned.future;
+      final peer = db.select(db.checkIns)
+        ..where((t) => t.id.equals('peer-new'));
+      try {
+        remote.tables['check_ins']!.add(_checkIn('peer-new', time: _later));
+        expect(await sync.syncNow(), isA<SyncOk>());
+        expect(await peer.getSingleOrNull(), isNotNull);
+      } finally {
+        resume.complete();
+        await refresh;
+      }
+      expect(await peer.getSingleOrNull(), isNotNull);
+      // A later complete scan can still remove it after it becomes hidden.
+      remote.tables['check_ins']!.removeWhere((row) => row['id'] == 'peer-new');
+      await sync.pullJourney(_journey);
+      expect(await peer.getSingleOrNull(), isNull);
+    },
+  );
 
   test(
     'legacy cursors and interrupted tied pages survive a database restart',

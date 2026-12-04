@@ -1682,6 +1682,19 @@ class JourneysL10nVi extends JourneysL10n {
   }
 
   @override
+  String get journeys_create_groupCreated => 'Đã tạo nhóm';
+
+  @override
+  String journeys_create_inviteSent(String handle) {
+    return 'Đã tạo nhóm và gửi lời mời tới @$handle.';
+  }
+
+  @override
+  String journeys_create_inviteUnconfirmed(String handle) {
+    return 'Chưa xác nhận được lời mời tới @$handle.';
+  }
+
+  @override
   String get journeys_wrapped_menu => 'Câu chuyện về đích';
 
   @override

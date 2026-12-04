@@ -14,6 +14,7 @@ class TemplatePickerScreen extends StatelessWidget {
     this.resume = false,
     this.initialWho,
     this.inviteHandle,
+    this.inviteUserId,
     super.key,
   });
 
@@ -27,6 +28,7 @@ class TemplatePickerScreen extends StatelessWidget {
   /// `?invite=<handle>`: friend handle to auto-invite when creating a squad
   /// journey from a friend's sheet.
   final String? inviteHandle;
+  final String? inviteUserId;
 
   static CreateWho? parseWho(String? raw) => CreateFlowScreen.parseWho(raw);
 
@@ -35,5 +37,6 @@ class TemplatePickerScreen extends StatelessWidget {
     resume: resume,
     initialWho: initialWho,
     inviteHandle: inviteHandle,
+    inviteUserId: inviteUserId,
   );
 }

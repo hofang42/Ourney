@@ -18,7 +18,7 @@
     vi: {
       skip: 'Bỏ qua tới nội dung chính',
       nav_brand_aria: 'Ourney, về trang chủ',
-      nav_lang_aria: 'Chuyển ngôn ngữ sang tiếng Anh',
+      nav_lang_aria: 'VI / EN: Chuyển sang tiếng Anh',
       nav_theme_aria: 'Đổi giao diện sáng hoặc tối',
       open_in_app: 'Mở trong app',
       inapp_hint: 'Đang mở từ ứng dụng chat? Chạm “Mở trong app”, hoặc chọn Mở bằng trình duyệt (Safari / Chrome) ở góc màn hình nếu nút không phản hồi.',
@@ -110,7 +110,7 @@
     en: {
       skip: 'Skip to main content',
       nav_brand_aria: 'Ourney, back to home',
-      nav_lang_aria: 'Switch language to Vietnamese',
+      nav_lang_aria: 'VI / EN: Switch to Vietnamese',
       nav_theme_aria: 'Toggle light or dark theme',
       open_in_app: 'Open in app',
       inapp_hint: 'Opening from a chat app? Tap “Open in app”, or choose Open in browser (Safari / Chrome) from the corner menu if nothing happens.',

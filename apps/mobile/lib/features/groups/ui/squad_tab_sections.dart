@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,8 +8,6 @@ import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
 import '../../../ui/ui.dart';
 import '../../journeys/ui/journey_actions.dart';
-import '../../profile/share_privacy_sync.dart';
-import '../../reminders/data/reminder_scheduler.dart';
 import '../data/groups_providers.dart';
 import '../domain/invite_code.dart';
 import '../groups_paths.dart';
@@ -657,17 +653,15 @@ class _SquadPendingInvitesState extends ConsumerState<SquadPendingInvites> {
   Future<void> _respond(GroupInvitation inv, {required bool accept}) async {
     if (!_busy.add(inv.id)) return;
     setState(() {});
-    final repo = ref.read(groupInviteRepositoryProvider);
-    final reminders = ref.read(reminderSchedulerProvider);
     try {
       if (accept) {
-        final id = await repo.accept(inv.id);
-        unawaited(pushSharePrivacyToJourney(ref, id));
-        unawaited(reminders.reschedule());
-        ref.invalidate(groupInvitationsProvider);
+        final id = await acceptGroupInvitation(
+          ProviderScope.containerOf(context, listen: false),
+          inv.id,
+        );
         if (mounted) context.go(GroupsPaths.today(id));
       } else {
-        await repo.decline(inv.id);
+        await ref.read(groupInviteRepositoryProvider).decline(inv.id);
         ref.invalidate(groupInvitationsProvider);
       }
     } on Object catch (e) {

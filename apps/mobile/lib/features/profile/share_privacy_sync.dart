@@ -235,8 +235,13 @@ Future<void> _queuePrivacyWork(Future<void> Function() run) {
 
 /// On app start and resume, retry failed pushes and enforce the enabled
 /// weight preference on existing memberships, including after an upgrade.
-Future<void> healSharePrivacy(ProviderContainer container) async {
-  await _queuePrivacyWork(() => _healFailedSharePrivacy(container));
+Future<void> healSharePrivacy(
+  ProviderContainer container, {
+  bool afterServerPull = false,
+}) async {
+  await _queuePrivacyWork(
+    () => _healFailedSharePrivacy(container, afterServerPull),
+  );
   await reconcileHiddenWeight(container);
 }
 
@@ -258,7 +263,10 @@ Future<void> reconcileHiddenWeight(ProviderContainer container) {
 
 /// Re-applies just the flags recorded by failed pushes. A membership that no
 /// longer exists is forgotten.
-Future<void> _healFailedSharePrivacy(ProviderContainer container) async {
+Future<void> _healFailedSharePrivacy(
+  ProviderContainer container,
+  bool afterServerPull,
+) async {
   final SharedPreferencesWithCache prefs;
   final JourneyRepository repo;
   final String? userId;
@@ -355,7 +363,11 @@ Future<void> _healFailedSharePrivacy(ProviderContainer container) async {
       done(entry.key, snapshot);
     } on OurneyException catch (e) {
       debugPrint('share privacy: heal ${entry.key} failed: $e');
-      if (e.error == OurneyErrorCode.notFound) done(entry.key, snapshot);
+      // Before the first successful pull, a missing local membership can
+      // also mean its invitation was accepted just as the device went offline.
+      if (afterServerPull && e.error == OurneyErrorCode.notFound) {
+        done(entry.key, snapshot);
+      }
     } on Object catch (e) {
       debugPrint('share privacy: heal ${entry.key} failed: $e');
     }
@@ -406,8 +418,9 @@ class _SharePrivacyHealHookState extends ConsumerState<SharePrivacyHealHook>
     _pulls = widget.serverPulls?.listen((_) {
       if (!mounted) return;
       unawaited(
-        reconcileHiddenWeight(
+        healSharePrivacy(
           ProviderScope.containerOf(context, listen: false),
+          afterServerPull: true,
         ),
       );
     });

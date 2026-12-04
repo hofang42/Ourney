@@ -52,6 +52,9 @@ describe('OverviewPage', () => {
     expect(screen.getByText(/7-Day Activation Funnel/i)).toBeInTheDocument()
     expect(screen.getByText(/Posted 1st Check-in/i)).toBeInTheDocument()
     expect(screen.getByText(/Weekly Cohort Retention/i)).toBeInTheDocument()
+    expect(screen.getAllByText('Pending').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('0%').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Unavailable').length).toBeGreaterThan(0)
 
     const rects = Array.from(container.querySelectorAll('svg rect'))
     expect(rects.length).toBeGreaterThan(5)

@@ -262,3 +262,18 @@ test('invite copy reports the browser result and offers a selected code on failu
     }
   }
 });
+
+test('language control retains its visible labels and names its destination', async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const context = await landingContext(browser);
+  const page = await context.newPage();
+  for (const route of ['/support.html', '/privacy.html', '/terms.html', '/j.html', '/f.html', '/p.html']) {
+    await page.goto(site + route + '?lang=vi');
+    const toggle = page.locator('#lang-toggle');
+    assert.match(await toggle.getAttribute('aria-label'), /VI.*EN.*tiếng Anh/);
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: /VI.*EN.*Vietnamese/ }).waitFor();
+  }
+});

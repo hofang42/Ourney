@@ -1581,6 +1581,15 @@
   "journeys_wrapped_saveCard": "Lưu ảnh",
   "journeys_wrapped_cardSaved": "Đã lưu thẻ.",
   "journeys_create_invitingFriend": "Sẽ gửi lời mời tới @{handle}",
+  "journeys_create_groupCreated": "Đã tạo nhóm",
+  "journeys_create_inviteSent": "Đã tạo nhóm và gửi lời mời tới @{handle}.",
+  "@journeys_create_inviteSent": {
+    "placeholders": {"handle": {"type": "String"}}
+  },
+  "journeys_create_inviteUnconfirmed": "Chưa xác nhận được lời mời tới @{handle}.",
+  "@journeys_create_inviteUnconfirmed": {
+    "placeholders": {"handle": {"type": "String"}}
+  },
   "@journeys_create_invitingFriend": {
     "placeholders": {
       "handle": {

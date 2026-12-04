@@ -389,6 +389,7 @@ class FakeSaver implements ShareCardSaver {
 /// Records what would be captured instead of rendering (toImage needs real
 /// async; the real exporter is covered in share_card_export_test.dart).
 class FakeExporter extends ShareCardExporter {
+  void Function(RenderRepaintBoundary)? onCapture;
   final List<({Size boundarySize, ShareCardFormat format, String baseName})>
   exports = [];
 
@@ -401,6 +402,7 @@ class FakeExporter extends ShareCardExporter {
     required String baseName,
   }) async {
     if (error case final e?) throw e;
+    onCapture?.call(boundary);
     exports.add((
       boundarySize: boundary.size,
       format: format,

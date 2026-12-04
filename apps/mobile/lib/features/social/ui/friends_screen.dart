@@ -322,7 +322,7 @@ class _FriendSheet extends ConsumerWidget {
                 if (handle.isNotEmpty) 'invite': handle,
               },
             );
-            hostContext.push(uri.toString());
+            hostContext.push(uri.toString(), extra: person.userId);
           },
         ),
         UiMenuItem(

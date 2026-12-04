@@ -224,6 +224,33 @@ void main() {
     expect(repo.prefUpdates.map((u) => u.id), ['min']);
   });
 
+  testWidgets(
+    'a joined membership missing from cache retries on the next server pull',
+    (tester) async {
+      final pulls = StreamController<void>.broadcast();
+      addTearDown(pulls.close);
+      final (ref, repo, container) = await pump(
+        tester,
+        lifecycle: true,
+        serverPulls: pulls.stream,
+      );
+      await ref.read(blurPhotosOnShareProvider.notifier).set(true);
+      repo.prefError = const OurneyException(OurneyErrorCode.notFound);
+      await applySharePrivacyToJourney(container.read, 'min');
+      await healSharePrivacy(container); // App resumed while still offline.
+      expect(pendingSharePrivacy(container), {
+        'min': (hide: false, blur: true),
+      });
+      repo.prefError = null;
+      pulls.add(null);
+      await tester.pumpAndSettle();
+      expect(repo.prefUpdates, [
+        (id: 'min', hideMetric: null, blurMedia: true),
+      ]);
+      expect(pendingSharePrivacy(container), isEmpty);
+    },
+  );
+
   testWidgets('still applies the switches when the caller is disposed', (
     tester,
   ) async {

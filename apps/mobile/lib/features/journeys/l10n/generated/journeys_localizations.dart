@@ -2978,6 +2978,24 @@ abstract class JourneysL10n {
   /// **'Sẽ gửi lời mời tới @{handle}'**
   String journeys_create_invitingFriend(String handle);
 
+  /// No description provided for @journeys_create_groupCreated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo nhóm'**
+  String get journeys_create_groupCreated;
+
+  /// No description provided for @journeys_create_inviteSent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo nhóm và gửi lời mời tới @{handle}.'**
+  String journeys_create_inviteSent(String handle);
+
+  /// No description provided for @journeys_create_inviteUnconfirmed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xác nhận được lời mời tới @{handle}.'**
+  String journeys_create_inviteUnconfirmed(String handle);
+
   /// No description provided for @journeys_wrapped_menu.
   ///
   /// In vi, this message translates to:
