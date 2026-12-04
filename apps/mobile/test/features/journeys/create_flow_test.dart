@@ -993,7 +993,7 @@ void _dnaGroup() {
         }
         await _tap(tester, 'journey-create');
         final id = h.journeys.journeys.last.id;
-        expect(find.text('Group created'), findsOneWidget);
+        expect(find.text('Squad created'), findsOneWidget);
         expect(find.textContaining('invitation to @nam'), findsOneWidget);
         expect(
           find.text('Too many tries. Wait a little, then try again.'),
@@ -1008,7 +1008,7 @@ void _dnaGroup() {
           expect(admin.lookups, [id]);
           expect(h.location, AppRoutes.journey(id));
           expect(
-            find.text('Group created. Invitation sent to @nam.'),
+            find.text('Squad created. Invitation sent to @nam.'),
             findsOneWidget,
           );
         }

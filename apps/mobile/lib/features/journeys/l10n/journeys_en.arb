@@ -1111,8 +1111,8 @@
   "journeys_wrapped_saveCard": "Save image",
   "journeys_wrapped_cardSaved": "Card saved.",
   "journeys_create_invitingFriend": "Will invite @{handle}",
-  "journeys_create_groupCreated": "Group created",
-  "journeys_create_inviteSent": "Group created. Invitation sent to @{handle}.",
+  "journeys_create_groupCreated": "Squad created",
+  "journeys_create_inviteSent": "Squad created. Invitation sent to @{handle}.",
   "journeys_create_inviteUnconfirmed": "Couldn’t confirm the invitation to @{handle}.",
   "@journeys_create_invitingFriend": {
     "placeholders": {

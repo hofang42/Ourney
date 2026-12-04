@@ -1826,11 +1826,11 @@ class JourneysL10nEn extends JourneysL10n {
   }
 
   @override
-  String get journeys_create_groupCreated => 'Group created';
+  String get journeys_create_groupCreated => 'Squad created';
 
   @override
   String journeys_create_inviteSent(String handle) {
-    return 'Group created. Invitation sent to @$handle.';
+    return 'Squad created. Invitation sent to @$handle.';
   }
 
   @override
