@@ -60,13 +60,13 @@ class DraftPhoto {
 Future<DraftPhoto> restoreDraftPhoto(ImportJobPhoto photo) async {
   final path = photo.sourcePath;
   var key = photo.dedupeKey ?? 'job:${photo.id}';
-  if (!key.startsWith('h:sha256:')) {
-    key = 'job:${photo.id}';
-    if (path != null && path.isNotEmpty) {
+  if (!key.startsWith('h:sha256:') && path != null && path.isNotEmpty) {
+    final original = File(path);
+    if (original.existsSync()) {
       try {
-        key = 'h:${await photoFingerprint(File(path))}';
+        key = 'h:${await photoFingerprint(original)}';
       } on FileSystemException {
-        // The original can be missing after a failed preparation.
+        // An unreadable original keeps its old key, distinct from a full hash.
       }
     }
   }

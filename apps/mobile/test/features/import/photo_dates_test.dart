@@ -488,7 +488,7 @@ void main() {
             if (a.length > 1024 * 1024) ...a.skip(a.length - 65536),
             ...a.length.toString().codeUnits,
           ]);
-          for (final key in [draft.first.dedupeKey, 'h:$sampled']) {
+          for (final key in [draft.first.dedupeKey, 'h:$sampled', 'p:old-path']) {
             final saved = DraftPhoto(
               id: 'first',
               path: fileA.path,
