@@ -123,13 +123,21 @@ final groupInvitationsProvider =
 
 /// Finish the join even if its originating inbox or Squad tab is disposed.
 /// A failed preference write is retried by the account's privacy heal hook.
-Future<String> acceptGroupInvitation(ProviderContainer container, String invitationId) async {
+Future<String> acceptGroupInvitation(
+  ProviderContainer container,
+  String invitationId,
+) async {
   final userId = container.read(currentUserIdProvider);
-  final id = await container.read(groupInviteRepositoryProvider).accept(invitationId);
+  final id = await container
+      .read(groupInviteRepositoryProvider)
+      .accept(invitationId);
   if (container.read(currentUserIdProvider) != userId) {
     throw const GroupException.of(OurneyErrorCode.unauthenticated);
   }
   await applySharePrivacyToJourney(container.read, id);
+  if (container.read(currentUserIdProvider) != userId) {
+    throw const GroupException.of(OurneyErrorCode.unauthenticated);
+  }
   container.invalidate(groupInvitationsProvider);
   unawaited(container.read(reminderSchedulerProvider).reschedule());
   return id;

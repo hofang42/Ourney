@@ -158,9 +158,10 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     // Fail closed: with a backend, no photo is offered (and nothing can be
     // exported) until that flag has loaded; on error the user can retry.
     final stateAsync = hasBackend ? ref.watch(shareStateProvider(id)) : null;
-    final stateReady = stateAsync == null || stateAsync.hasValue;
-    final stateFailed =
-        stateAsync != null && stateAsync.hasError && !stateAsync.hasValue;
+    final stateReady =
+        stateAsync == null ||
+        (!stateAsync.isLoading && !stateAsync.hasError && stateAsync.hasValue);
+    final stateFailed = stateAsync?.hasError ?? false;
     final hiddenInShare =
         stateAsync?.value?.hiddenCheckInIds ?? const <String>{};
     final shareable = stateReady
@@ -245,7 +246,8 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     final photo = selected == null
         ? null
         : _photoProvider(selected, thumb: false);
-    final blurLocked = privacyUnknown || globalBlur;
+    final blurLocked =
+        privacyUnknown || (globalBlur && membership?.blurMedia != true);
     final blur = blurLocked || (_blurOverride ?? content.blurPhoto);
     final showLink = canHavePublicLink(
       journey: journey,
@@ -449,7 +451,9 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                                     final overlayAlpha = targetBlur
                                         ? (1.0 - blurT)
                                         : blurT;
-                                    if (blurLocked || coupleMosaic || overlayAlpha <= 0.001) {
+                                    if (blurLocked ||
+                                        coupleMosaic ||
+                                        overlayAlpha <= 0.001) {
                                       return baseChild!;
                                     }
                                     return Stack(
@@ -694,7 +698,8 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                   const SizedBox(height: UiSpace.xl),
                   PublicLinkSection(
                     journey: journey,
-                    forceHideMetric: privacyUnknown || (widget.initialHideMetric ?? false),
+                    forceHideMetric:
+                        privacyUnknown || (widget.initialHideMetric ?? false),
                   ),
                 ],
               ],
@@ -779,7 +784,10 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       if (!mounted) return;
       bool shouldHideTitle() =>
           !mounted ||
-          _privacyUnknown(ref.read(shareMembershipProvider(journey.id)), journey) ||
+          _privacyUnknown(
+            ref.read(shareMembershipProvider(journey.id)),
+            journey,
+          ) ||
           shareMetricHidden(
             journey,
             ref.read(shareMembershipProvider(journey.id)).value,

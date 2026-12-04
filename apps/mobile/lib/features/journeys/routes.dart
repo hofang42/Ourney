@@ -104,6 +104,7 @@ final List<RouteBase> journeysRoutes = [
               state.uri.queryParameters['who'],
             ),
             inviteHandle: state.uri.queryParameters['invite'],
+            inviteUserId: state.extra is String ? state.extra as String : null,
           ),
         ),
         routes: [

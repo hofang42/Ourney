@@ -14,6 +14,7 @@ import 'package:ourney/data/repositories/journey_repository.dart';
 import 'package:ourney/data/sync/outbox.dart';
 import 'package:ourney/data/sync/sync_engine.dart';
 import 'package:ourney/features/groups/data/group_invite_admin_repository.dart';
+import 'package:ourney/features/groups/data/group_invite_repository.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import 'data_test_helpers.dart';
@@ -106,6 +107,34 @@ void main() {
     remote.tables['memberships'] = [membershipRow(jid, me)];
     await layer.syncNow();
   }
+
+  test(
+    'an accepted invitation survives an offline follow-up refresh',
+    () async {
+      final group = journeyRow(jid, ownerId: other, kind: 'group');
+      remote.rpcHandlers['accept_group_invitation'] = (_) {
+        remote.failOnce.add(offline);
+        remote.tables['journeys'] = [group];
+        remote.tables['memberships'] = [membershipRow(jid, me)];
+        return group;
+      };
+      final invites = DataGroupInviteRepository(layer.ctx);
+      expect(await invites.accept('inv'), jid);
+      expect(await layer.journeys.watch(jid).first, isNotNull);
+      expect(await layer.journeys.watchMyMembership(jid).first, isNull);
+      expect(await layer.syncNow(), isA<SyncOk>());
+      expect(
+        (await layer.journeys.watchMyMembership(jid).first)?.isActive,
+        isTrue,
+      );
+      expect(
+        remote
+            .callsOf('rpc')
+            .where((c) => c.target == 'accept_group_invitation'),
+        hasLength(1),
+      );
+    },
+  );
 
   group('A-B1 watchToday with several photos today', () {
     Map<String, dynamic> todayRow({String? checkinId, String? capturedAt}) => {

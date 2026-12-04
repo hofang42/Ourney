@@ -60,6 +60,7 @@ class DataGroupInviteRepository implements GroupInviteRepository {
 
   @override
   Future<String> accept(String invitationId) => _call((remote) async {
+    final userId = ctx.requireUserId();
     final row = await remote.rpc('accept_group_invitation', {
       'p_invitation': invitationId,
     });
@@ -67,8 +68,22 @@ class DataGroupInviteRepository implements GroupInviteRepository {
     final journey = row.cast<String, dynamic>();
     final id = journey['id'] as String?;
     if (id == null) throw const GroupException.of(OurneyErrorCode.notFound);
+    if (ctx.userId != userId) {
+      throw const GroupException.of(OurneyErrorCode.unauthenticated);
+    }
     await ctx.store.applyJourney(journey);
-    await ctx.sync?.pullJourney(id);
+    try {
+      await ctx.sync?.pullJourney(id);
+    } on OurneyException catch (e) {
+      // The invitation has been consumed. The next pull can finish loading
+      // the membership, and the queued privacy preference will be retried.
+      if (e.error != OurneyErrorCode.offline &&
+          e.error != OurneyErrorCode.internal &&
+          e.error != OurneyErrorCode.unavailable &&
+          e.error != OurneyErrorCode.rateLimited) {
+        rethrow;
+      }
+    }
     return id;
   });
 

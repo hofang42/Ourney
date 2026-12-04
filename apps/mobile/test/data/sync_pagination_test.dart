@@ -126,32 +126,36 @@ void main() {
     _checkIn(_id(1001), time: _later),
   ];
 
-  test('a long refresh preserves a peer check-in synced after its scan', () async {
-    final sync = layer.ctx.sync!;
-    remote.tables['check_ins'] = [...rows];
-    final scanned = Completer<void>();
-    final resume = Completer<void>();
-    remote.afterCheckInScan = () {
-      scanned.complete();
-      return resume.future;
-    };
-    final refresh = sync.pullJourney(_journey);
-    await scanned.future;
-    final peer = db.select(db.checkIns)..where((t) => t.id.equals('peer-new'));
-    try {
-      remote.tables['check_ins']!.add(_checkIn('peer-new', time: _later));
-      expect(await sync.syncNow(), isA<SyncOk>());
+  test(
+    'a long refresh preserves a peer check-in synced after its scan',
+    () async {
+      final sync = layer.ctx.sync!;
+      remote.tables['check_ins'] = [...rows];
+      final scanned = Completer<void>();
+      final resume = Completer<void>();
+      remote.afterCheckInScan = () {
+        scanned.complete();
+        return resume.future;
+      };
+      final refresh = sync.pullJourney(_journey);
+      await scanned.future;
+      final peer = db.select(db.checkIns)
+        ..where((t) => t.id.equals('peer-new'));
+      try {
+        remote.tables['check_ins']!.add(_checkIn('peer-new', time: _later));
+        expect(await sync.syncNow(), isA<SyncOk>());
+        expect(await peer.getSingleOrNull(), isNotNull);
+      } finally {
+        resume.complete();
+        await refresh;
+      }
       expect(await peer.getSingleOrNull(), isNotNull);
-    } finally {
-      resume.complete();
-      await refresh;
-    }
-    expect(await peer.getSingleOrNull(), isNotNull);
-    // A later complete scan can still remove it after it becomes hidden.
-    remote.tables['check_ins']!.removeWhere((row) => row['id'] == 'peer-new');
-    await sync.pullJourney(_journey);
-    expect(await peer.getSingleOrNull(), isNull);
-  });
+      // A later complete scan can still remove it after it becomes hidden.
+      remote.tables['check_ins']!.removeWhere((row) => row['id'] == 'peer-new');
+      await sync.pullJourney(_journey);
+      expect(await peer.getSingleOrNull(), isNull);
+    },
+  );
 
   test(
     'legacy cursors and interrupted tied pages survive a database restart',

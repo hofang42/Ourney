@@ -55,6 +55,7 @@ class CreateFlowScreen extends ConsumerStatefulWidget {
     this.resume = false,
     this.initialWho,
     this.inviteHandle,
+    this.inviteUserId,
     super.key,
   });
 
@@ -67,6 +68,9 @@ class CreateFlowScreen extends ConsumerStatefulWidget {
 
   /// Friend username to auto-invite when creating a group journey (`?invite=`).
   final String? inviteHandle;
+
+  /// The selected friend's stable identity, when launched from their profile.
+  final String? inviteUserId;
 
   static CreateWho? parseWho(String? raw) => switch (raw) {
     'solo' => CreateWho.solo,
@@ -118,6 +122,7 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
   /// Saved in the draft so a resumed submit reuses it too (U8).
   String _clientId = const Uuid().v4();
   late String? _inviteHandle = widget.inviteHandle;
+  late String? _inviteUserId = widget.inviteUserId;
   ({String journeyId, String handle, Object error})? _failedInvitation;
 
   @override
@@ -439,7 +444,7 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
         try {
           await container
               .read(groupInviteRepositoryProvider)
-              .send(journey.id, handle: invite);
+              .send(journey.id, userId: _inviteUserId, handle: invite);
         } on Object catch (e) {
           inviteError = e;
         }
@@ -493,14 +498,21 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
       unawaited(activeJourney.select(journey.id));
       final l10n = JourneysL10n.of(context);
       final messages = [
-        if (invite != null && invite.isNotEmpty && journey.kind == JourneyKind.group && inviteError == null)
+        if (invite != null &&
+            invite.isNotEmpty &&
+            journey.kind == JourneyKind.group &&
+            inviteError == null)
           l10n.journeys_create_inviteSent(invite),
         if (settingsNotSaved) l10n.journeys_createSettingsNotSaved,
       ];
       if (messages.isNotEmpty) showJourneySnack(context, messages.join('\n'));
       if (inviteError != null) {
         setState(() {
-          _failedInvitation = (journeyId: journey.id, handle: invite!, error: inviteError!);
+          _failedInvitation = (
+            journeyId: journey.id,
+            handle: invite!,
+            error: inviteError!,
+          );
           _busy = false;
         });
         return;
@@ -527,20 +539,41 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
     try {
       // The first send may have committed before its response was lost.
       // The RPC lists only unexpired pending invitations for this group.
-      final pending = await ref.read(groupInviteAdminRepositoryProvider).sent(failed.journeyId);
+      final pending = await ref
+          .read(groupInviteAdminRepositoryProvider)
+          .sent(failed.journeyId);
       if (!mounted) return;
-      final username = failed.handle.replaceFirst(RegExp(r'^@+'), '').toLowerCase();
-      if (!pending.any((inv) => inv.invitee.username.toLowerCase() == username)) {
-        await ref.read(groupInviteRepositoryProvider).send(failed.journeyId, handle: failed.handle);
+      final username = failed.handle
+          .replaceFirst(RegExp(r'^@+'), '')
+          .toLowerCase();
+      if (!pending.any(
+        (inv) => _inviteUserId != null
+            ? inv.invitee.userId == _inviteUserId
+            : inv.invitee.username.toLowerCase() == username,
+      )) {
+        await ref
+            .read(groupInviteRepositoryProvider)
+            .send(
+              failed.journeyId,
+              userId: _inviteUserId,
+              handle: failed.handle,
+            );
       }
       if (!mounted) return;
       ref.invalidate(sentGroupInvitationsProvider(failed.journeyId));
-      showJourneySnack(context, JourneysL10n.of(context).journeys_create_inviteSent(failed.handle));
+      showJourneySnack(
+        context,
+        JourneysL10n.of(context).journeys_create_inviteSent(failed.handle),
+      );
       context.go(AppRoutes.journey(failed.journeyId));
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
-        _failedInvitation = (journeyId: failed.journeyId, handle: failed.handle, error: e);
+        _failedInvitation = (
+          journeyId: failed.journeyId,
+          handle: failed.handle,
+          error: e,
+        );
         _busy = false;
       });
     }
@@ -554,7 +587,9 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
       void openGroup() => context.go(AppRoutes.journey(failed.journeyId));
       return PopScope(
         canPop: false,
-        onPopInvokedWithResult: (didPop, _) { if (!didPop) openGroup(); },
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) openGroup();
+        },
         child: UiScaffold(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -565,9 +600,15 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
                 onBack: openGroup,
               ),
               const SizedBox(height: UiSpace.lg),
-              Text(l10n.journeys_create_inviteUnconfirmed(failed.handle), style: UiText.h2(color: context.ui.ink)),
+              Text(
+                l10n.journeys_create_inviteUnconfirmed(failed.handle),
+                style: UiText.h2(color: context.ui.ink),
+              ),
               const SizedBox(height: UiSpace.sm),
-              Text(groupErrorMessage(context, failed.error), style: UiText.body(color: context.ui.ink)),
+              Text(
+                groupErrorMessage(context, failed.error),
+                style: UiText.body(color: context.ui.ink),
+              ),
               const SizedBox(height: UiSpace.lg),
               UiButton(
                 key: const ValueKey('create-retry-invite'),
@@ -578,7 +619,9 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
               const SizedBox(height: UiSpace.sm),
               UiButton.secondary(
                 label: GroupsL10n.of(context).groups_inviteShareCode,
-                onPressed: _busy ? null : () => context.go(GroupsPaths.invite(failed.journeyId)),
+                onPressed: _busy
+                    ? null
+                    : () => context.go(GroupsPaths.invite(failed.journeyId)),
               ),
             ],
           ),
@@ -832,6 +875,7 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
       'start': _start?.toString(),
       'variant': _variant,
       'inviteHandle': _inviteHandle,
+      'inviteUserId': _inviteUserId,
     };
   }
 
@@ -846,6 +890,7 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
       }
       _reminder = d['reminder'] as String?;
       _inviteHandle = (d['inviteHandle'] as String?) ?? widget.inviteHandle;
+      _inviteUserId = d['inviteUserId'] as String?;
       form
         ..title = d['title']! as String
         ..emoji = d['emoji']! as String

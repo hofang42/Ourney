@@ -1229,12 +1229,14 @@ class SyncEngine {
     // Only these cached versions can be declared missing by the scan below.
     // An incremental pull can commit new peer check-ins between remote pages.
     final table = db.checkIns;
-    final beforeScan = (await (db.selectOnly(table)
-              ..addColumns([table.id, table.updatedAt])
-              ..where(table.journeyId.equals(journeyId) & table.uploaded.equals(true)))
-            .map((row) => (row.read(table.id)!, row.read(table.updatedAt)))
-            .get())
-        .toSet();
+    final cachedVersions = db.selectOnly(table)
+      ..addColumns([table.id, table.updatedAt])
+      ..where(table.journeyId.equals(journeyId) & table.uploaded.equals(true));
+    final beforeScan =
+        (await cachedVersions
+                .map((row) => (row.read(table.id)!, row.read(table.updatedAt)))
+                .get())
+            .toSet();
     final checkIns = await readAll('check_ins', eq: journey, onlyLive: true);
     final ids = [for (final c in checkIns) c['id'] as String];
     final metrics = await readAll('check_in_metrics', eq: journey);
