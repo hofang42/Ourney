@@ -112,10 +112,14 @@ export interface OverviewStats {
   cohort_retention: Array<{
     cohort_week: string
     cohort_size: number
-    d1_pct: number
-    d7_pct: number
-    d14_pct: number
-    d30_pct: number
+    d1_pct: number | null
+    d1_eligible?: number | null
+    d7_pct: number | null
+    d7_eligible?: number | null
+    d14_pct: number | null
+    d14_eligible?: number | null
+    d30_pct: number | null
+    d30_eligible?: number | null
   }>
   template_mix: Array<{
     template: string
@@ -925,10 +929,14 @@ export const adminApi = {
         ? raw.cohort_retention.map((c) => ({
             cohort_week: String(c.cohort_week ?? ''),
             cohort_size: Number(c.cohort_size ?? 0),
-            d1_pct: Number(c.d1_pct ?? 0),
-            d7_pct: Number(c.d7_pct ?? 0),
-            d14_pct: Number(c.d14_pct ?? 0),
-            d30_pct: Number(c.d30_pct ?? 0),
+            d1_pct: c.d1_pct == null ? null : Number(c.d1_pct),
+            d1_eligible: c.d1_eligible == null ? null : Number(c.d1_eligible),
+            d7_pct: c.d7_pct == null ? null : Number(c.d7_pct),
+            d7_eligible: c.d7_eligible == null ? null : Number(c.d7_eligible),
+            d14_pct: c.d14_pct == null ? null : Number(c.d14_pct),
+            d14_eligible: c.d14_eligible == null ? null : Number(c.d14_eligible),
+            d30_pct: c.d30_pct == null ? null : Number(c.d30_pct),
+            d30_eligible: c.d30_eligible == null ? null : Number(c.d30_eligible),
           }))
         : [],
       template_mix: Array.isArray(raw?.template_mix)

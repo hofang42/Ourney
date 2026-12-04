@@ -341,13 +341,13 @@ export function CohortHeatmap({
   cohorts: OverviewStats['cohort_retention']
 }) {
   const { lang, t } = useI18n()
-  const cellBg = (pct: number) => {
+  const cellBg = (pct: number | null) => {
     if (!pct || pct <= 0) return 'var(--fill)'
     const alpha = Math.min(0.92, Math.max(0.18, pct / 100))
     return `rgba(255, 138, 61, ${alpha.toFixed(2)})`
   }
 
-  const cellTextColor = (pct: number) => {
+  const cellTextColor = (pct: number | null) => {
     if (!pct || pct <= 0) return 'var(--muted)'
     // P1-5: On low/medium alpha (< 55%), composite over Dark Mode (#25221E) is dark brown,
     // so var(--ink) (#ECE5D8 in dark, #1A1A1A in light) guarantees >= 4.5:1 AA contrast.
@@ -367,8 +367,8 @@ export function CohortHeatmap({
           </h3>
           <p className="kpi-label">
             {t(
-              'Tỷ lệ người dùng quay lại chụp ảnh vào D1 / D7 / D14 / D30',
-              'Percentage of weekly cohort posting a live check-in on D1 / D7 / D14 / D30',
+              'Hoạt động gồm check-in, cảm xúc hoặc tin nhắn. Tỷ lệ tính trên người đã qua trọn cửa sổ ngày 1–2, 6–8, 13–15 hoặc 28–31 sau đăng ký.',
+              'Check-ins, reactions or messages during days 1–2, 6–8, 13–15 or 28–31 after signup. Each rate counts only people whose full window has elapsed.',
             )}
           </p>
         </div>
@@ -392,21 +392,19 @@ export function CohortHeatmap({
                   {fmtDateShort(c.cohort_week, lang)}
                 </td>
                 <td className="tabular">{c.cohort_size}</td>
-                {(['d1_pct', 'd7_pct', 'd14_pct', 'd30_pct'] as const).map(
-                  (k) => (
-                    <td
-                      key={k}
-                      className="tabular"
-                      style={{
-                        background: cellBg(c[k]),
-                        fontWeight: 700,
-                        color: cellTextColor(c[k]),
-                      }}
-                    >
-                      {c[k] > 0 ? `${c[k]}%` : '—'}
+                {(['d1', 'd7', 'd14', 'd30'] as const).map((period) => {
+                  const eligible = c[`${period}_eligible`]
+                  const pct = eligible ? c[`${period}_pct`] : null
+                  return (
+                    <td key={period} className="tabular" style={{
+                      background: cellBg(pct), fontWeight: 700, color: cellTextColor(pct),
+                    }}>
+                      {eligible === 0 ? t('Chưa đủ ngày', 'Pending')
+                        : pct == null ? t('Thiếu dữ liệu', 'Unavailable')
+                        : <>{pct}% <small>({eligible} {t('đủ ngày', 'eligible')})</small></>}
                     </td>
-                  ),
-                )}
+                  )
+                })}
               </tr>
             ))}
           </tbody>

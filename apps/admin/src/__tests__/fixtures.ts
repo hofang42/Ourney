@@ -154,11 +154,11 @@ export const SQL_FIXTURE_OVERVIEW: OverviewStats = {
     { step: 'social_connected', label: 'Joined Squad / Added Friend', count: 268, conversion_pct: 52.5 },
   ],
   cohort_retention: [
-    { cohort_week: '2026-10-21', cohort_size: 84, d1_pct: 78, d7_pct: 61, d14_pct: 52, d30_pct: 46 },
+    { cohort_week: '2026-10-21', cohort_size: 84, d30_eligible: 84, d1_eligible: 84, d1_pct: 78, d7_pct: 61, d14_pct: 52, d30_pct: 0 },
     { cohort_week: '2026-10-28', cohort_size: 96, d1_pct: 81, d7_pct: 64, d14_pct: 55, d30_pct: 48 },
     { cohort_week: '2026-11-04', cohort_size: 108, d1_pct: 82, d7_pct: 66, d14_pct: 58, d30_pct: 0 },
     { cohort_week: '2026-11-11', cohort_size: 110, d1_pct: 85, d7_pct: 69, d14_pct: 0, d30_pct: 0 },
-    { cohort_week: '2026-11-18', cohort_size: 114, d1_pct: 86, d7_pct: 0, d14_pct: 0, d30_pct: 0 },
+    { cohort_week: '2026-11-18', cohort_size: 114, d7_eligible: 0, d1_pct: 86, d7_pct: 0, d14_pct: 0, d30_pct: 0 },
   ],
   template_mix: [
     { template: 'weight_loss', active_journeys: 128 },
