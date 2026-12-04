@@ -468,22 +468,14 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   Future<void> _editDetails(ImportJob job) async {
     final reopened = await _runner!.reopen(job.id);
     if (reopened == null || !mounted) return;
+    final restored = [
+      for (final p in reopened.photos) await restoreDraftPhoto(p),
+    ];
+    if (!mounted) return;
     setState(() {
       _photos
         ..clear()
-        ..addAll([
-          for (final p in reopened.photos)
-            DraftPhoto(
-              id: p.id,
-              path: p.sourcePath ?? '',
-              dedupeKey: p.dedupeKey ?? 'job:${p.id}',
-              order: p.position,
-              date: p.date,
-              secondsOfDay: p.secondsOfDay,
-              offsetMinutes: p.offsetMinutes,
-              source: p.source,
-            )..caption = p.caption,
-        ]);
+        ..addAll(restored);
       _keptPaths
         ..clear()
         ..addAll([for (final p in reopened.photos) ?p.sourcePath]);

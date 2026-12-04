@@ -71,19 +71,23 @@ abstract interface class ImportPhotoPicker {
   Future<List<ImportPhoto>> recoverLost();
 }
 
-/// Fast metadata probe and fingerprint window. EXIF values may live beyond
+/// Fast metadata probe. EXIF values may live beyond
 /// this window (for example, a HEIC item's data or a TIFF string offset).
 const int _headBytes = 1024 * 1024;
 
+/// Hash the entire original in chunks, independent of the EXIF probe.
+Future<String> photoFingerprint(File file) async =>
+    'sha256:${await sha256.bind(file.openRead()).single}';
+
 /// The capture time of an image's bytes, or null (no EXIF, unreadable).
 Future<ExifMoment?> readExifMoment(Uint8List head) async =>
-    (await _readPhotoExif(head)).moment;
+    (await _readPhotoExif(readExifFromBytes(head))).moment;
 
 Future<({ExifMoment? moment, bool hasCameraExif})> _readPhotoExif(
-  Uint8List head,
+  Future<Map<String, IfdTag>> metadata,
 ) async {
   try {
-    final tags = await readExifFromBytes(head);
+    final tags = await metadata;
     String? tag(String key) => tags[key]?.printable;
     final original = tag('EXIF DateTimeOriginal');
     final moment = parseExifDateTime(
@@ -179,26 +183,16 @@ class ImagePickerImportPicker implements ImportPhotoPicker {
     final modified = await f.lastModified();
     final raf = await file.open();
     Uint8List head;
-    Uint8List tail = Uint8List(0);
     try {
       head = await raf.read(size < _headBytes ? size : _headBytes);
-      if (size > _headBytes) {
-        await raf.setPosition(size - 64 * 1024);
-        tail = await raf.read(64 * 1024);
-      }
     } finally {
       await raf.close();
     }
-    final hash = sha1.convert([
-      ...head.take(64 * 1024),
-      ...tail,
-      ...'$size'.codeUnits,
-    ]).toString();
-    var exif = await _readPhotoExif(head);
+    final hash = await photoFingerprint(file);
+    var exif = await _readPhotoExif(readExifFromBytes(head));
     if (exif.moment == null && size > head.length) {
-      // A prefix is not the complete metadata container. Read one original
-      // at a time only when needed; never infer capture time from compression.
-      exif = await _readPhotoExif(await file.readAsBytes());
+      // Some TIFF/HEIC offsets point beyond the probe. Seek in the original.
+      exif = await _readPhotoExif(readExifFromFile(file));
     }
     final name = f.name;
     return ImportPhoto(

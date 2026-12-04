@@ -17,10 +17,15 @@ reset role;
 insert into public.memberships (journey_id, user_id)
 values ('b3800000-0000-4000-8000-000000000001', '38000000-0000-4000-8000-000000000002');
 insert into public.check_ins (id, journey_id, user_id, local_date, captured_at, photo_path, thumb_path, deleted_at)
-select format('c3800000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid,
-  'b3800000-0000-4000-8000-000000000001', '38000000-0000-4000-8000-000000000002',
-  current_date, now(), format('checkins/%s.jpg', n), format('checkins/%s_t.jpg', n), now()
-from generate_series(1, 3) n;
+select id, journey_id, user_id, current_date, now(),
+  format('checkins/%s/%s/%s.jpg', journey_id, user_id, id),
+  format('checkins/%s/%s/%s_t.jpg', journey_id, user_id, id), now()
+from (
+  select format('c3800000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid as id,
+    'b3800000-0000-4000-8000-000000000001'::uuid as journey_id,
+    '38000000-0000-4000-8000-000000000002'::uuid as user_id
+  from generate_series(1, 3) n
+) fixture;
 
 set local role authenticated;
 select is((select count(*) from public.checkin_tombstones_page(now(), null, 2)), 2::bigint,

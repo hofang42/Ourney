@@ -1,15 +1,20 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ourney/features/import/data/import_draft.dart';
+import 'package:ourney/features/import/data/import_job_store.dart';
 import 'package:ourney/features/import/data/import_photo_picker.dart';
+import 'package:ourney/features/import/data/import_types.dart';
 import 'package:ourney/features/import/data/photo_dates.dart';
 import 'package:ourney/shared/time_zones.dart';
 import 'package:ourney_core/ourney_core.dart';
 import 'package:path/path.dart' as p;
 
+import '../../data/data_test_helpers.dart' show memoryDb, tempDir;
 import '../journeys/journeys_fakes.dart' show testNow, testTz;
 import 'import_fakes.dart';
 
@@ -60,6 +65,35 @@ Uint8List jpegWithExif(String dateTimeOriginal) {
     ...body.toBytes(),
     0xFF, 0xD9, // EOI
   ]);
+}
+
+// Valid 1x1 RGB PNG with uncompressed pixel data and two text chunks.
+// Only the pixel (and its checksums) changes between the two images.
+Uint8List _png(int red, int padding) {
+  final out = BytesBuilder()..add([137, 80, 78, 71, 13, 10, 26, 10]);
+  Uint8List word(int n) => (ByteData(4)..setUint32(0, n)).buffer.asUint8List();
+  void chunk(String name, List<int> data) {
+    final payload = Uint8List.fromList([...ascii.encode(name), ...data]);
+    var crc = 0xffffffff;
+    for (final b in payload) {
+      crc ^= b;
+      for (var bit = 0; bit < 8; bit++) {
+        crc = (crc >>> 1) ^ (crc.isOdd ? 0xedb88320 : 0);
+      }
+    }
+    out
+      ..add(word(data.length))
+      ..add(payload)
+      ..add(word(crc ^ 0xffffffff));
+  }
+
+  chunk('IHDR', [...word(1), ...word(1), 8, 2, 0, 0, 0]);
+  final comment = [67, 0, ...List.filled(padding, 97)];
+  chunk('tEXt', comment);
+  chunk('IDAT', ZLibEncoder(level: 0).convert([0, red, 0, 0]));
+  chunk('tEXt', comment);
+  chunk('IEND', []);
+  return out.takeBytes();
 }
 
 void main() {
@@ -416,6 +450,81 @@ void main() {
   });
 
   group('picking', () {
+    for (final padding in [65536, 600000]) {
+      test(
+        'whole-file identity survives saved and legacy drafts ($padding bytes of padding)',
+        () async {
+          final dir = tempDir();
+          final db = memoryDb();
+          final store = DriftImportJobStore(db);
+          final a = _png(17, padding);
+          final b = _png(18, padding);
+          expect(a.length, b.length);
+          expect(a.sublist(0, 65536), b.sublist(0, 65536));
+          expect(a.sublist(a.length - 65536), b.sublist(b.length - 65536));
+          final fileA = await File(p.join(dir.path, 'a.png')).writeAsBytes(a);
+          final fileB = await File(p.join(dir.path, 'b.png')).writeAsBytes(b);
+          final copy = await fileA.copy(p.join(dir.path, 'copy.png'));
+          final photos = await ImagePickerImportPicker(
+            _TestImagePicker([
+              XFile(fileA.path),
+              XFile(fileB.path),
+              XFile(copy.path),
+            ]),
+          ).pickPhotos();
+          final draft = <DraftPhoto>[];
+          final result = addPickedPhotos(
+            draft,
+            photos,
+            now: testNow,
+            today: today,
+          );
+          expect((result.added, result.duplicates), (2, 1));
+
+          // Persist one original, first with its current key and then with
+          // the exact sampled hash written by the previous picker.
+          final sampled = sha1.convert([
+            ...a.take(65536),
+            if (a.length > 1024 * 1024) ...a.skip(a.length - 65536),
+            ...a.length.toString().codeUnits,
+          ]);
+          for (final key in [draft.first.dedupeKey, 'h:$sampled']) {
+            final saved = DraftPhoto(
+              id: 'first',
+              path: fileA.path,
+              dedupeKey: key,
+              date: today,
+              order: 0,
+            )..caption = 'kept';
+            await store.create(
+              buildImportJob(
+                id: 'job',
+                ownerId: 'me',
+                title: 'Trip',
+                type: importTypes.first,
+                layout: 'memory',
+                continues: false,
+                timezone: 'UTC',
+                photos: [saved],
+                now: testNow,
+              ),
+            );
+            final stored = (await store.get('job'))!.photos.single;
+            expect(stored.dedupeKey, key);
+            final reopened = [await restoreDraftPhoto(stored)];
+            expect(reopened.single.caption, 'kept');
+            final repick = addPickedPhotos(
+              reopened,
+              [photos[1], photos[2]],
+              now: testNow,
+              today: today,
+            );
+            expect((repick.added, repick.duplicates), (1, 1));
+            expect(reopened.first.dedupeKey, draft.first.dedupeKey);
+          }
+        },
+      );
+    }
     test('a cancelled pick does not report date reading progress', () async {
       final picker = ImagePickerImportPicker(_TestImagePicker([]));
       final picked = await picker.pickPhotos(

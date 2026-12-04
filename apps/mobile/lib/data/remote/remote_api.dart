@@ -9,6 +9,32 @@ import 'package:ourney_core/ourney_core.dart' show mediaBucket;
 /// A row as returned by PostgREST (snake_case keys, ISO timestamps).
 typedef RemoteRow = Map<String, dynamic>;
 
+/// Inclusive timestamp for the first page, or the exclusive (timestamp, PK)
+/// of the last row consumed. Keep server microseconds intact.
+class PullPage {
+  const PullPage({this.since, this.keys = const []});
+
+  final String? since;
+  final List<String> keys;
+
+  static List<String> keyColumns(String table) => switch (table) {
+    'memberships' => const ['journey_id', 'user_id'],
+    'reactions' => const ['checkin_id', 'user_id'],
+    'blocks' => const ['blocker_id', 'blocked_id'],
+    'check_in_metrics' || 'check_in_extras' => const ['checkin_id'],
+    'journeys' ||
+    'profiles' ||
+    'check_ins' ||
+    'checkin_tombstones' => const ['id'],
+    _ => throw ArgumentError.value(table, 'table'),
+  };
+
+  factory PullPage.after(String table, RemoteRow row) => PullPage(
+    since: row['updated_at'] as String,
+    keys: [for (final col in keyColumns(table)) row[col] as String],
+  );
+}
+
 /// Private bucket of chat photos (v1.3, docs/contracts/sharing.md). Object
 /// keys keep the `messages/` prefix: `messages/{conversation}/{sender}/{id}.jpg`.
 const String messagesBucket = 'messages';
@@ -67,12 +93,12 @@ abstract interface class RemoteApi {
 
   // --- Database ---------------------------------------------------------------
   /// `select * from [table]` with equality / `in` filters, optionally only
-  /// rows with `updated_at >= updatedSince`, ordered by `updated_at` asc.
+  /// rows from [page], ordered by update time and the table's primary key.
   Future<List<RemoteRow>> select(
     String table, {
     Map<String, Object> eq = const {},
     Map<String, List<Object>> inList = const {},
-    String? updatedSince,
+    PullPage? page,
     bool onlyLive = false,
     int? limit,
   });

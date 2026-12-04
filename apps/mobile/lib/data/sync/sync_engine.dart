@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show min;
 
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, listEquals;
 import 'package:ourney_core/ourney_core.dart';
 import 'package:path/path.dart' as p;
 
@@ -947,15 +948,15 @@ class SyncEngine {
     Map<String, Object> eq = const {},
     Future<void> Function()? onPage,
   }) => _pullPaged(
-    eq.isEmpty ? table : '$table?${eq.keys.join(',')}',
-    (since) =>
-        remote.select(table, eq: eq, updatedSince: since, limit: pullPageSize),
+    table,
+    (page) => remote.select(table, eq: eq, page: page, limit: pullPageSize),
     (rows) async {
       await onPage?.call();
       for (final r in rows) {
         await apply(r);
       }
     },
+    cursorKey: eq.isEmpty ? table : '$table?${eq.keys.join(',')}',
   );
 
   /// Other members' check-ins that were deleted, hidden (author left or was
@@ -963,9 +964,10 @@ class SyncEngine {
   /// to their author only; everybody else gets ids from this RPC.
   Future<void> _pullTombstones() => _pullPaged(
     tombstoneCursorKey,
-    (since) async {
-      final res = await remote.rpc('checkin_tombstones', {
-        'since': since,
+    (page) async {
+      final res = await remote.rpc('checkin_tombstones_page', {
+        'since': page.since,
+        'after_id': page.keys.firstOrNull,
         'lim': pullPageSize,
       });
       return [
@@ -987,22 +989,15 @@ class SyncEngine {
   /// not lost behind the cursor.
   Future<void> _pullMetrics(Set<String> pending) => _pullPaged(
     'check_in_metrics',
-    (since) => remote.select(
-      'check_in_metrics',
-      updatedSince: since,
-      limit: pullPageSize,
-    ),
+    (page) =>
+        remote.select('check_in_metrics', page: page, limit: pullPageSize),
     (rows) => _applyCompanions(rows, pending, store.applyMetric),
   );
 
   /// `check_in_extras` (own extras, and others' unless they hide them).
   Future<void> _pullExtras(Set<String> pending, String me) => _pullPaged(
     'check_in_extras',
-    (since) => remote.select(
-      'check_in_extras',
-      updatedSince: since,
-      limit: pullPageSize,
-    ),
+    (page) => remote.select('check_in_extras', page: page, limit: pullPageSize),
     (rows) =>
         _applyCompanions(rows, pending, (r) => store.applyExtras(r, me: me)),
   );
@@ -1045,37 +1040,70 @@ class SyncEngine {
     });
   }
 
-  /// Cursor-paged pull: [fetch] gets rows with `updated_at >= since`
-  /// (ascending), [applyPage] stores one page (in one guarded transaction
-  /// with its cursor).
+  /// Continue until the server returns no rows. Its cap may be smaller than
+  /// our requested limit. Both incremental pulls and full refreshes use the
+  /// same strict keyset boundary.
+  Stream<({List<RemoteRow> rows, PullPage next})> _pages(
+    String table,
+    Future<List<RemoteRow>> Function(PullPage) fetch,
+    void Function() check, {
+    PullPage start = const PullPage(),
+  }) async* {
+    var page = start;
+    while (true) {
+      check();
+      final rows = await fetch(page);
+      check();
+      if (rows.isEmpty) return;
+      final next = PullPage.after(table, rows.last);
+      if (next.since == page.since && listEquals(next.keys, page.keys)) {
+        throw const OurneyException(OurneyErrorCode.invalid);
+      }
+      yield (rows: rows, next: next);
+      page = next;
+    }
+  }
+
   Future<void> _pullPaged(
-    String key,
-    Future<List<RemoteRow>> Function(String? since) fetch,
-    Future<void> Function(List<RemoteRow> rows) applyPage,
-  ) async {
-    var cursor = await db.readCursor(key);
-    var since = cursor == null
-        ? null
-        : DateTime.parse(cursor)
+    String table,
+    Future<List<RemoteRow>> Function(PullPage) fetch,
+    Future<void> Function(List<RemoteRow> rows) applyPage, {
+    String? cursorKey,
+  }) async {
+    final key = cursorKey ?? table;
+    final stored = await db.readCursor(key);
+    // A completed scan (including old clients) stores a timestamp. Replay
+    // its overlap for late commits. A scan interrupted between pages stores
+    // the exact boundary atomically with the rows already applied.
+    var start = const PullPage();
+    String? checkpointTime;
+    if (stored != null) {
+      if (stored.startsWith('[')) {
+        final values = (jsonDecode(stored) as List).cast<String>();
+        checkpointTime = values.first;
+        start = PullPage(since: checkpointTime, keys: values.sublist(1));
+      } else {
+        start = PullPage(
+          since: DateTime.parse(stored)
               .toUtc()
               .subtract(pullOverlap)
-              .toIso8601String();
-    while (true) {
-      _checkRun();
-      final rows = await fetch(since);
-      _checkRun();
-      if (rows.isEmpty) return;
-      final last = rows.last['updated_at'] as String?;
-      await _write(() async {
-        await applyPage(rows);
-        if (last != null) await db.writeCursor(key, last);
-      });
-      if (last == null) return;
-      final advanced = last != cursor;
-      cursor = last;
-      if (rows.length < pullPageSize || !advanced) return;
-      since = DateTime.parse(last).toUtc().toIso8601String();
+              .toIso8601String(),
+        );
+      }
     }
+    await for (final page in _pages(table, fetch, _checkRun, start: start)) {
+      await _write(() async {
+        await applyPage(page.rows);
+        _checkRun();
+        await db.writeCursor(
+          key,
+          jsonEncode([page.next.since, ...page.next.keys]),
+        );
+      });
+      checkpointTime = page.next.since;
+    }
+    final completed = checkpointTime;
+    if (completed != null) await _write(() => db.writeCursor(key, completed));
   }
 
   /// An outbox item was given up on or discarded: the pull skipped server
@@ -1162,42 +1190,52 @@ class SyncEngine {
     if (journeys.isEmpty) {
       // Never purge a journey that exists only here: any queue row (live or
       // dead, e.g. its own create_journey) or an unsent check-in keeps it.
-      if (!await _hasQueuedWork(journeyId)) {
-        await db.transaction(() async {
-          _checkSession(epoch, me);
+      await db.transaction(() async {
+        check();
+        if (!await _hasQueuedWork(journeyId)) {
           await store.purgeJourney(journeyId);
-        });
-      }
+        }
+        check();
+      });
       notifyChanged();
       return;
     }
-    final members = await remote.select(
-      'memberships',
-      eq: {'journey_id': journeyId},
-    );
-    check();
-    final checkIns = await remote.select(
-      'check_ins',
-      eq: {'journey_id': journeyId},
-      onlyLive: true,
-    );
-    check();
+    Future<List<RemoteRow>> readAll(
+      String table, {
+      Map<String, Object> eq = const {},
+      Map<String, List<Object>> inList = const {},
+      bool onlyLive = false,
+    }) async {
+      final rows = <RemoteRow>[];
+      await for (final page in _pages(
+        table,
+        (cursor) => remote.select(
+          table,
+          eq: eq,
+          inList: inList,
+          onlyLive: onlyLive,
+          limit: pullPageSize,
+          page: cursor,
+        ),
+        check,
+      )) {
+        rows.addAll(page.rows);
+      }
+      return rows;
+    }
+
+    final journey = {'journey_id': journeyId};
+    final members = await readAll('memberships', eq: journey);
+    final checkIns = await readAll('check_ins', eq: journey, onlyLive: true);
     final ids = [for (final c in checkIns) c['id'] as String];
-    final metrics = await remote.select(
-      'check_in_metrics',
-      eq: {'journey_id': journeyId},
-    );
-    check();
-    final extras = await remote.select(
-      'check_in_extras',
-      eq: {'journey_id': journeyId},
-    );
+    final metrics = await readAll('check_in_metrics', eq: journey);
+    final extras = await readAll('check_in_extras', eq: journey);
     final reactions = <RemoteRow>[];
     for (var i = 0; i < ids.length; i += 100) {
       check();
       final chunk = ids.sublist(i, i + 100 > ids.length ? ids.length : i + 100);
       reactions.addAll(
-        await remote.select(
+        await readAll(
           'reactions',
           inList: {'checkin_id': chunk},
           onlyLive: true,
@@ -1208,7 +1246,7 @@ class SyncEngine {
     await db.transaction(() async {
       _checkSession(epoch, me);
       // Read pending inside the transaction so edits, membership toggles,
-      // check-ins or reactions queued while the 6 HTTP calls were in flight
+      // check-ins or reactions queued while fetching the pages
       // are never overwritten or deleted (FS-10).
       final freshPending = await outbox.pendingKeys();
       final journeyRow = journeys.first;
@@ -1226,18 +1264,21 @@ class SyncEngine {
         await store.applyMembership(m, me: me);
       }
       final live = ids.toSet();
-      // PostgREST caps a response at 1000 rows: a capped list is not the
-      // whole journey, so it must not decide what was deleted remotely.
-      final stale = checkIns.length >= pullPageSize
-          ? const <CheckInRow>[]
-          : await (db.select(db.checkIns)..where(
-                  (t) =>
-                      t.journeyId.equals(journeyId) &
-                      t.uploaded.equals(true) &
-                      t.id.isNotIn(live),
-                ))
-                .get();
-      await store.deleteCheckIns(stale);
+      final cached =
+          await (db.select(db.checkIns)..where(
+                (t) => t.journeyId.equals(journeyId) & t.uploaded.equals(true),
+              ))
+              .get();
+      final stale = [
+        for (final c in cached)
+          if (!live.contains(c.id) && !freshPending.contains(checkInKey(c.id)))
+            c,
+      ];
+      for (var i = 0; i < stale.length; i += 100) {
+        await store.deleteCheckIns(
+          stale.sublist(i, min(i + 100, stale.length)),
+        );
+      }
       for (final c in checkIns) {
         await store.applyCheckIn(c, freshPending);
       }
@@ -1250,13 +1291,18 @@ class SyncEngine {
       final liveReactions = {
         for (final r in reactions) '${r['checkin_id']}|${r['user_id']}',
       };
+      final journeyIds = db.selectOnly(db.checkIns)
+        ..addColumns([db.checkIns.id])
+        ..where(db.checkIns.journeyId.equals(journeyId));
       final local = await (db.select(
         db.reactions,
-      )..where((t) => t.checkInId.isIn(ids))).get();
+      )..where((t) => t.checkInId.isInQuery(journeyIds))).get();
       for (final r in local) {
         final mine =
             r.userId == me && freshPending.contains(reactionKey(r.checkInId));
-        if (!mine && !liveReactions.contains('${r.checkInId}|${r.userId}')) {
+        if (live.contains(r.checkInId) &&
+            !mine &&
+            !liveReactions.contains('${r.checkInId}|${r.userId}')) {
           await (db.delete(db.reactions)..where(
                 (t) =>
                     t.checkInId.equals(r.checkInId) & t.userId.equals(r.userId),
@@ -1267,6 +1313,7 @@ class SyncEngine {
       for (final r in reactions) {
         await store.applyReaction(r, freshPending, me: me);
       }
+      check();
     });
     notifyChanged();
   }

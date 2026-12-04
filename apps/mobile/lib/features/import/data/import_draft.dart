@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:ourney_core/ourney_core.dart';
 import 'package:uuid/uuid.dart';
 
@@ -50,6 +52,34 @@ class DraftPhoto {
     offsetMinutes = null;
     source = PhotoDateSource.manual;
   }
+}
+
+/// Restore identity from the kept original for jobs written before full-file
+/// hashes. If the original disappeared, keep the draft editable and allow a
+/// re-pick rather than discarding a photo on the strength of a sampled hash.
+Future<DraftPhoto> restoreDraftPhoto(ImportJobPhoto photo) async {
+  final path = photo.sourcePath;
+  var key = photo.dedupeKey ?? 'job:${photo.id}';
+  if (!key.startsWith('h:sha256:')) {
+    key = 'job:${photo.id}';
+    if (path != null && path.isNotEmpty) {
+      try {
+        key = 'h:${await photoFingerprint(File(path))}';
+      } on FileSystemException {
+        // The original can be missing after a failed preparation.
+      }
+    }
+  }
+  return DraftPhoto(
+    id: photo.id,
+    path: path ?? '',
+    dedupeKey: key,
+    order: photo.position,
+    date: photo.date,
+    secondsOfDay: photo.secondsOfDay,
+    offsetMinutes: photo.offsetMinutes,
+    source: photo.source,
+  )..caption = photo.caption;
 }
 
 /// Result of adding a pick to the list.
