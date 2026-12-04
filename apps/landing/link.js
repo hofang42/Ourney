@@ -25,6 +25,7 @@
       back_home: 'Về trang chủ Ourney',
       copy_code: 'Sao chép mã',
       copy_done: 'Đã sao chép mã',
+      copy_manual: 'Hãy chọn và sao chép mã này thủ công',
       fallback_title: 'Chưa có ứng dụng Ourney trên máy?',
       fallback_title_p: 'Bắt đầu Ngày 1 của riêng bạn trên Ourney',
       fallback_android: 'Tải APK',
@@ -116,6 +117,7 @@
       back_home: 'Back to Ourney home',
       copy_code: 'Copy code',
       copy_done: 'Code copied',
+      copy_manual: 'Select and copy this code manually',
       fallback_title: 'Don’t have Ourney on your phone yet?',
       fallback_title_p: 'Start your own Day 1 on Ourney',
       fallback_android: 'Download APK',
@@ -978,6 +980,7 @@
 
   /* --- 10. Render Squad Page (/j/:code, /join/:code) --- */
   let codeCopied = false;
+  let manualCopy = false;
   let copyResetTimer = null;
   let squadPageState = 'idle'; // 'loading' | 'loaded' | 'fallback' | 'expired' | 'full' | 'invalid'
   let loadedSquadData = null;
@@ -1192,36 +1195,55 @@
 
     if (copyBtn) {
       copyBtn.addEventListener('click', async () => {
-        codeCopied = true;
+        if (copyBtn.disabled) return;
+        copyBtn.disabled = true;
         clearTimeout(copyResetTimer);
+        let copied = false;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(route.value);
+            copied = true;
+          } else {
+            const field = document.createElement('textarea');
+            field.value = route.value;
+            field.readOnly = true;
+            field.style.cssText = 'position:fixed;opacity:0';
+            document.body.appendChild(field);
+            try {
+              field.select();
+              copied = document.execCommand('copy');
+            } finally {
+              field.remove();
+            }
+          }
+        } catch { /* Offer manual copying when the browser denies access. */ }
+        copyBtn.disabled = false;
+        codeCopied = copied;
+        manualCopy = !copied;
         const dict = COPY[curLang];
-        if (copyLabel) copyLabel.textContent = dict.copy_done;
-        if (copyIconDefault) copyIconDefault.setAttribute('hidden', '');
-        if (copyIconDone) copyIconDone.removeAttribute('hidden');
-        if (copyLiveMsg) copyLiveMsg.textContent = `${dict.copy_done}: ${route.value}`;
-
+        if (copyLabel) copyLabel.textContent = copied ? dict.copy_done : dict.copy_code;
+        copyIconDefault?.toggleAttribute('hidden', copied);
+        copyIconDone?.toggleAttribute('hidden', !copied);
+        if (copyLiveMsg) {
+          copyLiveMsg.classList.toggle('sr', copied);
+          copyLiveMsg.textContent = (copied ? dict.copy_done : dict.copy_manual) + ': ' + route.value;
+        }
+        const field = $('manual-copy-code');
+        field.hidden = copied;
+        if (!copied) {
+          field.value = route.value;
+          field.setAttribute('aria-label', dict.j_code_label);
+          field.focus();
+          field.select();
+          return;
+        }
         copyResetTimer = setTimeout(() => {
           codeCopied = false;
           if (copyLabel) copyLabel.textContent = COPY[curLang].copy_code;
-          if (copyIconDone) copyIconDone.setAttribute('hidden', '');
-          if (copyIconDefault) copyIconDefault.removeAttribute('hidden');
+          copyIconDone?.setAttribute('hidden', '');
+          copyIconDefault?.removeAttribute('hidden');
+          if (copyLiveMsg) copyLiveMsg.textContent = '';
         }, 2400);
-
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(route.value);
-          } else {
-            const ta = document.createElement('textarea');
-            ta.value = route.value;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            ta.remove();
-          }
-        } catch (e) {}
       });
     }
 
@@ -1851,6 +1873,8 @@
       renderSquadState();
       const copyLabel = $('copy-code-label');
       if (copyLabel) copyLabel.textContent = codeCopied ? dict.copy_done : dict.copy_code;
+      if (manualCopy || codeCopied) $('copy-live-msg').textContent = (manualCopy ? dict.copy_manual : dict.copy_done) + ': ' + route.value;
+      if (manualCopy) $('manual-copy-code').setAttribute('aria-label', dict.j_code_label);
     } else if (route.kind === 'journey') {
       if (loadedJourneyData) {
         renderPublicJourneyData(loadedJourneyData);

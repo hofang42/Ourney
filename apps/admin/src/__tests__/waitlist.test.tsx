@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -22,6 +22,25 @@ describe('WaitlistPage, Per-Row Resend Feedback (UX-11), and CSV Protection', ()
     vi.spyOn(adminApi, 'listWaitlist').mockResolvedValue(
       SQL_FIXTURE_WAITLIST_LIST,
     )
+  })
+
+  it.each([false, true])('keeps the current search when a stale request completes (failure=%s)', async (failure) => {
+    let finish!: () => void
+    vi.mocked(adminApi.listWaitlist).mockImplementation(async (query) => {
+      if (query.p_search === 'a') {
+        return new Promise((resolve, reject) => {
+          finish = () => failure ? reject(new Error('outdated error')) : resolve(SQL_FIXTURE_WAITLIST_LIST)
+        })
+      }
+      return { total: 1, items: [{ ...SQL_FIXTURE_WAITLIST_LIST.items[0], email: 'current@example.com' }] }
+    })
+    render(<MemoryRouter><I18nProvider initialLang="en"><WaitlistPage admin={SQL_FIXTURE_OWNER} /></I18nProvider></MemoryRouter>)
+    const user = userEvent.setup()
+    await user.type(screen.getByRole('textbox'), 'ab')
+    await screen.findByText('current@example.com')
+    await act(async () => { finish() })
+    expect(screen.getByText('current@example.com')).toBeInTheDocument()
+    expect(screen.queryByText(/outdated error/i)).toBeNull()
   })
 
   it('builds UTF-8 BOM CSV string and neutralizes formula injection prefixes (=, +, -, @, |, tab, cr, lf, leading spaces) (F-24)', () => {

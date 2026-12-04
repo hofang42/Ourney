@@ -26,7 +26,7 @@ Ourney giúp bạn ghi lại những việc muốn giữ đều bằng một t�
 
 ## Cài đặt
 
-Phiên bản hiện tại: **`v1.2.2`** (`1.2.2+5`).
+Xem phiên bản và tệp cài đặt tại [bản phát hành chính thức mới nhất](https://github.com/hofang42/Ourney/releases/latest).
 
 - **Android:** tải trực tiếp [ourney.tech/Ourney.apk](https://ourney.tech/Ourney.apk) rồi mở tệp để cài. Nếu Google Play Protect hiện cảnh báo vì bản beta chưa lên Play Store, chọn *Chi tiết khác* → *Vẫn cài đặt*.
 - **iOS:** đăng ký danh sách chờ beta trên [ourney.tech](https://ourney.tech). Nếu muốn cài thử sớm bằng máy tính, tải `Ourney-unsigned.ipa` ở trang [Releases](https://github.com/hofang42/Ourney/releases) và tự ký bằng Apple ID miễn phí theo hướng dẫn trong [docs/platform/ios.md](docs/platform/ios.md).
@@ -148,7 +148,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) chạy 5 job trên m
 | `core` | `dart pub get && dart analyze && dart test` | `packages/ourney_core` |
 | `mobile` | `flutter pub get && dart run build_runner build -d && dart run tool/gen_l10n.dart && flutter analyze && dart analyze && flutter test` | `apps/mobile` |
 | `admin` | `npm ci && npm run typecheck && npm run lint && npm test && npm run build` | `apps/admin` |
-| `supabase` | `deno run --allow-read supabase/scripts/check-streak-vectors.ts && deno check supabase/functions/*/index.ts && deno test supabase/functions/public-journey/index_test.ts && supabase test db` | Thư mục gốc |
+| `supabase` | `deno run --allow-read supabase/scripts/check-streak-vectors.ts && deno check supabase/functions/*/index.ts && deno test --allow-env=ADMIN_ALLOWED_ORIGINS supabase/functions && supabase test db` | Thư mục gốc |
 | `tooling` | `node scripts/release/metadata.mjs lint && find scripts -name '*.sh' -print0 \| xargs -0 shellcheck && bash scripts/tests/run.sh` | Thư mục gốc |
 
 Lưu ý: các tệp sinh tự động (`*.g.dart`, l10n) được commit cùng mã nguồn; luôn chạy cả `dart analyze` trong `apps/mobile` để kích hoạt `riverpod_lint`.

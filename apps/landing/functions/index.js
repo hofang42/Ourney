@@ -207,7 +207,6 @@ const EN = {
       "title": "Learn English",
       "desc": "Study photos along your path.",
       "chips": [
-        "Squad",
         "3 palettes",
         "With friends"
       ],
@@ -219,7 +218,6 @@ const EN = {
       "title": "Morning run",
       "desc": "Run photos with distance and pace.",
       "chips": [
-        "Training",
         "3 palettes",
         "With friends"
       ],
@@ -231,7 +229,6 @@ const EN = {
       "title": "Saigon eats",
       "desc": "One day, one film frame.",
       "chips": [
-        "Memories",
         "3 palettes",
         "With friends"
       ],
@@ -243,7 +240,6 @@ const EN = {
       "title": "Body trend",
       "desc": "See the trend, hide your weight.",
       "chips": [
-        "Quiet",
         "3 palettes"
       ],
       "alt": "Body trend layout detail in Ourney, version 1.2.8"
@@ -254,7 +250,6 @@ const EN = {
       "title": "Just us two",
       "desc": "Who took a photo today?",
       "chips": [
-        "Couple",
         "3 palettes",
         "With friends"
       ],
@@ -266,7 +261,6 @@ const EN = {
       "title": "Custom",
       "desc": "Your habit, month by month.",
       "chips": [
-        "Minimal",
         "3 palettes",
         "With friends"
       ],
@@ -289,6 +283,13 @@ export async function onRequestGet(context) {
     .on('title', { element(el) { el.setInnerContent(EN.title, { html: false }); } })
     .on('#link-canonical', { element(el) { el.setAttribute('href', EN.og_url); } })
     .on('[data-i18n]', { element(el) { const value=EN[el.getAttribute('data-i18n')]; if(typeof value==='string') el.setInnerContent(value,{html:false}); } });
+  const journey = EN.__journeys[0];
+  for (const field of ["kind", "title", "desc"]) {
+    rewriter.on("#j-" + field, { element(el) { el.setInnerContent(journey[field]); } });
+  }
+  journey.chips.forEach((chip, i) => {
+    rewriter.on("#j-chips > span:nth-child(" + (i + 1) + ")", { element(el) { el.setInnerContent(chip); } });
+  });
   for (const [attribute,target] of [['data-i18n-aria','aria-label'],['data-i18n-alt','alt'],['data-i18n-placeholder','placeholder']]) {
     rewriter.on(`[${attribute}]`,{element(el){const value=EN[el.getAttribute(attribute)];if(typeof value==='string')el.setAttribute(target,value);}});
   }

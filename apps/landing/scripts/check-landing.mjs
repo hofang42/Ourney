@@ -218,3 +218,46 @@ test(`${engine} keeps the waitlist email field single-line in both responsive th
     }
   }
 });
+
+test('first journey matches the rendered language before and after hydration', async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  for (const [lang, expected] of [
+    ['en', ['Squad','Learn English','Study photos along your path.','3 palettes','With friends']],
+    ['vi', ['Rủ rê','Học tiếng Anh','Ảnh buổi học nối thành lộ trình.','3 bảng màu','Cùng nhóm']],
+  ]) {
+    for (const javaScriptEnabled of [false, true]) {
+      const context = await landingContext(browser, {javaScriptEnabled});
+      const page = await context.newPage();
+      await page.goto(site + '/?lang=' + lang);
+      assert.deepEqual(await page.locator('#j-kind,#j-title,#j-desc,#j-chips .j-chip').allTextContents(), expected);
+      await context.close();
+    }
+  }
+});
+
+test('invite copy reports the browser result and offers a selected code on failure', async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const context = await landingContext(browser);
+  const page = await context.newPage();
+  await page.route(site + '/j/ABCD1234*', route => route.fulfill({contentType:'text/html', path:fileURLToPath(new URL('j.html', root))}));
+  await page.goto(site + '/j/ABCD1234?lang=en');
+  for (const mode of ['denied', 'fallback-false', 'fallback-true', 'allowed']) {
+    await page.evaluate(mode => {
+      Object.defineProperty(navigator, 'clipboard', { configurable:true, value:mode.startsWith('fallback') ? undefined : {
+        async writeText() { if (mode === 'denied') throw new Error('denied'); }
+      }});
+      document.execCommand = () => mode === 'fallback-true';
+    }, mode);
+    await page.locator('#copy-code-btn').click();
+    const live = page.locator('#copy-live-msg');
+    if (mode === 'denied' || mode === 'fallback-false') {
+      await live.filter({hasText:'manually'}).waitFor({state:'visible'});
+      assert.equal(await page.locator('#manual-copy-code').evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd)), 'ABCD1234');
+    } else {
+      assert.equal(await live.textContent(), 'Code copied: ABCD1234');
+      assert.equal(await page.locator('#manual-copy-code').isVisible(), false);
+    }
+  }
+});

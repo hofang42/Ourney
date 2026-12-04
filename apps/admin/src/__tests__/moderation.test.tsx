@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -35,6 +35,31 @@ describe('ModerationPage & Action Gating (UX-28)', () => {
       }
       return SQL_FIXTURE_MODERATION_DETAIL
     })
+  })
+
+  it('ignores stale detail and media when another report is selected', async () => {
+    let finishDetail!: (value: typeof SQL_FIXTURE_MODERATION_DETAIL) => void
+    let finishMedia!: (value: typeof SQL_FIXTURE_REVEAL_MEDIA) => void
+    vi.spyOn(adminApi, 'revealReportedMedia').mockImplementationOnce(() =>
+      new Promise(resolve => { finishMedia = resolve }),
+    )
+    render(<MemoryRouter><I18nProvider initialLang="en"><ModerationPage /></I18nProvider></MemoryRouter>)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Reveal Reported Media/i }))
+    vi.mocked(adminApi.getModerationItem).mockImplementationOnce(() =>
+      new Promise(resolve => { finishDetail = resolve }),
+    )
+    await user.click(screen.getAllByRole('row')[2])
+    expect(screen.queryByRole('button', { name: /Remove Content/i })).toBeNull()
+    await user.click(screen.getAllByRole('row')[1])
+    await screen.findByText('Reported check-in caption text only')
+    await act(async () => {
+      finishDetail({ ...SQL_FIXTURE_MODERATION_DETAIL, id: 'mq-02', note: 'stale report' })
+      finishMedia(SQL_FIXTURE_REVEAL_MEDIA)
+    })
+    expect(screen.queryByText('stale report')).toBeNull()
+    expect(screen.queryByAltText(/Reported media/i)).toBeNull()
+    expect(screen.getByText('Reported check-in caption text only')).toBeInTheDocument()
   })
 
   it('displays server summary KPIs, 24h SLA countdown, gated Reveal Reported Media flow, disables Remove Content on user-only reports with tooltip, and gates resolved reports behind Reopen Review (UX-28)', async () => {
