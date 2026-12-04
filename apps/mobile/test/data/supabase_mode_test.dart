@@ -29,7 +29,7 @@ class _HeldPullRemote extends FakeRemoteApi {
     String table, {
     Map<String, Object> eq = const {},
     Map<String, List<Object>> inList = const {},
-    String? updatedSince,
+    PullPage? page,
     bool onlyLive = false,
     int? limit,
   }) async {
@@ -41,7 +41,7 @@ class _HeldPullRemote extends FakeRemoteApi {
       table,
       eq: eq,
       inList: inList,
-      updatedSince: updatedSince,
+      page: page,
       onlyLive: onlyLive,
       limit: limit,
     );
@@ -756,9 +756,9 @@ void main() {
       expect(await cached(), isNotNull);
 
       final sinceArgs = <Object?>[];
-      remote.rpcHandlers['checkin_tombstones'] = (p) {
+      remote.rpcHandlers['checkin_tombstones_page'] = (p) {
         sinceArgs.add(p['since']);
-        return p['since'] == null
+        return p['since'] == null || p['after_id'] != null
             ? null
             : [
                 {
@@ -778,7 +778,7 @@ void main() {
         isFalse,
         reason: 'cached media evicted',
       );
-      expect(sinceArgs.last, '2026-10-16T02:59:00.000Z');
+      expect(sinceArgs[sinceArgs.length - 2], '2026-10-16T02:59:00.000Z');
       expect(
         await db.readCursor(tombstoneCursorKey),
         '2026-10-16T04:00:00+00:00',
@@ -1119,7 +1119,7 @@ void main() {
     await layer.auth.verifyOtp('linh@example.com', '123456');
     await Future<void>.delayed(Duration.zero);
     expect(
-      remote.callsOf('rpc').where((c) => c.target == 'checkin_tombstones'),
+      remote.callsOf('rpc').where((c) => c.target == 'checkin_tombstones_page'),
       isEmpty,
       reason: 'H1: no pull sync before profile setup completes',
     );
@@ -1310,6 +1310,37 @@ void main() {
         await client.dispose();
         await server.close(force: true);
       });
+    });
+
+    test('paged selects send the full primary key order and strict continuation', () async {
+      handler = (method, path, query, body) => (status: 200, body: []);
+      const time = '2026-10-16T05:00:00.123456+00:00';
+      const id = 'eeeeeeee-0000-4000-8000-000000000001';
+      for (final (table, columns) in [
+        ('check_ins', ['id']),
+        ('memberships', ['journey_id', 'user_id']),
+        ('blocks', ['blocker_id', 'blocked_id']),
+        ('check_in_metrics', ['checkin_id']),
+        ('check_in_extras', ['checkin_id']),
+        ('reactions', ['checkin_id', 'user_id']),
+      ]) {
+        await api.select(table, page: const PullPage(since: time), limit: 1000);
+        final first = Uri.splitQueryString(requests.last.query);
+        expect(first['updated_at'], 'gte.$time');
+        expect(first['order']!.split(','),
+            [for (final k in ['updated_at', ...columns]) '$k.asc.nullslast']);
+
+        await api.select(table,
+            page: PullPage(since: time, keys: [id, if (columns.length == 2) me]),
+            limit: 1000);
+        final next = Uri.splitQueryString(requests.last.query);
+        final k = columns.first;
+        final tail = columns.length == 2
+            ? ',and(updated_at.eq.$time,$k.eq.$id,${columns.last}.gt.$me)'
+            : '';
+        expect(next['or'], '(updated_at.gt.$time,and(updated_at.eq.$time,$k.gt.$id)$tail)');
+        expect(next['order'], first['order']);
+      }
     });
 
     test(

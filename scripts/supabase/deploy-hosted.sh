@@ -267,6 +267,9 @@ supabase functions deploy storage-purge-sweep --project-ref "$SUPABASE_PROJECT_R
 echo "==> Deploying function waitlist-signup (anonymous access)"
 supabase functions deploy waitlist-signup --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
 
+echo "==> Deploying function notify-moderation (webhook token)"
+supabase functions deploy notify-moderation --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
+
 # admin-action: authenticated admin side-effects (verifies caller JWT + admin.me(); see docs/runbooks/admin-dashboard.md).
 echo "==> Deploying function admin-action"
 supabase functions deploy admin-action --project-ref "$SUPABASE_PROJECT_REF"

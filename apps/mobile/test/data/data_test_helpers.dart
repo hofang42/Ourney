@@ -116,6 +116,7 @@ class FakeRemoteApi implements RemoteApi {
 
   String? userId;
   final calls = <RemoteCall>[];
+  final pageCaps = <String, int>{};
   final tables = <String, List<RemoteRow>>{};
   final rpcHandlers = <String, Object? Function(Map<String, dynamic>)>{};
   final uploaded = <String, List<int>>{};
@@ -245,26 +246,51 @@ class FakeRemoteApi implements RemoteApi {
     String table, {
     Map<String, Object> eq = const {},
     Map<String, List<Object>> inList = const {},
-    String? updatedSince,
+    PullPage? page,
     bool onlyLive = false,
     int? limit,
   }) async {
-    await _maybeFail('select', table, {'eq': eq, 'since': updatedSince});
-    final since = updatedSince == null ? null : DateTime.parse(updatedSince);
+    await _maybeFail('select', table, {
+      'eq': eq,
+      'since': page?.since,
+      'keys': page?.keys,
+    });
+    final since = page?.since;
+    final cols = page == null ? const <String>[] : PullPage.keyColumns(table);
+    int compareKeys(RemoteRow row, List<String> values) {
+      for (var i = 0; i < values.length; i++) {
+        final cmp = (row[cols[i]] as String).compareTo(values[i]);
+        if (cmp != 0) return cmp;
+      }
+      return 0;
+    }
+
+    bool inPage(RemoteRow row) {
+      if (since == null) return true;
+      final cmp = DateTime.parse(row['updated_at'] as String)
+          .compareTo(DateTime.parse(since));
+      return cmp > 0 ||
+          (cmp == 0 && (page!.keys.isEmpty || compareKeys(row, page.keys) > 0));
+    }
+
     final rows =
         [
           for (final r in tables[table] ?? const <RemoteRow>[])
             if (eq.entries.every((e) => r[e.key] == e.value) &&
                 inList.entries.every((e) => e.value.contains(r[e.key])) &&
                 (!onlyLive || r['deleted_at'] == null) &&
-                (since == null ||
-                    !DateTime.parse(r['updated_at'] as String).isBefore(since)))
+                inPage(r))
               r,
-        ]..sort(
-          (a, b) =>
-              (a['updated_at'] as String).compareTo(b['updated_at'] as String),
-        );
-    final result = limit == null ? rows : rows.take(limit).toList();
+        ]..sort((a, b) {
+          final cmp = DateTime.parse(a['updated_at'] as String)
+              .compareTo(DateTime.parse(b['updated_at'] as String));
+          return cmp != 0
+              ? cmp
+              : compareKeys(a, [for (final col in cols) b[col] as String]);
+        });
+    final cap = pageCaps[table];
+    final size = cap != null && (limit == null || cap < limit) ? cap : limit;
+    final result = size == null ? rows : rows.take(size).toList();
     if (table == 'profiles' && userId != null) {
       for (final r in result) {
         if (r['id'] == userId && r['terms_version'] is num) {

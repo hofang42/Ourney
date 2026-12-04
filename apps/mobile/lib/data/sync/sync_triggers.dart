@@ -23,15 +23,16 @@ class SyncTriggers {
     }
     if (listenLifecycle) {
       _lifecycle = AppLifecycleListener(
-        onResume: () => _fire(),
+        onResume: () {
+          _foreground = true;
+          _fire();
+        },
         onPause: () => _foreground = false,
       );
     }
     // Deferred so the camera opens first (NFR-1).
     _start = Timer(startDelay, _fire);
-    _tick = Timer.periodic(periodic, (_) {
-      if (_foreground) _fire();
-    });
+    _tick = Timer.periodic(periodic, (_) => _fire());
   }
 
   final void Function() onTrigger;
@@ -64,8 +65,7 @@ class SyncTriggers {
   }
 
   void _fire() {
-    _foreground = true;
-    if (_online) onTrigger();
+    if (_foreground && _online) onTrigger();
   }
 
   void dispose() {

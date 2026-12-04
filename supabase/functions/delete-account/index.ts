@@ -73,24 +73,22 @@ async function accountHasPassword(admin: SupabaseClient, userId: string): Promis
 }
 
 /** Enforces a per-user brute-force rate limit (< 10 failed re-auth attempts per 15 minutes). */
-async function checkReauthRateLimit(
+export async function reauthGate(
   admin: SupabaseClient,
   userId: string,
   recordFailure: boolean,
-): Promise<boolean> {
+): Promise<Response | null> {
   try {
     const { data, error } = await admin.rpc("check_delete_reauth_rate_limit", {
       p_user: userId,
       p_record_failure: recordFailure,
     });
-    if (error) {
-      console.error("check_delete_reauth_rate_limit failed", error.message);
-      return true;
-    }
-    return data !== false;
+    if (!error && data === true) return null;
+    if (!error && data === false) return json({ error: "rate_limited" }, 429);
   } catch {
-    return true;
+    // The dependency could not decide. Let the caller retry without attempting deletion.
   }
+  return json({ error: "reauth_unavailable" }, 503);
 }
 
 /** Lists every object the RPC reports for the user. */
@@ -301,9 +299,8 @@ export async function handle(req: Request): Promise<Response> {
     return json({ error: "invalid" }, 400);
   }
 
-  if (!(await checkReauthRateLimit(admin, userId, false))) {
-    return json({ error: "rate_limited" }, 429);
-  }
+  const gate = await reauthGate(admin, userId, false);
+  if (gate) return gate;
 
   {
     const anon = anonClient();
@@ -341,8 +338,8 @@ export async function handle(req: Request): Promise<Response> {
         "delete re-auth failed",
         verifyError ? `${verifyError.status ?? "?"} ${verifyError.message}` : "user mismatch",
       );
-      const allowed = await checkReauthRateLimit(admin, userId, true);
-      if (!allowed) return json({ error: "rate_limited" }, 429);
+      const gate = await reauthGate(admin, userId, true);
+      if (gate) return gate;
       return authFailure(verifyError?.message, verifyError?.status);
     }
     // FS-02: revoke only the temporary local session minted by verifyOtp / signInWithPassword on

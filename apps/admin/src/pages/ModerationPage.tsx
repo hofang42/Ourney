@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   adminApi,
@@ -83,13 +83,34 @@ export function ModerationPage({ admin }: { admin?: AdminIdentity } = {}) {
   const [resolutionNote, setResolutionNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  const selection = useRef<string | null>(null)
+  const detailVersion = useRef(0)
+  const queueVersion = useRef(0)
+  const selectItem = (id: string | null) => {
+    if (selection.current === id) return
+    selection.current = id
+    detailVersion.current++
+    setSelectedId(id)
+    setDetail(null)
+    setRevealedObjects([])
+    setUnblurred(false)
+    setReopened(false)
+    setRevealing(false)
+    setErrorMsg(null)
+    setModalAction(null)
+    setResolutionNote('')
+  }
+
   const loadDetail = useCallback(
     async (id: string) => {
+      if (selection.current !== id) return
+      const version = ++detailVersion.current
       try {
         const d = await adminApi.getModerationItem(id)
-        setDetail(d)
+        if (version === detailVersion.current && d.id === id) setDetail(d)
       } catch (err) {
         const msg = await handleRpcError(err, 'get_moderation_item', lang)
+        if (version !== detailVersion.current) return
         setErrorMsg(msg)
         setDetail(null)
       }
@@ -98,6 +119,7 @@ export function ModerationPage({ admin }: { admin?: AdminIdentity } = {}) {
   )
 
   const loadQueue = async (nextOffset = offset): Promise<string | null> => {
+    const version = ++queueVersion.current
     setLoading(true)
     setErrorMsg(null)
     try {
@@ -108,27 +130,28 @@ export function ModerationPage({ admin }: { admin?: AdminIdentity } = {}) {
         p_limit: PAGE_LIMIT,
         p_offset: nextOffset,
       })
+      if (version !== queueVersion.current) return null
       setSummary(res.summary)
       setTotal(res.total)
       setRows(res.items)
       if (res.items.length > 0) {
         const nextId =
-          selectedId && res.items.some((r) => r.id === selectedId)
-            ? selectedId
+          selection.current && res.items.some((r) => r.id === selection.current)
+            ? selection.current
             : res.items[0].id
-        setSelectedId(nextId)
+        selectItem(nextId)
         return nextId
       } else {
-        setSelectedId(null)
+        selectItem(null)
         setDetail(null)
         return null
       }
     } catch (err) {
       const msg = await handleRpcError(err, 'list_moderation_queue', lang)
-      setErrorMsg(msg)
+      if (version === queueVersion.current) setErrorMsg(msg)
       return null
     } finally {
-      setLoading(false)
+      if (version === queueVersion.current) setLoading(false)
     }
   }
 
@@ -150,7 +173,8 @@ export function ModerationPage({ admin }: { admin?: AdminIdentity } = {}) {
   }, [selectedId, loadDetail])
 
   const handleRevealMedia = async () => {
-    if (!selectedId) return
+    if (!detail || detail.id !== selectedId) return
+    const version = detailVersion.current
     setRevealing(true)
     setErrorMsg(null)
     try {
@@ -158,6 +182,7 @@ export function ModerationPage({ admin }: { admin?: AdminIdentity } = {}) {
         selectedId,
         '24h SLA moderation inspection',
       )
+      if (version !== detailVersion.current) return
       setRevealedObjects(res.objects)
       setUnblurred(false)
       setBannerMsg(
@@ -168,24 +193,25 @@ export function ModerationPage({ admin }: { admin?: AdminIdentity } = {}) {
       )
     } catch (err) {
       const msg = await handleRpcError(err, 'reveal_reported_media', lang)
-      setErrorMsg(msg)
+      if (version === detailVersion.current) setErrorMsg(msg)
     } finally {
-      setRevealing(false)
+      if (version === detailVersion.current) setRevealing(false)
     }
   }
 
   const handleConfirmResolution = async () => {
-    if (!selectedId || !modalAction || submitting) return
+    if (!detail || detail.id !== selectedId || !modalAction || submitting) return
     setSubmitting(true)
     setErrorMsg(null)
     try {
-      const currentId = selectedId
+      const currentId = detail.id
       const note = resolutionNote.trim() || null
       if (modalAction === 'quarantine') {
         await adminApi.quarantineModerationTarget(currentId, note)
       } else {
         await adminApi.resolveModeration(currentId, modalAction, note)
       }
+      if (selection.current !== currentId) return
       const actionLabel = formatModerationAction(modalAction, lang)
       setBannerMsg(
         t(
@@ -540,11 +566,11 @@ export function ModerationPage({ admin }: { admin?: AdminIdentity } = {}) {
                         className={`clickable-row ${
                           isSelected ? 'selected-row' : ''
                         }`}
-                        onClick={() => setSelectedId(r.id)}
+                        onClick={() => selectItem(r.id)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault()
-                            setSelectedId(r.id)
+                            selectItem(r.id)
                           }
                         }}
                       >

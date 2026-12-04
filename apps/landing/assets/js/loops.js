@@ -9,13 +9,14 @@
   const expectedPauses = new WeakSet();
 
   function pause(video) {
-    if (!video.paused) expectedPauses.add(video);
+    if (video.paused) return;
+    expectedPauses.add(video);
     video.pause();
   }
 
   function play(video) {
     // p13-s1: the native how carousel gates inactive mobile cards only.
-    if (video.dataset.loopInactive === 'true' || motion.matches || document.hidden || !nearby.has(video)) return;
+    if (video.dataset.userPaused === 'true' || video.dataset.loopInactive === 'true' || motion.matches || document.hidden || !nearby.has(video)) return;
     if (!loaded.has(video)) {
       video.querySelectorAll('source[data-src]').forEach(source => { source.src = source.dataset.src; });
       video.muted = true;
@@ -37,13 +38,33 @@
     });
   }, { rootMargin: '300px', threshold: [0, 0.35] });
   videos.forEach(video => {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'loop-toggle';
+    const english = document.documentElement.lang === 'en';
+    const label = english ? 'Pause animation' : 'Tạm dừng chuyển động';
+    toggle.setAttribute('aria-label', label);
+    function setPaused(value) {
+      video.dataset.userPaused = String(value);
+      toggle.setAttribute('aria-pressed', String(value));
+      toggle.textContent = value ? '▶' : 'Ⅱ';
+      video.dispatchEvent(new Event('ourney:loop-preference'));
+    }
+    setPaused(false);
+    toggle.addEventListener('click', () => {
+      const shouldPause = video.dataset.userPaused !== 'true';
+      setPaused(shouldPause);
+      if (shouldPause) pause(video);
+      else play(video);
+    });
+    video.after(toggle);
     video.addEventListener('ended', () => {
       video.currentTime = 0;
       play(video);
     });
     video.addEventListener('pause', () => {
-      if (expectedPauses.delete(video)) return;
-      play(video);
+      if (expectedPauses.delete(video) || !video.paused || video.ended) return;
+      if (nearby.has(video) && !document.hidden && !motion.matches && video.dataset.loopInactive !== 'true') setPaused(true);
     });
     observer.observe(video);
   });

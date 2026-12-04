@@ -12,7 +12,9 @@ function setup(reduced = false, { dark = false, theme } = {}) {
   const root = { dataset: theme ? { theme } : {} };
   const motion = { matches: reduced, addEventListener(_, fn) { this.change = fn; } };
   const sources = [{ dataset: { src: '/assets/loops/loop-1.v2.webm' }, removeAttribute() { delete this.src; } }];
+  const button = { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(_, f) { this.click = f; } };
   const video = {
+    after() {}, dispatchEvent(event) { this.dispatch(event.type); },
     listeners: {}, currentTime: 0,
     addEventListener(name, fn) { this.listeners[name] = fn; },
     dispatch(name) { this.listeners[name]?.(); },
@@ -26,16 +28,16 @@ function setup(reduced = false, { dark = false, theme } = {}) {
     setAttribute(name, value) { this.attrs[name] = value; },
     removeAttribute() {},
   };
-  const document = { hidden: false, documentElement: root, querySelectorAll: () => [video], addEventListener(name, fn) { events[name] = fn; } };
+  const document = { createElement: () => button, hidden: false, documentElement: root, querySelectorAll: () => [video], addEventListener(name, fn) { events[name] = fn; } };
   const observers = [];
   class IntersectionObserver {
     constructor(callback, options) { this.callback = callback; this.options = options; observers.push(this); }
     observe() {}
   }
-  runInNewContext(readFileSync(player, 'utf8'), { document, window: { matchMedia: (q) => (q.includes('color-scheme') ? scheme : motion) }, IntersectionObserver, MutationObserver });
+  runInNewContext(readFileSync(player, 'utf8'), { Event, document, window: { matchMedia: (q) => (q.includes('color-scheme') ? scheme : motion) }, IntersectionObserver, MutationObserver });
   const setTheme = (value) => { root.dataset.theme = value; mutations.forEach(fn => fn()); };
   const near = (value) => observers[0].callback([{ target: video, isIntersecting: value, intersectionRatio: value ? 0.1 : 0 }]);
-  return { video, sources, document, events, motion, near, setTheme, scheme };
+  return { video, button, sources, document, events, motion, near, setTheme, scheme };
 }
 
 test('loads only near view, keeps playing at low intersection, pauses offscreen', () => {
@@ -146,13 +148,19 @@ test('ended resets time and replays only when playback is allowed', () => {
   assert.equal(s.video.plays, plays);
 });
 
-test('unexpected pause resumes nearby video without reloading', () => {
+test('user pause persists across scrolling, theme, visibility and step selection', () => {
   const s = setup(); s.near(true);
   const plays = s.video.plays;
   s.video.pause();
-  assert.equal(s.video.plays, plays + 1);
+  s.near(false); s.near(true); s.setTheme('dark'); s.events.visibilitychange();
+  s.events['ourney:how-step-change']();
+  assert.equal(s.video.plays, plays);
+  assert.equal(s.video.paused, true);
+  assert.equal(s.button.attrs['aria-pressed'], 'true');
+  s.button.click();
   assert.equal(s.video.paused, false);
-  assert.equal(s.video.loads, 1);
+  s.button.click();
+  assert.equal(s.video.paused, true);
 });
 
 test('intentional, hidden and reduced-motion pauses never restart playback', () => {

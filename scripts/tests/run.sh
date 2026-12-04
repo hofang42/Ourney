@@ -233,6 +233,7 @@ calls="$(cat "$LOG")"
   contains "$calls" "supabase functions deploy public-journey --project-ref abcdefghijklmnopqrst --no-verify-jwt" &&
   contains "$calls" "supabase functions deploy storage-purge-sweep --project-ref abcdefghijklmnopqrst --no-verify-jwt" &&
   contains "$calls" "supabase functions deploy waitlist-signup --project-ref abcdefghijklmnopqrst --no-verify-jwt" &&
+  contains "$calls" "supabase functions deploy notify-moderation --project-ref abcdefghijklmnopqrst --no-verify-jwt" &&
   contains "$calls" "supabase functions deploy admin-action --project-ref abcdefghijklmnopqrst" &&
   [ "$(grep -c '^curl ' "$LOG")" -eq 2 ] && contains "$calls" "-X PATCH" &&
   contains "$calls" "/v1/projects/abcdefghijklmnopqrst/config/auth" &&

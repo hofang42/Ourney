@@ -37,7 +37,7 @@ class GatedRemoteApi extends FakeRemoteApi {
     String table, {
     Map<String, Object> eq = const {},
     Map<String, List<Object>> inList = const {},
-    String? updatedSince,
+    PullPage? page,
     bool onlyLive = false,
     int? limit,
   }) async {
@@ -45,7 +45,7 @@ class GatedRemoteApi extends FakeRemoteApi {
       table,
       eq: eq,
       inList: inList,
-      updatedSince: updatedSince,
+      page: page,
       onlyLive: onlyLive,
       limit: limit,
     );

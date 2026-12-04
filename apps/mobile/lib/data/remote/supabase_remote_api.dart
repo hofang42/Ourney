@@ -420,7 +420,7 @@ class SupabaseRemoteApi implements RemoteApi {
     String table, {
     Map<String, Object> eq = const {},
     Map<String, List<Object>> inList = const {},
-    String? updatedSince,
+    PullPage? page,
     bool onlyLive = false,
     int? limit,
   }) => guardRemote(() async {
@@ -431,13 +431,36 @@ class SupabaseRemoteApi implements RemoteApi {
     for (final e in inList.entries) {
       q = q.inFilter(e.key, e.value);
     }
-    if (updatedSince != null) q = q.gte('updated_at', updatedSince);
+    final keyColumns = page == null
+        ? const <String>[]
+        : PullPage.keyColumns(table);
+    final since = page?.since;
+    if (since != null) {
+      if (page!.keys.isEmpty) {
+        q = q.gte('updated_at', since);
+      } else {
+        // PostgREST expresses tuple comparison as (t > T) OR
+        // (t = T AND k1 > K1) OR (t = T AND k1 = K1 AND k2 > K2).
+        final branches = ['updated_at.gt.$since'];
+        final equal = ['updated_at.eq.$since'];
+        for (var i = 0; i < keyColumns.length; i++) {
+          final col = keyColumns[i];
+          final id = page.keys[i]; // UUID primary key from the previous row.
+          branches.add('and(${equal.join(',')},$col.gt.$id)');
+          equal.add('$col.eq.$id');
+        }
+        q = q.or(branches.join(','));
+      }
+    }
     if (onlyLive) q = q.isFilter('deleted_at', null);
-    final ordered = q.order('updated_at', ascending: true);
-    final List<RemoteRow> rows = await (limit == null
-            ? ordered
-            : ordered.limit(limit))
-        .timeout(remoteRequestTimeout);
+    var ordered = q.order('updated_at', ascending: true);
+    for (final col in keyColumns) {
+      ordered = ordered.order(col, ascending: true);
+    }
+    final List<RemoteRow> rows =
+        await (limit == null ? ordered : ordered.limit(limit)).timeout(
+          remoteRequestTimeout,
+        );
     if (table == 'profiles') _rememberTermsFromProfiles(rows);
     return rows;
   });

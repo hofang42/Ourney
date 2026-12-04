@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import {
   adminApi,
@@ -36,7 +36,17 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
   const [drawerUserId, setDrawerUserId] = useState<string | null>(
     params.id || searchParams.get('id'),
   )
-  const [detail, setDetail] = useState<AdminUserDetail | null>(null)
+  const [loadedDetail, setDetail] = useState<AdminUserDetail | null>(null)
+  const detail = loadedDetail?.id === drawerUserId ? loadedDetail : null
+  const drawerVersion = useRef(0)
+  const selection = useRef(drawerUserId)
+  const selectUser = useCallback((id: string | null) => {
+    if (id === selection.current) return
+    selection.current = id
+    drawerVersion.current++
+    setDetail(null)
+    setDrawerUserId(id)
+  }, [])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
@@ -60,9 +70,9 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
   useEffect(() => {
     const routeTarget = params.id || searchParams.get('id')
     if (routeTarget) {
-      setDrawerUserId(routeTarget)
+      selectUser(routeTarget)
     }
-  }, [params.id, searchParams])
+  }, [params.id, searchParams, selectUser])
 
   const loadUsers = async (nextOffset = offset) => {
     setLoading(true)
@@ -107,12 +117,14 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
       setDetail(null)
       return
     }
+    const version = drawerVersion.current
     void (async () => {
       try {
         const d = await adminApi.getUserDetail(drawerUserId)
-        setDetail(d)
+        if (version === drawerVersion.current) setDetail(d)
       } catch (err) {
         const msg = await handleRpcError(err, 'get_user_detail', lang)
+        if (version !== drawerVersion.current) return
         setErrorMsg(msg)
         setDetail(null)
       }
@@ -122,6 +134,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
 
   const handleConfirmBan = async () => {
     if (!detail || submitting) return
+    const version = drawerVersion.current
     const trimmedReason = banReason.trim()
     if (trimmedReason.length < 3) {
       setErrorMsg(
@@ -140,6 +153,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
         p_reason: trimmedReason,
         p_wipe_ugc: wipeUgc,
       })
+      if (version !== drawerVersion.current) return
       setBanModalOpen(false)
       setBanReason('')
       setWipeUgc(false)
@@ -156,7 +170,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
       )
       await loadUsers(offset)
       const refreshed = await adminApi.getUserDetail(detail.id)
-      setDetail(refreshed)
+      if (version === drawerVersion.current) setDetail(refreshed)
     } catch (err) {
       const msg = await handleRpcError(err, 'ban_user', lang)
       setErrorMsg(msg)
@@ -167,6 +181,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
 
   const handleConfirmUnban = async () => {
     if (!detail || submitting) return
+    const version = drawerVersion.current
     setSubmitting(true)
     setErrorMsg(null)
     try {
@@ -174,6 +189,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
         detail.id,
         unbanReason.trim() || 'Appeal accepted',
       )
+      if (version !== drawerVersion.current) return
       setUnbanModalOpen(false)
       setUnbanReason('')
       setStatusMsg(
@@ -184,7 +200,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
       )
       await loadUsers(offset)
       const refreshed = await adminApi.getUserDetail(detail.id)
-      setDetail(refreshed)
+      if (version === drawerVersion.current) setDetail(refreshed)
     } catch (err) {
       const msg = await handleRpcError(err, 'unban_user', lang)
       setErrorMsg(msg)
@@ -195,6 +211,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
 
   const handleConfirmRevokeSessions = async () => {
     if (!detail || submitting) return
+    const version = drawerVersion.current
     setSubmitting(true)
     setErrorMsg(null)
     try {
@@ -202,6 +219,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
         detail.id,
         revokeReason.trim() || 'Manual session revoke from Users Drawer',
       )
+      if (version !== drawerVersion.current) return
       setRevokeModalOpen(false)
       setRevokeReason('')
       setStatusMsg(
@@ -224,6 +242,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
 
   const handleConfirmDeleteAccount = async () => {
     if (!detail || submitting) return
+    const version = drawerVersion.current
     if (deleteConfirmInput.trim() !== expectedConfirmToken) return
     const trimmedReason = deleteReason.trim()
     if (trimmedReason.length < 3) {
@@ -244,11 +263,12 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
         reason: trimmedReason,
         ticket_ref: deleteTicketRef.trim() || undefined,
       })
+      if (version !== drawerVersion.current) return
       setDeleteModalOpen(false)
       setDeleteConfirmInput('')
       setDeleteReason('')
       setDeleteTicketRef('')
-      setDrawerUserId(null)
+      selectUser(null)
       setStatusMsg(
         t(
           'Đã xóa vĩnh viễn tài khoản theo yêu cầu (đã ghi nhật ký kiểm toán ẩn danh).',
@@ -455,11 +475,11 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
                   className={`clickable-row ${
                     isSelected ? 'selected-row' : ''
                   }`}
-                  onClick={() => setDrawerUserId(u.id)}
+                  onClick={() => selectUser(u.id)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      setDrawerUserId(u.id)
+                      selectUser(u.id)
                     }
                   }}
                 >
@@ -520,7 +540,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
                       aria-label={`${t('Chi tiết', 'Inspect')} ${u.username ? `@${u.username}` : u.id}`}
                       onClick={(e) => {
                         e.stopPropagation()
-                        setDrawerUserId(u.id)
+                        selectUser(u.id)
                       }}
                     >
                       <span>{t('Chi tiết', 'Inspect')}</span>
@@ -550,7 +570,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
           title={t('Chi tiết người dùng', 'User detail drawer')}
           onClose={() => {
             if (submitting) return
-            setDrawerUserId(null)
+            selectUser(null)
             setErrorMsg(null)
           }}
         >
@@ -570,7 +590,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
               className="btn btn-icon"
               disabled={submitting}
               onClick={() => {
-                setDrawerUserId(null)
+                selectUser(null)
                 setErrorMsg(null)
               }}
               aria-label={t('Đóng ngăn chi tiết', 'Close detail drawer')}

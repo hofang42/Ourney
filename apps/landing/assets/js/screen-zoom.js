@@ -20,7 +20,10 @@
   document.body.append(dialog);
   let trigger, phone, scrollY = 0, bodyStyle, rootBehavior, start;
 
+  let cleanupPreview;
   function clearMedia() {
+    cleanupPreview?.();
+    cleanupPreview = null;
     const video = media.querySelector('video');
     if (video) {
       video.pause();
@@ -38,7 +41,7 @@
     if (video && !motion.matches) {
       const large = document.createElement('video');
       large.muted = true;
-      large.autoplay = true;
+      large.autoplay = false;
       large.loop = true;
       large.playsInline = true;
       large.poster = video.poster;
@@ -50,8 +53,27 @@
         large.append(copy);
       });
       if (!large.children.length && video.currentSrc) large.src = video.currentSrc;
-      media.append(large);
-      large.play().catch(() => { /* The poster remains visible if autoplay is unavailable. */ });
+      const sourceToggle = phone.querySelector('.loop-toggle');
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'loop-toggle';
+      toggle.setAttribute('aria-label', sourceToggle.getAttribute('aria-label'));
+      const sync = () => {
+        const paused = video.dataset.userPaused === 'true';
+        toggle.setAttribute('aria-pressed', String(paused));
+        toggle.textContent = sourceToggle.textContent;
+        if (paused || document.hidden) large.pause();
+        else large.play().catch(() => { /* Keep the poster when autoplay is unavailable. */ });
+      };
+      toggle.addEventListener('click', () => sourceToggle.click());
+      video.addEventListener('ourney:loop-preference', sync);
+      document.addEventListener('visibilitychange', sync);
+      cleanupPreview = () => {
+        video.removeEventListener('ourney:loop-preference', sync);
+        document.removeEventListener('visibilitychange', sync);
+      };
+      media.append(large, toggle);
+      sync();
     } else {
       const large = document.createElement('img');
       large.draggable = false;
@@ -101,11 +123,9 @@
     document.documentElement.style.scrollBehavior = rootBehavior;
     start = null;
   });
-  dialog.addEventListener('keydown', event => {
-    if (event.key === 'Tab') { event.preventDefault(); close.focus(); }
-  });
+  // Native modal focus navigation includes the playback control.
   dialog.addEventListener('pointerdown', event => {
-    if (close.contains(event.target)) { start = null; return; }
+    if (event.target.closest('button')) { start = null; return; }
     start = { x: event.clientX, y: event.clientY, backdrop: event.target === dialog };
     dialog.setPointerCapture(event.pointerId);
   });
@@ -117,10 +137,5 @@
   });
   dialog.addEventListener('pointercancel', () => { start = null; });
   motion.addEventListener('change', () => { if (dialog.open) showMedia(); });
-  document.addEventListener('visibilitychange', () => {
-    const video = media.querySelector('video');
-    if (!video) return;
-    if (document.hidden) video.pause();
-    else video.play().catch(() => {});
-  });
+
 })();

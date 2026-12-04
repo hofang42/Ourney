@@ -53,38 +53,44 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
   const [deleteTarget, setDeleteTarget] = useState<WaitlistRow | null>(null)
   const [deleteReason, setDeleteReason] = useState('')
 
-  const loadData = async (nextOffset = offset) => {
-    setLoading(true)
-    try {
-      const [sum, listRes] = await Promise.all([
-        adminApi.waitlistSummary(30),
-        adminApi.listWaitlist({
-          p_search: search,
-          p_lang: langFilter,
-          p_platform: platformFilter,
-          p_mail_status: mailFilter,
-          p_converted: convertedFilter,
-          p_limit: PAGE_LIMIT,
-          p_offset: nextOffset,
-        }),
-      ])
-      setSummary(sum)
-      setTotal(listRes.total)
-      setRows(listRes.items)
-    } catch (err) {
-      const msg = await handleRpcError(err, 'list_waitlist', lang)
-      setErrorMsg(msg)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    setOffset(0)
     setErrorMsg(null)
-    void loadData(0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, langFilter, platformFilter, mailFilter, convertedFilter])
+
+  const [listError, setListError] = useState<string | null>(null)
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    let current = true
+    setLoading(true)
+    setListError(null)
+    void (async () => {
+      try {
+        const [sum, listRes] = await Promise.all([
+          adminApi.waitlistSummary(30),
+          adminApi.listWaitlist({
+            p_search: search,
+            p_lang: langFilter,
+            p_platform: platformFilter,
+            p_mail_status: mailFilter,
+            p_converted: convertedFilter,
+            p_limit: PAGE_LIMIT,
+            p_offset: offset,
+          }),
+        ])
+        if (!current) return
+        setSummary(sum)
+        setTotal(listRes.total)
+        setRows(listRes.items)
+      } catch (err) {
+        if (!current) return
+        const msg = await handleRpcError(err, 'list_waitlist', lang)
+        if (current) setListError(msg)
+      } finally {
+        if (current) setLoading(false)
+      }
+    })()
+    return () => { current = false }
+  }, [search, langFilter, platformFilter, mailFilter, convertedFilter, offset, revision, lang])
 
   const handleExportCsv = async () => {
     setErrorMsg(null)
@@ -164,7 +170,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
           ),
         )
       }
-      await loadData(offset)
+      setRevision(value => value + 1)
     } catch (err) {
       const msg = await handleRpcError(err, 'waitlist_resend', lang)
       const rawText =
@@ -254,7 +260,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
           ),
         )
       }
-      await loadData(offset)
+      setRevision(value => value + 1)
     } catch (err) {
       const msg = await handleRpcError(err, 'waitlist_resend_failed', lang)
       setErrorMsg(msg)
@@ -280,7 +286,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
       )
       setDeleteTarget(null)
       setDeleteReason('')
-      await loadData(offset)
+      setRevision(value => value + 1)
     } catch (err) {
       const msg = await handleRpcError(err, 'delete_waitlist_entry', lang)
       setErrorMsg(msg)
@@ -330,9 +336,9 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
         </div>
       </div>
 
-      {errorMsg && !deleteTarget && (
+      {(errorMsg || listError) && !deleteTarget && (
         <div className="status-banner error" role="alert">
-          <span>{errorMsg}</span>
+          <span>{errorMsg || listError}</span>
         </div>
       )}
 
@@ -425,14 +431,20 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
             'Search email or source...',
           )}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setSearch(e.target.value)
+          }}
         />
 
         <select
           aria-label={t('Lọc nền tảng', 'Filter platform')}
           className="select"
           value={platformFilter}
-          onChange={(e) => setPlatformFilter(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setPlatformFilter(e.target.value)
+          }}
         >
           <option value="all">{t('Mọi nền tảng', 'All platforms')}</option>
           <option value="ios">iOS</option>
@@ -443,7 +455,10 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
           aria-label={t('Lọc ngôn ngữ', 'Filter language')}
           className="select"
           value={langFilter}
-          onChange={(e) => setLangFilter(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setLangFilter(e.target.value)
+          }}
         >
           <option value="all">{t('Mọi ngôn ngữ', 'All languages')}</option>
           <option value="vi">{formatWordLang('vi', lang)}</option>
@@ -454,7 +469,10 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
           aria-label={t('Trạng thái gửi email', 'Filter mail status')}
           className="select"
           value={mailFilter}
-          onChange={(e) => setMailFilter(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setMailFilter(e.target.value)
+          }}
         >
           <option value="all">
             {t('Mọi trạng thái email', 'All mail status')}
@@ -468,7 +486,10 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
           aria-label={t('Trạng thái chuyển đổi', 'Filter converted')}
           className="select"
           value={convertedFilter}
-          onChange={(e) => setConvertedFilter(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setConvertedFilter(e.target.value)
+          }}
         >
           <option value="all">
             {t('Mọi trạng thái App', 'All conversion')}
@@ -645,10 +666,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
         total={total}
         limit={PAGE_LIMIT}
         offset={offset}
-        onChangeOffset={(next) => {
-          setOffset(next)
-          void loadData(next)
-        }}
+        onChangeOffset={setOffset}
       />
 
       {deleteTarget && (
