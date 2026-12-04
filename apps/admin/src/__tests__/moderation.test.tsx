@@ -186,7 +186,6 @@ describe('ModerationPage & Action Gating (UX-28)', () => {
 
     vi.spyOn(adminApi, 'getModerationItem').mockResolvedValueOnce({
       ...SQL_FIXTURE_MODERATION_DETAIL,
-      id: 'mq-fr-1',
       target_checkin_id: null,
       target_message_id: null,
       target_feature_request_id: 'fr-101',
