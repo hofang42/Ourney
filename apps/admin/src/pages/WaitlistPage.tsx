@@ -53,11 +53,16 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
   const [deleteTarget, setDeleteTarget] = useState<WaitlistRow | null>(null)
   const [deleteReason, setDeleteReason] = useState('')
 
+  useEffect(() => {
+    setErrorMsg(null)
+  }, [search, langFilter, platformFilter, mailFilter, convertedFilter])
+
+  const [listError, setListError] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     let current = true
     setLoading(true)
-    setErrorMsg(null)
+    setListError(null)
     void (async () => {
       try {
         const [sum, listRes] = await Promise.all([
@@ -79,7 +84,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
       } catch (err) {
         if (!current) return
         const msg = await handleRpcError(err, 'list_waitlist', lang)
-        if (current) setErrorMsg(msg)
+        if (current) setListError(msg)
       } finally {
         if (current) setLoading(false)
       }
@@ -331,9 +336,9 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
         </div>
       </div>
 
-      {errorMsg && !deleteTarget && (
+      {(errorMsg || listError) && !deleteTarget && (
         <div className="status-banner error" role="alert">
-          <span>{errorMsg}</span>
+          <span>{errorMsg || listError}</span>
         </div>
       )}
 
