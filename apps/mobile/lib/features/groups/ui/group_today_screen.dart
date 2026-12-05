@@ -216,7 +216,8 @@ class GroupTodayScreen extends ConsumerWidget {
         ..invalidate(groupCheckInsProvider(journeyId))
         ..invalidate(myMembershipProvider(journeyId));
       // This stream emits only after group_today returns from the server.
-      await ref.refresh(wall.future);
+      ref.invalidate(wall);
+      await ref.read(wall.future);
     } on Object {
       // The provider exposes the failure to the wall and its retry action.
     }
