@@ -584,7 +584,7 @@
   "journeys_coverDown": "Show more of the bottom edge",
   "journeys_coverCenter": "Center the cover photo",
   "journeys_albumCoverPreview": "Album cover on this device",
-  "journeys_albumCoverAuto": "Use latest photo",
+  "journeys_albumCoverAuto": "Reset to automatic cover",
   "journeys_albumCoverSelected": "Keep this cover",
   "journeys_edit_cover": "Cover",
   "journeys_edit_coverOption": "Cover {n}",

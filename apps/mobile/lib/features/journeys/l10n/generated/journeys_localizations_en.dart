@@ -1238,7 +1238,7 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_albumCoverPreview => 'Album cover on this device';
 
   @override
-  String get journeys_albumCoverAuto => 'Use latest photo';
+  String get journeys_albumCoverAuto => 'Reset to automatic cover';
 
   @override
   String get journeys_albumCoverSelected => 'Keep this cover';

@@ -1223,7 +1223,7 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_albumCoverPreview => 'Bìa album trên máy này';
 
   @override
-  String get journeys_albumCoverAuto => 'Dùng ảnh mới nhất';
+  String get journeys_albumCoverAuto => 'Đặt lại bìa tự động';
 
   @override
   String get journeys_albumCoverSelected => 'Giữ ảnh bìa này';

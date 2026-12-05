@@ -8,7 +8,6 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
-import '../../../data/group_daily_checkins_provider.dart' show compareCheckIns;
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../../reminders/data/reminder_scheduler.dart';
@@ -223,33 +222,9 @@ class _AlbumCard extends ConsumerWidget {
             now: ref.watch(journeysNowProvider),
           )
         : null;
-    final member = ref.watch(myMembershipProvider(journey.id)).asData?.value;
-    final viewer =
-        ref.watch(currentUserIdProvider) ??
-        (ref.watch(appConfigProvider).localOnly ? member?.userId : null);
-    final canSeePhotos = member?.isActive == true && member?.userId == viewer;
-    final savedCover = canSeePhotos && viewer != null
-        ? ref.watch(
-            shelfCoverProvider((memberId: viewer, journeyId: journey.id)),
-          )
-        : null;
-    final candidates = canSeePhotos && !checkIns.hasError
-        ? (checkIns.value ?? const <CheckIn>[]).where(
-            (c) =>
-                c.journeyId == journey.id &&
-                c.userId == viewer &&
-                !c.moderated &&
-                (c.photoPath.isNotEmpty || c.localPhotoFile != null),
-          )
-        : const <CheckIn>[];
-    CheckIn? cover;
-    for (final photo in candidates) {
-      if (photo.id == savedCover?.photoId && member?.role == MemberRole.owner) {
-        cover = photo;
-        break;
-      }
-      if (cover == null || compareCheckIns(cover, photo) < 0) cover = photo;
-    }
+    final cover = ref.watch(
+      journeyCoverPhotoProvider((journeyId: journey.id, useLatest: true)),
+    );
     final month = DateFormat.yMMM(locale);
     final start = month.format(displayDate(journey.startDate));
     final end = journey.endDate == null
@@ -273,14 +248,9 @@ class _AlbumCard extends ConsumerWidget {
         children: [
           ShelfCoverArtwork(
             journey: journey,
-            cover: cover,
+            cover: cover?.photo,
             band: band,
-            alignment:
-                savedCover != null &&
-                    savedCover.photoId == cover?.id &&
-                    member?.role == MemberRole.owner
-                ? savedCover.alignment
-                : Alignment.center,
+            alignment: cover?.alignment ?? Alignment.center,
           ),
           const SizedBox(height: 10),
           Text(

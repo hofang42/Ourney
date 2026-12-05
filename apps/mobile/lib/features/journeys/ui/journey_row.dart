@@ -132,6 +132,9 @@ class JourneyRow extends ConsumerWidget {
 
     if (active) {
       final typeId = journeyTypeId(journey);
+      final cover = ref.watch(
+        journeyCoverPhotoProvider((journeyId: journey.id, useLatest: false)),
+      );
       final typeLabel = journeyTypeLabel(l10n, typeId);
       final since = showStartDate
           ? l10n.journeys_listSince(
@@ -194,6 +197,26 @@ class JourneyRow extends ConsumerWidget {
             return UiJourneyStripRow(
               key: ValueKey('journey-card-${journey.id}'),
               badge: typeId,
+              leading: cover == null
+                  ? null
+                  : SizedBox(
+                      width: 38,
+                      child: AspectRatio(
+                        aspectRatio: 3 / 4,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(UiRadius.thumb),
+                          child: JourneyPhoto(
+                            key: ValueKey('active-cover-${journey.id}'),
+                            checkIn: cover.photo,
+                            alignment: cover.alignment,
+                            cacheWidth: (38 * dpr).ceil(),
+                            fallback: Center(
+                              child: UiTypeBadge(type: typeId, size: 38),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
               title: journey.title,
               meta: [subtitle, ?since, privacy.label(l10n)].join(' · '),
               streak: streak,
