@@ -101,13 +101,14 @@ Future<void> _pick(WidgetTester tester, String key) async {
 
 Future<JourneysHarness> _open(
   WidgetTester tester, {
+  Locale locale = const Locale('en'),
   AppConfig config = const AppConfig.localOnly(),
   String? userId,
   FakeJourneyRepository? journeys,
 }) => pumpJourneys(
   tester,
   location: AppRoutes.journeyNew,
-  locale: const Locale('en'),
+  locale: locale,
   config: config,
   userId: userId,
   journeys: journeys,
@@ -340,6 +341,7 @@ void main() {
       expect(_key('journey-create-design-preview'), findsOneWidget);
       expect(find.byType(DepartureTicket), findsOneWidget);
       expect(find.text('14 days'), findsWidgets);
+      expect(find.text('Who can see it? Only me'), findsOneWidget);
 
       await _tap(tester, 'journey-create');
       final draft = h.journeys.created.single;
@@ -357,6 +359,62 @@ void main() {
       ));
       expect(h.location, AppRoutes.journey('new-1'));
     });
+
+    for (final changeMind in [true, false]) {
+      testWidgets(
+        'weight ticket follows link visibility through creation: edit $changeMind',
+        (tester) async {
+          final h = await _open(
+            tester,
+            locale: Locale(changeMind ? 'vi' : 'en'),
+            config: testBackendConfig,
+            userId: 'u1',
+          );
+          await _pick(tester, 'template-weight_loss');
+          await _tap(tester, 'create-next');
+          await _tap(tester, 'create-next');
+          await _tap(tester, 'journey-duration-14');
+          await _tap(tester, 'journey-visibility-link');
+          await _tap(tester, 'create-next');
+          expect(
+            find.text(
+              changeMind
+                  ? 'Ai xem được? Ai có link'
+                  : 'Who can see it? Anyone with the link',
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('PRIVATE PROFILE'), findsNothing);
+          expect(find.textContaining('Only you see it.'), findsNothing);
+          expect(
+            find.textContaining(
+              changeMind ? 'Liên kết có hiệu lực' : 'The link becomes active',
+            ),
+            findsOneWidget,
+          );
+          if (changeMind) {
+            await _tap(tester, 'create-review-edit');
+            await _tap(tester, 'journey-visibility-private');
+            await _tap(tester, 'create-next');
+            expect(find.text('Ai xem được? Chỉ mình tôi'), findsOneWidget);
+            expect(
+              find.textContaining(
+                changeMind ? 'Liên kết có hiệu lực' : 'The link becomes active',
+              ),
+              findsNothing,
+            );
+          }
+          await _tap(tester, 'journey-create');
+          final draft = h.journeys.created.single;
+          expect(
+            draft.visibility,
+            changeMind ? JourneyVisibility.private : JourneyVisibility.link,
+          );
+          expect(draft.durationDays, 14);
+          expect(draft.hideMetricDefault, isTrue);
+        },
+      );
+    }
 
     testWidgets('turning hideWeight off is saved too', (tester) async {
       final h = await _open(tester);
@@ -601,6 +659,7 @@ void main() {
       await _tap(tester, 'create-next');
       expect(_key('journey-visibility-link'), findsNothing);
       await _tap(tester, 'create-next');
+      expect(find.text('Who can see it? Squad members'), findsOneWidget);
       await _tap(tester, 'journey-create');
       final draft = h.journeys.created.single;
       expect(draft.kind, JourneyKind.group);

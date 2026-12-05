@@ -545,6 +545,7 @@
   "@journeys_streakDaysLabel": {
     "description": "Unit after a streak number on the Today sheet rows."
   },
+  "journeys_ticketLinkStarts": "Liên kết có hiệu lực ngay khi hành trình được tạo trên máy chủ. Người nhận có thể mở liên kết để xem.",
   "journeys_ticketPrivate": "HỒ SƠ RIÊNG TƯ",
   "@journeys_ticketPrivate": {
     "description": "Departure ticket preview text."
@@ -1467,6 +1468,7 @@
   },
   "journeys_wrapped_finishSlogan": "Góp tấm hình, giữ nhịp mình",
   "journeys_wrapped_finishCta": "Xem thiệp",
+  "journeys_wrapped_nextPage": "Trang tiếp theo",
   "journeys_wrapped_pause": "Tạm dừng",
   "journeys_wrapped_play": "Chạy tiếp",
   "journeys_wrapped_sumMinimalCount": "{days} NGÀY CHECK-IN · {name}",

@@ -1034,6 +1034,12 @@ abstract class JourneysL10n {
   /// **'ngày liên tiếp'**
   String get journeys_streakDaysLabel;
 
+  /// No description provided for @journeys_ticketLinkStarts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Liên kết có hiệu lực ngay khi hành trình được tạo trên máy chủ. Người nhận có thể mở liên kết để xem.'**
+  String get journeys_ticketLinkStarts;
+
   /// Departure ticket preview text.
   ///
   /// In vi, this message translates to:
@@ -2851,6 +2857,12 @@ abstract class JourneysL10n {
   /// In vi, this message translates to:
   /// **'Xem thiệp'**
   String get journeys_wrapped_finishCta;
+
+  /// No description provided for @journeys_wrapped_nextPage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang tiếp theo'**
+  String get journeys_wrapped_nextPage;
 
   /// No description provided for @journeys_wrapped_pause.
   ///

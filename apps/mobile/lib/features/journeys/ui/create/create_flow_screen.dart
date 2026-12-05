@@ -232,7 +232,9 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
       // Couples are a two-person group journey where a server exists.
       CreateWho.couple => _localOnly ? JourneyKind.solo : JourneyKind.group,
     };
-    if (_who != CreateWho.solo) form.soloVisibility = JourneyVisibility.private;
+    if (_who != CreateWho.solo || _localOnly) {
+      form.soloVisibility = JourneyVisibility.private;
+    }
   }
 
   /// Couple chosen at step 1 (the couple card) or at step 3 (who).
