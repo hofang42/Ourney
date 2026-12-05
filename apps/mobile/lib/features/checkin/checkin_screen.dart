@@ -180,6 +180,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
           _workPaused ||
           !_canSaveDraft ||
           photo.fromLibrary) {
+        _savedDrafts.finish(photo);
         unawaited(_drafts.discard([photo.path]));
       } else {
         _savedDrafts.save((
@@ -444,6 +445,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
                   recovery.session == session &&
                   session?.owner == photo.libraryOwner,
       );
+      _savedDrafts.finish(photo);
       if (!mounted) return;
       // Today is done: skip its reminder, move the 21:00 alert (FR-G1/G2).
       unawaited(rescheduleReminders(ref));
@@ -660,6 +662,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     final l10n = CheckinL10n.of(context);
     final ui = context.ui;
     final style = uiStyleForSkin(personaSkinOf(journey));
+    final missingDraftPhoto = _savedDrafts.photoIsMissing(photo);
     final count = _caption.text.runes.length;
     final membership = ref.watch(myMembershipProvider(journey.id)).value;
     final hideMetric =
@@ -748,7 +751,10 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
             ),
             accent: style.accent,
             onAccent: style.onAccent,
-            onPressed: _posting || _savingPhoto
+            onPressed:
+                _posting ||
+                    _savingPhoto ||
+                    (missingDraftPhoto && _endedJourney == null)
                 ? null
                 : _endedJourney != null
                 ? () => _leaveEnded(openJourney: true)
@@ -808,6 +814,11 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
             ],
           ),
           const SizedBox(height: UiSpace.sm),
+          if (missingDraftPhoto)
+            Semantics(
+              liveRegion: true,
+              child: Text(l10n.checkin_draftPhotoMissing),
+            ),
           if (_endedJourney != null) ...[
             Semantics(liveRegion: true, child: Text(l10n.checkin_errorEnded)),
             if (!photo.fromLibrary)

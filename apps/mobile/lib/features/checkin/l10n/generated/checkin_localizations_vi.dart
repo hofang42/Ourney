@@ -10,6 +10,14 @@ class CheckinL10nVi extends CheckinL10n {
   CheckinL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get checkin_draftSaveFailed =>
+      'Nháp chỉ còn trong phiên này · chạm để mở lại';
+
+  @override
+  String get checkin_draftPhotoMissing =>
+      'Không tìm thấy ảnh nháp. Bạn vẫn có thể sao chép chú thích hoặc quay về camera để bỏ nháp.';
+
+  @override
   String get checkin_title => 'Check-in';
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show FileSystemException;
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -21,6 +22,7 @@ import '../checkin/captured_photo.dart';
 import '../checkin/checkin_controller.dart' show checkinJourneyProvider;
 import '../checkin/checkin_drafts.dart';
 import '../checkin/l10n/generated/checkin_localizations.dart';
+import '../checkin/photo_compressor.dart' show draftFilesProvider;
 import '../journeys/data/journeys_providers.dart';
 import '../profile/profile_providers.dart' show profileGateStatusProvider;
 import 'camera_providers.dart';
@@ -575,6 +577,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       _flashCtrl.value = 0.0;
     }
     final capturedAt = clock.now().toUtc();
+    final drafts = ref.read(checkinDraftsProvider);
+    final files = ref.read(draftFilesProvider);
     String? capturedPath;
     try {
       // Some devices drop the flash mode after a lens or lifecycle restart:
@@ -586,8 +590,12 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
           // Best effort; the photo is still taken.
         }
       }
-      capturedPath = await s.takePicture();
-    } on CameraStartException {
+      final raw = await s.takePicture();
+      capturedPath = await drafts.retainCameraPhoto(raw);
+    } on Exception catch (error) {
+      if (error is! CameraStartException && error is! FileSystemException) {
+        rethrow;
+      }
       if (mounted) {
         _showStatus(
           CameraL10n.of(context).camera_captureFailed,
@@ -607,7 +615,10 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         });
       }
     }
-    if (!mounted) return;
+    if (!mounted || !identical(drafts, ref.read(checkinDraftsProvider))) {
+      unawaited(files.discard([capturedPath]));
+      return;
+    }
     unawaited(
       _openCheckin(
         CapturedPhoto(
@@ -1234,7 +1245,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                       bottom: 12,
                       child: Center(
                         child: _DraftCue(
-                          label: checkinL10n.checkin_draftCue,
+                          label: drafts.sessionOnly(journey.id)
+                              ? checkinL10n.checkin_draftSaveFailed
+                              : checkinL10n.checkin_draftCue,
                           resumeSemantics: checkinL10n.checkin_resumeDraft(
                             journey.title,
                           ),

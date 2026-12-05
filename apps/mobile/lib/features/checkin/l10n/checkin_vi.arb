@@ -1,4 +1,6 @@
 {
+  "checkin_draftSaveFailed": "Nháp chỉ còn trong phiên này · chạm để mở lại",
+  "checkin_draftPhotoMissing": "Không tìm thấy ảnh nháp. Bạn vẫn có thể sao chép chú thích hoặc quay về camera để bỏ nháp.",
   "@@locale": "vi",
   "checkin_title": "Check-in",
   "@checkin_title": {

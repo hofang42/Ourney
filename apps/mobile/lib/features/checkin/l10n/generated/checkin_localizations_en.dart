@@ -10,6 +10,14 @@ class CheckinL10nEn extends CheckinL10n {
   CheckinL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get checkin_draftSaveFailed =>
+      'Draft available this session only · tap to reopen';
+
+  @override
+  String get checkin_draftPhotoMissing =>
+      'The draft photo is missing. You can still copy your caption or discard the draft from the camera.';
+
+  @override
   String get checkin_title => 'Check-in';
 
   @override
