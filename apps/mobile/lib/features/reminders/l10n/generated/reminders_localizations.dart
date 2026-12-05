@@ -176,6 +176,12 @@ abstract class RemindersL10n {
   /// **'Có hành trình rồi thì đặt giờ nhắc ở đây.'**
   String get reminders_emptyMessage;
 
+  /// No description provided for @reminders_unavailableJourney.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hành trình của lời nhắc này không còn khả dụng.'**
+  String get reminders_unavailableJourney;
+
   /// Shown when the journeys could not be loaded.
   ///
   /// In vi, this message translates to:

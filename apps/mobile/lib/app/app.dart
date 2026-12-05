@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ourney_core/ourney_core.dart' show JourneyStatus;
+import 'package:ourney_core/ourney_core.dart' show Journey, JourneyStatus;
 
 import '../data/data_providers.dart' show serverPullsProvider;
 import '../features/checkin/captured_photo.dart';
@@ -17,6 +17,7 @@ import '../features/onboarding/l10n/generated/onboarding_localizations.dart';
 import '../features/profile/settings_providers.dart' show themeModeProvider;
 import '../features/profile/share_privacy_sync.dart' show SharePrivacyHealHook;
 import '../features/reminders/data/reminder_scheduler.dart';
+import '../features/reminders/l10n/generated/reminders_localizations.dart';
 import '../features/update/data/update_providers.dart';
 import '../features/update/ui/update_gate_screen.dart';
 import '../features/widgets/data/widget_sync_controller.dart'
@@ -42,6 +43,7 @@ class OurneyApp extends ConsumerStatefulWidget {
 class _OurneyAppState extends ConsumerState<OurneyApp> {
   GoRouter? _mountedRouter;
   bool _appInteractive = false;
+  int _reminderTap = 0;
   String? _deferredUpdateRoute;
 
   String? _captureDraftRoute(GoRouter router) {
@@ -160,7 +162,7 @@ class _OurneyAppState extends ConsumerState<OurneyApp> {
           serverPulls: serverPulls,
           child: ReminderLifecycleHook(
             onOpenJourney: (id) =>
-                unawaited(_openReminderJourney(ref, router, id)),
+                unawaited(_openReminderJourney(context, router, id)),
             child: WidgetLifecycleHook(
               child: OurneyTextScaleClamp(
                 // In-app reminder banner (V2 `ReminderNotification`): shown while
@@ -170,7 +172,7 @@ class _OurneyAppState extends ConsumerState<OurneyApp> {
                   onInteractive: () => _appInteractive = true,
                   child: ReminderBannerHost(
                     onOpenJourneyCamera: (id) =>
-                        unawaited(_openReminderJourney(ref, router, id)),
+                        unawaited(_openReminderJourney(context, router, id)),
                     child: child ?? const SizedBox.shrink(),
                   ),
                 ),
@@ -183,33 +185,57 @@ class _OurneyAppState extends ConsumerState<OurneyApp> {
   }
 
   Future<void> _openReminderJourney(
-    WidgetRef ref,
+    BuildContext host,
     GoRouter router,
     String id,
   ) async {
+    final tap = ++_reminderTap;
     if (ref.read(appUpdateWorkPausedProvider)) return;
-    var active = true;
+    final userId = ref.read(currentUserIdProvider);
+    Journey? target;
+    var archived = false;
+    var readFailed = false;
     try {
-      final journeys = await ref
-          .read(journeyRepositoryProvider)
-          .watchActive()
-          .first
-          .timeout(const Duration(seconds: 2));
-      final now = ref.read(journeysClockProvider).now();
-      active = journeys.any(
-        (j) =>
-            j.id == id &&
-            j.status == JourneyStatus.active &&
-            !j.isPastEndOn(journeyLocalDate(j.timezone, now)),
-      );
+      final repo = ref.read(journeyRepositoryProvider);
+      const timeout = Duration(seconds: 2);
+      final listed = await repo.watchActive().first.timeout(timeout);
+      target = listed.where((j) => j.id == id).firstOrNull;
+      if (target == null && mounted && tap == _reminderTap) {
+        final hidden = await repo.watchArchived().first.timeout(timeout);
+        target = hidden.where((j) => j.id == id).firstOrNull;
+        archived = target != null;
+      }
     } on Object {
-      active = true;
+      readFailed = true;
     }
-    if (!ref.context.mounted || ref.read(appUpdateWorkPausedProvider)) return;
-    if (active) {
-      unawaited(ref.read(activeJourneyIdProvider.notifier).select(id));
+    if (!mounted ||
+        !host.mounted ||
+        tap != _reminderTap ||
+        ref.read(appUpdateWorkPausedProvider) ||
+        ref.read(currentUserIdProvider) != userId) {
+      return;
     }
-    router.go(active ? JourneysPaths.captureFor(id) : AppRoutes.capture);
+    if (target == null || target.status == JourneyStatus.archived) {
+      final l10n = RemindersL10n.of(host);
+      router.go(AppRoutes.journeys);
+      showUiToast(
+        host,
+        readFailed
+            ? l10n.reminders_loadError
+            : l10n.reminders_unavailableJourney,
+      );
+      return;
+    }
+    final today = journeyLocalDate(
+      target.timezone,
+      ref.read(journeysClockProvider).now(),
+    );
+    if (archived || target.settledOn(today).status != JourneyStatus.active) {
+      router.go(JourneysPaths.home(id));
+      return;
+    }
+    unawaited(ref.read(activeJourneyIdProvider.notifier).select(id));
+    router.go(JourneysPaths.captureFor(id));
   }
 }
 

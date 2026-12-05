@@ -67,6 +67,7 @@
   "@reminders_emptyMessage": {
     "description": "Empty state message when there is no active journey."
   },
+  "reminders_unavailableJourney": "Hành trình của lời nhắc này không còn khả dụng.",
   "reminders_loadError": "Không tải được danh sách hành trình. Thử lại sau nhé.",
   "@reminders_loadError": {
     "description": "Shown when the journeys could not be loaded."

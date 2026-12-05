@@ -278,6 +278,8 @@
   "@social_groupInviteMembers": {"description": "Group invitation subtitle.", "placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
   "social_groupInviteJoin": "Tham gia",
   "social_groupInviteSkip": "Bỏ qua",
+  "social_groupInviteUnavailable": "Lời mời vào nhóm này không còn hiệu lực.",
+  "@social_groupInviteUnavailable": {"description": "Activity feedback when the server confirms a group invitation is no longer pending."},
   "social_messageCounter": "{count}/{max}",
   "@social_messageCounter": {
     "description": "Chat composer length counter near the limit.",

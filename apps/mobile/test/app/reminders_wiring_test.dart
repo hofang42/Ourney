@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +16,7 @@ import 'test_helpers.dart';
 
 void main() {
   testWidgets(
-    'app start initialises reminders, opens camera for tapped journey, and falls back if deleted (DE-16)',
+    'app start initialises reminders, opens camera for tapped journey, and explains a missing journey (DE-16)',
     (tester) async {
       final gateway = FakeNotificationGateway(granted: true)..launch = 'j1';
       final c = await pumpOurneyApp(
@@ -43,15 +45,134 @@ void main() {
       expect(currentUri().path, AppRoutes.capture);
       expect(currentUri().queryParameters['journeyId'], 'j1');
 
-      // Tapping a notification for a deleted journey ('j2') falls back to /capture.
+      // A removed journey cannot silently target the active journey instead.
       c.read(routerProvider).go(AppRoutes.journeys);
       await tester.pumpAndSettle();
       gateway.onTap!('j2');
       await tester.pumpAndSettle();
-      expect(currentUri().path, AppRoutes.capture);
-      expect(currentUri().queryParameters['journeyId'], isNull);
+      expect(currentUri().path, AppRoutes.journeys);
+      expect(
+        find.text('Hành trình của lời nhắc này không còn khả dụng.'),
+        findsOneWidget,
+      );
     },
   );
+
+  for (final count in [0, 1, 2]) {
+    testWidgets('removed reminder with $count other journeys leaves camera', (
+      tester,
+    ) async {
+      final gateway = FakeNotificationGateway(granted: true);
+      final journeys = [
+        for (var i = 0; i < count; i++) reminderJourney(id: 'other$i'),
+      ];
+      final c = await pumpOurneyApp(
+        tester,
+        overrides: [
+          notificationGatewayProvider.overrideWithValue(gateway),
+          journeyRepositoryProvider.overrideWithValue(
+            FakeReminderJourneyRepository(journeys),
+          ),
+          checkInRepositoryProvider.overrideWithValue(
+            FakeReminderCheckInRepository(),
+          ),
+          journeysClockProvider.overrideWithValue(Clock.fixed(reminderNow)),
+        ],
+      );
+      await tester.pumpAndSettle();
+      gateway.onTap!('gone');
+      await tester.pumpAndSettle();
+      expect(c.read(routerProvider).state.uri.path, AppRoutes.journeys);
+      expect(
+        find.text('Hành trình của lời nhắc này không còn khả dụng.'),
+        findsOneWidget,
+      );
+    });
+  }
+
+  for (final archived in [false, true]) {
+    testWidgets('ended reminder opens its album (archived=$archived)', (
+      tester,
+    ) async {
+      final gateway = FakeNotificationGateway(granted: true);
+      final ended = reminderJourney(id: 'ended', status: JourneyStatus.ended);
+      final repo = FakeReminderJourneyRepository([
+        reminderJourney(id: 'other'),
+        if (!archived) ended,
+      ])..archived = [if (archived) ended];
+      final c = await pumpOurneyApp(
+        tester,
+        overrides: [
+          journeyRepositoryProvider.overrideWithValue(repo),
+          notificationGatewayProvider.overrideWithValue(gateway),
+          checkInRepositoryProvider.overrideWithValue(
+            FakeReminderCheckInRepository(),
+          ),
+          journeysClockProvider.overrideWithValue(Clock.fixed(reminderNow)),
+        ],
+      );
+      await tester.pumpAndSettle();
+      await c.read(activeJourneyIdProvider.notifier).select('other');
+      gateway.onTap!('ended');
+      await tester.pumpAndSettle();
+      expect(c.read(routerProvider).state.uri.path, AppRoutes.journey('ended'));
+      expect(find.byKey(const ValueKey('journey-detail')), findsOneWidget);
+    });
+  }
+
+  for (final failFirst in [false, true]) {
+    testWidgets(
+      'latest banner tap wins over earlier notification (error=$failFirst)',
+      (tester) async {
+        final gateway = FakeNotificationGateway(granted: true);
+        final repo = _DelayedReminderRepository([
+          reminderJourney(id: 'a'),
+          reminderJourney(id: 'b'),
+        ]);
+        final c = await pumpOurneyApp(
+          tester,
+          overrides: [
+            notificationGatewayProvider.overrideWithValue(gateway),
+            journeyRepositoryProvider.overrideWithValue(repo),
+            checkInRepositoryProvider.overrideWithValue(
+              FakeReminderCheckInRepository(),
+            ),
+            journeysClockProvider.overrideWithValue(Clock.fixed(reminderNow)),
+          ],
+        );
+        await tester.pumpAndSettle();
+        c
+            .read(reminderBannerProvider.notifier)
+            .show(
+              const ReminderBannerData(
+                journeyId: 'b',
+                journeyName: 'B',
+                skinId: 'quiet',
+                kind: ReminderBannerKind.daily,
+              ),
+            );
+        await tester.pumpAndSettle();
+        final first = Completer<List<Journey>>();
+        repo.nextRead = first.future;
+        gateway.onTap!('a');
+        await tester.tap(find.byKey(const ValueKey('reminder-banner-open')));
+        await tester.pumpAndSettle();
+        expect(c.read(activeJourneyIdProvider), 'b');
+        if (failFirst) {
+          first.completeError(StateError('offline'));
+        } else {
+          first.complete(repo.journeys);
+        }
+        await tester.pumpAndSettle();
+        expect(
+          c.read(routerProvider).state.uri.queryParameters['journeyId'],
+          'b',
+        );
+        expect(c.read(activeJourneyIdProvider), 'b');
+        expect(find.byKey(const ValueKey('ui-toast')), findsNothing);
+      },
+    );
+  }
 
   testWidgets(
     'repeat notification tap for j1 after selecting j2 re-selects j1 on camera (DE-16)',
@@ -103,7 +224,9 @@ void main() {
   ) async {
     final gateway = FakeNotificationGateway(granted: true);
     final checkIns = FakeReminderCheckInRepository()
-      ..byJourney['j1'] = [reminderCheckIn('j1', const LocalDate(2026, 10, 15))];
+      ..byJourney['j1'] = [
+        reminderCheckIn('j1', const LocalDate(2026, 10, 15)),
+      ];
     await pumpOurneyApp(
       tester,
       overrides: [
@@ -169,4 +292,17 @@ void main() {
     expect(uri.path, AppRoutes.capture);
     expect(uri.queryParameters['journeyId'], 'j1');
   });
+}
+
+class _DelayedReminderRepository extends FakeReminderJourneyRepository {
+  _DelayedReminderRepository(super.journeys);
+
+  Future<List<Journey>>? nextRead;
+
+  @override
+  Stream<List<Journey>> watchActive() {
+    final next = nextRead;
+    nextRead = null;
+    return next == null ? super.watchActive() : Stream.fromFuture(next);
+  }
 }
