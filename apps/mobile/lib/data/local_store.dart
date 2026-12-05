@@ -63,6 +63,7 @@ class LocalStore {
     if (rows.isEmpty) return;
     final ids = [for (final r in rows) r.id];
     await db.transaction(() async {
+      await db.forgetMilestonePhotos(ids);
       await (db.delete(db.reactions)..where((t) => t.checkInId.isIn(ids))).go();
       await (db.delete(db.checkIns)..where((t) => t.id.isIn(ids))).go();
     });
@@ -178,19 +179,21 @@ class LocalStore {
   /// A `checkin_tombstones` entry: another member's check-in was deleted,
   /// hidden (author left / removed) or moderated.
   Future<void> applyCheckInTombstone(String checkInId) async {
-    final rows = await (db.select(
+    final row = await (db.select(
       db.checkIns,
-    )..where((t) => t.id.equals(checkInId) & t.uploaded.equals(true))).get();
-    await deleteCheckIns(rows);
+    )..where((t) => t.id.equals(checkInId))).getSingleOrNull();
+    if (row == null) {
+      // A roster-only partner photo may already have a local assignment.
+      await db.forgetMilestonePhotos([checkInId]);
+    } else if (row.uploaded) {
+      await deleteCheckIns([row]);
+    }
   }
 
   Future<void> applyCheckIn(RemoteRow r, Set<String> pending) async {
     final id = r['id'] as String;
     if (isTombstone(r)) {
-      final rows = await (db.select(
-        db.checkIns,
-      )..where((t) => t.id.equals(id) & t.uploaded.equals(true))).get();
-      await deleteCheckIns(rows);
+      await applyCheckInTombstone(id);
       return;
     }
     if (pending.contains(checkInKey(id))) return;

@@ -11,6 +11,7 @@ import 'ui/edit/journey_edit_screen.dart';
 import 'ui/journey_caption_search.dart';
 import 'ui/journey_detail_screen.dart';
 import 'ui/journeys_list_screen.dart';
+import 'ui/named_milestones_screen.dart';
 import 'ui/template_picker_screen.dart';
 import 'ui/wrapped/journey_wrapped_screen.dart';
 
@@ -143,6 +144,35 @@ final List<RouteBase> journeysRoutes = [
       child: JourneyDetailScreen(journeyId: state.pathParameters['id']!),
     ),
     routes: [
+      GoRoute(
+        path: 'milestones',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, state) => NamedMilestonesScreen(
+          journeyId: state.pathParameters['id']!,
+          sourcePhotoId: state.uri.queryParameters['photo'],
+        ),
+        routes: [
+          GoRoute(
+            path: ':milestone',
+            parentNavigatorKey: rootNavigatorKey,
+            builder: (_, state) => NamedMilestonesScreen(
+              journeyId: state.pathParameters['id']!,
+              milestoneId: state.pathParameters['milestone']!,
+            ),
+            routes: [
+              GoRoute(
+                path: 'photos',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (_, state) => NamedMilestonesScreen(
+                  journeyId: state.pathParameters['id']!,
+                  milestoneId: state.pathParameters['milestone']!,
+                  editPhotos: true,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
         path: 'search',
         parentNavigatorKey: rootNavigatorKey,

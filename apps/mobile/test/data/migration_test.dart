@@ -24,7 +24,7 @@ void main() {
     );
     await v2.customStatement('alter table journeys drop column origin');
     await _dropV3Columns(v2);
-    await v2.customStatement('pragma user_version = 1');
+    await _setLegacyVersion(v2, 1);
     await v2.close();
 
     final db = AppDatabase(NativeDatabase(file));
@@ -51,7 +51,7 @@ void main() {
       "photo_path, thumb_path) values ('c1', 'j1', 'u1', '2026-01-01', 0, 'p', 't')",
     );
     await _dropV3Columns(v3);
-    await v3.customStatement('pragma user_version = 2');
+    await _setLegacyVersion(v3, 2);
     await v3.close();
 
     final db = AppDatabase(NativeDatabase(file));
@@ -76,7 +76,7 @@ void main() {
     await v4.customStatement('alter table memberships drop column hide_extras');
     await v4.customStatement('alter table memberships drop column pinned');
     await _dropV5Columns(v4);
-    await v4.customStatement('pragma user_version = 3');
+    await _setLegacyVersion(v4, 3);
     await v4.close();
 
     final db = AppDatabase(NativeDatabase(file));
@@ -98,7 +98,7 @@ void main() {
       "'private', 'active')",
     );
     await _dropV5Columns(v5);
-    await v5.customStatement('pragma user_version = 4');
+    await _setLegacyVersion(v5, 4);
     await v5.close();
 
     final db = AppDatabase(NativeDatabase(file));
@@ -139,7 +139,7 @@ void main() {
       throwsA(anything),
       reason: 'the v5 shape really rejects a second photo',
     );
-    await v6.customStatement('pragma user_version = 5');
+    await _setLegacyVersion(v6, 5);
     await v6.close();
 
     final db = AppDatabase(NativeDatabase(file));
@@ -181,7 +181,7 @@ void main() {
     await v7.customStatement('alter table profiles drop column terms_version');
     await v7.customStatement('drop table import_job_photos');
     await v7.customStatement('drop table import_jobs');
-    await v7.customStatement('pragma user_version = 6');
+    await _setLegacyVersion(v7, 6);
     await v7.close();
 
     final db = AppDatabase(NativeDatabase(file));
@@ -231,7 +231,7 @@ void main() {
     await old.customStatement(
       'ALTER TABLE import_job_photos DROP COLUMN caption',
     );
-    await old.customStatement('PRAGMA user_version = 7');
+    await _setLegacyVersion(old, 7);
     await old.close();
     final db = AppDatabase(NativeDatabase(file));
     addTearDown(db.close);
@@ -264,7 +264,7 @@ void main() {
       await old.customStatement(
         "INSERT INTO import_job_photos (id,job_id,position,local_date,seconds_of_day,state) VALUES ('p','j',0,'2024-01-01',43200,'pending')",
       );
-      await old.customStatement('PRAGMA user_version = 8');
+      await _setLegacyVersion(old, 8);
       await old.close();
 
       final db = AppDatabase(NativeDatabase(file));
@@ -283,7 +283,7 @@ void main() {
             .data
             .values
             .single,
-        10,
+        db.schemaVersion,
       );
       expect(await db.readCursor('check_ins'), isNull);
       expect(await db.readCursor('journeys'), 'remote journeys cursor');
@@ -313,7 +313,7 @@ void main() {
         "seconds_of_day, state) VALUES ('p', 'j', 0, '2024-01-01', 43200, "
         "'pending')",
       );
-      await old.customStatement('PRAGMA user_version = 9');
+      await _setLegacyVersion(old, 9);
       await old.close();
 
       final db = AppDatabase(NativeDatabase(file));
@@ -325,7 +325,7 @@ void main() {
       expect(photo.id, 'p');
       expect(photo.dateSource, isNull);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 10);
+      expect(version.data.values.single, db.schemaVersion);
     },
   );
 
@@ -348,7 +348,7 @@ void main() {
     expect(coverColumn.data, {'type': 'TEXT', 'notnull': 0});
     expect(sourceColumn.data, {'type': 'TEXT', 'notnull': 0});
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 10);
+    expect(version.data.values.single, db.schemaVersion);
   });
 
   test('existing v7 database without import_job_photos_job_pos index receives it on open (FS-34)', () async {
@@ -359,7 +359,7 @@ void main() {
     await initial.customStatement(
       'drop index if exists import_job_photos_job_pos',
     );
-    await initial.customStatement('pragma user_version = 7');
+    await _setLegacyVersion(initial, 7);
     await initial.close();
 
     final reopened = AppDatabase(NativeDatabase(file));
@@ -372,6 +372,13 @@ void main() {
         .get();
     expect(idx, hasLength(1));
   });
+}
+
+/// The historical schemas used by these fixtures predate local milestones.
+Future<void> _setLegacyVersion(AppDatabase db, int version) async {
+  await db.customStatement('DROP TABLE milestone_photos');
+  await db.customStatement('DROP TABLE journey_milestones');
+  await db.customStatement('PRAGMA user_version = $version');
 }
 
 /// Turns a current database back into the pre-0007 shape.

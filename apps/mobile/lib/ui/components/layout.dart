@@ -28,6 +28,7 @@ class UiScaffold extends StatefulWidget {
   const UiScaffold.slivers({
     required List<Widget> this.slivers,
     this.controller,
+    this.bottom,
     this.background,
     this.safeBottom,
     this.padTop = 12,
@@ -35,7 +36,6 @@ class UiScaffold extends StatefulWidget {
     this.gutter = true,
     super.key,
   }) : child = const SizedBox.shrink(),
-       bottom = null,
        scroll = true;
 
   final Widget child;

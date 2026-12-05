@@ -18,6 +18,7 @@ import '../../groups/data/groups_providers.dart';
 import '../../groups/ui/reaction_bar.dart';
 import '../data/journeys_providers.dart';
 import '../domain/day_neighbors.dart';
+import '../journeys_paths.dart';
 import '../l10n/generated/journeys_localizations.dart';
 import 'album_cover_action.dart';
 import 'day_photo_fullscreen.dart';
@@ -770,6 +771,22 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                               initialPhotoId: checkIn.id,
                             ),
                           ),
+                        ),
+                      ),
+                    ),
+                    Tooltip(
+                      message: l10n.journeys_milestoneAddTo,
+                      excludeFromSemantics: true,
+                      child: UiIconButton(
+                        key: const ValueKey('day-add-milestone'),
+                        glyph: const OurneyIcon(
+                          name: 'flag',
+                          size: 21,
+                          flat: true,
+                        ),
+                        label: l10n.journeys_milestoneAddTo,
+                        onPressed: () => context.push(
+                          JourneysPaths.addToMilestone(journeyId, checkIn.id),
                         ),
                       ),
                     ),

@@ -10,6 +10,54 @@ class JourneysL10nEn extends JourneysL10n {
   JourneysL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get journeys_milestoneAddTo => 'Add to milestone';
+
+  @override
+  String get journeys_milestoneAdded => 'Photo added to milestone.';
+
+  @override
+  String get journeys_namedMilestones => 'Photo milestones';
+
+  @override
+  String get journeys_milestoneCreate => 'Create milestone';
+
+  @override
+  String get journeys_milestoneName => 'Milestone name';
+
+  @override
+  String get journeys_milestoneExample => 'E.g. Ground-floor wiring';
+
+  @override
+  String get journeys_milestoneRename => 'Rename milestone';
+
+  @override
+  String get journeys_milestoneSearch => 'Find a milestone';
+
+  @override
+  String get journeys_milestoneNone => 'No milestones yet.';
+
+  @override
+  String get journeys_milestoneNoMatch => 'No matching milestones.';
+
+  @override
+  String get journeys_milestonePrivate =>
+      'Only you can see these milestones on this device.';
+
+  @override
+  String get journeys_milestoneChoosePhotos => 'Choose photos';
+
+  @override
+  String get journeys_milestoneEmpty => 'No photos in this milestone yet.';
+
+  @override
+  String get journeys_milestoneUnavailable =>
+      'This milestone is no longer available.';
+
+  @override
+  String get journeys_milestonePickHint =>
+      'Select the photos to keep in this milestone. Removing one keeps it in the journal.';
+
+  @override
   String get journeys_comparePhotos => 'Compare photos';
 
   @override

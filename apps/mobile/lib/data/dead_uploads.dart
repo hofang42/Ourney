@@ -137,6 +137,7 @@ class DeadUploads {
             ]),
           ))
           .go();
+      await db.forgetMilestonePhotos(ids);
       await (db.delete(db.reactions)..where((t) => t.checkInId.isIn(ids))).go();
       await (db.delete(db.checkIns)..where((t) => t.id.isIn(ids))).go();
     });
