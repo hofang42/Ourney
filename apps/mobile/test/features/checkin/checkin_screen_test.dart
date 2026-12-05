@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/account_reset.dart';
 import 'package:ourney/app/config.dart';
 import 'package:ourney/app/providers.dart';
-import 'package:ourney/data/data_providers.dart' show deadJourneyUploadsProvider;
+import 'package:ourney/data/data_providers.dart'
+    show deadJourneyUploadsProvider;
 import 'package:ourney/data/dead_uploads.dart' show DeadUpload;
 import 'package:ourney/features/camera/capture_services.dart'
     show galleryPickerProvider;
@@ -22,11 +23,13 @@ import 'package:ourney/features/checkin/routes.dart';
 import 'package:ourney/features/journeys/ui/home/journey_home_intro.dart';
 import 'package:ourney/features/reminders/data/notification_gateway.dart';
 import 'package:ourney/features/reminders/data/reminder_settings.dart';
+import 'package:ourney/features/share_card/data/share_card_providers.dart';
 import 'package:ourney/ui/ui.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/test_helpers.dart';
 import '../reminders/reminders_fakes.dart';
+import '../share_card/share_card_fakes.dart' show FakeSaver;
 import '../sharing/sharing_fakes.dart' show FakeSharingRepository, person;
 import 'fakes.dart';
 
@@ -167,59 +170,60 @@ void main() {
     await finishSuccess(tester);
   });
 
-  testWidgets('couple post uses couple pending and delivered copy, never squad', (
-    tester,
-  ) async {
-    final upload = StreamController<List<CheckIn>>.broadcast();
-    final connectivity = StreamController<bool>.broadcast();
-    addTearDown(upload.close);
-    addTearDown(connectivity.close);
-    checkIns = _CheckInsWithUpdates(upload.stream);
-    journeys = FakeJourneyRepository(
-      journeys: [
-        testJourney(
-          kind: JourneyKind.group,
-          maxMembers: 2,
-          visibility: JourneyVisibility.group,
-        ),
-      ],
-    );
-    await pump(
-      tester,
-      config: testBackendConfig,
-      prefsValues: {ReminderPrefs.permissionAsked: true},
-      overrides: [
-        notificationGatewayProvider.overrideWithValue(
-          FakeNotificationGateway(),
-        ),
-        sharingRepositoryProvider.overrideWithValue(FakeSharingRepository()),
-        journeyHomeOfflineProvider.overrideWith((ref) => connectivity.stream),
-      ],
-    );
-    connectivity.add(true);
-    upload.add(const []);
-    await tester.pump();
+  testWidgets(
+    'couple post uses couple pending and delivered copy, never squad',
+    (tester) async {
+      final upload = StreamController<List<CheckIn>>.broadcast();
+      final connectivity = StreamController<bool>.broadcast();
+      addTearDown(upload.close);
+      addTearDown(connectivity.close);
+      checkIns = _CheckInsWithUpdates(upload.stream);
+      journeys = FakeJourneyRepository(
+        journeys: [
+          testJourney(
+            kind: JourneyKind.group,
+            maxMembers: 2,
+            visibility: JourneyVisibility.group,
+          ),
+        ],
+      );
+      await pump(
+        tester,
+        config: testBackendConfig,
+        prefsValues: {ReminderPrefs.permissionAsked: true},
+        overrides: [
+          notificationGatewayProvider.overrideWithValue(
+            FakeNotificationGateway(),
+          ),
+          sharingRepositoryProvider.overrideWithValue(FakeSharingRepository()),
+          journeyHomeOfflineProvider.overrideWith((ref) => connectivity.stream),
+        ],
+      );
+      connectivity.add(true);
+      upload.add(const []);
+      await tester.pump();
 
-    const pending = 'Đã lưu nửa ảnh của bạn, có mạng sẽ gửi cho người ấy';
-    const delivered = 'Đã gửi nửa ảnh của bạn rồi.';
-    await tapPost(tester);
-    expect(checkIns.submitted, hasLength(1));
-    expect(find.text(pending), findsOneWidget);
-    expect(find.textContaining('nhóm'), findsNothing);
+      const pending = 'Đã lưu nửa ảnh của bạn, có mạng sẽ gửi cho người ấy';
+      const delivered = 'Đã gửi nửa ảnh của bạn rồi.';
+      await tapPost(tester);
+      expect(checkIns.submitted, hasLength(1));
+      expect(find.text(pending), findsOneWidget);
+      expect(find.textContaining('nhóm'), findsNothing);
 
-    connectivity.add(false);
-    upload.add([testCheckIn(testToday, uploaded: true)]);
-    await tester.pump();
-    expect(find.text(pending), findsOneWidget);
-    expect(find.text(delivered), findsNothing);
+      connectivity.add(false);
+      upload.add([testCheckIn(testToday, uploaded: true)]);
+      await tester.pump();
+      expect(find.text(pending), findsOneWidget);
+      expect(find.text(delivered), findsNothing);
 
-    upload.add([testCheckIn(testToday, id: 'new-1', uploaded: true)]);
-    await tester.pump();
-    expect(find.text(pending), findsNothing);
-    expect(find.text(delivered), findsOneWidget);
-    expect(find.textContaining('nhóm'), findsNothing);
-    await finishSuccess(tester);
-  });
+      upload.add([testCheckIn(testToday, id: 'new-1', uploaded: true)]);
+      await tester.pump();
+      expect(find.text(pending), findsNothing);
+      expect(find.text(delivered), findsOneWidget);
+      expect(find.textContaining('nhóm'), findsNothing);
+      await finishSuccess(tester);
+    },
+  );
 
   testWidgets(
     'dead upload switches success view to failed copy until retried and uploaded',
@@ -247,9 +251,7 @@ void main() {
             FakeNotificationGateway(),
           ),
           sharingRepositoryProvider.overrideWithValue(FakeSharingRepository()),
-          deadJourneyUploadsProvider(
-            'j1',
-          ).overrideWith((ref) => dead.stream),
+          deadJourneyUploadsProvider('j1').overrideWith((ref) => dead.stream),
         ],
       );
       upload.add(const []);
@@ -831,34 +833,35 @@ void main() {
       expect(find.text('Chỉ mình bạn thấy số này'), findsNothing);
     });
 
-    testWidgets('invalid value blocks posting and scrolls field into view (UX-17)', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(360, 460);
-      addTearDown(tester.view.reset);
-      journeys = FakeJourneyRepository(
-        journeys: [testJourney(metricName: 'Phút')],
-      );
-      await pump(tester);
-      await tester.enterText(
-        find.byKey(const ValueKey('checkin-metric')),
-        '1.2.3',
-      );
-      // Scroll back to the very top so the metric field at the bottom is off-screen.
-      final scrollable = tester.state<ScrollableState>(
-        find.byType(Scrollable).first,
-      );
-      scrollable.position.jumpTo(0);
-      await tester.pump();
-      expect(scrollable.position.pixels, 0);
+    testWidgets(
+      'invalid value blocks posting and scrolls field into view (UX-17)',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(360, 460);
+        addTearDown(tester.view.reset);
+        journeys = FakeJourneyRepository(
+          journeys: [testJourney(metricName: 'Phút')],
+        );
+        await pump(tester);
+        await tester.enterText(
+          find.byKey(const ValueKey('checkin-metric')),
+          '1.2.3',
+        );
+        // Scroll back to the very top so the metric field at the bottom is off-screen.
+        final scrollable = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        scrollable.position.jumpTo(0);
+        await tester.pump();
+        expect(scrollable.position.pixels, 0);
 
-      await tester.tap(find.byKey(const ValueKey('checkin-post')));
-      await tester.pumpAndSettle();
-      expect(find.text('Nhập một số hợp lệ'), findsOneWidget);
-      expect(scrollable.position.pixels, greaterThan(0));
-      expect(checkIns.submitted, isEmpty);
-    });
+        await tester.tap(find.byKey(const ValueKey('checkin-post')));
+        await tester.pumpAndSettle();
+        expect(find.text('Nhập một số hợp lệ'), findsOneWidget);
+        expect(scrollable.position.pixels, greaterThan(0));
+        expect(checkIns.submitted, isEmpty);
+      },
+    );
 
     testWidgets('no metric field when the journey has none', (tester) async {
       await pump(tester);
@@ -932,28 +935,90 @@ void main() {
   });
 
   group('errors', () {
-    testWidgets('ended journey shows a message and discards the draft on exit', (
+    testWidgets(
+      'ended rejection preserves the draft until confirmed and stops stale taps',
+      (tester) async {
+        checkIns.submitError = const OurneyException(OurneyErrorCode.ended);
+        late ProviderContainer container;
+        await pump(tester, before: (c) => container = c);
+        final files = container.read(draftFilesProvider) as FakeDraftFiles;
+        final caption = find.byKey(const ValueKey('checkin-caption'));
+        await tester.enterText(caption, 'Một ngày đẹp');
+        final stalePost = tester
+            .widget<UiButton>(find.byKey(const ValueKey('checkin-post')))
+            .onPressed!;
+        await tapPost(tester);
+        await tester.pumpAndSettle();
+        stalePost();
+        await tester.pumpAndSettle();
+        expect(compressor.sources, [photo.path]);
+        expect(find.byKey(const ValueKey('checkin-post')), findsNothing);
+        expect(
+          find.text('Hành trình đã kết thúc nên không check-in thêm được.'),
+          findsOneWidget,
+        );
+        final view = find.byKey(const ValueKey('checkin-view-journey'));
+        await tester.tap(view);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Ảnh vừa chụp chưa được lưu'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Ở lại'));
+        await tester.pumpAndSettle();
+        expect(find.text('Một ngày đẹp'), findsOneWidget);
+        expect(files.discarded, isNot(contains(photo.path)));
+        await tester.tap(view);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('checkin-ended-discard')));
+        await tester.pumpAndSettle();
+        expect(log.locations.last, '/journey/j1');
+        expect(files.discarded, contains(photo.path));
+        expect(container.read(checkinDraftsProvider).photoFor('j1'), isNull);
+      },
+    );
+
+    testWidgets('temporary failure retries the same photo and caption', (
       tester,
     ) async {
-      checkIns.submitError = const OurneyException(OurneyErrorCode.ended);
-      late ProviderContainer container;
-      await pump(tester, before: (c) => container = c);
-      final files = container.read(draftFilesProvider) as FakeDraftFiles;
-      await tapPost(tester);
-      await tester.pump();
-      expect(
-        find.text('Hành trình đã kết thúc nên không check-in thêm được.'),
-        findsOneWidget,
+      checkIns.submitError = StateError('temporary');
+      await pump(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('checkin-caption')),
+        'Giữ lời nhắn',
       );
-      expect(find.byKey(const ValueKey('checkin-post')), findsOneWidget);
-
-      await tester.ensureVisible(find.byKey(const ValueKey('checkin-close')));
+      await tapPost(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('checkin-close')));
-      await tester.pumpAndSettle();
-      expect(files.discarded, contains('/tmp/shot.jpg'));
-      expect(container.read(checkinDraftsProvider).photoFor('j1'), isNull);
+      checkIns.submitError = null;
+      await tapPost(tester);
+      expect(checkIns.submitted.single.caption, 'Giữ lời nhắn');
+      expect(compressor.sources, [photo.path, photo.path]);
+      await finishSuccess(tester);
     });
+
+    testWidgets(
+      'camera original can be saved after an ended rejection and a save failure',
+      (tester) async {
+        final saver = FakeSaver()..error = StateError('permission denied');
+        checkIns.submitError = const OurneyException(OurneyErrorCode.ended);
+        await pump(
+          tester,
+          overrides: [shareCardSaverProvider.overrideWithValue(saver)],
+        );
+        await tapPost(tester);
+        final save = find.byKey(const ValueKey('checkin-save-photo'));
+        await tester.ensureVisible(save);
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        expect(saver.saved, isEmpty);
+        saver.error = null;
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        expect(saver.saved, [(path: photo.path, mimeType: 'image/jpeg')]);
+        expect(tester.widget<UiButton>(save).onPressed, isNull);
+        expect(compressor.sources, [photo.path]);
+      },
+    );
 
     testWidgets('compression failure shows a photo error', (tester) async {
       compressor.fail = true;
@@ -997,9 +1062,8 @@ void main() {
         settle: false,
         before: (c) => container = c,
         overrides: [
-          checkinJourneyProvider(
-            'j1',
-          ).overrideWith((ref) => Stream.fromFuture(pending.future)),
+          checkinJourneyProvider('j1')
+              .overrideWith((ref) => Stream.fromFuture(pending.future)),
         ],
       );
       final files = container.read(draftFilesProvider) as FakeDraftFiles;
@@ -1041,94 +1105,91 @@ void main() {
       );
     });
 
-    test(
-      'account switch, sign-out, and resetAccountLocalState discard draft files',
-      () async {
-        final prefs = await testPrefs();
-        final auth = FakeAuthRepository(userId: 'u1');
-        final container = ProviderContainer(
-          overrides: [
-            ...baseOverrides(prefs: prefs, config: testBackendConfig),
-            authRepositoryProvider.overrideWithValue(auth),
-          ],
-        );
-        addTearDown(container.dispose);
-        final files = container.read(draftFilesProvider) as FakeDraftFiles;
-        final sub = container.listen(currentUserIdProvider, (_, _) {});
-        addTearDown(sub.close);
+    test('account switch, sign-out, and resetAccountLocalState discard draft files', () async {
+      final prefs = await testPrefs();
+      final auth = FakeAuthRepository(userId: 'u1');
+      final container = ProviderContainer(
+        overrides: [
+          ...baseOverrides(prefs: prefs, config: testBackendConfig),
+          authRepositoryProvider.overrideWithValue(auth),
+        ],
+      );
+      addTearDown(container.dispose);
+      final files = container.read(draftFilesProvider) as FakeDraftFiles;
+      final sub = container.listen(currentUserIdProvider, (_, _) {});
+      addTearDown(sub.close);
 
-        const emptyExtras = (
-          mood: null,
-          minutes: null,
-          customMinutes: false,
-          hearts: null,
-          cook: null,
-          paceDigits: '',
-          place: '',
-          dish: '',
-          km: '',
-        );
+      const emptyExtras = (
+        mood: null,
+        minutes: null,
+        customMinutes: false,
+        hearts: null,
+        cook: null,
+        paceDigits: '',
+        place: '',
+        dish: '',
+        km: '',
+      );
 
-        container.read(checkinDraftsProvider).save((
-          photo: CapturedPhoto(
-            journeyId: 'j1',
-            path: '/tmp/u1-draft.jpg',
-            capturedAt: testNowUtc,
-          ),
-          caption: 'u1',
-          metric: '',
-          extras: emptyExtras,
-        ));
-        expect(
-          container.read(checkinDraftsProvider).photoFor('j1')?.path,
-          '/tmp/u1-draft.jpg',
-        );
+      container.read(checkinDraftsProvider).save((
+        photo: CapturedPhoto(
+          journeyId: 'j1',
+          path: '/tmp/u1-draft.jpg',
+          capturedAt: testNowUtc,
+        ),
+        caption: 'u1',
+        metric: '',
+        extras: emptyExtras,
+      ));
+      expect(
+        container.read(checkinDraftsProvider).photoFor('j1')?.path,
+        '/tmp/u1-draft.jpg',
+      );
 
-        // Switching from u1 to u2 disposes u1's drafts and deletes its file.
-        auth.emit('u2');
-        await Future<void>.delayed(Duration.zero);
-        expect(container.read(checkinDraftsProvider).photoFor('j1'), isNull);
-        expect(files.discarded, ['/tmp/u1-draft.jpg']);
+      // Switching from u1 to u2 disposes u1's drafts and deletes its file.
+      auth.emit('u2');
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(checkinDraftsProvider).photoFor('j1'), isNull);
+      expect(files.discarded, ['/tmp/u1-draft.jpg']);
 
-        // Signing out (u2 -> null) also discards u2's draft file.
-        container.read(checkinDraftsProvider).save((
-          photo: CapturedPhoto(
-            journeyId: 'j1',
-            path: '/tmp/u2-draft.jpg',
-            capturedAt: testNowUtc,
-          ),
-          caption: 'u2',
-          metric: '',
-          extras: emptyExtras,
-        ));
-        auth.emit(null);
-        await Future<void>.delayed(Duration.zero);
-        expect(container.read(checkinDraftsProvider).photoFor('j1'), isNull);
-        expect(files.discarded, ['/tmp/u1-draft.jpg', '/tmp/u2-draft.jpg']);
+      // Signing out (u2 -> null) also discards u2's draft file.
+      container.read(checkinDraftsProvider).save((
+        photo: CapturedPhoto(
+          journeyId: 'j1',
+          path: '/tmp/u2-draft.jpg',
+          capturedAt: testNowUtc,
+        ),
+        caption: 'u2',
+        metric: '',
+        extras: emptyExtras,
+      ));
+      auth.emit(null);
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(checkinDraftsProvider).photoFor('j1'), isNull);
+      expect(files.discarded, ['/tmp/u1-draft.jpg', '/tmp/u2-draft.jpg']);
 
-        // Local-only wipe (userId stays null) clears and invalidates drafts.
-        container.read(checkinDraftsProvider).save((
-          photo: CapturedPhoto(
-            journeyId: 'j1',
-            path: '/tmp/local-draft.jpg',
-            capturedAt: testNowUtc,
-          ),
-          caption: 'local',
-          metric: '',
-          extras: emptyExtras,
-        ));
-        final resetRunner = Provider<Future<void>>(
-          (ref) => resetAccountLocalState(ref),
-        );
-        await container.read(resetRunner);
-        expect(container.read(checkinDraftsProvider).photoFor('j1'), isNull);
-        expect(files.discarded, [
-          '/tmp/u1-draft.jpg',
-          '/tmp/u2-draft.jpg',
-          '/tmp/local-draft.jpg',
-        ]);
-      },
-    );
+      // Local-only wipe (userId stays null) clears and invalidates drafts.
+      container.read(checkinDraftsProvider).save((
+        photo: CapturedPhoto(
+          journeyId: 'j1',
+          path: '/tmp/local-draft.jpg',
+          capturedAt: testNowUtc,
+        ),
+        caption: 'local',
+        metric: '',
+        extras: emptyExtras,
+      ));
+      final resetRunner = Provider<Future<void>>(
+        (ref) => resetAccountLocalState(ref),
+      );
+      await container.read(resetRunner);
+      expect(container.read(checkinDraftsProvider).photoFor('j1'), isNull);
+      expect(files.discarded, [
+        '/tmp/u1-draft.jpg',
+        '/tmp/u2-draft.jpg',
+        '/tmp/local-draft.jpg',
+      ]);
+    });
   });
 
   group('compose + posted (kit UI)', () {
