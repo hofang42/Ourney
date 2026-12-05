@@ -13,6 +13,7 @@
   "reminders_emptyTitle": "No journeys yet",
   "reminders_emptyCreate": "Create a journey",
   "reminders_emptyMessage": "Once you have a journey, set its reminder here.",
+  "reminders_unavailableJourney": "The journey for this reminder is no longer available.",
   "reminders_loadError": "Couldn't load your journeys. Please try again later.",
   "reminders_retry": "Try again",
   "reminders_deniedTitle": "Notifications are off",

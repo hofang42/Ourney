@@ -111,6 +111,10 @@ class FakeReminderJourneyRepository implements JourneyRepository {
 
   List<Journey> journeys;
   bool fail;
+  List<Journey> archived = [];
+
+  @override
+  Stream<List<Journey>> watchArchived() => Stream.value(archived);
   final Map<String, Membership> memberships = {};
   final List<(String, JourneyUpdate)> updates = [];
 
@@ -119,8 +123,9 @@ class FakeReminderJourneyRepository implements JourneyRepository {
       fail ? Stream.error(StateError('offline')) : Stream.value(journeys);
 
   @override
-  Stream<Journey?> watch(String journeyId) =>
-      Stream.value(journeys.where((j) => j.id == journeyId).firstOrNull);
+  Stream<Journey?> watch(String journeyId) => Stream.value(
+    [...journeys, ...archived].where((j) => j.id == journeyId).firstOrNull,
+  );
 
   @override
   Stream<Membership?> watchMyMembership(String journeyId) =>

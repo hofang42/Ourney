@@ -58,6 +58,10 @@ class RemindersL10nVi extends RemindersL10n {
       'Có hành trình rồi thì đặt giờ nhắc ở đây.';
 
   @override
+  String get reminders_unavailableJourney =>
+      'Hành trình của lời nhắc này không còn khả dụng.';
+
+  @override
   String get reminders_loadError =>
       'Không tải được danh sách hành trình. Thử lại sau nhé.';
 

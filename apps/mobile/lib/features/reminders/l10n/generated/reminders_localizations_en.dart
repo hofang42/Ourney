@@ -58,6 +58,10 @@ class RemindersL10nEn extends RemindersL10n {
       'Once you have a journey, set its reminder here.';
 
   @override
+  String get reminders_unavailableJourney =>
+      'The journey for this reminder is no longer available.';
+
+  @override
   String get reminders_loadError =>
       'Couldn\'t load your journeys. Please try again later.';
 
