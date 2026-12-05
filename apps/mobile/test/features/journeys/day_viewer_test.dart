@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -191,6 +193,122 @@ Future<ProviderContainer> pumpDayViewer(
 }
 
 void main() {
+  String current(WidgetTester t) =>
+      t.widget<JourneyPhoto>(dayKey('journey-day-photo')).checkIn.id;
+  Future<void> visit(WidgetTester t, String key) async {
+    await t.ensureVisible(dayKey(key));
+    await t.tap(dayKey(key));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets(
+    'inserting an earlier photo preserves the selected photo and caption',
+    (t) async {
+      final stream = StreamController<List<CheckIn>>.broadcast();
+      addTearDown(stream.close);
+      final a = viewerPhoto(id: 'breakfast', hour: 8, caption: 'Breakfast');
+      final b = viewerPhoto(id: 'lunch', hour: 12, caption: 'Lunch');
+      final early = viewerPhoto(id: 'sunrise', hour: 6, caption: 'Sunrise');
+      await pumpDayViewer(t, photoStream: () => stream.stream);
+      stream.add([a, b]);
+      await t.pumpAndSettle();
+      expect(current(t), 'lunch');
+      expect(find.text('Lunch'), findsOneWidget);
+      stream.add([early, a, b]);
+      await t.pumpAndSettle();
+      expect(current(t), 'lunch');
+      expect(find.text('Lunch'), findsOneWidget);
+      expect(find.text('3/3'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'returning to a visited day restores the previously selected photo',
+    (t) async {
+      final yesterday = testToday.addDays(-1);
+      await pumpDayViewer(
+        t,
+        photos: [
+          viewerPhoto(id: 'previous-day', date: yesterday, hour: 9),
+          viewerPhoto(id: 'breakfast', hour: 8),
+          viewerPhoto(id: 'lunch', hour: 12),
+        ],
+      );
+      expect(current(t), 'lunch');
+      await t.drag(dayKey('journey-day-pages'), const Offset(350, 0));
+      await t.pumpAndSettle();
+      expect(current(t), 'breakfast');
+      await visit(t, 'day-previous');
+      expect(current(t), 'previous-day');
+      await visit(t, 'day-next');
+      expect(current(t), 'breakfast');
+      expect(find.text('1/2'), findsOneWidget);
+    },
+  );
+  testWidgets('older photos from the partner keep the partner chip selected', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    try {
+      final j = testJourney(kind: JourneyKind.group, maxMembers: 2);
+      final mine = viewerPhoto(id: 'an', hour: 10);
+      final early = viewerPhoto(id: 'binh-breakfast', user: 'u2', hour: 8);
+      final late = viewerPhoto(id: 'binh-lunch', user: 'u2', hour: 12);
+      final snap = GroupDailySnapshot.build(
+        journey: j,
+        allCheckIns: [mine, early, late],
+        today: testToday,
+        myUserId: 'u1',
+        members: [
+          MemberToday(
+            userId: 'u1',
+            displayName: 'An',
+            role: MemberRole.owner,
+            todayCheckIn: mine,
+          ),
+          MemberToday(
+            userId: 'u2',
+            displayName: 'Binh',
+            role: MemberRole.member,
+            todayCheckIn: late,
+          ),
+        ],
+      );
+      await pumpDayViewer(
+        t,
+        journey: j,
+        photos: [mine],
+        couple: snap,
+        localOnly: false,
+      );
+      final partner = find.byKey(
+        const ValueKey<(String, int, String?)>(('day-person-chip', 1, 'u2')),
+      );
+      final own = find.byKey(
+        const ValueKey<(String, int, String?)>(('day-person-chip', 0, 'u1')),
+      );
+      await t.tap(partner);
+      await t.pumpAndSettle();
+      expect(current(t), 'binh-lunch');
+      expect(
+        t.getSemantics(partner).getSemanticsData().flagsCollection.isSelected,
+        Tristate.isTrue,
+      );
+      await t.drag(dayKey('journey-day-pages'), const Offset(-350, 0));
+      await t.pumpAndSettle();
+      expect(current(t), 'binh-breakfast');
+      expect(
+        t.getSemantics(partner).getSemanticsData().flagsCollection.isSelected,
+        Tristate.isTrue,
+      );
+      expect(
+        t.getSemantics(own).getSemanticsData().flagsCollection.isSelected,
+        Tristate.isFalse,
+      );
+    } finally {
+      handle.dispose();
+    }
+  });
+
   testWidgets('right-side preference keeps photo pages in chip order', (
     tester,
   ) async {
