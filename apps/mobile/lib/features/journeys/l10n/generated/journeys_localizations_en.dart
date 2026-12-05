@@ -1220,6 +1220,21 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_albumSetCover => 'Set as album cover';
 
   @override
+  String get journeys_coverLeft => 'Show more of the left edge';
+
+  @override
+  String get journeys_coverRight => 'Show more of the right edge';
+
+  @override
+  String get journeys_coverUp => 'Show more of the top edge';
+
+  @override
+  String get journeys_coverDown => 'Show more of the bottom edge';
+
+  @override
+  String get journeys_coverCenter => 'Center the cover photo';
+
+  @override
   String get journeys_albumCoverPreview => 'Album cover on this device';
 
   @override

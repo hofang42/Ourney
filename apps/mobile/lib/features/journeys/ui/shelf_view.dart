@@ -17,8 +17,7 @@ import '../domain/journey_progress.dart';
 import '../domain/journey_time.dart';
 import '../l10n/generated/journeys_localizations.dart';
 import 'journey_errors.dart';
-import 'journey_photo.dart';
-import 'journey_style.dart';
+import 'shelf_cover_artwork.dart';
 
 /// Hub "Shelf" segment (V1.0 `Shelf`): finished journeys kept like albums in
 /// a two-column grid, with the dashed **Retell a past journey** tile first.
@@ -52,7 +51,7 @@ class ShelfView extends ConsumerWidget {
         const SizedBox(height: 20),
         LayoutBuilder(
           builder: (context, constraints) {
-            const gap = 16.0;
+            const gap = shelfAlbumGap;
             final w = (constraints.maxWidth - gap) / 2;
             return Wrap(
               spacing: gap,
@@ -156,13 +155,6 @@ class _ArchivedRow extends ConsumerWidget {
   }
 }
 
-const _albumRadius = BorderRadius.only(
-  topLeft: Radius.circular(4),
-  bottomLeft: Radius.circular(4),
-  topRight: Radius.circular(14),
-  bottomRight: Radius.circular(14),
-);
-
 class _RetellTile extends StatelessWidget {
   const _RetellTile();
 
@@ -175,7 +167,7 @@ class _RetellTile extends StatelessWidget {
       onPressed: () => context.push(AppRoutes.importJourney),
       semanticLabel: label,
       excludeChildSemantics: true,
-      borderRadius: _albumRadius,
+      borderRadius: shelfAlbumRadius,
       child: AspectRatio(
         aspectRatio: 3 / 4,
         child: CustomPaint(
@@ -184,7 +176,7 @@ class _RetellTile extends StatelessWidget {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: ui.fill,
-              borderRadius: _albumRadius,
+              borderRadius: shelfAlbumRadius,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -231,16 +223,14 @@ class _AlbumCard extends ConsumerWidget {
             now: ref.watch(journeysNowProvider),
           )
         : null;
-    final style = styleOfJourney(journey);
-    final pal = JourneyPalette.of(context, style);
     final member = ref.watch(myMembershipProvider(journey.id)).asData?.value;
     final viewer =
         ref.watch(currentUserIdProvider) ??
         (ref.watch(appConfigProvider).localOnly ? member?.userId : null);
     final canSeePhotos = member?.isActive == true && member?.userId == viewer;
-    final coverId = canSeePhotos && viewer != null
+    final savedCover = canSeePhotos && viewer != null
         ? ref.watch(
-            shelfCoverIdProvider((memberId: viewer, journeyId: journey.id)),
+            shelfCoverProvider((memberId: viewer, journeyId: journey.id)),
           )
         : null;
     final candidates = canSeePhotos && !checkIns.hasError
@@ -254,7 +244,7 @@ class _AlbumCard extends ConsumerWidget {
         : const <CheckIn>[];
     CheckIn? cover;
     for (final photo in candidates) {
-      if (photo.id == coverId && member?.role == MemberRole.owner) {
+      if (photo.id == savedCover?.photoId && member?.role == MemberRole.owner) {
         cover = photo;
         break;
       }
@@ -269,93 +259,28 @@ class _AlbumCard extends ConsumerWidget {
     final status = journey.status == JourneyStatus.archived
         ? l10n.journeys_statusArchived
         : l10n.journeys_statusEnded;
-    final count = progress?.checkInsByDate.length;
-    // Moments are photos (several a day), like the Wrapped totals.
-    final photos = progress?.allCheckIns.length;
-    final band = count == null
-        ? null
-        : (journey.durationDays == null
-              ? l10n.journeys_albumMoments(photos!)
-              : l10n.journeys_albumDays(count, journey.durationDays!));
+    final band = shelfCoverBand(l10n, journey, progress);
 
     return UiPressable(
       key: ValueKey('journey-card-${journey.id}'),
       onPressed: () => context.push(AppRoutes.journey(journey.id)),
       semanticLabel: [journey.title, status, ?band, range].join(', '),
       excludeChildSemantics: true,
-      borderRadius: _albumRadius,
+      borderRadius: shelfAlbumRadius,
       minSize: const Size(UiSize.tap, 120),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AspectRatio(
-            aspectRatio: 3 / 4,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ClipRRect(
-                  borderRadius: _albumRadius,
-                  child: cover != null
-                      ? JourneyPhoto(checkIn: cover, cacheWidth: 400)
-                      : ColoredBox(
-                          color: pal.paper,
-                          child: Center(
-                            child: uiJourneyGlyph(
-                              journey.emoji,
-                              journey.templateId,
-                              size: 40,
-                              color: pal.ink,
-                            ),
-                          ),
-                        ),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: _albumRadius,
-                    border: Border.all(color: ui.border),
-                  ),
-                ),
-                if (band != null)
-                  Positioned(
-                    top: 12,
-                    left: -4,
-                    right: 12,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        color: UiCamera.bg,
-                        child: Text(
-                          band.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: UiText.body(
-                            size: 9,
-                            weight: FontWeight.w700,
-                            height: 1.3,
-                            tracking: 0.08,
-                            color: UiCamera.onPhoto,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (journey.origin == JourneyOrigin.imported)
-                  Positioned(
-                    left: 8,
-                    bottom: 8,
-                    child: UiTag(
-                      label: l10n.journeys_imported,
-                      background: UiCamera.bg,
-                      foreground: UiCamera.onPhoto,
-                      borderColor: UiCamera.outline,
-                    ),
-                  ),
-              ],
-            ),
+          ShelfCoverArtwork(
+            journey: journey,
+            cover: cover,
+            band: band,
+            alignment:
+                savedCover != null &&
+                    savedCover.photoId == cover?.id &&
+                    member?.role == MemberRole.owner
+                ? savedCover.alignment
+                : Alignment.center,
           ),
           const SizedBox(height: 10),
           Text(
@@ -399,7 +324,7 @@ class _DashedRRectPainter extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    final path = Path()..addRRect(_albumRadius.toRRect(Offset.zero & size));
+    final path = Path()..addRRect(shelfAlbumRadius.toRRect(Offset.zero & size));
     for (final m in path.computeMetrics()) {
       var d = 0.0;
       while (d < m.length) {

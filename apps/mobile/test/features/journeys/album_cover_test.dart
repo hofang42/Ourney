@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/app_routes.dart';
@@ -6,8 +9,22 @@ import 'package:ourney/features/journeys/data/journeys_providers.dart';
 import 'package:ourney/features/journeys/journeys_paths.dart';
 import 'package:ourney/features/journeys/ui/journey_photo.dart';
 import 'package:ourney_core/ourney_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 
 import 'journeys_fakes.dart';
+
+// 8 × 2 and 2 × 8 PNGs with different colors along each axis.
+const _widePng =
+    'iVBORw0KGgoAAAANSUhEUgAAAAgAAAACCAYAAABllJ3tAAAAAXNSR0IArs4c6QAAAARn'
+    'QU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAA2SURBVBhXBcFBAQAgEMOw'
+    'KZmIvlGCEpSg5JRgqCRJsMEV3METvMEJvmBSbHEVd/EUb3GKr/gBJv8akeRldWwAAAAA'
+    'SUVORK5CYII=';
+const _tallPng =
+    'iVBORw0KGgoAAAANSUhEUgAAAAIAAAAICAYAAADTLS5CAAAAAXNSR0IArs4c6QAAAARn'
+    'QU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAA4SURBVBhXFcZBEQAgEAOx'
+    'KqmIvlGCEpSg5JRgaJnmFUnBCpKD3azg1ezg3Zzg09zg20zwNC/4hQ9NdRqRhkGuQQAA'
+    'AABJRU5ErkJggg==';
 
 Finder key(String value) => find.byKey(ValueKey(value));
 
@@ -16,6 +33,52 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+Future<String> _cachePng(WidgetTester tester, String png) async {
+  final dir = Directory.systemTemp.createTempSync('album-cover-');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  final file = File('${dir.path}/photo.png')
+    ..writeAsBytesSync(base64Decode(png));
+  await tester.pumpWidget(const SizedBox());
+  final context = tester.element(find.byType(SizedBox));
+  final original = FileImage(file);
+  // The viewer resolves the original. The framing controls measure the
+  // thumbnail used by the shelf. Decode both before opening the preview.
+  await tester.runAsync(
+    () => Future.wait([
+      precacheImage(original, context),
+      precacheImage(ResizeImage(original, width: 400), context),
+    ]),
+  );
+  return file.path;
+}
+
+Future<void> _openCover(
+  WidgetTester tester,
+  JourneysHarness h,
+  CheckIn photo,
+) async {
+  await h.go(tester, JourneysPaths.day(photo.journeyId, photo.localDate));
+  await tap(tester, key('album-cover-open'));
+}
+
+Future<void> _openShelf(WidgetTester tester, JourneysHarness h) async {
+  await h.go(tester, AppRoutes.journeys);
+  await tap(tester, key('hub-segment-shelf'));
+}
+
+Finder _shelfPhoto(String journeyId) => find.descendant(
+  of: key('journey-card-$journeyId'),
+  matching: find.byType(JourneyPhoto),
+);
+
+Alignment _imageAlignment(WidgetTester tester, Finder parent) {
+  final image = tester.widget<Image>(
+    find.descendant(of: parent, matching: find.byType(Image)),
+  );
+  expect(image.fit, BoxFit.cover);
+  return image.alignment.resolve(TextDirection.ltr);
 }
 
 void main() {
@@ -36,35 +99,24 @@ void main() {
       final coverKey = (memberId: 'u1', journeyId: j.id);
       final prefs = h.container.read(sharedPreferencesProvider);
       Future<void> openPreview() async {
-        await h.go(tester, JourneysPaths.day(j.id, first.localDate));
-        await tap(tester, key('album-cover-open'));
+        await _openCover(tester, h, first);
         expect(find.text('Bìa album trên máy này'), findsOneWidget);
       }
 
-      Future<void> shelf() async {
-        await h.go(tester, AppRoutes.journeys);
-        await tap(tester, key('hub-segment-shelf'));
-      }
-
-      String shelfPhoto() => tester
-          .widget<JourneyPhoto>(
-            find.descendant(
-              of: key('journey-card-${j.id}'),
-              matching: find.byType(JourneyPhoto),
-            ),
-          )
-          .checkIn
-          .id;
+      String shelfPhoto() =>
+          tester.widget<JourneyPhoto>(_shelfPhoto(j.id)).checkIn.id;
       await openPreview();
       await tap(tester, find.text('Hủy'));
-      expect(prefs.getString(shelfCoverPrefKey(coverKey)), isNull);
+      expect(prefs.containsKey(shelfCoverPrefKey(coverKey)), isFalse);
       await openPreview();
+      final beforeSave = prefs.keys;
       await tap(tester, key('album-cover-save'));
-      expect(prefs.getString(shelfCoverPrefKey(coverKey)), first.id);
-      expect(isPerJourneyAccountPrefKey(shelfCoverPrefKey(coverKey)), isTrue);
+      final savedKeys = prefs.keys.difference(beforeSave);
+      expect(savedKeys, hasLength(1));
+      expect(isPerJourneyAccountPrefKey(savedKeys.single), isTrue);
       h.container.invalidate(shelfCoverIdProvider(coverKey));
       expect(h.container.read(shelfCoverIdProvider(coverKey)), first.id);
-      await shelf();
+      await _openShelf(tester, h);
       expect(shelfPhoto(), first.id);
       final newer = testCheckIn(j.id, testToday, hour: 9);
       h.checkIns.replaceAll([newer, first, latest]);
@@ -77,9 +129,189 @@ void main() {
       await tester.pumpAndSettle();
       await openPreview();
       await tap(tester, key('album-cover-auto'));
-      expect(prefs.getString(shelfCoverPrefKey(coverKey)), isNull);
-      await shelf();
+      expect(prefs.containsKey(savedKeys.single), isFalse);
+      await _openShelf(tester, h);
       expect(shelfPhoto(), newer.id);
+    },
+  );
+
+  for (final wide in [true, false]) {
+    testWidgets(
+      '${wide ? 'wide' : 'tall'} cover buttons, drag, cancel and save',
+      (tester) async {
+        final path = await _cachePng(tester, wide ? _widePng : _tallPng);
+        final j = testJourney(status: JourneyStatus.ended);
+        final first = testCheckIn(j.id, testToday.addDays(-1));
+        final latest = testCheckIn(j.id, testToday);
+        final h = await pumpJourneys(
+          tester,
+          journeys: FakeJourneyRepository(
+            journeys: [j],
+            memberships: {j.id: testMembership(j)},
+          ),
+          checkIns: FakeCheckInRepository([first, latest]),
+          extraOverrides: [mediaFileProvider.overrideWith((ref, _) => path)],
+        );
+        final frame = key('album-cover-frame');
+        final center = key('album-cover-center');
+        final start = key(wide ? 'album-cover-left' : 'album-cover-up');
+        final end = key(wide ? 'album-cover-right' : 'album-cover-down');
+        final drag = wide ? const Offset(60, 0) : const Offset(0, 60);
+        double cropOffset() {
+          final alignment = _imageAlignment(tester, frame);
+          expect(wide ? alignment.y : alignment.x, 0);
+          final offset = wide ? alignment.x : alignment.y;
+          expect(offset, inInclusiveRange(-1, 1));
+          return offset;
+        }
+
+        await _openCover(tester, h, first);
+        final pixels = tester
+            .widget<RawImage>(
+              find.descendant(of: frame, matching: find.byType(RawImage)),
+            )
+            .image!;
+        expect(pixels.width / pixels.height, wide ? 4 : 0.25);
+        expect(tester.getSize(frame).aspectRatio, closeTo(3 / 4, 0.001));
+        expect(_imageAlignment(tester, frame), Alignment.center);
+        await tap(tester, start);
+        expect(cropOffset(), lessThan(0));
+        await tap(tester, center);
+        expect(_imageAlignment(tester, frame), Alignment.center);
+        await tap(tester, end);
+        expect(cropOffset(), greaterThan(0));
+        await tap(tester, find.text('Hủy'));
+
+        await _openShelf(tester, h);
+        final shelf = _shelfPhoto(j.id);
+        expect(tester.widget<JourneyPhoto>(shelf).checkIn.id, latest.id);
+        expect(_imageAlignment(tester, shelf), Alignment.center);
+        await _openCover(tester, h, first);
+        expect(_imageAlignment(tester, frame), Alignment.center);
+        // Pulling the image right/down reveals its left/top edge.
+        await tester.drag(frame, drag);
+        await tester.pumpAndSettle();
+        expect(cropOffset(), lessThan(0));
+        await tap(tester, center);
+        await tester.drag(frame, -drag);
+        await tester.pumpAndSettle();
+        expect(cropOffset(), greaterThan(0));
+        final saved = _imageAlignment(tester, frame);
+        final beforeSave = await SharedPreferencesAsync().getKeys();
+        await tap(tester, key('album-cover-save'));
+        final afterSave = await SharedPreferencesAsync().getKeys();
+        expect(
+          afterSave.difference(beforeSave),
+          hasLength(1),
+          reason: 'The photo ID and its crop must share a preference.',
+        );
+
+        await _openShelf(tester, h);
+        expect(tester.widget<JourneyPhoto>(shelf).checkIn.id, first.id);
+        expect(tester.widget<JourneyPhoto>(shelf).alignment, saved);
+        expect(_imageAlignment(tester, shelf), saved);
+        await _openCover(tester, h, first);
+        expect(_imageAlignment(tester, frame), saved);
+        await tap(tester, center);
+        await tap(tester, find.text('Hủy'));
+        await _openShelf(tester, h);
+        expect(_imageAlignment(tester, shelf), saved);
+
+        h.checkIns.replaceAll([latest]);
+        await tester.pumpAndSettle();
+        expect(tester.widget<JourneyPhoto>(shelf).checkIn.id, latest.id);
+        expect(_imageAlignment(tester, shelf), Alignment.center);
+        h.checkIns.replaceAll([first, latest]);
+        await tester.pumpAndSettle();
+        await _openCover(tester, h, first);
+        await tap(tester, center);
+        await tap(tester, key('album-cover-save'));
+        await _openShelf(tester, h);
+        expect(tester.widget<JourneyPhoto>(shelf).checkIn.id, first.id);
+        expect(_imageAlignment(tester, shelf), Alignment.center);
+        await _openCover(tester, h, latest);
+        expect(_imageAlignment(tester, frame), Alignment.center);
+        await tap(tester, key('album-cover-auto'));
+        await _openShelf(tester, h);
+        expect(tester.widget<JourneyPhoto>(shelf).checkIn.id, latest.id);
+        expect(_imageAlignment(tester, shelf), Alignment.center);
+        await _openCover(tester, h, first);
+        expect(_imageAlignment(tester, frame), Alignment.center);
+      },
+    );
+  }
+
+  testWidgets(
+    'an ID-only cover opens centered and saved framing is private to its account',
+    (tester) async {
+      final path = await _cachePng(tester, _widePng);
+      const journeyId = 'shared-journey-id';
+      final first = testCheckIn(journeyId, testToday.addDays(-1));
+      final latest = testCheckIn(journeyId, testToday);
+      var disk = <String, Object?>{
+        shelfCoverPrefKey((memberId: 'u1', journeyId: journeyId)): first.id,
+      };
+      Future<JourneysHarness> openAccount(String userId) async {
+        await tester.pumpWidget(const SizedBox());
+        final journey = testJourney(
+          id: journeyId,
+          ownerId: userId,
+          status: JourneyStatus.ended,
+        );
+        // Use the same photo IDs in both accounts so filtering by ID alone
+        // cannot make the account-isolation assertions pass.
+        return pumpJourneys(
+          tester,
+          userId: userId,
+          journeys: FakeJourneyRepository(
+            journeys: [journey],
+            memberships: {journeyId: testMembership(journey, userId: userId)},
+          ),
+          checkIns: FakeCheckInRepository([
+            testCheckIn(journeyId, first.localDate, userId: userId),
+            testCheckIn(journeyId, latest.localDate, userId: userId),
+          ]),
+          extraOverrides: [mediaFileProvider.overrideWith((ref, _) => path)],
+          prefsPlatform: (defaults) => InMemorySharedPreferencesAsync.withData({
+            ...defaults,
+            ...disk.cast<String, Object>(),
+          }),
+        );
+      }
+
+      final shelf = _shelfPhoto(journeyId);
+      final frame = key('album-cover-frame');
+      var h = await openAccount('u1');
+      await _openShelf(tester, h);
+      expect(tester.widget<JourneyPhoto>(shelf).checkIn.id, first.id);
+      expect(_imageAlignment(tester, shelf), Alignment.center);
+      await _openCover(tester, h, first);
+      expect(_imageAlignment(tester, frame), Alignment.center);
+      await tap(tester, key('album-cover-left'));
+      final saved = _imageAlignment(tester, frame);
+      expect(saved.x, lessThan(0));
+      await tap(tester, key('album-cover-save'));
+      disk = Map<String, Object>.from(await SharedPreferencesAsync().getAll());
+
+      h = await openAccount('u2');
+      await _openShelf(tester, h);
+      expect(tester.widget<JourneyPhoto>(shelf).checkIn.id, latest.id);
+      expect(_imageAlignment(tester, shelf), Alignment.center);
+      await _openCover(tester, h, first);
+      expect(_imageAlignment(tester, frame), Alignment.center);
+      await tap(tester, key('album-cover-right'));
+      final other = _imageAlignment(tester, frame);
+      expect(other.x, greaterThan(0));
+      await tap(tester, key('album-cover-save'));
+      await _openShelf(tester, h);
+      expect(tester.widget<JourneyPhoto>(shelf).checkIn.id, first.id);
+      expect(_imageAlignment(tester, shelf), other);
+      disk = Map<String, Object>.from(await SharedPreferencesAsync().getAll());
+
+      h = await openAccount('u1');
+      await _openShelf(tester, h);
+      expect(tester.widget<JourneyPhoto>(shelf).checkIn.id, first.id);
+      expect(_imageAlignment(tester, shelf), saved);
     },
   );
 
