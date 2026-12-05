@@ -54,7 +54,7 @@ enum _Phase { idle, prePrompt, starting, ready, failure }
 /// (other tab, `/checkin` on top: `TickerMode` off) or the app is hidden.
 /// Switching journey only changes chrome; the session is never restarted.
 class CaptureScreen extends ConsumerStatefulWidget {
-  const CaptureScreen({this.initialJourneyId, super.key});
+  const CaptureScreen({this.initialJourneyId, this.onCancel, super.key});
 
   /// Query parameter of `/capture` that preselects a journey.
   static const journeyIdParam = 'journeyId';
@@ -62,6 +62,9 @@ class CaptureScreen extends ConsumerStatefulWidget {
   /// Journey to preselect (from [journeyIdParam]); wins over the remembered
   /// `camera.lastJourneyId` when it is still active.
   final String? initialJourneyId;
+
+  /// Pops a camera opened above a day viewer.
+  final VoidCallback? onCancel;
 
   /// Kept for test/app/{router,accessibility}_test.dart, which locate the
   /// capture tab by the A3 placeholder key.
@@ -492,7 +495,12 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     });
     _rememberJourney(id);
     if (widget.initialJourneyId != null && id != widget.initialJourneyId) {
-      GoRouter.maybeOf(context)?.go(AppRoutes.capture);
+      final router = GoRouter.maybeOf(context);
+      if (widget.onCancel == null) {
+        router?.go(AppRoutes.capture);
+      } else {
+        router?.replace<void>(AppRoutes.captureReply(id));
+      }
     }
   }
 
@@ -721,6 +729,17 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       child: Scaffold(
         key: CaptureScreen.screenKey,
         backgroundColor: UiCamera.bg,
+        appBar: widget.onCancel == null
+            ? null
+            : AppBar(
+                backgroundColor: UiCamera.bg,
+                toolbarHeight: UiSize.tap,
+                leading: UiIconButton(
+                  label: AppLocalizations.of(context).common_cancel,
+                  glyph: const OurneyIcon(name: 'close', color: UiCamera.ink),
+                  onPressed: widget.onCancel,
+                ),
+              ),
         body: SafeArea(
           bottom: false,
           child: Center(

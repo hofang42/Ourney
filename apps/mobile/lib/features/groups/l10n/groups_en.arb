@@ -1,5 +1,6 @@
 {
   "@@locale": "en",
+  "groups_openPhotoBy": "Open photo by {name}",
   "groups_title": "Squad",
   "groups_screenTitle": "squad.",
   "groups_joinWithCode": "Join with code",

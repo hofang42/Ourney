@@ -176,6 +176,7 @@ final List<RouteBase> journeysRoutes = [
             journeyId: state.pathParameters['id']!,
             date: DayViewerScreen.parseDate(state.pathParameters['date']),
             editCaption: state.uri.queryParameters['caption'] == 'edit',
+            initialPhotoId: state.uri.queryParameters['photo'],
           ),
         ),
       ),

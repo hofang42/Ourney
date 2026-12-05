@@ -10,6 +10,11 @@ class GroupsL10nVi extends GroupsL10n {
   GroupsL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String groups_openPhotoBy(String name) {
+    return 'Mở ảnh của $name';
+  }
+
+  @override
   String get groups_title => 'Nhóm';
 
   @override

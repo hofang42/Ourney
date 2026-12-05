@@ -292,11 +292,13 @@ class DayPeopleSwitch extends StatelessWidget {
     required this.slots,
     required this.selectedUserId,
     required this.onSelect,
+    this.onReply,
     super.key,
   });
   final List<CouplePhotoSlot> slots;
   final String? selectedUserId;
   final ValueChanged<String> onSelect;
+  final VoidCallback? onReply;
   @override
   Widget build(BuildContext context) {
     final l10n = JourneysL10n.of(context);
@@ -319,62 +321,75 @@ class DayPeopleSwitch extends StatelessWidget {
               for (final (i, s) in slots.indexed) ...[
                 if (i > 0) const SizedBox(width: UiSpace.sm),
                 Expanded(
-                  child: UiPressable(
-                    key: ValueKey(('day-person-chip', i, s.userId)),
-                    semanticLabel: s.checkIn == null ? missing(s) : name(s),
-                    excludeChildSemantics: true,
-                    selected:
-                        s.checkIn != null &&
-                        s.checkIn!.userId == selectedUserId,
-                    onPressed: s.checkIn == null
-                        ? null
-                        : () => onSelect(s.checkIn!.id),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ui.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color:
+                  child:
+                      s.isMine &&
+                          s.checkIn == null &&
+                          !s.photoUnavailable &&
+                          onReply != null
+                      ? UiButton.secondary(
+                          label: l10n.journeys_daySendYourPhoto,
+                          onPressed: onReply,
+                        )
+                      : UiPressable(
+                          key: ValueKey(('day-person-chip', i, s.userId)),
+                          semanticLabel: s.checkIn == null
+                              ? missing(s)
+                              : name(s),
+                          excludeChildSemantics: true,
+                          selected:
                               s.checkIn != null &&
-                                  s.checkIn!.userId == selectedUserId
-                              ? ui.accent
-                              : ui.border,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          if (s.checkIn != null) ...[
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: SizedBox(
-                                width: 24,
-                                height: 32,
-                                child: JourneyPhoto(checkIn: s.checkIn!),
+                              s.checkIn!.userId == selectedUserId,
+                          onPressed: s.checkIn == null
+                              ? null
+                              : () => onSelect(s.checkIn!.id),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ui.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color:
+                                    s.checkIn != null &&
+                                        s.checkIn!.userId == selectedUserId
+                                    ? ui.accent
+                                    : ui.border,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                          ],
-                          Expanded(
-                            child: Text(
-                              name(s),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: UiText.body(
-                                size: 14,
-                                height: 1.3,
-                                color: s.checkIn == null ? ui.inkMuted : ui.ink,
-                              ),
+                            child: Row(
+                              children: [
+                                if (s.checkIn != null) ...[
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: SizedBox(
+                                      width: 24,
+                                      height: 32,
+                                      child: JourneyPhoto(checkIn: s.checkIn!),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    name(s),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: UiText.body(
+                                      size: 14,
+                                      height: 1.3,
+                                      color: s.checkIn == null
+                                          ? ui.inkMuted
+                                          : ui.ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
+                        ),
                 ),
               ],
             ],

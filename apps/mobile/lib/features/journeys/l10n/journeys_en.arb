@@ -1434,6 +1434,7 @@
   },
   "journeys_dayViewFull": "View full photo",
   "journeys_dayOpenJourney": "Open journey",
+  "journeys_daySendYourPhoto": "Send your photo",
   "journeys_dayPartnerNoPhoto": "{name} has no photo for this day",
   "@journeys_dayPartnerNoPhoto": {
     "placeholders": {

@@ -64,6 +64,7 @@ class GroupTodayView {
   }) {
     final today = journeyLocalDate(journey.timezone, now);
     final latest = <String, CheckIn>{};
+    final visibleById = <String, CheckIn>{};
     final weekDays = <String, Set<LocalDate>>{};
     final myDates = <LocalDate>{};
     for (final c in checkIns) {
@@ -74,7 +75,8 @@ class GroupTodayView {
       if (today.daysUntil(c.localDate) > -7) {
         (weekDays[c.userId] ??= <LocalDate>{}).add(c.localDate);
       }
-      if (hiddenCheckInIds.contains(c.id)) continue;
+      if (hiddenCheckInIds.contains(c.id) || c.moderated) continue;
+      visibleById[c.id] = c;
       final prev = latest[c.userId];
       if (prev == null ||
           c.localDate.isAfter(prev.localDate) ||
@@ -96,19 +98,29 @@ class GroupTodayView {
       final serverToday = m.todayCheckIn;
       final checkedInToday = m.checkedIn || localToday != null;
       final visibleServer =
-          serverToday != null && !hiddenCheckInIds.contains(serverToday.id)
+          serverToday != null &&
+              !serverToday.moderated &&
+              !hiddenCheckInIds.contains(serverToday.id)
           ? serverToday
           : null;
-      // `group_today` returns a trimmed row (no caption / extras) and only
-      // the first photo of the day: the local copy wins when it is the same
-      // check-in or a newer one (C-B9).
-      final todayCheckIn =
-          localToday != null &&
-              (visibleServer == null ||
-                  visibleServer.id == localToday.id ||
-                  !visibleServer.capturedAt.isAfter(localToday.capturedAt))
-          ? localToday
-          : visibleServer ?? localToday;
+      final isPartner =
+          journey.kind == JourneyKind.group && journey.maxMembers == 2 && !isMe;
+      final CheckIn? todayCheckIn;
+      if (isPartner) {
+        // The day viewer uses the roster's visible photo for the partner.
+        // A newer cached photo may have been reported or removed.
+        todayCheckIn = visibleServer == null || visibleServer.localDate != today
+            ? null
+            : visibleById[visibleServer.id] ?? visibleServer;
+      } else {
+        // Prefer the full local row over a trimmed or older server row.
+        todayCheckIn =
+            localToday != null &&
+                (visibleServer == null || visibleServer.id == localToday.id ||
+                    !visibleServer.capturedAt.isAfter(localToday.capturedAt))
+            ? localToday
+            : visibleServer;
+      }
       var streak = m.currentStreak;
       if (isMe && myMembership != null && myDates.isNotEmpty) {
         streak = computeMemberStreak(

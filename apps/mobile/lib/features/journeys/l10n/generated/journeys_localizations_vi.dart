@@ -2007,6 +2007,9 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_dayOpenJourney => 'Mở hành trình';
 
   @override
+  String get journeys_daySendYourPhoto => 'Gửi ảnh của bạn';
+
+  @override
   String journeys_dayPartnerNoPhoto(String name) {
     return '$name chưa có ảnh ngày này';
   }

@@ -98,6 +98,12 @@ abstract class GroupsL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @groups_openPhotoBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ảnh của {name}'**
+  String groups_openPhotoBy(String name);
+
   /// Title of the groups feature's main screen.
   ///
   /// In vi, this message translates to:

@@ -10,6 +10,11 @@ class GroupsL10nEn extends GroupsL10n {
   GroupsL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String groups_openPhotoBy(String name) {
+    return 'Open photo by $name';
+  }
+
+  @override
   String get groups_title => 'Squad';
 
   @override
