@@ -1387,6 +1387,16 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_edit_quietLock => 'Riêng tư';
 
   @override
+  String get journeys_edit_endDraftBody =>
+      'Bạn còn thay đổi chưa lưu. Chọn lưu hoặc bỏ thay đổi trước khi kết thúc hành trình. Sau đó bạn vẫn có thể xem lại ảnh.';
+
+  @override
+  String get journeys_edit_saveAndEnd => 'Lưu và kết thúc';
+
+  @override
+  String get journeys_edit_discardAndEnd => 'Bỏ thay đổi và kết thúc';
+
+  @override
   String get journeys_edit_endTitle => 'Kết thúc hành trình?';
 
   @override

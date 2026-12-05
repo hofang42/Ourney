@@ -2552,6 +2552,24 @@ abstract class JourneysL10n {
   /// **'Riêng tư'**
   String get journeys_edit_quietLock;
 
+  /// No description provided for @journeys_edit_endDraftBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn còn thay đổi chưa lưu. Chọn lưu hoặc bỏ thay đổi trước khi kết thúc hành trình. Sau đó bạn vẫn có thể xem lại ảnh.'**
+  String get journeys_edit_endDraftBody;
+
+  /// No description provided for @journeys_edit_saveAndEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu và kết thúc'**
+  String get journeys_edit_saveAndEnd;
+
+  /// No description provided for @journeys_edit_discardAndEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ thay đổi và kết thúc'**
+  String get journeys_edit_discardAndEnd;
+
   /// No description provided for @journeys_edit_endTitle.
   ///
   /// In vi, this message translates to:

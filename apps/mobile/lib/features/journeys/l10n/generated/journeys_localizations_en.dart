@@ -1402,6 +1402,16 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_edit_quietLock => 'Private';
 
   @override
+  String get journeys_edit_endDraftBody =>
+      'You have unsaved changes. Save or discard them before ending this journey. You can still view its photos afterwards.';
+
+  @override
+  String get journeys_edit_saveAndEnd => 'Save and end';
+
+  @override
+  String get journeys_edit_discardAndEnd => 'Discard changes and end';
+
+  @override
   String get journeys_edit_endTitle => 'End this journey?';
 
   @override
