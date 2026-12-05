@@ -890,6 +890,24 @@ abstract class ProfileL10n {
   /// **'{count, plural, other{Còn {count} ảnh chưa gửi lên. Ourney sẽ thử gửi trước khi đăng xuất; ảnh nào chưa gửi được sẽ mất.}}'**
   String profile_signOutPending(int count);
 
+  /// Lower bound when only part of the upload queue could be checked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn ít nhất {count} ảnh chưa gửi lên.'**
+  String profile_signOutPendingAtLeast(int count);
+
+  /// The upload check was incomplete and found no known pending photos.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa kiểm tra được ảnh chưa gửi lên.'**
+  String get profile_signOutPendingUnknown;
+
+  /// Recheck upload counts without signing out.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra lại'**
+  String get profile_signOutCheckAgain;
+
   /// Settings group: theme, language, haptics.
   ///
   /// In vi, this message translates to:
