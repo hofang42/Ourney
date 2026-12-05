@@ -1,5 +1,7 @@
 {
   "@@locale": "vi",
+  "groups_openPhotoBy": "Mở ảnh của {name}",
+  "@groups_openPhotoBy": {"placeholders": {"name": {"type": "String"}}},
   "groups_title": "Nhóm",
   "groups_screenTitle": "nhóm.",
   "@groups_screenTitle": {

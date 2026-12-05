@@ -529,9 +529,22 @@ class _CoupleWall extends ConsumerWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(UiRadius.menu),
             child: photo != null && time != null
-                ? GroupPhoto(
-                    key: ValueKey('group-member-photo-$id'),
-                    checkIn: photo,
+                ? UiPressable(
+                    semanticLabel: l10n.groups_openPhotoBy(name),
+                    excludeChildSemantics: true,
+                    onPressed: perms.membership?.isActive == true
+                        ? () => context.push<void>(
+                            JourneysPaths.day(
+                              perms.journey.id,
+                              photo.localDate,
+                              photoId: photo.id,
+                            ),
+                          )
+                        : null,
+                    child: GroupPhoto(
+                      key: ValueKey('group-member-photo-$id'),
+                      checkIn: photo,
+                    ),
                   )
                 : Container(
                     key: ValueKey('group-member-nophoto-$id'),

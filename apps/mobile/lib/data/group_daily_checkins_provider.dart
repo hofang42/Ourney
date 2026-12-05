@@ -5,6 +5,7 @@ import '../app/journey_clock.dart';
 import '../app/providers.dart';
 import '../features/groups/data/groups_providers.dart';
 import '../features/journeys/domain/journey_time.dart';
+import '../features/safety/data/safety_providers.dart';
 import 'repositories/group_repository.dart';
 
 Duration? _noRetry(int _, Object _) => null;
@@ -84,6 +85,7 @@ class GroupDailySnapshot {
     LocalDate? today,
     bool hasLoadedMembers = true,
     Set<String> blockedIds = const {},
+    Set<String> hiddenCheckInIds = const {},
   }) {
     if (!isCoupleGroup(journey)) return empty;
     final roster = members.isNotEmpty ? members : cachedMembers;
@@ -116,10 +118,10 @@ class GroupDailySnapshot {
     final photosByDate = <LocalDate, List<CheckIn>>{};
     CheckIn? latestPartner;
     for (final photo in checkIns) {
-      if (photo.journeyId != journey.id) continue;
+      if (photo.journeyId != journey.id || hiddenCheckInIds.contains(photo.id)) continue;
       final isMine = myUserId != null && photo.userId == myUserId;
       if (!isMine) {
-        if (partner == null ||
+        if (photo.moderated || partner == null ||
             photo.userId != partner.userId ||
             !photo.uploaded) {
           continue;
@@ -313,6 +315,7 @@ final groupDailySnapshotProvider = Provider.autoDispose
         hasLoadedMembers: members != null,
         myUserId: ref.watch(currentUserIdProvider),
         blockedIds: ref.watch(groupBlockedIdsProvider).value ?? const {},
+        hiddenCheckInIds: ref.watch(hiddenCheckInIdsProvider),
         today: journeyLocalDate(journey.timezone, ref.watch(journeysClockProvider).now()),
       );
     });

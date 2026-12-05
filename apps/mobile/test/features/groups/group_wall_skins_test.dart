@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ourney/features/journeys/ui/journey_photo.dart';
 import 'package:ourney/features/safety/data/safety_providers.dart';
 import 'package:ourney_core/ourney_core.dart';
 
@@ -98,6 +99,80 @@ void main() {
       });
     }
   }
+
+  testWidgets(
+    'couple wall opens the tapped photo, respects hide, and returns to the wall',
+    (tester) async {
+      final g = groupJourney(templateId: TemplateId.custom, maxMembers: 2);
+      final mine = testCheckIn('g1', testToday, hour: 2);
+      final early = testCheckIn('g1', testToday, userId: 'u2', hour: 3);
+      final partner = testCheckIn('g1', testToday, userId: 'u2', hour: 4);
+      final h = await pumpGroups(
+        tester,
+        location: '/groups/g1',
+        journeys: FakeJourneyRepository(
+          journeys: [g],
+          memberships: {'g1': groupMembership(g)},
+        ),
+        checkIns: FakeCheckInRepository([mine, early, partner]),
+        groups: FakeGroupRepository(
+          today: {
+            'g1': [
+              memberToday(me, 'Minh', role: MemberRole.owner, today: mine),
+              memberToday('u2', 'An', today: partner),
+            ],
+          },
+        ),
+      );
+      final open = find.bySemanticsLabel('Open photo by An');
+      expect(open, findsOneWidget);
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      final current = find.byKey(const ValueKey('journey-day-photo'));
+      expect(tester.widget<JourneyPhoto>(current).checkIn.id, partner.id);
+      expect(find.byKey(ValueKey(partner.id)), findsWidgets);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(h.location, '/groups/g1');
+      expect(open, findsOneWidget);
+
+      // An address can point to an older visible post on the same day.
+      await h.go(tester, '/journey/g1/day/$testToday?photo=${early.id}');
+      expect(tester.widget<JourneyPhoto>(current).checkIn.id, early.id);
+      h.container.read(hiddenCheckInIdsProvider.notifier).hide(early.id);
+      await tester.pumpAndSettle();
+      expect(current, findsNothing);
+      expect(
+        find.byKey(const ValueKey('day-target-unavailable')),
+        findsOneWidget,
+      );
+
+      await h.go(tester, '/groups/g1');
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      h.groups.setToday('g1', [memberToday('u2', 'An', today: partner)]);
+      await tester.pumpAndSettle();
+      expect(current, findsNothing);
+      expect(find.byKey(const ValueKey('day-target-unavailable')), findsOneWidget);
+      h.groups.setToday('g1', [
+        memberToday(me, 'Minh', role: MemberRole.owner, today: mine),
+        memberToday('u2', 'An', today: partner),
+      ]);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      h.container.read(hiddenCheckInIdsProvider.notifier).hide(partner.id);
+      await tester.pumpAndSettle();
+      expect(open, findsNothing);
+      await h.go(tester, '/journey/g1/day/$testToday?photo=${partner.id}');
+      expect(
+        find.byKey(const ValueKey('day-target-unavailable')),
+        findsOneWidget,
+      );
+      expect(current, findsNothing);
+    },
+  );
 
   // C-B8: every skin offers the member menu (remove / report / block).
   for (final e in skins.entries) {

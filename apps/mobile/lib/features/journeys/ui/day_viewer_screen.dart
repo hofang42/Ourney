@@ -34,12 +34,14 @@ class DayViewerScreen extends ConsumerStatefulWidget {
     required this.journeyId,
     required this.date,
     this.editCaption = false,
+    this.initialPhotoId,
     super.key,
   });
 
   final String journeyId;
   final LocalDate? date;
   final bool editCaption;
+  final String? initialPhotoId;
 
   static LocalDate? parseDate(String? raw) {
     if (raw == null) return null;
@@ -67,6 +69,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
   final _imagePaths = <String, String>{};
   final _imageListeners = <String, (ImageStream, ImageStreamListener)>{};
   bool _openedCaption = false;
+  bool _openedInitialPhoto = false;
 
   /// Interactive vertical drag-to-dismiss state. Updates [_dragOffset] directly
   /// without full-screen [setState] and rebounds via [UiSprings.snappy].
@@ -303,6 +306,52 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
             ]..sort(compareCheckIns)),
           ]
         : ownPhotos;
+    final target = widget.initialPhotoId;
+    if (target != null) {
+      final roster = ref.watch(groupMembersTodaySafeProvider(widget.journeyId));
+      final canView =
+          paired &&
+          membership?.isActive == true &&
+          !roster.hasError &&
+          (roster.asData?.value.any((member) => member.userId == me) ?? false);
+      final position = dayCheckIns.indexWhere(
+        (p) => p.id == target && !p.moderated,
+      );
+      final viewingTarget =
+          !_openedInitialPhoto ||
+          (date == widget.date && _photoByDate[date] == target);
+      if (!canView || (viewingTarget && position < 0)) {
+        // Resolve the address against current permissions and visible data;
+        // another photo from this day is not a substitute for the tapped one.
+        final loading =
+            !_openedInitialPhoto &&
+            !roster.hasError &&
+            (journeyAsync.isLoading || roster.isLoading || checkIns.isLoading);
+        return UiScaffold(
+          child: Column(
+            children: [
+              UiBackHeader(
+                onBack: _close,
+                backLabel: MaterialLocalizations.of(context).backButtonTooltip,
+              ),
+              if (loading)
+                UiSpinner(
+                  semanticsLabel: AppLocalizations.of(context).common_loading,
+                )
+              else
+                Text(
+                  l10n.journeys_photoUnavailable,
+                  key: const ValueKey('day-target-unavailable'),
+                ),
+            ],
+          ),
+        );
+      }
+      if (!_openedInitialPhoto && date != null) {
+        _photoByDate[date] = target;
+        _openedInitialPhoto = true;
+      }
+    }
     final waiting = journey == null && journeyAsync.isLoading;
     final count = journey == null ? 0 : dayCheckIns.length;
     if (count > 0 && date != null) {
