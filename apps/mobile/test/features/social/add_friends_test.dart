@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/redirect.dart';
@@ -30,6 +32,51 @@ void main() {
   });
 
   group('username search', () {
+    for (final fails in [false, true]) {
+      final outcome = fails ? 'error' : 'match';
+      testWidgets('editing without submitting ignores a late $outcome', (
+        tester,
+      ) async {
+        final pending = Completer<PersonSummary?>();
+        final fakes = SocialFakes();
+        fakes.friends.directory['alice'] = pending.future;
+        fakes.friends.directory['bea'] = person('bea', name: 'Bea Tran');
+        await pumpSocial(
+          tester,
+          location: SocialPaths.friendsAdd,
+          fakes: fakes,
+        );
+
+        final field = find.byKey(const ValueKey('username-field'));
+        final submit = find.byKey(const ValueKey('username-search'));
+        final add = find.byKey(const ValueKey('username-add'));
+        await tester.enterText(field, 'alice');
+        await tester.tap(submit);
+        await tester.pump();
+        expect(fakes.friends.calls, ['find:alice']);
+
+        await tester.enterText(field, 'bea');
+        await tester.pump();
+        if (fails) {
+          pending.completeError(const OurneyException(OurneyErrorCode.offline));
+        } else {
+          pending.complete(person('alice'));
+        }
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('username-result')), findsNothing);
+        expect(add, findsNothing);
+        expect(find.byKey(const ValueKey('username-error')), findsNothing);
+        expect(fakes.friends.calls, ['find:alice']);
+
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(find.text('Bea Tran'), findsOneWidget);
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+        expect(fakes.friends.calls, ['find:alice', 'find:bea', 'send:bea']);
+      });
+    }
+
     testWidgets('no exact match', (tester) async {
       final fakes = SocialFakes();
       await pumpSocial(tester, location: SocialPaths.friendsAdd, fakes: fakes);

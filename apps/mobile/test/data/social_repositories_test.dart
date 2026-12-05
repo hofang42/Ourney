@@ -236,6 +236,8 @@ void main() {
         'p_user': bob,
         'p_source_journey': 'j1',
       });
+      await layer.friends!.cancelRequest(bob);
+      expect(lastArgs('cancel_friend_request'), {'p_user': bob});
       await layer.friends!.remove(bob);
       expect(lastArgs('remove_friend'), {'p_user': bob});
 

@@ -78,7 +78,7 @@ class FakeFriendRepository implements FriendRepository {
     : _list = _Live(List.of(initial));
 
   final _Live<List<Friendship>> _list;
-  final Map<String, PersonSummary> directory = {};
+  final Map<String, FutureOr<PersonSummary?>> directory = {};
   final List<String> calls = [];
   int invitesCreated = 0;
   Object? findError;
@@ -117,6 +117,19 @@ class FakeFriendRepository implements FriendRepository {
       userId,
       accept ? friend(userId, name: old.person.displayName) : null,
     );
+  }
+
+  @override
+  Future<void> cancelRequest(String userId) async {
+    calls.add('cancel:$userId');
+    if (_list.value.any(
+      (f) =>
+          f.person.userId == userId &&
+          !f.isFriend &&
+          f.direction == FriendDirection.outgoing,
+    )) {
+      _replace(userId, null);
+    }
   }
 
   @override
