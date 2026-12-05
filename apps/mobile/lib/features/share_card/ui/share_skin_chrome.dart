@@ -549,6 +549,7 @@ Future<void> showShareSheet({
   required bool hideBrand,
   required ValueChanged<bool> onHideBrand,
   required VoidCallback onAction,
+  required ValueChanged<ModalRoute<void>?> onRoute,
   VoidCallback? onSave,
 }) {
   var hidden = hideBrand;
@@ -559,6 +560,7 @@ Future<void> showShareSheet({
       skinId: skinId,
       child: StatefulBuilder(
         builder: (context, setState) {
+          onRoute(ModalRoute.of<void>(sheetContext));
           final ui = context.ui;
           final l10n = ShareCardL10n.of(context);
           final close = MaterialLocalizations.of(context).closeButtonLabel;

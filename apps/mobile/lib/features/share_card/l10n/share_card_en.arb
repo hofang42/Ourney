@@ -1,5 +1,9 @@
 {
   "@@locale": "en",
+  "share_card_originalLoading": "Loading the original photo from {date}…",
+  "share_card_originalFailed": "Could not open the original photo from {date}.",
+  "share_card_switchPhoto": "Choose another photo",
+  "share_card_useIllustration": "Use illustration",
   "share_card_historyError": "Could not load check-in history.",
   "share_card_title": "share.",
   "share_card_sizeLabel": "Card size",

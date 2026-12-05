@@ -1098,41 +1098,130 @@ void main() {
 
   group('Create sheet, duplicate deflection & validation', () {
     testWidgets(
-      'shows live duplicate suggestions and deflects into existing request on +1 tap',
+      'read a suggestion and return to the same draft without voting',
       (tester) async {
         final repo = FakeFeatureRequestRepository();
         await _pumpFeedbackRouter(tester, repo: repo);
-
         await tester.tap(find.byKey(const ValueKey('feedback-create-cta')));
         await tester.pumpAndSettle();
-
-        // Type "man hinh khoa" (diacritic-insensitive match against req-1).
-        await tester.enterText(
-          find.byKey(const ValueKey('feedback-title-input')),
-          'man hinh khoa',
-        );
+        final title = find.byKey(const ValueKey('feedback-title-input'));
+        final body = find.byKey(const ValueKey('feedback-body-input'));
+        await tester.enterText(body, 'My comparison notes');
+        await tester.enterText(title, 'man hinh khoa');
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
-
-        expect(
-          find.byKey(const ValueKey('feedback-similar-card')),
-          findsOneWidget,
-        );
-        final similarVoteChip = find.byKey(
-          const ValueKey('feedback-similar-vote-req-1'),
-        );
-        await tester.ensureVisible(similarVoteChip);
+        final read = find.byKey(const ValueKey('feedback-similar-read-req-1'));
+        await tester.ensureVisible(read);
+        await tester.tap(read);
         await tester.pumpAndSettle();
-        await tester.tap(similarVoteChip);
+        final detail = find.byKey(const ValueKey('feedback-detail-screen'));
+        expect(detail, findsOneWidget);
+        expect(repo.voteCalls, isEmpty);
+        Navigator.of(tester.element(detail)).pop();
         await tester.pumpAndSettle();
-
-        // Navigates straight to req-1 detail screen!
         expect(
-          find.byKey(const ValueKey('feedback-detail-screen')),
-          findsOneWidget,
+          tester.widget<TextField>(title).controller!.text,
+          'man hinh khoa',
         );
+        expect(
+          tester.widget<TextField>(body).controller!.text,
+          'My comparison notes',
+        );
+        expect(repo.voteCalls, isEmpty);
       },
     );
+
+    testWidgets('explicit suggestion vote can be retried after failure', (
+      tester,
+    ) async {
+      final repo = FakeFeatureRequestRepository()
+        ..voteError = const OurneyException(OurneyErrorCode.offline);
+      await _pumpFeedbackRouter(tester, repo: repo);
+      await tester.tap(find.byKey(const ValueKey('feedback-create-cta')));
+      await tester.pumpAndSettle();
+      final title = find.byKey(const ValueKey('feedback-title-input'));
+      await tester.enterText(title, 'timelapse');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      final vote = find.byKey(const ValueKey('feedback-similar-vote-req-2'));
+      await tester.ensureVisible(vote);
+      await tester.tap(vote);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('feedback-compose-error')),
+        findsOneWidget,
+      );
+      expect(tester.widget<TextField>(title).controller!.text, 'timelapse');
+      repo.voteError = null;
+      await tester.tap(vote);
+      await tester.pumpAndSettle();
+      expect(repo.voteCalls, [('req-2', true), ('req-2', true)]);
+      expect(
+        find.byKey(const ValueKey('feedback-detail-screen')),
+        findsOneWidget,
+      );
+    });
+
+    for (final choice in ['cancel', 'resume', 'new']) {
+      testWidgets('search with a saved draft: $choice', (tester) async {
+        final c = await _pumpFeedbackRouter(
+          tester,
+          repo: FakeFeatureRequestRepository(),
+        );
+        const saved = FeedbackComposeDraft(
+          id: 'original',
+          title: 'Original idea',
+          body: 'Original notes',
+          category: FeatureRequestCategory.design,
+        );
+        await c.read(feedbackDraftProvider.notifier).save(saved);
+        const seed = 'Unmatched search text';
+        await tester.enterText(
+          find.byKey(const ValueKey('feedback-search-input')),
+          seed,
+        );
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        final cta = find.byKey(const ValueKey('feedback-empty-search-cta'));
+        await tester.ensureVisible(cta);
+        await tester.pumpAndSettle();
+        await tester.tap(cta);
+        await tester.pumpAndSettle();
+        final resume = find.byKey(const ValueKey('feedback-draft-resume'));
+        expect(resume, findsOneWidget);
+        if (choice == 'cancel') {
+          Navigator.of(tester.element(resume)).pop();
+          await tester.pumpAndSettle();
+          expect(c.read(feedbackDraftProvider), same(saved));
+          return;
+        }
+        await tester.tap(
+          choice == 'resume'
+              ? resume
+              : find.byKey(const ValueKey('feedback-draft-new')),
+        );
+        await tester.pumpAndSettle();
+        final title = find.byKey(const ValueKey('feedback-title-input'));
+        final body = find.byKey(const ValueKey('feedback-body-input'));
+        expect(
+          tester.widget<TextField>(title).controller!.text,
+          choice == 'resume' ? saved.title : seed,
+        );
+        expect(
+          tester.widget<TextField>(body).controller!.text,
+          choice == 'resume' ? saved.body : '',
+        );
+        await tester.enterText(body, 'Edited notes');
+        expect(
+          c.read(feedbackDraftProvider)!.category,
+          choice == 'resume' ? saved.category : FeatureRequestCategory.other,
+        );
+        expect(
+          c.read(feedbackDraftProvider)!.id,
+          choice == 'resume' ? equals(saved.id) : isNot(saved.id),
+        );
+      });
+    }
 
     testWidgets(
       'validates links, maps contentPolicy error, and saves draft when offline',

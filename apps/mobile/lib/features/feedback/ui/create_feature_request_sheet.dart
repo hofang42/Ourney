@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ourney_core/ourney_core.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/motion.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -40,14 +41,11 @@ Future<CreateFeatureRequestResult?> showCreateFeatureRequestSheet(
   BuildContext context, {
   FeatureRequest? existing,
   String? initialTitle,
-}) =>
-    showUiSheet<CreateFeatureRequestResult>(
-      context: context,
-      builder: (context) => CreateFeatureRequestSheet(
-        existing: existing,
-        initialTitle: initialTitle,
-      ),
-    );
+}) => showUiSheet<CreateFeatureRequestResult>(
+  context: context,
+  builder: (context) =>
+      CreateFeatureRequestSheet(existing: existing, initialTitle: initialTitle),
+);
 
 class CreateFeatureRequestSheet extends ConsumerStatefulWidget {
   const CreateFeatureRequestSheet({
@@ -78,6 +76,7 @@ class _CreateFeatureRequestSheetState
   Timer? _similarDebounce;
   List<FeatureRequest> _similar = const [];
   bool _submitting = false;
+  bool _voting = false;
   bool _submittedSuccessfully = false;
   String? _error;
 
@@ -92,14 +91,11 @@ class _CreateFeatureRequestSheetState
       _category = existing.category;
     } else {
       final savedDraft = ref.read(feedbackDraftProvider);
-      _draftId =
-          (savedDraft?.id != null && savedDraft!.id!.trim().isNotEmpty)
-              ? savedDraft.id!.trim()
-              : const Uuid().v4();
+      _draftId = (savedDraft?.id != null && savedDraft!.id!.trim().isNotEmpty)
+          ? savedDraft.id!.trim()
+          : const Uuid().v4();
       final prefillTitle =
-          (widget.initialTitle != null && widget.initialTitle!.trim().isNotEmpty)
-              ? widget.initialTitle!.trim()
-              : (savedDraft?.title ?? '');
+          savedDraft?.title ?? widget.initialTitle?.trim() ?? '';
       _titleController = TextEditingController(text: prefillTitle);
       _bodyController = TextEditingController(text: savedDraft?.body ?? '');
       _category = savedDraft?.category ?? FeatureRequestCategory.other;
@@ -163,26 +159,22 @@ class _CreateFeatureRequestSheetState
   }
 
   Future<void> _upvoteAndOpenSimilar(FeatureRequest match) async {
+    if (_voting || _submitting) return;
+    final votes = ref.read(feedbackVoteOverlayProvider.notifier);
+    final current = votes.applyTo(match);
+    if (!current.canVote || current.votedByMe) return;
     OurneyHaptics.selection();
-    final overlaid =
-        ref.read(feedbackVoteOverlayProvider.notifier).applyTo(match);
-    if (overlaid.canVote && !overlaid.votedByMe) {
-      final messenger = ScaffoldMessenger.maybeOf(context);
-      final notifier = ref.read(feedbackVoteOverlayProvider.notifier);
-      unawaited(
-        notifier.toggle(overlaid).then((err) {
-          if (err != null && messenger != null && messenger.mounted) {
-            OurneyHaptics.warning();
-            showUiToast(
-              messenger.context,
-              feedbackErrorMessage(messenger.context, OurneyException(err)),
-              messenger: messenger,
-            );
-          }
-        }),
-      );
-    }
+    setState(() => _voting = true);
+    final error = await votes.toggle(current);
     if (!mounted) return;
+    setState(() => _voting = false);
+    if (error != null) {
+      OurneyHaptics.warning();
+      setState(
+        () => _error = feedbackErrorMessage(context, OurneyException(error)),
+      );
+      return;
+    }
     Navigator.of(context).pop(FeatureRequestDeflected(match.id));
   }
 
@@ -198,8 +190,7 @@ class _CreateFeatureRequestSheetState
       setState(() {
         _error = switch (titleErr) {
           FeatureRequestTitleError.tooShort ||
-          FeatureRequestTitleError.tooLong =>
-            l10n.feedback_errorTitleLength,
+          FeatureRequestTitleError.tooLong => l10n.feedback_errorTitleLength,
           FeatureRequestTitleError.linksNotAllowed =>
             l10n.feedback_errorLinksNotAllowed,
         };
@@ -213,8 +204,7 @@ class _CreateFeatureRequestSheetState
       setState(() {
         _error = switch (bodyErr) {
           FeatureRequestBodyError.tooShort ||
-          FeatureRequestBodyError.tooLong =>
-            l10n.feedback_errorBodyLength,
+          FeatureRequestBodyError.tooLong => l10n.feedback_errorBodyLength,
           FeatureRequestBodyError.linksNotAllowed =>
             l10n.feedback_errorLinksNotAllowed,
         };
@@ -249,15 +239,16 @@ class _CreateFeatureRequestSheetState
       }
       if (!mounted) return;
       OurneyHaptics.selection();
-      Navigator.of(
-        context,
-      ).pop(FeatureRequestSaved(saved, isEdit: widget.isEdit));
+      Navigator.of(context)
+          .pop(FeatureRequestSaved(saved, isEdit: widget.isEdit));
     } on Object catch (e) {
       if (!mounted) return;
       OurneyHaptics.warning();
       final code = feedbackErrorCode(e);
       if (!widget.isEdit) {
-        await ref.read(feedbackDraftProvider.notifier).save(
+        await ref
+            .read(feedbackDraftProvider.notifier)
+            .save(
               FeedbackComposeDraft(
                 id: _draftId,
                 title: title,
@@ -355,23 +346,33 @@ class _CreateFeatureRequestSheetState
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  match.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: UiText.body(
-                                    size: 14,
-                                    weight: FontWeight.w700,
-                                    height: 1.35,
-                                    color: ui.ink,
+                            child: UiPressable(
+                              key: ValueKey(
+                                'feedback-similar-read-${match.id}',
+                              ),
+                              onPressed: _voting || _submitting
+                                  ? null
+                                  : () => context.push(
+                                      AppRoutes.featureRequest(match.id),
+                                    ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    match.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: UiText.body(
+                                      size: 14,
+                                      weight: FontWeight.w700,
+                                      height: 1.35,
+                                      color: ui.ink,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                FeedbackStatusTag(status: match.status),
-                              ],
+                                  const SizedBox(height: 4),
+                                  FeedbackStatusTag(status: match.status),
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(width: UiSpace.sm),
@@ -381,7 +382,14 @@ class _CreateFeatureRequestSheetState
                               match.voteCount,
                             ),
                             selected: match.votedByMe,
-                            onPressed: () => _upvoteAndOpenSimilar(match),
+                            semanticHint: match.title,
+                            onPressed:
+                                _voting ||
+                                    _submitting ||
+                                    !match.canVote ||
+                                    match.votedByMe
+                                ? null
+                                : () => _upvoteAndOpenSimilar(match),
                           ),
                         ],
                       );
@@ -462,7 +470,7 @@ class _CreateFeatureRequestSheetState
               : l10n.feedback_submitAction,
           glyph: const OurneyIcon(name: 'send', flat: true),
           loading: _submitting,
-          onPressed: _submitting ? null : _submit,
+          onPressed: _submitting || _voting ? null : _submit,
         ),
         const SizedBox(height: UiSpace.sm),
         UiTextAction(

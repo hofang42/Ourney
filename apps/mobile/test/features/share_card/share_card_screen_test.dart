@@ -328,8 +328,7 @@ void main() {
       expect(find.byType(OurneyIcon), findsWidgets);
       expect(_key('share-card-skin-flexer'), findsOneWidget);
       expect(find.byType(UiCompactWordmark), findsOneWidget);
-      // No photo resolvable -> illustration.
-      expect(_key('share-card-illustration'), findsOneWidget);
+      expect(_key('share-card-photo'), findsOneWidget);
     });
 
     testWidgets('day N mode and finished journeys', (tester) async {
@@ -720,10 +719,6 @@ void main() {
         };
         await _tap(tester, _key('share-card-share'));
         await _tap(tester, _key('share-card-sheet-save'));
-        // FakeMediaStore has no on-disk image. Advance the bounded decode
-        // wait so the exporter captures the fallback frame.
-        await tester.pump(const Duration(seconds: 3));
-        await tester.pumpAndSettle();
         expect(h.saver.saved, hasLength(1));
         expect(capturedBlur, isTrue);
       },
@@ -802,7 +797,7 @@ void main() {
       final j = testJourney();
       final repo = sharing.FakeSharingRepository();
       await repo.setHiddenInShare('c-2026-10-15', hidden: true);
-      await pumpShare(
+      final h = await pumpShare(
         tester,
         journey: j,
         backend: true,
@@ -810,8 +805,20 @@ void main() {
         checkIns: streakCheckIns(j.id),
         overrides: [sharingRepositoryProvider.overrideWithValue(repo)],
       );
-      final photo = tester.widget<Image>(_key('share-card-photo'));
-      expect(photo.image.toString(), contains('c-2026-10-14.jpg'));
+      final visible = testCheckIn(j.id, const LocalDate(2026, 10, 14));
+      expect(
+        tester.widget<RawImage>(_key('share-card-photo')).image,
+        same(
+          h.container
+              .read(
+                shareCardOriginalProvider((
+                  storagePath: visible.photoPath,
+                  localFile: null,
+                )),
+              )
+              .requireValue,
+        ),
+      );
       expect(_key('share-card-photo-c-2026-10-15'), findsNothing);
       expect(_key('share-card-photo-c-2026-10-14'), findsOneWidget);
     });
@@ -834,16 +841,32 @@ void main() {
 
     testWidgets('choosing another photo uses that check-in', (tester) async {
       final j = testJourney();
-      await pumpShare(
+      final h = await pumpShare(
         tester,
         journey: j,
         photos: true,
         checkIns: streakCheckIns(j.id),
       );
-      Image photo() => tester.widget<Image>(_key('share-card-photo'));
-      expect(photo().image.toString(), contains('c-2026-10-15.jpg'));
+      void expectDay(int day) {
+        final c = testCheckIn(j.id, LocalDate(2026, 10, day));
+        expect(
+          tester.widget<RawImage>(_key('share-card-photo')).image,
+          same(
+            h.container
+                .read(
+                  shareCardOriginalProvider((
+                    storagePath: c.photoPath,
+                    localFile: null,
+                  )),
+                )
+                .requireValue,
+          ),
+        );
+      }
+
+      expectDay(15);
       await _tap(tester, _key('share-card-photo-c-2026-10-12'));
-      expect(photo().image.toString(), contains('c-2026-10-12.jpg'));
+      expectDay(12);
     });
   });
 
@@ -1309,7 +1332,7 @@ void main() {
         mediaStore: FakeMediaStore(resolve: true),
       );
       final card = tester.widget<ShareCard>(find.byType(ShareCard).last);
-      expect(card.photo, isNotNull);
+      expect(card.original, isNotNull);
       // 3 distinct days total (Oct 10..12): 1 primary photo + 2 distinct gallery thumbnails.
       expect(card.gallery, hasLength(2));
     },
