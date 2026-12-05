@@ -15,9 +15,9 @@ import '../profile/routes.dart' show profileSetupPath;
 import '../safety/data/safety_providers.dart';
 import '../safety/safety_paths.dart';
 import 'auth_errors.dart';
-import 'otp_resend_timer.dart';
 import 'auth_providers.dart';
 import 'l10n/generated/auth_localizations.dart';
+import 'otp_resend_timer.dart';
 import 'phone_format.dart';
 
 /// Sign-in (FR-A1): one flow for new and existing accounts. Emailed code
