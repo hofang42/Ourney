@@ -52,14 +52,24 @@
   "@groups_joinPreviewTitle": {
     "description": "Shown on /join/<code> before confirming."
   },
-  "groups_joinRules": "Nhóm tối đa 10 người. Tiến độ của bạn tính từ ngày tham gia, và bạn vẫn xem được lịch sử của nhóm.",
+  "groups_joinRules": "Tiến độ của bạn tính từ ngày tham gia, và bạn vẫn xem được lịch sử của nhóm.",
   "@groups_joinRules": {
     "description": "FR-D2 + late-join rule (SRS 3.1)."
   },
   "groups_joinButton": "Tham gia",
   "groups_joinLater": "Để sau",
   "groups_errorNotFound": "Không có nhóm nào dùng mã này. Có thể chủ nhóm đã đổi mã, hãy xin mã mới nhé.",
-  "groups_errorFull": "Nhóm này đã đủ 10 thành viên.",
+  "groups_errorFull": "Nhóm đã đầy.",
+  "groups_errorFullCapacity": "Nhóm này đã đủ {capacity} thành viên.",
+  "@groups_errorFullCapacity": {
+    "description": "Shown when a full squad's capacity is known.",
+    "placeholders": {
+      "capacity": {
+        "type": "int"
+      }
+    }
+  },
+  "groups_checkCapacity": "Kiểm tra chỗ trống",
   "groups_errorBlocked": "Bạn không thể tham gia nhóm này.",
   "groups_errorEnded": "Hành trình này đã kết thúc.",
   "groups_errorSyncPending": "Ảnh vẫn đang tải lên, thử lại sau ít phút.",
@@ -202,15 +212,6 @@
   "groups_qrSemantics": "Mã QR của link mời",
   "groups_noInviteCode": "Nhóm chưa có mã mời.",
   "groups_inviteClosed": "Hành trình đã kết thúc nên không mời thêm được.",
-  "groups_joinCodeBoxesSemantics": "Mã mời, đã nhập {count} trên 8 ký tự",
-  "@groups_joinCodeBoxesSemantics": {
-    "description": "Screen reader label of the 8-box code input.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "groups_previewOwner": "Chủ nhóm: {name}",
   "@groups_previewOwner": {
     "description": "Join preview: owner line.",

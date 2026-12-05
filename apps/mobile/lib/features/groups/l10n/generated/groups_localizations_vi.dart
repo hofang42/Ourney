@@ -60,7 +60,7 @@ class GroupsL10nVi extends GroupsL10n {
 
   @override
   String get groups_joinRules =>
-      'Nhóm tối đa 10 người. Tiến độ của bạn tính từ ngày tham gia, và bạn vẫn xem được lịch sử của nhóm.';
+      'Tiến độ của bạn tính từ ngày tham gia, và bạn vẫn xem được lịch sử của nhóm.';
 
   @override
   String get groups_joinButton => 'Tham gia';
@@ -73,7 +73,15 @@ class GroupsL10nVi extends GroupsL10n {
       'Không có nhóm nào dùng mã này. Có thể chủ nhóm đã đổi mã, hãy xin mã mới nhé.';
 
   @override
-  String get groups_errorFull => 'Nhóm này đã đủ 10 thành viên.';
+  String get groups_errorFull => 'Nhóm đã đầy.';
+
+  @override
+  String groups_errorFullCapacity(int capacity) {
+    return 'Nhóm này đã đủ $capacity thành viên.';
+  }
+
+  @override
+  String get groups_checkCapacity => 'Kiểm tra chỗ trống';
 
   @override
   String get groups_errorBlocked => 'Bạn không thể tham gia nhóm này.';
@@ -265,11 +273,6 @@ class GroupsL10nVi extends GroupsL10n {
   @override
   String get groups_inviteClosed =>
       'Hành trình đã kết thúc nên không mời thêm được.';
-
-  @override
-  String groups_joinCodeBoxesSemantics(int count) {
-    return 'Mã mời, đã nhập $count trên 8 ký tự';
-  }
 
   @override
   String groups_previewOwner(String name) {

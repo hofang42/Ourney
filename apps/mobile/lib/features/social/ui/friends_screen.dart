@@ -50,8 +50,10 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
     () => ref.read(friendRepositoryProvider).respond(p.userId, accept: accept),
   );
 
-  void _cancel(PersonSummary p) =>
-      _act(p.userId, () => ref.read(friendRepositoryProvider).remove(p.userId));
+  void _cancel(PersonSummary p) => _act(
+    p.userId,
+    () => ref.read(friendRepositoryProvider).cancelRequest(p.userId),
+  );
 
   @override
   Widget build(BuildContext context) {

@@ -167,7 +167,10 @@ abstract interface class FriendRepository {
   /// Accept or decline an incoming request.
   Future<void> respond(String userId, {required bool accept});
 
-  /// Unfriend, or cancel an outgoing request. Revokes every journey share
+  /// Withdraw an outgoing request only while it is still pending.
+  Future<void> cancelRequest(String userId);
+
+  /// Unfriend. Revokes every journey share
   /// between the two people (docs/09 §4).
   Future<void> remove(String userId);
 

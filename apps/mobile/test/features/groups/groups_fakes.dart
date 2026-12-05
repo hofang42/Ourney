@@ -317,6 +317,7 @@ class FakeGroupInviteRepository implements GroupInviteRepository {
   FakeGroupInviteRepository({this.preview, this.invitations = const []});
 
   GroupPreview? preview;
+  Completer<void>? previewGate;
   Object? previewError;
   Object? acceptError;
   List<GroupInvitation> invitations;
@@ -326,6 +327,7 @@ class FakeGroupInviteRepository implements GroupInviteRepository {
   @override
   Future<GroupPreview> previewByCode(String code) async {
     calls.add('preview:$code');
+    if (previewGate case final gate?) await gate.future;
     if (previewError case final e?) throw e;
     return preview ?? (throw const GroupException.of(OurneyErrorCode.notFound));
   }
@@ -362,22 +364,25 @@ class FakeGroupInviteRepository implements GroupInviteRepository {
   }
 }
 
-GroupPreview groupPreview({GroupPreviewState state = GroupPreviewState.open}) =>
-    GroupPreview(
-      state: state,
-      title: 'Hoi IELTS',
-      emoji: 'x',
-      templateId: 'english_daily',
-      ownerName: 'Ha',
-      memberCount: 5,
-      maxMembers: 10,
-      durationDays: 30,
-      dayNumber: 21,
-      members: const [
-        GroupPreviewMember(displayName: 'Ha'),
-        GroupPreviewMember(displayName: 'Lan'),
-      ],
-    );
+GroupPreview groupPreview({
+  GroupPreviewState state = GroupPreviewState.open,
+  int memberCount = 5,
+  int maxMembers = 10,
+}) => GroupPreview(
+  state: state,
+  title: 'Hoi IELTS',
+  emoji: 'x',
+  templateId: 'english_daily',
+  ownerName: 'Ha',
+  memberCount: memberCount,
+  maxMembers: maxMembers,
+  durationDays: 30,
+  dayNumber: 21,
+  members: const [
+    GroupPreviewMember(displayName: 'Ha'),
+    GroupPreviewMember(displayName: 'Lan'),
+  ],
+);
 
 GroupInvitation groupInvitation(String id) => GroupInvitation(
   id: id,
