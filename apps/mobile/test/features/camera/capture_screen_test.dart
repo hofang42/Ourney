@@ -370,6 +370,54 @@ void main() {
     expect(lastPhoto().path, '/tmp/library.jpg');
   });
 
+  testWidgets(
+    'gallery failure is announced and a retry opens the selected photo once',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      camera.failure = CameraFailure.permissionDenied;
+      gallery.error = StateError('picker unavailable');
+      await pump(tester, location: '/capture?journeyId=j2');
+      final button = find.byKey(const ValueKey('capture-gallery'));
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      const message = 'Chưa mở được thư viện ảnh.';
+      expect(find.bySemanticsLabel(message), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text(message)).flagsCollection.isLiveRegion,
+        isTrue,
+      );
+      expect(log.extras.whereType<CapturedPhoto>(), isEmpty);
+      expect(settings.opened, 0);
+
+      gallery.error = null;
+      final retry = find.byKey(const ValueKey('capture-gallery-retry'));
+      await tester.tap(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(gallery.calls, 2);
+      expect(log.extras.whereType<CapturedPhoto>(), hasLength(1));
+      expect(lastPhoto().journeyId, 'j2');
+      expect(lastPhoto().path, '/tmp/library.jpg');
+      expect(lastPhoto().fromLibrary, isTrue);
+      handle.dispose();
+    },
+  );
+
+  testWidgets('cancelling the library picker keeps the preview and shutter', (
+    tester,
+  ) async {
+    gallery = FakeGalleryPicker(null);
+    await pump(tester);
+    await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('capture-gallery-retry')), findsNothing);
+    expect(find.byKey(const ValueKey('fake-preview')), findsOneWidget);
+    expect(log.extras.whereType<CapturedPhoto>(), isEmpty);
+    await tester.tap(find.byKey(const ValueKey('capture-shutter')));
+    await tester.pumpAndSettle();
+    expect(lastPhoto().fromLibrary, isFalse);
+  });
+
   testWidgets('flash cycles off, auto, on (FR-C2)', (tester) async {
     await pump(tester);
     expect(find.byTooltip('Đèn flash: tắt'), findsOneWidget);
@@ -437,6 +485,7 @@ void main() {
       camera.failure = CameraFailure.permissionDeniedPermanently;
       await pump(tester);
       camera.failure = null;
+      settings.granted = true;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -462,6 +511,7 @@ void main() {
       expect(settings.opened, 1);
 
       camera.failure = null;
+      settings.granted = true;
       tester.binding
         ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
         ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
@@ -472,6 +522,54 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('fake-preview')), findsOneWidget);
     });
+
+    testWidgets(
+      'external Settings checks access without prompting while denied',
+      (tester) async {
+        camera.failure = CameraFailure.permissionDenied;
+        await pump(tester, location: '/capture?journeyId=j2');
+        void returnFromSettings() {
+          tester.binding
+            ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+            ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+            ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+            ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+            ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+            ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        }
+
+        returnFromSettings();
+        await tester.pumpAndSettle();
+        expect(camera.starts, 1);
+        expect(find.byKey(const ValueKey('capture-denied')), findsOneWidget);
+        camera.failure = null;
+        settings.granted = true;
+        returnFromSettings();
+        await tester.pumpAndSettle();
+        expect(camera.starts, 2);
+        expect(settings.opened, 0);
+        await tester.tap(find.byKey(const ValueKey('capture-shutter')));
+        await tester.pumpAndSettle();
+        expect(lastPhoto().journeyId, 'j2');
+      },
+    );
+
+    testWidgets(
+      'failed Settings link shows the manual path and keeps gallery usable',
+      (tester) async {
+        camera.failure = CameraFailure.permissionDeniedPermanently;
+        settings.opens = false;
+        await pump(tester);
+        final open = find.byKey(const ValueKey('capture-open-settings'));
+        await tester.ensureVisible(open);
+        await tester.tap(open);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Cài đặt › Ứng dụng'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+        await tester.pumpAndSettle();
+        expect(lastPhoto().fromLibrary, isTrue);
+      },
+    );
 
     testWidgets('leaving while the camera starts does not throw and still '
         'remembers the permission was asked (B-B4)', (tester) async {

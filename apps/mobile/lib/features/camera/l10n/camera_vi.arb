@@ -31,6 +31,7 @@
   "@camera_switchLens": {
     "description": "Button that switches between the front and back camera."
   },
+  "camera_galleryFailed": "Chưa mở được thư viện ảnh.",
   "camera_gallery": "Chọn ảnh từ thư viện",
   "@camera_gallery": {
     "description": "Button that picks a photo from the library. The check-in is then labelled 'from library' (FR-C3)."
@@ -54,6 +55,9 @@
   "camera_prePromptAction": "Cho phép camera",
   "camera_deniedTitle": "Chưa có quyền camera",
   "camera_deniedMessage": "Bật quyền camera để chụp check-in. Bạn vẫn có thể chọn ảnh từ thư viện.",
+  "camera_settingsFailed": "Chưa mở được Cài đặt. {path}",
+  "@camera_settingsFailed": {"placeholders": {"path": {"type": "String"}}},
+  "camera_deniedSettingsPathIos": "Mở Cài đặt › Quyền riêng tư & Bảo mật › Camera, bật Ourney rồi quay lại.",
   "camera_deniedSettingsPath": "Vào Cài đặt › Ứng dụng › Ourney › Quyền › Camera, bật lên rồi quay lại.",
   "@camera_deniedSettingsPath": {
     "description": "Shown on Android, where the app cannot open its Settings page directly."

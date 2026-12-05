@@ -36,6 +36,9 @@ class CameraL10nEn extends CameraL10n {
   String get camera_switchLens => 'Switch front/back camera';
 
   @override
+  String get camera_galleryFailed => 'Couldn’t open the photo library.';
+
+  @override
   String get camera_gallery => 'Choose photo from library';
 
   @override
@@ -70,6 +73,15 @@ class CameraL10nEn extends CameraL10n {
   @override
   String get camera_deniedMessage =>
       'Turn on camera access to take check-ins. You can still choose a photo from your library.';
+
+  @override
+  String camera_settingsFailed(String path) {
+    return 'Couldn’t open Settings. $path';
+  }
+
+  @override
+  String get camera_deniedSettingsPathIos =>
+      'Open Settings › Privacy & Security › Camera, turn on Ourney, then return.';
 
   @override
   String get camera_deniedSettingsPath =>

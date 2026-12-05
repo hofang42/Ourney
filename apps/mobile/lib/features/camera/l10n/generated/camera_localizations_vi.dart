@@ -36,6 +36,9 @@ class CameraL10nVi extends CameraL10n {
   String get camera_switchLens => 'Đổi camera trước/sau';
 
   @override
+  String get camera_galleryFailed => 'Chưa mở được thư viện ảnh.';
+
+  @override
   String get camera_gallery => 'Chọn ảnh từ thư viện';
 
   @override
@@ -70,6 +73,15 @@ class CameraL10nVi extends CameraL10n {
   @override
   String get camera_deniedMessage =>
       'Bật quyền camera để chụp check-in. Bạn vẫn có thể chọn ảnh từ thư viện.';
+
+  @override
+  String camera_settingsFailed(String path) {
+    return 'Chưa mở được Cài đặt. $path';
+  }
+
+  @override
+  String get camera_deniedSettingsPathIos =>
+      'Mở Cài đặt › Quyền riêng tư & Bảo mật › Camera, bật Ourney rồi quay lại.';
 
   @override
   String get camera_deniedSettingsPath =>

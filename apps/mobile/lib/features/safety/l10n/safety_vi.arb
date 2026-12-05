@@ -256,6 +256,10 @@
   "@safety_contactSubject": {
     "description": "Subject line of the support email."
   },
+  "safety_contactBody": "Nếu bạn gặp sự cố, hãy trả lời những câu phù hợp hoặc viết lời nhắn riêng.\n\nLúc đó bạn đang làm gì?\n\nĐiều gì đã xảy ra?\n\nBạn dùng điện thoại nào (iPhone hay Android) và phiên bản Ourney nào (xem ở Hồ sơ > Cài đặt)?\n\nBạn có thể đính kèm ảnh chụp màn hình nếu muốn. Hãy che thông tin riêng tư trong ảnh trước khi gửi.",
+  "@safety_contactBody": {
+    "description": "Editable support email body with optional prompts for an incident report."
+  },
   "safety_contactNoMailApp": "Không mở được ứng dụng email. Hãy sao chép địa chỉ và gửi từ ứng dụng bạn dùng.",
   "@safety_contactNoMailApp": {
     "description": "Error when no mail app can be opened."

@@ -146,6 +146,12 @@ abstract class CameraL10n {
   /// **'Đổi camera trước/sau'**
   String get camera_switchLens;
 
+  /// No description provided for @camera_galleryFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa mở được thư viện ảnh.'**
+  String get camera_galleryFailed;
+
   /// Button that picks a photo from the library. The check-in is then labelled 'from library' (FR-C3).
   ///
   /// In vi, this message translates to:
@@ -211,6 +217,18 @@ abstract class CameraL10n {
   /// In vi, this message translates to:
   /// **'Bật quyền camera để chụp check-in. Bạn vẫn có thể chọn ảnh từ thư viện.'**
   String get camera_deniedMessage;
+
+  /// No description provided for @camera_settingsFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa mở được Cài đặt. {path}'**
+  String camera_settingsFailed(String path);
+
+  /// No description provided for @camera_deniedSettingsPathIos.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở Cài đặt › Quyền riêng tư & Bảo mật › Camera, bật Ourney rồi quay lại.'**
+  String get camera_deniedSettingsPathIos;
 
   /// Shown on Android, where the app cannot open its Settings page directly.
   ///
