@@ -29,6 +29,7 @@ import 'journey_errors.dart';
 import 'journey_photo.dart';
 import 'journey_photo_comparison.dart';
 import 'journey_style.dart';
+import 'photo_pin_screen.dart';
 
 /// A day's photos, metadata and nearest openable check-ins.
 /// Couple journeys show each person's visible contribution on its own page.
@@ -647,6 +648,47 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                                 weight: FontWeight.w700,
                                 color: UiCamera.onPhoto,
                               ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (!checkIn.moderated &&
+                        membership?.isActive == true &&
+                        membership?.userId == checkIn.userId &&
+                        (me == checkIn.userId ||
+                            (me == null &&
+                                ref.watch(appConfigProvider).localOnly)))
+                      PositionedDirectional(
+                        start: UiSpace.sm,
+                        bottom: UiSpace.sm,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: UiCamera.bg.withValues(alpha: .55),
+                            borderRadius: BorderRadius.circular(
+                              UiRadius.capsule,
+                            ),
+                          ),
+                          child: Tooltip(
+                            message: l10n.journeys_photoPin,
+                            excludeFromSemantics: true,
+                            child: UiIconButton(
+                              key: const ValueKey('day-photo-pin'),
+                              glyph: const OurneyIcon(
+                                name: 'pin',
+                                color: UiCamera.onPhoto,
+                                flat: true,
+                              ),
+                              label: l10n.journeys_photoPin,
+                              onPressed: _decoded.contains(checkIn.id)
+                                  ? () => Navigator.of(context).push<void>(
+                                      MaterialPageRoute(
+                                        builder: (_) => PhotoPinScreen(
+                                          journeyId: journeyId,
+                                          photoId: checkIn.id,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
                             ),
                           ),
                         ),

@@ -10,6 +10,36 @@ class JourneysL10nEn extends JourneysL10n {
   JourneysL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get journeys_photoPin => 'Pin a photo detail';
+
+  @override
+  String get journeys_pinHint =>
+      'Tap a detail in the photo or adjust its position below. Your pin stays on this device.';
+
+  @override
+  String get journeys_pinLabel => 'Detail name';
+
+  @override
+  String get journeys_pinX => 'Position from the left';
+
+  @override
+  String get journeys_pinY => 'Position from the top';
+
+  @override
+  String get journeys_pinHide => 'Hide pin';
+
+  @override
+  String get journeys_pinShow => 'Show pin';
+
+  @override
+  String get journeys_pinRemove => 'Remove pin';
+
+  @override
+  String journeys_pinPosition(int x, int y) {
+    return '$x% from the left, $y% from the top';
+  }
+
+  @override
   String get journeys_milestoneAddTo => 'Add to milestone';
 
   @override

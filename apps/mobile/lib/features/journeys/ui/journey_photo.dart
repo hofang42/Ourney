@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -41,6 +42,11 @@ class JourneyPhoto extends ConsumerWidget {
     return path == null
         ? null
         : ResizeImage.resizeIfNeeded(cacheWidth, null, FileImage(File(path)));
+  }
+
+  static ImageProvider? watchOriginal(CheckIn photo, WidgetRef ref) {
+    final path = _watchPath(photo, ref, thumbnail: false, attachment: false);
+    return path == null ? null : FileImage(File(path));
   }
 
   static String? _watchPath(
@@ -92,6 +98,28 @@ class JourneyPhoto extends ConsumerWidget {
     );
   }
 }
+
+final journeyImageSizeProvider = FutureProvider.autoDispose
+    .family<Size?, ImageProvider>((ref, image) {
+      final result = Completer<Size?>();
+      final stream = image.resolve(ImageConfiguration.empty);
+      final listener = ImageStreamListener(
+        (info, _) {
+          if (!result.isCompleted) {
+            result.complete(
+              Size(info.image.width.toDouble(), info.image.height.toDouble()),
+            );
+          }
+          info.dispose();
+        },
+        onError: (Object _, StackTrace? _) {
+          if (!result.isCompleted) result.complete(null);
+        },
+      );
+      stream.addListener(listener);
+      ref.onDispose(() => stream.removeListener(listener));
+      return result.future;
+    });
 
 class _PhotoFallback extends StatelessWidget {
   const _PhotoFallback();

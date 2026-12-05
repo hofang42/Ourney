@@ -10,6 +10,23 @@ import 'package:ourney_core/ourney_core.dart';
 import 'data_test_helpers.dart';
 
 void main() {
+  test(
+    'v11 adds private photo pins without changing existing photos',
+    () async {
+      final file = File('${tempDir().path}/ourney.sqlite');
+      final old = AppDatabase(NativeDatabase(file));
+      await old.customStatement(
+        "INSERT INTO check_ins(id,journey_id,user_id,local_date,captured_at,photo_path,thumb_path) VALUES ('p','j','me','2026-01-01',0,'source','thumb')",
+      );
+      await old.customStatement('DROP TABLE photo_pins');
+      await old.customStatement('PRAGMA user_version = 11');
+      await old.close();
+      final db = AppDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      expect((await db.select(db.checkIns).getSingle()).photoPath, 'source');
+      expect(await db.select(db.photoPins).get(), isEmpty);
+    },
+  );
   test('v1 → v5 adds journeys.origin (existing rows are live)', () async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final file = File('${tempDir().path}/ourney.sqlite');
@@ -376,6 +393,7 @@ void main() {
 
 /// The historical schemas used by these fixtures predate local milestones.
 Future<void> _setLegacyVersion(AppDatabase db, int version) async {
+  await db.customStatement('DROP TABLE photo_pins');
   await db.customStatement('DROP TABLE milestone_photos');
   await db.customStatement('DROP TABLE journey_milestones');
   await db.customStatement('PRAGMA user_version = $version');

@@ -6996,6 +6996,312 @@ class MilestonePhotosCompanion extends UpdateCompanion<MilestonePhotoRow> {
   }
 }
 
+class $PhotoPinsTable extends PhotoPins
+    with TableInfo<$PhotoPinsTable, PhotoPinRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PhotoPinsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _photoIdMeta = const VerificationMeta(
+    'photoId',
+  );
+  @override
+  late final GeneratedColumn<String> photoId = GeneratedColumn<String>(
+    'photo_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES check_ins (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _xMeta = const VerificationMeta('x');
+  @override
+  late final GeneratedColumn<double> x = GeneratedColumn<double>(
+    'x',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _yMeta = const VerificationMeta('y');
+  @override
+  late final GeneratedColumn<double> y = GeneratedColumn<double>(
+    'y',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [photoId, label, x, y];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'photo_pins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PhotoPinRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('photo_id')) {
+      context.handle(
+        _photoIdMeta,
+        photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_photoIdMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('x')) {
+      context.handle(_xMeta, x.isAcceptableOrUnknown(data['x']!, _xMeta));
+    } else if (isInserting) {
+      context.missing(_xMeta);
+    }
+    if (data.containsKey('y')) {
+      context.handle(_yMeta, y.isAcceptableOrUnknown(data['y']!, _yMeta));
+    } else if (isInserting) {
+      context.missing(_yMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {photoId};
+  @override
+  PhotoPinRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PhotoPinRow(
+      photoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_id'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      x: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}x'],
+      )!,
+      y: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}y'],
+      )!,
+    );
+  }
+
+  @override
+  $PhotoPinsTable createAlias(String alias) {
+    return $PhotoPinsTable(attachedDatabase, alias);
+  }
+}
+
+class PhotoPinRow extends DataClass implements Insertable<PhotoPinRow> {
+  final String photoId;
+  final String label;
+  final double x;
+  final double y;
+  const PhotoPinRow({
+    required this.photoId,
+    required this.label,
+    required this.x,
+    required this.y,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['photo_id'] = Variable<String>(photoId);
+    map['label'] = Variable<String>(label);
+    map['x'] = Variable<double>(x);
+    map['y'] = Variable<double>(y);
+    return map;
+  }
+
+  PhotoPinsCompanion toCompanion(bool nullToAbsent) {
+    return PhotoPinsCompanion(
+      photoId: Value(photoId),
+      label: Value(label),
+      x: Value(x),
+      y: Value(y),
+    );
+  }
+
+  factory PhotoPinRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PhotoPinRow(
+      photoId: serializer.fromJson<String>(json['photoId']),
+      label: serializer.fromJson<String>(json['label']),
+      x: serializer.fromJson<double>(json['x']),
+      y: serializer.fromJson<double>(json['y']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'photoId': serializer.toJson<String>(photoId),
+      'label': serializer.toJson<String>(label),
+      'x': serializer.toJson<double>(x),
+      'y': serializer.toJson<double>(y),
+    };
+  }
+
+  PhotoPinRow copyWith({
+    String? photoId,
+    String? label,
+    double? x,
+    double? y,
+  }) => PhotoPinRow(
+    photoId: photoId ?? this.photoId,
+    label: label ?? this.label,
+    x: x ?? this.x,
+    y: y ?? this.y,
+  );
+  PhotoPinRow copyWithCompanion(PhotoPinsCompanion data) {
+    return PhotoPinRow(
+      photoId: data.photoId.present ? data.photoId.value : this.photoId,
+      label: data.label.present ? data.label.value : this.label,
+      x: data.x.present ? data.x.value : this.x,
+      y: data.y.present ? data.y.value : this.y,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoPinRow(')
+          ..write('photoId: $photoId, ')
+          ..write('label: $label, ')
+          ..write('x: $x, ')
+          ..write('y: $y')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(photoId, label, x, y);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PhotoPinRow &&
+          other.photoId == this.photoId &&
+          other.label == this.label &&
+          other.x == this.x &&
+          other.y == this.y);
+}
+
+class PhotoPinsCompanion extends UpdateCompanion<PhotoPinRow> {
+  final Value<String> photoId;
+  final Value<String> label;
+  final Value<double> x;
+  final Value<double> y;
+  final Value<int> rowid;
+  const PhotoPinsCompanion({
+    this.photoId = const Value.absent(),
+    this.label = const Value.absent(),
+    this.x = const Value.absent(),
+    this.y = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PhotoPinsCompanion.insert({
+    required String photoId,
+    required String label,
+    required double x,
+    required double y,
+    this.rowid = const Value.absent(),
+  }) : photoId = Value(photoId),
+       label = Value(label),
+       x = Value(x),
+       y = Value(y);
+  static Insertable<PhotoPinRow> custom({
+    Expression<String>? photoId,
+    Expression<String>? label,
+    Expression<double>? x,
+    Expression<double>? y,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (photoId != null) 'photo_id': photoId,
+      if (label != null) 'label': label,
+      if (x != null) 'x': x,
+      if (y != null) 'y': y,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PhotoPinsCompanion copyWith({
+    Value<String>? photoId,
+    Value<String>? label,
+    Value<double>? x,
+    Value<double>? y,
+    Value<int>? rowid,
+  }) {
+    return PhotoPinsCompanion(
+      photoId: photoId ?? this.photoId,
+      label: label ?? this.label,
+      x: x ?? this.x,
+      y: y ?? this.y,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (photoId.present) {
+      map['photo_id'] = Variable<String>(photoId.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (x.present) {
+      map['x'] = Variable<double>(x.value);
+    }
+    if (y.present) {
+      map['y'] = Variable<double>(y.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoPinsCompanion(')
+          ..write('photoId: $photoId, ')
+          ..write('label: $label, ')
+          ..write('x: $x, ')
+          ..write('y: $y, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7016,6 +7322,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MilestonePhotosTable milestonePhotos = $MilestonePhotosTable(
     this,
   );
+  late final $PhotoPinsTable photoPins = $PhotoPinsTable(this);
   late final Index importJobPhotosJobPos = Index(
     'import_job_photos_job_pos',
     'CREATE INDEX import_job_photos_job_pos ON import_job_photos (job_id, position)',
@@ -7045,6 +7352,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     importJobPhotos,
     journeyMilestones,
     milestonePhotos,
+    photoPins,
     importJobPhotosJobPos,
     journeyMilestonesScope,
     milestonePhotosPhoto,
@@ -7064,6 +7372,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('milestone_photos', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'check_ins',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('photo_pins', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -8392,6 +8707,29 @@ typedef $$CheckInsTableUpdateCompanionBuilder = CheckInsCompanion Function({
   Value<int> rowid,
 });
 
+final class $$CheckInsTableReferences
+    extends BaseReferences<_$AppDatabase, $CheckInsTable, CheckInRow> {
+  $$CheckInsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$PhotoPinsTable, List<PhotoPinRow>>
+  _photoPinsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.photoPins,
+    aliasName: 'check_ins__id__photo_pins__photo_id',
+  );
+
+  $$PhotoPinsTableProcessedTableManager get photoPinsRefs {
+    final manager = $$PhotoPinsTableTableManager(
+      $_db,
+      $_db.photoPins,
+    ).filter((f) => f.photoId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_photoPinsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
 class $$CheckInsTableFilterComposer
     extends Composer<_$AppDatabase, $CheckInsTable> {
   $$CheckInsTableFilterComposer({
@@ -8477,6 +8815,31 @@ class $$CheckInsTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> photoPinsRefs(
+    Expression<bool> Function($$PhotoPinsTableFilterComposer f) f,
+  ) {
+    final $$PhotoPinsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.photoPins,
+      getReferencedColumn: (t) => t.photoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PhotoPinsTableFilterComposer(
+            $db: $db,
+            $table: $db.photoPins,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CheckInsTableOrderingComposer
@@ -8626,6 +8989,31 @@ class $$CheckInsTableAnnotationComposer
 
   GeneratedColumn<String> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> photoPinsRefs<T extends Object>(
+    Expression<T> Function($$PhotoPinsTableAnnotationComposer a) f,
+  ) {
+    final $$PhotoPinsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.photoPins,
+      getReferencedColumn: (t) => t.photoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PhotoPinsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.photoPins,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CheckInsTableTableManager
@@ -8639,12 +9027,9 @@ class $$CheckInsTableTableManager
           $$CheckInsTableAnnotationComposer,
           $$CheckInsTableCreateCompanionBuilder,
           $$CheckInsTableUpdateCompanionBuilder,
-          (
-            CheckInRow,
-            BaseReferences<_$AppDatabase, $CheckInsTable, CheckInRow>,
-          ),
+          (CheckInRow, $$CheckInsTableReferences),
           CheckInRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool photoPinsRefs})
         > {
   $$CheckInsTableTableManager(_$AppDatabase db, $CheckInsTable table)
     : super(
@@ -8733,15 +9118,39 @@ class $$CheckInsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$CheckInsTable, CheckInRow>(table),
-                  BaseReferences<_$AppDatabase, $CheckInsTable, CheckInRow>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$CheckInsTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({photoPinsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (photoPinsRefs) db.photoPins],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (photoPinsRefs)
+                    await $_getPrefetchedData<
+                      CheckInRow,
+                      $CheckInsTable,
+                      PhotoPinRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$CheckInsTableReferences
+                          ._photoPinsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$CheckInsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).photoPinsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.photoId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -8756,9 +9165,9 @@ typedef $$CheckInsTableProcessedTableManager =
       $$CheckInsTableAnnotationComposer,
       $$CheckInsTableCreateCompanionBuilder,
       $$CheckInsTableUpdateCompanionBuilder,
-      (CheckInRow, BaseReferences<_$AppDatabase, $CheckInsTable, CheckInRow>),
+      (CheckInRow, $$CheckInsTableReferences),
       CheckInRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool photoPinsRefs})
     >;
 typedef $$ReactionsTableCreateCompanionBuilder = ReactionsCompanion Function({
   required String checkInId,
@@ -11020,6 +11429,300 @@ typedef $$MilestonePhotosTableProcessedTableManager =
       MilestonePhotoRow,
       PrefetchHooks Function({bool milestoneId})
     >;
+typedef $$PhotoPinsTableCreateCompanionBuilder = PhotoPinsCompanion Function({
+  required String photoId,
+  required String label,
+  required double x,
+  required double y,
+  Value<int> rowid,
+});
+typedef $$PhotoPinsTableUpdateCompanionBuilder = PhotoPinsCompanion Function({
+  Value<String> photoId,
+  Value<String> label,
+  Value<double> x,
+  Value<double> y,
+  Value<int> rowid,
+});
+
+final class $$PhotoPinsTableReferences
+    extends BaseReferences<_$AppDatabase, $PhotoPinsTable, PhotoPinRow> {
+  $$PhotoPinsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CheckInsTable _photoIdTable(_$AppDatabase db) =>
+      db.checkIns.createAlias('photo_pins__photo_id__check_ins__id');
+
+  $$CheckInsTableProcessedTableManager get photoId {
+    final $_column = $_itemColumn<String>('photo_id')!;
+
+    final manager = $$CheckInsTableTableManager(
+      $_db,
+      $_db.checkIns,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_photoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PhotoPinsTableFilterComposer
+    extends Composer<_$AppDatabase, $PhotoPinsTable> {
+  $$PhotoPinsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get x => $composableBuilder(
+    column: $table.x,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get y => $composableBuilder(
+    column: $table.y,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CheckInsTableFilterComposer get photoId {
+    final $$CheckInsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.photoId,
+      referencedTable: $db.checkIns,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CheckInsTableFilterComposer(
+            $db: $db,
+            $table: $db.checkIns,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PhotoPinsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PhotoPinsTable> {
+  $$PhotoPinsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get x => $composableBuilder(
+    column: $table.x,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get y => $composableBuilder(
+    column: $table.y,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CheckInsTableOrderingComposer get photoId {
+    final $$CheckInsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.photoId,
+      referencedTable: $db.checkIns,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CheckInsTableOrderingComposer(
+            $db: $db,
+            $table: $db.checkIns,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PhotoPinsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PhotoPinsTable> {
+  $$PhotoPinsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<double> get x =>
+      $composableBuilder(column: $table.x, builder: (column) => column);
+
+  GeneratedColumn<double> get y =>
+      $composableBuilder(column: $table.y, builder: (column) => column);
+
+  $$CheckInsTableAnnotationComposer get photoId {
+    final $$CheckInsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.photoId,
+      referencedTable: $db.checkIns,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CheckInsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.checkIns,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PhotoPinsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PhotoPinsTable,
+          PhotoPinRow,
+          $$PhotoPinsTableFilterComposer,
+          $$PhotoPinsTableOrderingComposer,
+          $$PhotoPinsTableAnnotationComposer,
+          $$PhotoPinsTableCreateCompanionBuilder,
+          $$PhotoPinsTableUpdateCompanionBuilder,
+          (PhotoPinRow, $$PhotoPinsTableReferences),
+          PhotoPinRow,
+          PrefetchHooks Function({bool photoId})
+        > {
+  $$PhotoPinsTableTableManager(_$AppDatabase db, $PhotoPinsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PhotoPinsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PhotoPinsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PhotoPinsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> photoId = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<double> x = const Value.absent(),
+                Value<double> y = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoPinsCompanion(
+                photoId: photoId,
+                label: label,
+                x: x,
+                y: y,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String photoId,
+                required String label,
+                required double x,
+                required double y,
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoPinsCompanion.insert(
+                photoId: photoId,
+                label: label,
+                x: x,
+                y: y,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PhotoPinsTable, PhotoPinRow>(table),
+                  $$PhotoPinsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({photoId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (photoId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.photoId,
+                        referencedTable: $$PhotoPinsTableReferences
+                            ._photoIdTable(db),
+                        referencedColumn: $$PhotoPinsTableReferences
+                            ._photoIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PhotoPinsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PhotoPinsTable,
+      PhotoPinRow,
+      $$PhotoPinsTableFilterComposer,
+      $$PhotoPinsTableOrderingComposer,
+      $$PhotoPinsTableAnnotationComposer,
+      $$PhotoPinsTableCreateCompanionBuilder,
+      $$PhotoPinsTableUpdateCompanionBuilder,
+      (PhotoPinRow, $$PhotoPinsTableReferences),
+      PhotoPinRow,
+      PrefetchHooks Function({bool photoId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -11048,4 +11751,6 @@ class $AppDatabaseManager {
       $$JourneyMilestonesTableTableManager(_db, _db.journeyMilestones);
   $$MilestonePhotosTableTableManager get milestonePhotos =>
       $$MilestonePhotosTableTableManager(_db, _db.milestonePhotos);
+  $$PhotoPinsTableTableManager get photoPins =>
+      $$PhotoPinsTableTableManager(_db, _db.photoPins);
 }

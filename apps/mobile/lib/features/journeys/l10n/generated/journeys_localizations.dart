@@ -98,6 +98,60 @@ abstract class JourneysL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @journeys_photoPin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghim chi tiết ảnh'**
+  String get journeys_photoPin;
+
+  /// No description provided for @journeys_pinHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm vào chi tiết trong ảnh hoặc chỉnh vị trí bên dưới. Ghim chỉ lưu trên thiết bị này.'**
+  String get journeys_pinHint;
+
+  /// No description provided for @journeys_pinLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên chi tiết'**
+  String get journeys_pinLabel;
+
+  /// No description provided for @journeys_pinX.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí từ mép trái'**
+  String get journeys_pinX;
+
+  /// No description provided for @journeys_pinY.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí từ mép trên'**
+  String get journeys_pinY;
+
+  /// No description provided for @journeys_pinHide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn ghim'**
+  String get journeys_pinHide;
+
+  /// No description provided for @journeys_pinShow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện ghim'**
+  String get journeys_pinShow;
+
+  /// No description provided for @journeys_pinRemove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ ghim'**
+  String get journeys_pinRemove;
+
+  /// No description provided for @journeys_pinPosition.
+  ///
+  /// In vi, this message translates to:
+  /// **'{x}% từ trái, {y}% từ trên'**
+  String journeys_pinPosition(int x, int y);
+
   /// No description provided for @journeys_milestoneAddTo.
   ///
   /// In vi, this message translates to:

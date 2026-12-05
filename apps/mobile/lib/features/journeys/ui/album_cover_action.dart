@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ourney_core/ourney_core.dart';
@@ -184,30 +182,6 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
   }
 }
 
-final _imageSize = FutureProvider.autoDispose.family<Size?, ImageProvider>((
-  ref,
-  image,
-) {
-  final result = Completer<Size?>();
-  final stream = image.resolve(ImageConfiguration.empty);
-  final listener = ImageStreamListener(
-    (info, _) {
-      if (!result.isCompleted) {
-        result.complete(
-          Size(info.image.width.toDouble(), info.image.height.toDouble()),
-        );
-      }
-      info.dispose();
-    },
-    onError: (Object _, StackTrace? _) {
-      if (!result.isCompleted) result.complete(null);
-    },
-  );
-  stream.addListener(listener);
-  ref.onDispose(() => stream.removeListener(listener));
-  return result.future;
-});
-
 class _CoverFraming extends ConsumerWidget {
   const _CoverFraming({
     required this.photo,
@@ -230,7 +204,7 @@ class _CoverFraming extends ConsumerWidget {
     final image = JourneyPhoto.watchThumbnail(photo, ref, cacheWidth: 400);
     final source = image == null
         ? null
-        : ref.watch(_imageSize(image)).asData?.value;
+        : ref.watch(journeyImageSizeProvider(image)).asData?.value;
     final width = MediaQuery.sizeOf(context).width;
     final safeWidth = width - MediaQuery.viewPaddingOf(context).horizontal;
     final shelfWidth =
