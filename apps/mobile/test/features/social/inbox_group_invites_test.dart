@@ -146,7 +146,7 @@ void main() {
       expect(
         find.text(
           action == 'join'
-              ? 'This group invitation is no longer available.'
+              ? 'This squad invitation is no longer available.'
               : 'Lời mời vào nhóm này không còn hiệu lực.',
         ),
         findsOneWidget,

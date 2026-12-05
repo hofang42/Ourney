@@ -449,7 +449,7 @@ class SocialL10nEn extends SocialL10n {
 
   @override
   String get social_groupInviteUnavailable =>
-      'This group invitation is no longer available.';
+      'This squad invitation is no longer available.';
 
   @override
   String social_messageCounter(int count, int max) {
