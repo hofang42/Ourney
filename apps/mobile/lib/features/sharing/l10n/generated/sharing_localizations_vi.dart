@@ -22,7 +22,22 @@ class SharingL10nVi extends SharingL10n {
   String get sharing_friends => 'Bạn bè';
 
   @override
-  String get sharing_selectAll => 'Chọn tất cả';
+  String get sharing_selectAll => 'Chọn tất cả bạn bè';
+
+  @override
+  String sharing_shareWithName(String name) {
+    return 'Chia sẻ với $name';
+  }
+
+  @override
+  String sharing_selectedRecipients(int count) {
+    return 'Người nhận đã chọn ($count)';
+  }
+
+  @override
+  String sharing_unselectRecipient(String name, String username) {
+    return 'Bỏ chọn $name, @$username';
+  }
 
   @override
   String get sharing_clear => 'Bỏ chọn';

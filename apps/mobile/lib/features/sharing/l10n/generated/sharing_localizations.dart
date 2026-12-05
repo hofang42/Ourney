@@ -125,8 +125,26 @@ abstract class SharingL10n {
   /// Ticks every friend.
   ///
   /// In vi, this message translates to:
-  /// **'Chọn tất cả'**
+  /// **'Chọn tất cả bạn bè'**
   String get sharing_selectAll;
+
+  /// No description provided for @sharing_shareWithName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ với {name}'**
+  String sharing_shareWithName(String name);
+
+  /// No description provided for @sharing_selectedRecipients.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người nhận đã chọn ({count})'**
+  String sharing_selectedRecipients(int count);
+
+  /// No description provided for @sharing_unselectRecipient.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ chọn {name}, @{username}'**
+  String sharing_unselectRecipient(String name, String username);
 
   /// Unticks every friend.
   ///

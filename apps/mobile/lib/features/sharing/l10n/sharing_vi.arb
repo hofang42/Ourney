@@ -16,7 +16,13 @@
   "@sharing_friends": {
     "description": "Friends block heading."
   },
-  "sharing_selectAll": "Chọn tất cả",
+  "sharing_selectAll": "Chọn tất cả bạn bè",
+  "sharing_shareWithName": "Chia sẻ với {name}",
+  "@sharing_shareWithName": {"placeholders": {"name": {"type": "String"}}},
+  "sharing_selectedRecipients": "Người nhận đã chọn ({count})",
+  "@sharing_selectedRecipients": {"placeholders": {"count": {"type": "int"}}},
+  "sharing_unselectRecipient": "Bỏ chọn {name}, @{username}",
+  "@sharing_unselectRecipient": {"placeholders": {"name": {"type": "String"}, "username": {"type": "String"}}},
   "@sharing_selectAll": {
     "description": "Ticks every friend."
   },
