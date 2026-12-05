@@ -98,6 +98,12 @@ abstract class ShareCardL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @share_card_historyError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được lịch sử check-in.'**
+  String get share_card_historyError;
+
   /// Title of the share_card feature's main screen.
   ///
   /// In vi, this message translates to:

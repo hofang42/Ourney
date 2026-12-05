@@ -510,6 +510,10 @@ class ProfileL10nVi extends ProfileL10n {
   String get profile_password_newLabel => 'Mật khẩu mới';
 
   @override
+  String get profile_password_weakError =>
+      'Hãy thử một cụm mật khẩu dài hơn và khó đoán hơn.';
+
+  @override
   String get profile_password_shortError => 'Mật khẩu cần ít nhất 8 ký tự.';
 
   @override

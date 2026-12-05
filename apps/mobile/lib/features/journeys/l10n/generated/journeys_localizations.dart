@@ -542,6 +542,18 @@ abstract class JourneysL10n {
   /// **'Hoàn tác'**
   String get journeys_archiveUndo;
 
+  /// No description provided for @journeys_shelfArchiveError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được hành trình đã lưu trữ.'**
+  String get journeys_shelfArchiveError;
+
+  /// Open an archived album without restoring it.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem album {title}'**
+  String journeys_openAlbum(String title);
+
   /// No description provided for @journeys_archivedSection.
   ///
   /// In vi, this message translates to:
@@ -2540,6 +2552,24 @@ abstract class JourneysL10n {
   /// **'Riêng tư'**
   String get journeys_edit_quietLock;
 
+  /// No description provided for @journeys_edit_endDraftBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn còn thay đổi chưa lưu. Chọn lưu hoặc bỏ thay đổi trước khi kết thúc hành trình. Sau đó bạn vẫn có thể xem lại ảnh.'**
+  String get journeys_edit_endDraftBody;
+
+  /// No description provided for @journeys_edit_saveAndEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu và kết thúc'**
+  String get journeys_edit_saveAndEnd;
+
+  /// No description provided for @journeys_edit_discardAndEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ thay đổi và kết thúc'**
+  String get journeys_edit_discardAndEnd;
+
   /// No description provided for @journeys_edit_endTitle.
   ///
   /// In vi, this message translates to:
@@ -3245,7 +3275,7 @@ abstract class JourneysL10n {
   /// No description provided for @journeys_reactionsLoadError.
   ///
   /// In vi, this message translates to:
-  /// **'Ch?a t?i ???c c?m x?c'**
+  /// **'Chưa tải được cảm xúc'**
   String get journeys_reactionsLoadError;
 
   /// Retry the failed uploads.

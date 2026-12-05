@@ -152,7 +152,33 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     final coupleMosaic = skinId == 'couple' && isCoupleGroup(journey);
     // Every check-in counts for the streak / numbers; only the photos
     // offered on the card are filtered.
-    final checkIns = ref.watch(shareCheckInsProvider(id)).value ?? const [];
+    final history = ref.watch(shareCheckInsProvider(id));
+    if (history.isLoading || history.hasError || !history.hasValue) {
+      return UiScaffold(
+        key: const ValueKey('share-card-history-state'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            UiBackHeader(
+              onBack: _back,
+              backLabel: backLabel,
+              title: l10n.share_card_title,
+            ),
+            const SizedBox(height: UiSpace.lg),
+            if (history.hasError && !history.isLoading) ...[
+              UiInlineError(message: l10n.share_card_historyError),
+              UiButton.ghost(
+                key: const ValueKey('share-card-history-retry'),
+                label: app.common_retry,
+                onPressed: () => ref.invalidate(shareCheckInsProvider(id)),
+              ),
+            ] else
+              Text(app.common_loading, textAlign: TextAlign.center),
+          ],
+        ),
+      );
+    }
+    final checkIns = history.requireValue;
     // S11: photos hidden from every share never reach the card. Only the
     // server knows the flag (`hidden_in_share`), so local-only has none.
     // Fail closed: with a backend, no photo is offered (and nothing can be
@@ -232,7 +258,8 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       checkIns: checkIns,
       number: _number,
       forceHideMetric: privacyUnknown || (widget.initialHideMetric ?? false),
-      weightNumbersOptIn: widget.weightNumbersOptIn &&
+      weightNumbersOptIn:
+          widget.weightNumbersOptIn &&
           (!hasBackend || membershipAsync.asData?.value != null),
       // Global Settings > privacy switches (FR-B7).
       hideMetricOnShare: ref.watch(hideWeightOnShareProvider),
@@ -291,7 +318,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       'squad' => l10n.share_card_squadShare,
       'memory' => l10n.share_card_memoryShare,
       'couple' => l10n.share_card_coupleShare,
-      'flexer' => l10n.share_card_flexerShare,
+      'flexer' => l10n.share_card_export,
       _ => l10n.share_card_minimalExport,
     };
 
@@ -388,12 +415,8 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                 const SizedBox(height: UiSpace.md),
                 ?heading,
                 if (heading != null) const SizedBox(height: UiSpace.md),
-                ShareRatioTabs<ShareCardFormat>(
+                ShareRatioTabs(
                   skinId: skinId,
-                  values: const [
-                    (ShareCardFormat.story, '9:16'),
-                    (ShareCardFormat.feed, '4:5'),
-                  ],
                   value: _format,
                   onChanged: (f) {
                     if (_format != f) {
@@ -413,17 +436,14 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                       child: TweenAnimationBuilder<double>(
                         key: const ValueKey('share-card-aspect-morph'),
                         tween: Tween<double>(
-                          end: _format == ShareCardFormat.story ? 9 / 16 : 4 / 5,
+                          end: _format == ShareCardFormat.story
+                              ? 9 / 16
+                              : 4 / 5,
                         ),
-                        duration: UiMotion.of(
-                          context,
-                          UiMotion.medium,
-                        ),
+                        duration: UiMotion.of(context, UiMotion.medium),
                         curve: UiCurves.easeInOutStrong,
-                        builder: (context, aspectRatio, child) => AspectRatio(
-                          aspectRatio: aspectRatio,
-                          child: child,
-                        ),
+                        builder: (context, aspectRatio, child) =>
+                            AspectRatio(aspectRatio: aspectRatio, child: child),
                         child: UiFadeThroughSwitcher(
                           duration: UiMotion.medium,
                           scaleBegin: 0.96,
@@ -810,7 +830,8 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       await sharer.shareImage(
         path: file.path,
         mimeType: file.mimeType,
-        text: '${l10n.share_card_shareText(journey.emoji, captionTitle)}\n$link',
+        text:
+            '${l10n.share_card_shareText(journey.emoji, captionTitle)}\n$link',
         origin: _shareOrigin(),
       );
     } on Object {

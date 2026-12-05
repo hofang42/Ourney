@@ -45,6 +45,81 @@ Iterable<String> _allText(WidgetTester tester) => tester
     .map((r) => r.text.toPlainText());
 
 void main() {
+  testWidgets(
+    'history failure and retry preserve format without exporting a false zero',
+    (tester) async {
+      final j = testJourney();
+      final streams = <StreamController<List<CheckIn>>>[];
+      addTearDown(() async {
+        for (final stream in streams) {
+          await stream.close();
+        }
+      });
+      final h = await pumpShare(
+        tester,
+        journey: j,
+        overrides: [
+          shareCheckInsProvider(j.id).overrideWith((ref) {
+            final stream = StreamController<List<CheckIn>>.broadcast();
+            streams.add(stream);
+            return stream.stream;
+          }),
+        ],
+      );
+      expect(find.byType(ShareCard), findsNothing);
+      expect(_key('share-card-photo-none'), findsNothing);
+      streams.last.addError(StateError('history unavailable'));
+      await tester.pumpAndSettle();
+      expect(_key('share-card-history-retry'), findsOneWidget);
+      expect(find.byType(ShareCard), findsNothing);
+      await _tap(tester, _key('share-card-history-retry'));
+      streams.last.add(streakCheckIns(j.id));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ShareCard>(find.byType(ShareCard).first)
+            .content
+            .completedDays,
+        6,
+      );
+      await _tap(tester, _key('share-card-format-4:5'));
+      streams.last.addError(StateError('offline'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ShareCard), findsNothing);
+      await _tap(tester, _key('share-card-history-retry'));
+      streams.last.add([]);
+      await tester.pumpAndSettle();
+      expect(_key('share-card-preview-feed'), findsOneWidget);
+      expect(_key('share-card-photo-none'), findsOneWidget);
+      expect(h.saver.saved, isEmpty);
+    },
+  );
+  for (final language in ['vi', 'en']) {
+    testWidgets('export labels match the selected card format in $language', (
+      tester,
+    ) async {
+      await pumpShare(
+        tester,
+        journey: testJourney(),
+        locale: Locale(language),
+        textScale: 2,
+        size: const Size(320, 1200),
+      );
+      final feed = language == 'vi' ? 'Bài đăng · 4:5' : 'Post · 4:5';
+      expect(find.text('Story · 9:16'), findsOneWidget);
+      expect(find.bySemanticsLabel(feed), findsOneWidget);
+      await _tap(tester, find.text(feed));
+      expect(_key('share-card-preview-feed'), findsOneWidget);
+      expect(
+        find.text(language == 'vi' ? 'Xuất thẻ' : 'Export card'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.text('Story · 9:16'));
+      expect(_key('share-card-preview-story'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('retold journeys hide the streak number selector', (
     tester,
   ) async {
@@ -232,7 +307,7 @@ void main() {
         lessThanOrEqualTo(420),
       );
 
-      await _tap(tester, _seg('share-card-format', '4:5'));
+      await _tap(tester, _key('share-card-format-4:5'));
       expect(_key('share-card-story'), findsNothing);
       expect(tester.getSize(_key('share-card-feed')), const Size(360, 450));
       expect(tester.takeException(), isNull);
@@ -356,7 +431,7 @@ void main() {
       expect(tester.takeException(), isNull);
       // The card itself is an image: fixed size whatever the text scale.
       expect(tester.getSize(_key('share-card-story')), const Size(360, 640));
-      await _tap(tester, _seg('share-card-format', '4:5'));
+      await _tap(tester, _key('share-card-format-4:5'));
       expect(tester.takeException(), isNull);
       await tester.scrollUntilVisible(
         _key('share-card-blur'),
@@ -539,7 +614,7 @@ void main() {
         photos: true,
         checkIns: streakCheckIns(j.id),
       );
-      await _tap(tester, _seg('share-card-format', '4:5'));
+      await _tap(tester, _key('share-card-format-4:5'));
       expect(
         find.descendant(
           of: _key('share-card-feed'),
@@ -795,7 +870,7 @@ void main() {
       expect(shared.text, '💪 Tập mỗi ngày trên Ourney\nhttps://ourney.tech');
       expect(shared.origin, isNotNull);
 
-      await _tap(tester, _seg('share-card-format', '4:5'));
+      await _tap(tester, _key('share-card-format-4:5'));
       await _tap(tester, _key('share-card-share'));
       await _tap(tester, _key('share-card-sheet-share'));
       expect(h.exporter.exports.last.format, ShareCardFormat.feed);
@@ -821,7 +896,7 @@ void main() {
       // Button usable again.
       final label = find.descendant(
         of: _key('share-card-share'),
-        matching: find.text('Chia sẻ lên Story'),
+        matching: find.text('Xuất thẻ'),
       );
       expect(label, findsOneWidget);
     });

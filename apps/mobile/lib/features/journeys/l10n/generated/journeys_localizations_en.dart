@@ -263,6 +263,14 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_archiveUndo => 'Undo';
 
   @override
+  String get journeys_shelfArchiveError => 'Could not load archived journeys.';
+
+  @override
+  String journeys_openAlbum(String title) {
+    return 'Open album $title';
+  }
+
+  @override
   String get journeys_archivedSection => 'Archived';
 
   @override
@@ -1394,6 +1402,16 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_edit_quietLock => 'Private';
 
   @override
+  String get journeys_edit_endDraftBody =>
+      'You have unsaved changes. Save or discard them before ending this journey. You can still view its photos afterwards.';
+
+  @override
+  String get journeys_edit_saveAndEnd => 'Save and end';
+
+  @override
+  String get journeys_edit_discardAndEnd => 'Discard changes and end';
+
+  @override
   String get journeys_edit_endTitle => 'End this journey?';
 
   @override
@@ -2031,7 +2049,7 @@ class JourneysL10nEn extends JourneysL10n {
   }
 
   @override
-  String get journeys_reactionsLoadError => 'Couldn?t load reactions';
+  String get journeys_reactionsLoadError => 'Could not load reactions';
 
   @override
   String get journeys_deadRetry => 'Retry';

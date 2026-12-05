@@ -475,13 +475,21 @@ void main() {
         );
         expect(auth.calls, hasLength(callsBeforeSameRetry));
 
+        auth.updatePasswordError = const OurneyException(OurneyErrorCode.invalid, 'weak_password');
+        await tester.enterText(byKey('password-sheet-new'), 'abcdefgh');
+        await tester.tap(byKey('password-sheet-continue'));
+        await tester.pumpAndSettle();
+        expect(find.text('Hãy thử một cụm mật khẩu dài hơn và khó đoán hơn.'), findsOneWidget);
+        expect(byKey('password-sheet-new'), findsOneWidget);
+        expect(auth.calls, hasLength(callsBeforeSameRetry + 1));
+
         // 3. Entering a different password saves directly on the kept verified
         // session without burning a second email or showing Step 2 again.
         auth.updatePasswordError = null;
         await tester.enterText(byKey('password-sheet-new'), 'brandnewpass99');
         await tester.tap(byKey('password-sheet-continue'));
         await tester.pumpAndSettle();
-        expect(auth.calls, hasLength(callsBeforeSameRetry + 1));
+        expect(auth.calls, hasLength(callsBeforeSameRetry + 2));
         expect(
           auth.calls.last,
           'updatePassword:brandnewpass99:code=222222:signOutOthers=true',

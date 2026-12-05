@@ -538,6 +538,7 @@
   "@profile_password_newLabel": {
     "description": "New password field label."
   },
+  "profile_password_weakError": "Hãy thử một cụm mật khẩu dài hơn và khó đoán hơn.",
   "profile_password_shortError": "Mật khẩu cần ít nhất 8 ký tự.",
   "@profile_password_shortError": {
     "description": "Password minimum length validation error."

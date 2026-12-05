@@ -32,6 +32,31 @@ BoxDecoration decorOf(WidgetTester t, Finder f) =>
     (t.widget<Container>(f).decoration! as BoxDecoration);
 
 void main() {
+  testWidgets('pasting a complete OTP filters digits and submits one change', (tester) async {
+    final controller = TextEditingController();
+    final focus = FocusNode();
+    final changes = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') return {'text': '12 34-56'};
+      if (call.method == 'Clipboard.hasStrings') return {'value': true};
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.pumpWidget(host(UiOtpField(controller: controller, focusNode: focus, digitLabel: 'code', onChanged: changes.add)));
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(controller.text, '123456');
+    expect(changes, ['123456']);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+    focus.dispose();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
   testWidgets('person row with actions is named once, actions keep nodes', (
     t,
   ) async {

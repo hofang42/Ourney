@@ -17,6 +17,7 @@ import '../safety/safety_paths.dart';
 import 'auth_errors.dart';
 import 'auth_providers.dart';
 import 'l10n/generated/auth_localizations.dart';
+import 'otp_resend_timer.dart';
 import 'phone_format.dart';
 
 /// Sign-in (FR-A1): one flow for new and existing accounts. Emailed code
@@ -82,7 +83,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   bool _userTouchedFlowOrInput = false;
   bool _pendingRememberedPhone = false;
   int _cooldown = 0;
-  Timer? _timer;
+  late final _resendTimer = OtpResendTimer(
+    (remaining) => setState(() => _cooldown = remaining),
+  );
   late final AuthRepository _auth = ref.read(authRepositoryProvider);
 
   @override
@@ -132,7 +135,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _resendTimer.cancel();
     if (_flow == _Flow.reset && !_success) {
       unawaited(_auth.cancelPasswordFlow());
     }
@@ -148,18 +151,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   static bool _isOffline(Object e) =>
       e is OurneyException && e.error == OurneyErrorCode.offline;
 
-  void _startCooldown() {
-    _timer?.cancel();
-    setState(() => _cooldown = AuthScreen.resendCooldown);
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      setState(() => _cooldown--);
-      if (_cooldown <= 0) t.cancel();
-    });
-  }
+  void _startCooldown() => _resendTimer.start(AuthScreen.resendCooldown);
 
   void _goFlow(_Flow flow) {
-    _timer?.cancel();
+    _resendTimer.cancel();
     if (_flow == _Flow.reset) {
       unawaited(_auth.cancelPasswordFlow());
     }
@@ -209,7 +204,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     if (_busy || !_emailPattern.hasMatch(_normalizedEmail)) return;
     final l10n = AuthL10n.of(context);
     final auth = ref.read(authRepositoryProvider);
-    _timer?.cancel();
+    _resendTimer.cancel();
     setState(() {
       _busy = true;
       _userTouchedFlowOrInput = true;
@@ -528,7 +523,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   }
 
   void _backToForm() {
-    _timer?.cancel();
+    _resendTimer.cancel();
     if (_flow == _Flow.reset) {
       unawaited(_auth.cancelPasswordFlow());
     }

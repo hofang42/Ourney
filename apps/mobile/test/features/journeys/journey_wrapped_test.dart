@@ -323,6 +323,7 @@ void main() {
       expect(uri.queryParameters['format'], 'story');
       expect(uri.queryParameters.containsKey('blur'), isFalse);
       expect(_key('wrapped-edit-card'), findsNothing);
+      await tester.pumpAndSettle();
       expect(_key('share-card-save'), findsOneWidget);
     });
 

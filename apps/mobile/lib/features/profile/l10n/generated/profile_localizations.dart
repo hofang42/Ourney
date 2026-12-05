@@ -992,6 +992,12 @@ abstract class ProfileL10n {
   /// **'Mật khẩu mới'**
   String get profile_password_newLabel;
 
+  /// No description provided for @profile_password_weakError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy thử một cụm mật khẩu dài hơn và khó đoán hơn.'**
+  String get profile_password_weakError;
+
   /// Password minimum length validation error.
   ///
   /// In vi, this message translates to:

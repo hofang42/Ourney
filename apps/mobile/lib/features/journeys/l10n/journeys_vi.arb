@@ -144,6 +144,9 @@
   "journeys_archiveConfirmMessage": "Hành trình sẽ được ẩn khỏi danh sách. Bạn có thể hoàn tác ngay sau khi lưu trữ.",
   "journeys_archived": "Đã lưu trữ hành trình",
   "journeys_archiveUndo": "Hoàn tác",
+  "journeys_shelfArchiveError": "Chưa tải được hành trình đã lưu trữ.",
+  "journeys_openAlbum": "Xem album {title}",
+  "@journeys_openAlbum": {"description": "Open an archived album without restoring it.", "placeholders": {"title": {"type": "String"}}},
   "journeys_archivedSection": "Đã lưu trữ",
   "journeys_unarchive": "Bỏ lưu trữ",
   "journeys_delete": "Xóa hành trình",
@@ -1140,6 +1143,9 @@
   "journeys_edit_membersOnly": "Chỉ thành viên",
   "journeys_edit_membersOnlyHint": "có thể tạo link công khai khi hành trình kết thúc và được thành viên đồng ý",
   "journeys_edit_quietLock": "Riêng tư",
+  "journeys_edit_endDraftBody": "Bạn còn thay đổi chưa lưu. Chọn lưu hoặc bỏ thay đổi trước khi kết thúc hành trình. Sau đó bạn vẫn có thể xem lại ảnh.",
+  "journeys_edit_saveAndEnd": "Lưu và kết thúc",
+  "journeys_edit_discardAndEnd": "Bỏ thay đổi và kết thúc",
   "journeys_edit_endTitle": "Kết thúc hành trình?",
   "journeys_edit_endBody": "Bạn vẫn xem lại được, nhưng không chụp thêm.",
   "journeys_edit_endConfirm": "Kết thúc",
@@ -1802,7 +1808,7 @@
       }
     }
   },
-  "journeys_reactionsLoadError": "Ch?a t?i ???c c?m x?c",
+  "journeys_reactionsLoadError": "Chưa tải được cảm xúc",
   "journeys_deadRetry": "Gửi lại",
   "@journeys_deadRetry": {
     "description": "Retry the failed uploads."
