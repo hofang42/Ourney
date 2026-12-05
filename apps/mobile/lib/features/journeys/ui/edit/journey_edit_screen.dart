@@ -222,7 +222,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
       _link != (j.visibility == JourneyVisibility.link) ||
       _coupleChanged;
 
-  Future<void> _save() async {
+  Future<void> _save({bool endAfterSave = false}) async {
     if (!_owner || !_changed || !_nameOk || !_coupleOk || _busy) return;
     final linkChanged = _link != (j.visibility == JourneyVisibility.link);
     if (linkChanged && _link) {
@@ -286,12 +286,16 @@ class _EditBodyState extends ConsumerState<_EditBody> {
         unawaited(ref.read(reminderSchedulerProvider).reschedule());
       }
       if (!mounted) return;
-      if (reminderChanged && next.enabled) {
+      if (!endAfterSave && reminderChanged && next.enabled) {
         await offerReminderPermission(context, ref, time: _time);
         if (!mounted) return;
       }
-      _saved = true;
-      _leave(context, j.id);
+      if (endAfterSave) {
+        await _endJourney();
+      } else {
+        _saved = true;
+        _leave(context, j.id);
+      }
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -362,11 +366,27 @@ class _EditBodyState extends ConsumerState<_EditBody> {
 
   Future<void> _confirmEnd() async {
     final l10n = JourneysL10n.of(context);
-    final ok = await showUiSheet<bool>(
+    if (_busy || !_owner) return;
+    final choice = await showUiSheet<_EndChoice>(
       context: context,
-      builder: (ctx) => _ConfirmEnd(l10n: l10n),
+      builder: (_) => _ConfirmEnd(
+        l10n: l10n,
+        hasDraft: _dirty,
+        validationError:
+            _nameError(l10n) ??
+            (_coupleOk ? null : l10n.journeys_errorCoupleNames),
+      ),
     );
-    if (ok != true || !mounted) return;
+    if (!mounted || choice == null || _busy || !_owner) return;
+    if (choice == _EndChoice.save) {
+      await _save(endAfterSave: true);
+      return;
+    }
+    setState(() => _busy = true);
+    await _endJourney();
+  }
+
+  Future<void> _endJourney() async {
     try {
       await ref.read(journeyRepositoryProvider).end(j.id);
       // Drop the pending reminders of the ended journey (bug B-B8).
@@ -375,7 +395,9 @@ class _EditBodyState extends ConsumerState<_EditBody> {
       _saved = true;
       context.go(JourneysPaths.wrapped(j.id));
     } on Object catch (e) {
-      if (mounted) showJourneySnack(context, journeyErrorMessage(context, e));
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showJourneySnack(context, journeyErrorMessage(context, e));
     }
   }
 
@@ -694,7 +716,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                         size: 18,
                         flat: true,
                       ),
-                      onPressed: _confirmEnd,
+                      onPressed: _busy ? null : _confirmEnd,
                     ),
                   ],
                   if (_owner) ...[
@@ -873,8 +895,17 @@ class _LayoutFullPreview extends StatelessWidget {
   }
 }
 
+enum _EndChoice { save, discard }
+
 class _ConfirmEnd extends StatelessWidget {
-  const _ConfirmEnd({required this.l10n});
+  const _ConfirmEnd({
+    required this.l10n,
+    required this.hasDraft,
+    required this.validationError,
+  });
+
+  final bool hasDraft;
+  final String? validationError;
 
   final JourneysL10n l10n;
 
@@ -894,20 +925,39 @@ class _ConfirmEnd extends StatelessWidget {
         ),
         const SizedBox(height: UiSpace.sm),
         Text(
-          l10n.journeys_edit_endBody,
+          hasDraft
+              ? l10n.journeys_edit_endDraftBody
+              : l10n.journeys_edit_endBody,
           style: UiText.body(color: ui.inkMuted).copyWith(height: 1.45),
         ),
         const SizedBox(height: UiSpace.lg),
+        if (hasDraft) ...[
+          if (validationError case final message?)
+            UiInlineError(message: message),
+          UiButton(
+            key: const ValueKey('edit-save-and-end'),
+            label: l10n.journeys_edit_saveAndEnd,
+            onPressed: validationError == null
+                ? () => Navigator.of(context).pop(_EndChoice.save)
+                : null,
+          ),
+          const SizedBox(height: UiSpace.sm),
+        ],
         UiButton(
           key: const ValueKey('edit-end-confirm'),
-          label: l10n.journeys_edit_endConfirm,
+          label: hasDraft
+              ? l10n.journeys_edit_discardAndEnd
+              : l10n.journeys_edit_endConfirm,
           glyph: const OurneyIcon(name: 'flag', size: 18, flat: true),
-          onPressed: () => Navigator.of(context).pop(true),
+          onPressed: () => Navigator.of(context).pop(_EndChoice.discard),
         ),
         const SizedBox(height: UiSpace.sm),
         UiButton.ghost(
-          label: l10n.journeys_edit_cancel,
-          onPressed: () => Navigator.of(context).pop(false),
+          key: const ValueKey('edit-end-keep'),
+          label: hasDraft
+              ? l10n.journeys_edit_discardKeep
+              : l10n.journeys_edit_cancel,
+          onPressed: () => Navigator.of(context).pop(),
         ),
       ],
     );
