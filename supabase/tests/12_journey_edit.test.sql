@@ -1,7 +1,7 @@
 -- 0012: journey edit fields, dna validator, update_journey RPC.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(21);
 
 create schema tests;
 grant usage on schema tests to authenticated;
@@ -61,6 +61,18 @@ select is((select color from public.journeys where id = tests.jid(1)), 2::smalli
 select lives_ok($$ select public.update_journey(tests.jid(1), null, null, null, null, null, null, array['layout']) $$,
   'clear layout');
 select ok((select layout is null from public.journeys where id = tests.jid(1)), 'layout cleared to null');
+
+-- A client that predates cadence sends only the answers it understands.
+do $$ begin perform public.update_journey(tests.jid(1), p_dna => '{"sport":"walk"}'::jsonb); end $$;
+select is((select dna from public.journeys where id = tests.jid(1)),
+  '{"sport":"walk","cadence":"progress"}'::jsonb, 'editing from an older client keeps the cadence');
+do $$ begin perform public.update_journey(tests.jid(1), p_clear => array['dna']); end $$;
+select is((select dna from public.journeys where id = tests.jid(1)),
+  '{"cadence":"progress"}'::jsonb, 'legacy clear removes only the older answers');
+do $$ begin perform public.update_journey(tests.jid(1), p_dna => '{"goal":"new"}'::jsonb,
+  p_clear => array['cadence']); end $$;
+select is((select dna from public.journeys where id = tests.jid(1)),
+  '{"goal":"new"}'::jsonb, 'explicit switch to daily keeps other answers');
 
 -- validation
 select throws_ok($$ select public.update_journey(tests.jid(1), null, 'accountability_squad') $$, 'P0001', 'invalid',

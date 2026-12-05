@@ -264,6 +264,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
       }
       final isDefaultLayout = _layout == defaultSkinOf(j);
       final clear = <String>{
+        if (cadenceChanged && !_whenProgress) 'cadence',
         if (j.dna != null && sanitized == null) 'dna',
         if (isDefaultLayout && j.layout != null) 'layout',
         if (reminder != null && !reminder.enabled && j.reminderTime != null)

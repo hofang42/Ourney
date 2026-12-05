@@ -548,6 +548,10 @@ class DataJourneyRepository implements JourneyRepository {
     final oldClear = {...(older['p_clear'] as List? ?? const [])};
     final merged = Map<String, dynamic>.of(newer);
     final clear = <Object?>{...newClear};
+    if (oldClear.contains('cadence') &&
+        (newer['p_dna'] as Map?)?['cadence'] != 'progress') {
+      clear.add('cadence');
+    }
     merged['p_title'] = newer['p_title'] ?? older['p_title'];
     for (final e in _fieldOfParam.entries) {
       final touchedByNew = newer[e.key] != null || newClear.contains(e.value);

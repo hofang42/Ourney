@@ -326,7 +326,7 @@ void main() {
       await tester.tap(_key('edit-save-bottom'));
       await tester.pumpAndSettle();
       expect(h.journeys.updates.single.dna, isNull);
-      expect(h.journeys.updates.single.clear, contains('dna'));
+      expect(h.journeys.updates.single.clear, containsAll(['cadence', 'dna']));
     });
 
     testWidgets('picking a reminder time turns the reminder on (B-B9)', (
