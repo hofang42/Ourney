@@ -21,6 +21,7 @@ import '../features/reminders/data/reminder_scheduler.dart';
 import '../features/reminders/data/reminder_settings.dart';
 import '../features/safety/data/safety_providers.dart';
 import '../features/widgets/data/widget_sync_controller.dart';
+import 'gallery_recovery.dart';
 import 'overlays/reminder_banner.dart';
 import 'providers.dart';
 
@@ -30,6 +31,7 @@ import 'providers.dart';
 /// account deletion so the next account starts clean (C-B4).
 /// Update preferences are device-scoped and kept across account changes.
 const List<String> accountPrefsKeys = [
+  GalleryRecovery.prefsKey,
   OnboardingQuizNotifier.prefsKey,
   SafetyPrefs.eulaAccepted,
   SafetyPrefs.legacyBlockedNames,

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:ourney/app/gallery_recovery.dart';
 import 'package:ourney/features/camera/camera_providers.dart';
 import 'package:ourney/features/camera/camera_session.dart';
 import 'package:ourney/features/camera/capture_services.dart';
@@ -79,6 +81,66 @@ void main() {
   }
 
   CapturedPhoto lastPhoto() => log.extras.last! as CapturedPhoto;
+
+  testWidgets(
+    'restored gallery photo opens the original journey once even with camera access denied',
+    (tester) async {
+      camera.failure = CameraFailure.permissionDenied;
+      var reads = 0;
+      await pump(
+        tester,
+        prefsValues: {
+          CameraPrefs.permissionAsked: true,
+          CameraPrefs.lastJourneyId: 'j2',
+          GalleryRecovery.prefsKey:
+              '{"owner":"local","flow":"checkin","journey":"j1"}',
+        },
+        overrides: [
+          lostGalleryFilesProvider.overrideWithValue(() async {
+            reads++;
+            return [XFile('recovered.jpg')];
+          }),
+        ],
+      );
+      expect(log.extras.whereType<CapturedPhoto>(), hasLength(1));
+      expect(lastPhoto().journeyId, 'j1');
+      expect(lastPhoto().path, 'recovered.jpg');
+      expect(lastPhoto().fromLibrary, isTrue);
+      expect(prefs.containsKey(GalleryRecovery.prefsKey), isFalse);
+      expect(reads, 1);
+      expect(gallery.calls, 0);
+    },
+  );
+
+  for (final (label, context) in [
+    ('missing intent', null),
+    ('damaged intent', '{'),
+    (
+      'unavailable journey',
+      '{"owner":"local","flow":"checkin","journey":"gone"}',
+    ),
+  ]) {
+    testWidgets('recovery requires a new choice for $label', (tester) async {
+      await pump(
+        tester,
+        prefsValues: {
+          CameraPrefs.permissionAsked: true,
+          GalleryRecovery.prefsKey: ?context,
+        },
+        overrides: [
+          lostGalleryFilesProvider.overrideWithValue(
+            () async => [XFile('orphan.jpg')],
+          ),
+        ],
+      );
+      expect(find.text('Chọn nơi dùng ảnh'), findsOneWidget);
+      expect(log.extras.whereType<CapturedPhoto>(), isEmpty);
+      Navigator.of(tester.element(find.text('Chọn nơi dùng ảnh'))).pop(false);
+      await tester.pumpAndSettle();
+      expect(gallery.calls, 0);
+      expect(find.text('Chọn nơi dùng ảnh'), findsNothing);
+    });
+  }
 
   testWidgets('opens the camera at once and shows the preview (FR-C1)', (
     tester,

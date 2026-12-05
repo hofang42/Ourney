@@ -150,6 +150,28 @@ void main() {
       expect(outcome.milestone, isNull);
     });
 
+    test('a library photo cannot be submitted after its account changes during compression', () async {
+      final photo = CapturedPhoto(
+        journeyId: journey.id,
+        path: '/gallery.jpg',
+        capturedAt: testNowUtc,
+        fromLibrary: true,
+        libraryOwner: 'alice',
+      );
+      var owner = 'alice';
+      final posting = poster.post(
+        journey: journey,
+        membership: null,
+        photo: photo,
+        mine: [],
+        maySubmit: () => owner == photo.libraryOwner,
+      );
+      expect(compressor.sources, [photo.path]);
+      owner = 'bob';
+      await expectLater(posting, throwsA(isA<CheckInPostException>()));
+      expect(repo.submitted, isEmpty);
+    });
+
     test('maps repository errors', () async {
       repo.submitError = const OurneyException(OurneyErrorCode.ended);
       final photo = CapturedPhoto(

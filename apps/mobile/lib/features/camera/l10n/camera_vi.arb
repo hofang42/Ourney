@@ -37,6 +37,8 @@
     "description": "Button that picks a photo from the library. The check-in is then labelled 'from library' (FR-C3)."
   },
   "camera_journeyPicker": "Chọn hành trình",
+  "camera_recoveryTitle": "Chọn nơi dùng ảnh",
+  "camera_recoveryMessage": "Không tìm được nơi bạn định dùng ảnh. Hãy chọn hành trình rồi chọn lại ảnh, hoặc đóng để giữ ảnh trong thư viện.",
   "@camera_journeyPicker": {
     "description": "Semantics label of the journey chip row."
   },
