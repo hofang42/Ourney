@@ -11,6 +11,8 @@
   "camera_galleryFailed": "Couldn’t open the photo library.",
   "camera_gallery": "Choose photo from library",
   "camera_journeyPicker": "Choose journey",
+  "camera_recoveryTitle": "Choose where to use your photo",
+  "camera_recoveryMessage": "The original destination is unavailable. Choose a journey and select your photo again, or close to leave it in your library.",
   "camera_journeysError": "Couldn't load your journeys",
   "camera_noJourneyTitle": "Start your first journey",
   "camera_noJourneyMessage": "Pick something you want to do regularly, then take your first photo.",

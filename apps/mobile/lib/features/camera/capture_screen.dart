@@ -11,7 +11,9 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/app_dock.dart';
 import '../../app/app_routes.dart';
+import '../../app/gallery_recovery.dart';
 import '../../app/providers.dart';
+import '../../app/redirect.dart' show ProfileGateStatus;
 import '../../l10n/generated/app_localizations.dart';
 import '../../personas/persona_contract.dart' show personaSkinOf;
 import '../../ui/ui.dart';
@@ -20,6 +22,7 @@ import '../checkin/checkin_controller.dart' show checkinJourneyProvider;
 import '../checkin/checkin_drafts.dart';
 import '../checkin/l10n/generated/checkin_localizations.dart';
 import '../journeys/data/journeys_providers.dart';
+import '../profile/profile_providers.dart' show profileGateStatusProvider;
 import 'camera_providers.dart';
 import 'camera_session.dart';
 import 'capture_journey_data.dart';
@@ -158,6 +161,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ref.listenManual(profileGateStatusProvider, (_, status) {
+      if (status == ProfileGateStatus.ready && _visible) {
+        unawaited(_restoreLibraryPick());
+      }
+    });
     final asked =
         ref
             .read(sharedPreferencesProvider)
@@ -198,6 +206,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     if (visible != _visible) {
       _visible = visible;
       _sync();
+      if (visible) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _visible) unawaited(_restoreLibraryPick());
+        });
+      }
     }
   }
 
@@ -614,8 +627,15 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       _galleryFailed = false;
     });
     final String? path;
+    final recovery = ref.read(galleryRecoveryProvider);
+    final session = recovery.session;
+    final picker = ref.read(galleryPickerProvider);
     try {
-      path = await ref.read(galleryPickerProvider).pickPhoto();
+      path = await recovery.pick(
+        GalleryPurpose.checkin,
+        () async => mounted && _visible ? picker.pickPhoto() : null,
+        journeyId: journey.id,
+      );
     } on Object {
       if (mounted) {
         setState(() {
@@ -626,23 +646,80 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       return;
     }
     if (!mounted) return;
-    if (path == null) {
+    if (path == null || recovery.session != session) {
       setState(() => _busy = false);
       return;
     }
-    setState(() => _lastCaptureHeroKey = path);
     try {
-      await _openCheckin(
-        CapturedPhoto(
-          journeyId: journey.id,
-          path: path,
-          capturedAt: clock.now().toUtc(),
-          fromLibrary: true,
-          initialMetricValue: _latestMetric(journey.id),
-        ),
+      await _continueLibraryPick(session, journey.id, path);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _restoreLibraryPick() async {
+    final recovery = ref.read(galleryRecoveryProvider);
+    await recovery.ready;
+    if (!mounted ||
+        !_visible ||
+        _busy ||
+        ref.read(profileGateStatusProvider) != ProfileGateStatus.ready) {
+      return;
+    }
+    final recovered = recovery.take(forImport: false);
+    if (recovered == null) return;
+    setState(() => _busy = true);
+    try {
+      await _continueLibraryPick(
+        recovered.session,
+        recovered.journeyId,
+        recovered.files.firstOrNull?.path,
       );
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _continueLibraryPick(
+    GallerySession session,
+    String? journeyId,
+    String? path,
+  ) async {
+    final recovery = ref.read(galleryRecoveryProvider);
+    var eligible = false;
+    if (journeyId != null && path != null) {
+      try {
+        final active = await ref.read(captureJourneysProvider.future);
+        eligible = active.any((j) => j.id == journeyId);
+      } on Object {
+        // Without current membership and an active journey, ask for a new pick.
+      }
+    }
+    if (!mounted || !_visible || recovery.session != session) return;
+    if (eligible && journeyId != null && path != null) {
+      setState(() => _lastCaptureHeroKey = path);
+      await _openCheckin(
+        CapturedPhoto(
+          journeyId: journeyId,
+          path: path,
+          capturedAt: clock.now().toUtc(),
+          fromLibrary: true,
+          libraryOwner: session.owner,
+          initialMetricValue: _latestMetric(journeyId),
+        ),
+      );
+      return;
+    }
+    final l10n = CameraL10n.of(context);
+    final choose = await showUiConfirmSheet(
+      context: context,
+      title: l10n.camera_recoveryTitle,
+      message: l10n.camera_recoveryMessage,
+      confirmLabel: l10n.camera_journeyPicker,
+      cancelLabel: AppLocalizations.of(context).common_close,
+    );
+    if (choose && mounted && recovery.session == session) {
+      context.go(AppRoutes.journeys);
     }
   }
 

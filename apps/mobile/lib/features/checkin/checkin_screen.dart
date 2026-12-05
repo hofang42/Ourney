@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/app_routes.dart';
+import '../../app/gallery_recovery.dart';
 import '../../app/providers.dart';
 import '../../data/group_daily_checkins_provider.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -419,6 +420,10 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
 
     setState(() => _posting = true);
     final poster = ref.read(checkInPosterProvider);
+    final recovery = photo.libraryOwner == null
+        ? null
+        : ref.read(galleryRecoveryProvider);
+    final session = recovery?.session;
     final mine = await _mine(journey.id);
     if (!mounted) return;
     // Bug #2: another photo the same day is added, never replaces (FR-C7).
@@ -432,6 +437,12 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
         caption: caption.isEmpty ? null : caption,
         metricValue: metric,
         extras: extras,
+        maySubmit: recovery == null
+            ? null
+            : () =>
+                  mounted &&
+                  recovery.session == session &&
+                  session?.owner == photo.libraryOwner,
       );
       if (!mounted) return;
       // Today is done: skip its reminder, move the 21:00 alert (FR-G1/G2).

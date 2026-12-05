@@ -405,7 +405,8 @@ class SharingHarness {
 /// Real app, backend configured, signed in as `u1`, fake repositories.
 Future<SharingHarness> pumpSharing(
   WidgetTester tester, {
-  required String location,
+  required String? location,
+  Map<String, Object> initialPrefs = const {},
   FakeSharingRepository? sharing,
   FakeJourneyRepository? journeys,
   FakeCheckInRepository? checkIns,
@@ -442,6 +443,7 @@ Future<SharingHarness> pumpSharing(
   addTearDown(tester.view.reset);
   final container = await pumpOurneyApp(
     tester,
+    initialPrefs: initialPrefs,
     config: config,
     locale: locale,
     auth: config.localOnly ? null : FakeAuthRepository(userId: 'u1'),
@@ -481,7 +483,7 @@ Future<SharingHarness> pumpSharing(
     ],
   );
   final h = SharingHarness(container);
-  await h.go(tester, location);
+  if (location != null) await h.go(tester, location);
   return h;
 }
 

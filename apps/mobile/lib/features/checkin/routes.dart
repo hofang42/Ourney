@@ -1,6 +1,9 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_routes.dart';
+import '../../app/providers.dart';
 import '../../ui/ui.dart';
 import 'captured_photo.dart';
 import 'checkin_screen.dart';
@@ -17,7 +20,19 @@ final List<RouteBase> checkinRoutes = [
         context: context,
         state: state,
         kind: UiPageTransition.sharedZ,
-        child: CheckinScreen(photo: extra is CapturedPhoto ? extra : null),
+        child: Consumer(
+          builder: (context, ref, _) {
+            final owner = ref.watch(appConfigProvider).localOnly
+                ? 'local'
+                : ref.watch(currentUserIdProvider);
+            final photo =
+                extra is CapturedPhoto &&
+                    (extra.libraryOwner == null || extra.libraryOwner == owner)
+                ? extra
+                : null;
+            return CheckinScreen(key: ValueKey(owner), photo: photo);
+          },
+        ),
       );
     },
   ),

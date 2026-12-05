@@ -101,6 +101,7 @@ class CheckInPoster {
     String? caption,
     double? metricValue,
     CheckInExtras extras = CheckInExtras.empty,
+    bool Function()? maySubmit,
   }) async {
     final CompressedPhoto files;
     try {
@@ -126,6 +127,9 @@ class CheckInPoster {
 
     final CheckIn saved;
     try {
+      if (maySubmit != null && !maySubmit()) {
+        throw const OurneyException(OurneyErrorCode.forbidden);
+      }
       saved = await repository.submit(
         CheckInDraft(
           journeyId: journey.id,

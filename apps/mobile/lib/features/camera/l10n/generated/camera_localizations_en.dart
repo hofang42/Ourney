@@ -45,6 +45,13 @@ class CameraL10nEn extends CameraL10n {
   String get camera_journeyPicker => 'Choose journey';
 
   @override
+  String get camera_recoveryTitle => 'Choose where to use your photo';
+
+  @override
+  String get camera_recoveryMessage =>
+      'The original destination is unavailable. Choose a journey and select your photo again, or close to leave it in your library.';
+
+  @override
   String get camera_journeysError => 'Couldn\'t load your journeys';
 
   @override
