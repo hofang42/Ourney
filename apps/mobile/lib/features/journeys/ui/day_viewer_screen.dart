@@ -273,7 +273,8 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     final checkIns = ref.watch(myCheckInsProvider(widget.journeyId));
     final date = _date;
     final me = ref.watch(currentUserIdProvider);
-    final membership = ref.watch(myMembershipProvider(widget.journeyId)).value;
+    final membershipState = ref.watch(myMembershipProvider(widget.journeyId));
+    final membership = membershipState.value;
     final couple = journey == null
         ? GroupDailySnapshot.empty
         : ref.watch(groupDailySnapshotProvider(journey));
@@ -308,14 +309,28 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
         : ownPhotos;
     final target = widget.initialPhotoId;
     if (target != null) {
-      final roster = ref.watch(groupMembersTodaySafeProvider(widget.journeyId));
+      final roster = paired
+          ? ref.watch(groupMembersTodaySafeProvider(widget.journeyId))
+          : null;
+      final viewerId =
+          me ??
+          (ref.watch(appConfigProvider).localOnly ? membership?.userId : null);
       final canView =
-          paired &&
+          journey != null &&
+          !journeyAsync.hasError &&
+          !membershipState.hasError &&
           membership?.isActive == true &&
-          !roster.hasError &&
-          (roster.asData?.value.any((member) => member.userId == me) ?? false);
+          viewerId != null &&
+          membership?.userId == viewerId &&
+          (!paired ||
+              (roster?.asData?.value.any((m) => m.userId == viewerId) ??
+                  false));
       final position = dayCheckIns.indexWhere(
-        (p) => p.id == target && !p.moderated,
+        (p) =>
+            p.id == target &&
+            p.journeyId == widget.journeyId &&
+            !p.moderated &&
+            (paired || p.userId == viewerId),
       );
       final viewingTarget =
           !_openedInitialPhoto ||
@@ -325,8 +340,13 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
         // another photo from this day is not a substitute for the tapped one.
         final loading =
             !_openedInitialPhoto &&
-            !roster.hasError &&
-            (journeyAsync.isLoading || roster.isLoading || checkIns.isLoading);
+            !journeyAsync.hasError &&
+            !membershipState.hasError &&
+            !(roster?.hasError ?? false) &&
+            (journeyAsync.isLoading ||
+                membershipState.isLoading ||
+                (roster?.isLoading ?? false) ||
+                checkIns.isLoading);
         return UiScaffold(
           child: Column(
             children: [

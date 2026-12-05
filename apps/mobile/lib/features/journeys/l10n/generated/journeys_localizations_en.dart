@@ -2284,6 +2284,16 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_hideNumbers => 'Hide numbers';
 
   @override
+  String journeys_firstPhotoOnDay(int day) {
+    return 'First photo, day $day';
+  }
+
+  @override
+  String journeys_latestPhotoOnDay(int day) {
+    return 'Latest photo, day $day';
+  }
+
+  @override
   String journeys_firstLatest(int first, int latest) {
     return 'Day $first and day $latest';
   }

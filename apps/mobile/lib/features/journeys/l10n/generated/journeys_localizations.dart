@@ -3566,6 +3566,18 @@ abstract class JourneysL10n {
   /// **'Ẩn số'**
   String get journeys_hideNumbers;
 
+  /// No description provided for @journeys_firstPhotoOnDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh đầu tiên, ngày {day}'**
+  String journeys_firstPhotoOnDay(int day);
+
+  /// No description provided for @journeys_latestPhotoOnDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh mới nhất, ngày {day}'**
+  String journeys_latestPhotoOnDay(int day);
+
   /// No description provided for @journeys_firstLatest.
   ///
   /// In vi, this message translates to:

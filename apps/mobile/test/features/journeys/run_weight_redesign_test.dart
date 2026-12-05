@@ -415,7 +415,8 @@ void main() {
     final j = _journey(weight: true, elapsed: 1);
     final first = testCheckIn(j.id, testToday, hour: 1);
     final latest = testCheckIn(j.id, testToday, hour: 8);
-    await _open(tester, j, [first, latest]);
+    final middle = testCheckIn(j.id, testToday, hour: 4);
+    final container = await _open(tester, j, [first, middle, latest]);
     final pair = _key('weight-first-latest');
     expect(pair, findsOneWidget);
     expect(
@@ -426,6 +427,43 @@ void main() {
           .map((photo) => photo.checkIn.id),
       [first.id, latest.id],
     );
+    for (final (photo, index) in [(first, 0), (latest, 2)]) {
+      final tile = find.descendant(
+        of: pair,
+        matching: find.byWidgetPredicate(
+          (w) => w is JourneyPhoto && w.checkIn.id == photo.id,
+        ),
+      );
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await _frames(tester);
+      expect(
+        container.read(routerProvider).state.uri.queryParameters['photo'],
+        photo.id,
+      );
+      final pages = tester.widget<PageView>(_key('journey-day-pages'));
+      expect(pages.controller!.page, index.toDouble());
+      container.read(routerProvider).pop();
+      await _frames(tester);
+      expect(pair, findsOneWidget);
+    }
+    final repo =
+        container.read(checkInRepositoryProvider) as FakeCheckInRepository;
+    final earliest = find.bySemanticsLabel(RegExp('Ảnh đầu tiên, ngày 1'));
+    await tester.ensureVisible(earliest);
+    await tester.tap(earliest);
+    await _frames(tester);
+    final older = testCheckIn(j.id, testToday, hour: 0);
+    repo.replaceAll([older, first, middle, latest]);
+    await _frames(tester);
+    expect(
+      tester.widget<PageView>(_key('journey-day-pages')).controller!.page,
+      1.0,
+    );
+    repo.replaceAll([older, middle, latest]);
+    await _frames(tester);
+    expect(_key('day-target-unavailable'), findsOneWidget);
+    expect(_key('journey-day-pages'), findsNothing);
     expect(tester.takeException(), isNull);
   }, timeout: _timeout);
 
