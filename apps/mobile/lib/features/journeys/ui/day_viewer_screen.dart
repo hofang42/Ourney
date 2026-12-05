@@ -26,6 +26,7 @@ import 'edit_checkin_caption_sheet.dart';
 import 'journey_actions.dart';
 import 'journey_errors.dart';
 import 'journey_photo.dart';
+import 'journey_photo_comparison.dart';
 import 'journey_style.dart';
 
 /// A day's photos, metadata and nearest openable check-ins.
@@ -746,14 +747,40 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
           now: ref.watch(journeysNowProvider),
           trailing:
               checkIn != null &&
-                  membership != null &&
-                  membership.isActive &&
-                  membership.role == MemberRole.owner &&
-                  !checkIn.moderated &&
-                  membership.userId == checkIn.userId &&
-                  (me == membership.userId ||
-                      (me == null && ref.watch(appConfigProvider).localOnly))
-              ? AlbumCoverAction(photo: checkIn)
+                  membership?.isActive == true &&
+                  !checkIn.moderated
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Tooltip(
+                      message: l10n.journeys_comparePhotos,
+                      excludeFromSemantics: true,
+                      child: UiIconButton(
+                        key: const ValueKey('day-compare'),
+                        glyph: const OurneyIcon(
+                          name: 'compare-photos',
+                          size: 21,
+                          flat: true,
+                        ),
+                        label: l10n.journeys_comparePhotos,
+                        onPressed: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => JourneyPhotoComparison(
+                              journeyId: journeyId,
+                              initialPhotoId: checkIn.id,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (membership!.role == MemberRole.owner &&
+                        membership.userId == checkIn.userId &&
+                        (me == membership.userId ||
+                            (me == null &&
+                                ref.watch(appConfigProvider).localOnly)))
+                      AlbumCoverAction(photo: checkIn),
+                  ],
+                )
               : null,
           onBack: _close,
         ),

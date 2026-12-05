@@ -1,4 +1,12 @@
 {
+  "journeys_comparePhotos": "So sánh ảnh",
+  "journeys_comparePickFirst": "Chọn một ảnh",
+  "journeys_comparePickSecond": "Chọn ảnh thứ hai",
+  "journeys_compareMonth": "Đổi tháng",
+  "journeys_compareReplace": "Đổi ảnh",
+  "journeys_compareNeedTwo": "Bạn cần hai ảnh có thể xem trong hành trình để so sánh.",
+  "journeys_compareOrdinal": "Ảnh {index} trong số {count}",
+  "@journeys_compareOrdinal": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
   "@@locale": "vi",
   "journeys_title": "Hành trình",
   "@journeys_title": {

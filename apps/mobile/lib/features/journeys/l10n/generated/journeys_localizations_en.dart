@@ -10,6 +10,30 @@ class JourneysL10nEn extends JourneysL10n {
   JourneysL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get journeys_comparePhotos => 'Compare photos';
+
+  @override
+  String get journeys_comparePickFirst => 'Choose a photo';
+
+  @override
+  String get journeys_comparePickSecond => 'Choose another photo';
+
+  @override
+  String get journeys_compareMonth => 'Change month';
+
+  @override
+  String get journeys_compareReplace => 'Replace photo';
+
+  @override
+  String get journeys_compareNeedTwo =>
+      'You need two visible photos in this journey to compare.';
+
+  @override
+  String journeys_compareOrdinal(int index, int count) {
+    return 'Photo $index of $count';
+  }
+
+  @override
   String get journeys_title => 'Journeys';
 
   @override
