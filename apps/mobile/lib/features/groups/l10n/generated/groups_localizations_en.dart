@@ -61,7 +61,7 @@ class GroupsL10nEn extends GroupsL10n {
 
   @override
   String get groups_joinRules =>
-      'Squads have up to 10 members. Your progress counts from the day you join, and you can still see the squad\'s history.';
+      'Your progress counts from the day you join, and you can still see the squad\'s history.';
 
   @override
   String get groups_joinButton => 'Join squad';
@@ -74,7 +74,21 @@ class GroupsL10nEn extends GroupsL10n {
       'No squad uses this code. The owner may have changed it, so ask for a new one.';
 
   @override
-  String get groups_errorFull => 'This squad is full (10 members).';
+  String get groups_errorFull => 'This squad is full.';
+
+  @override
+  String groups_errorFullCapacity(int capacity) {
+    String _temp0 = intl.Intl.pluralLogic(
+      capacity,
+      locale: localeName,
+      other: 'This squad is full ($capacity members).',
+      one: 'This squad is full (1 member).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groups_checkCapacity => 'Check for an opening';
 
   @override
   String get groups_errorBlocked => 'You can\'t join this squad.';
@@ -266,11 +280,6 @@ class GroupsL10nEn extends GroupsL10n {
   @override
   String get groups_inviteClosed =>
       'The journey has ended, so no one else can join.';
-
-  @override
-  String groups_joinCodeBoxesSemantics(int count) {
-    return 'Invite code, $count of 8 characters entered';
-  }
 
   @override
   String groups_previewOwner(String name) {

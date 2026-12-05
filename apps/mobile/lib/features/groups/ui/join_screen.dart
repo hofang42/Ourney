@@ -43,26 +43,28 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   );
   final FocusNode _focus = FocusNode();
   bool _busy = false;
-  late bool _initialInvalid =
+  late bool _showCodeError =
       (widget.initialCode?.trim().isNotEmpty ?? false) &&
       !isValidInviteCode(parseInviteInput(widget.initialCode!));
   String? _error;
+  ({String code, int? capacity})? _lastFull;
 
   Future<void> _pasteCode() async {
     final l10n = GroupsL10n.of(context);
     final raw = await ref.read(groupClipboardReaderProvider)();
-    if (!mounted) return;
-    final parsed = parseInviteInput(raw ?? '');
-    if (!isValidInviteCode(parsed)) {
+    if (!mounted || _busy) return;
+    if (raw == null || raw.trim().isEmpty) {
       showGroupSnack(context, l10n.groups_pasteNoCode);
       return;
     }
+    final parsed = parseInviteInput(raw);
+    final text = parsed.isEmpty ? raw.trim() : parsed;
     _code.value = TextEditingValue(
-      text: parsed,
-      selection: TextSelection.collapsed(offset: parsed.length),
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
     setState(() {
-      _initialInvalid = false;
+      _showCodeError = !isValidInviteCode(text);
       _error = null;
     });
   }
@@ -73,8 +75,6 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     _code.dispose();
     super.dispose();
   }
-
-  String get _normalized => parseInviteInput(_code.text);
 
   /// Error of the lookup that proves the join cannot work (unknown code,
   /// throttled). Offline/other failures return null: the plain join flow
@@ -91,8 +91,32 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     return null;
   }
 
+  bool _awaitingFullCheck(AsyncValue<GroupPreview>? async) =>
+      _lastFull?.code == _code.text &&
+      (async == null || async.isLoading || async.hasError);
+
+  Future<void> _checkCapacity(String code, int? capacity) async {
+    setState(() {
+      _busy = false;
+      _lastFull = (code: code, capacity: capacity);
+      _error = null;
+    });
+    try {
+      final updated = await ref.refresh(groupPreviewProvider(code).future);
+      if (mounted &&
+          _lastFull?.code == code &&
+          updated.state != GroupPreviewState.full) {
+        setState(() => _lastFull = null);
+      }
+    } on Object {
+      // Keep the confirmed full state and the recheck action while offline.
+    }
+  }
+
   bool _canConfirm(AsyncValue<GroupPreview>? async) {
-    if (!isValidInviteCode(_normalized)) return false;
+    if (_busy || !isValidInviteCode(_code.text) || _awaitingFullCheck(async)) {
+      return false;
+    }
     if (async == null) return true;
     if (_blockingError(async) != null) return false;
     final p = async.asData?.value;
@@ -102,11 +126,16 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 
   Future<void> _join() async {
-    final code = _normalized;
+    final code = _code.text;
+    if (_busy) return;
     if (!isValidInviteCode(code)) {
-      setState(() => _error = GroupsL10n.of(context).groups_joinInvalidCode);
+      setState(() => _showCodeError = true);
       return;
     }
+    final ready =
+        ref.read(profileGateStatusProvider) == ProfileGateStatus.ready;
+    final preview = ready ? ref.read(groupPreviewProvider(code)) : null;
+    if (!_canConfirm(preview)) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -123,6 +152,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       context.go(GroupsPaths.today(journeyId));
     } on Object catch (e) {
       if (!mounted) return;
+      final cause = rootError(e);
+      if (cause is OurneyException && cause.error == OurneyErrorCode.full) {
+        await _checkCapacity(code, preview?.asData?.value.maxMembers);
+        return;
+      }
       setState(() {
         _busy = false;
         _error = groupErrorMessage(context, e);
@@ -164,6 +198,13 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     AsyncValue<GroupPreview>? async,
   ) {
     final l10n = GroupsL10n.of(context);
+    if (_awaitingFullCheck(async)) {
+      return _fullNotice(
+        context,
+        capacity: _lastFull?.capacity,
+        checking: async?.isLoading ?? false,
+      );
+    }
     if (async == null) return _rules(context);
     final blocking = _blockingError(async);
     if (blocking != null) {
@@ -176,7 +217,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     if (preview != null) {
       final stateMessage = switch (preview.state) {
         GroupPreviewState.ended => l10n.groups_errorEnded,
-        GroupPreviewState.full => l10n.groups_errorFull,
+        GroupPreviewState.full => null,
         GroupPreviewState.member => l10n.groups_previewAlreadyMember,
         GroupPreviewState.open => null,
       };
@@ -184,6 +225,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GroupPreviewCard(preview: preview),
+          if (preview.state == GroupPreviewState.full) ...[
+            const SizedBox(height: UiSpace.md),
+            _fullNotice(context, capacity: preview.maxMembers),
+          ],
           if (stateMessage != null) ...[
             const SizedBox(height: UiSpace.md),
             UiInlineError(
@@ -205,6 +250,34 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       );
     }
     return _rules(context);
+  }
+
+  Widget _fullNotice(
+    BuildContext context, {
+    int? capacity,
+    bool checking = false,
+  }) {
+    final l10n = GroupsL10n.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        UiInlineError(
+          key: const ValueKey('groups-join-preview-state'),
+          message: capacity == null
+              ? l10n.groups_errorFull
+              : l10n.groups_errorFullCapacity(capacity),
+        ),
+        const SizedBox(height: UiSpace.sm),
+        UiButton.secondary(
+          key: const ValueKey('groups-join-check-capacity'),
+          label: l10n.groups_checkCapacity,
+          loading: checking,
+          onPressed: checking
+              ? null
+              : () => _checkCapacity(_code.text, capacity),
+        ),
+      ],
+    );
   }
 
   @override
@@ -229,7 +302,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         ),
       );
     }
-    final code = _normalized;
+    final code = _code.text;
+    final invalidInput =
+        _showCodeError ||
+        code.length > inviteCodeLength ||
+        code.contains(RegExp('[^A-Z0-9]'));
     final gateReady =
         ref.watch(profileGateStatusProvider) == ProfileGateStatus.ready;
     final async = gateReady && isValidInviteCode(code)
@@ -259,12 +336,20 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             controller: _code,
             focusNode: _focus,
             enabled: !_busy,
+            invalid: invalidInput,
             onChanged: () => setState(() {
-              _initialInvalid = false;
+              _showCodeError = false;
               _error = null;
             }),
             onSubmitted: _join,
           ),
+          if (invalidInput) ...[
+            const SizedBox(height: UiSpace.sm),
+            UiInlineError(
+              key: const ValueKey('groups-join-error'),
+              message: l10n.groups_joinInvalidCode,
+            ),
+          ],
           const SizedBox(height: UiSpace.sm),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -279,11 +364,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
           ),
           const SizedBox(height: UiSpace.md),
           _previewSection(context, async),
-          if (_error != null || _initialInvalid) ...[
+          if (_error != null) ...[
             const SizedBox(height: UiSpace.lg),
             UiInlineError(
               key: const ValueKey('groups-join-error'),
-              message: _error ?? l10n.groups_joinInvalidCode,
+              message: _error!,
             ),
           ],
           const SizedBox(height: UiSpace.xl),
@@ -294,7 +379,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                 : l10n.groups_joinButton,
             glyph: const OurneyIcon(name: 'login', size: 20),
             loading: _busy,
-            onPressed: _busy || !_canConfirm(async) ? null : _join,
+            onPressed: _canConfirm(async) ? _join : null,
           ),
           const SizedBox(height: UiSpace.sm),
           // `.join-later`: leave without joining.
@@ -309,13 +394,14 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 }
 
-/// Figma `.join-code-boxes`: eight boxes mirroring one invisible text field
-/// laid over them, so paste, autofill and the system keyboard all work.
+/// The same editable field stays in the semantics tree while the eight
+/// decorative boxes are shown at rest. Editing exposes the caret and selection.
 class _CodeBoxes extends StatelessWidget {
   const _CodeBoxes({
     required this.controller,
     required this.focusNode,
     required this.enabled,
+    required this.invalid,
     required this.onChanged,
     required this.onSubmitted,
   });
@@ -323,99 +409,117 @@ class _CodeBoxes extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool enabled;
+  final bool invalid;
   final VoidCallback onChanged;
   final VoidCallback onSubmitted;
+
+  static TextEditingValue _formatCode(
+    TextEditingValue old,
+    TextEditingValue value,
+  ) {
+    if (!value.composing.isCollapsed) return value;
+    final parsed = parseInviteInput(value.text);
+    if (parsed == value.text) return value;
+    final link = value.text.contains('/');
+    if (link && parsed.isEmpty) return value; // Keep an invalid paste editable.
+    int offset(int index) => index < 0 || link
+        ? parsed.length
+        : parseInviteInput(value.text.substring(0, index)).length;
+    return TextEditingValue(
+      text: parsed,
+      selection: value.selection.copyWith(
+        baseOffset: offset(value.selection.baseOffset),
+        extentOffset: offset(value.selection.extentOffset),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = GroupsL10n.of(context);
     final ui = context.ui;
-    return ListenableBuilder(
-      listenable: Listenable.merge([controller, focusNode]),
-      builder: (context, _) {
-        final text = controller.text;
-        final active = focusNode.hasFocus
-            ? text.length.clamp(0, inviteCodeLength - 1)
-            : -1;
-        return Semantics(
-          container: true,
-          label: l10n.groups_joinCodeLabel,
-          value: l10n.groups_joinCodeBoxesSemantics(text.length),
-          child: SizedBox(
-            height: 52,
-            child: Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListenableBuilder(
+          listenable: focusNode,
+          builder: (context, _) {
+            final showBoxes = !focusNode.hasFocus && !invalid;
+            return Stack(
               children: [
-                ExcludeSemantics(
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < inviteCodeLength; i++) ...[
-                        if (i > 0) const SizedBox(width: 6),
-                        Expanded(
-                          child: Container(
-                            key: ValueKey('groups-join-box-$i'),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: ui.fill,
-                              borderRadius: BorderRadius.circular(UiRadius.otp),
-                              border: Border.all(
-                                color: i == active ? ui.accent : ui.fieldBorder,
-                                width: i == active
-                                    ? UiBorder.standard
-                                    : UiBorder.thin,
-                              ),
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                i < text.length ? text[i] : '',
-                                style: UiText.h2(color: ui.ink)
-                                    .copyWith(height: 1.3),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                Opacity(
+                  opacity: showBoxes ? 0 : 1,
+                  alwaysIncludeSemantics: true,
+                  child: UiTextField(
+                    fieldKey: const ValueKey('groups-join-code'),
+                    label: l10n.groups_joinCodeLabel,
+                    showLabel: false,
+                    controller: controller,
+                    focusNode: focusNode,
+                    enabled: enabled,
+                    invalid: invalid,
+                    autocorrect: false,
+                    textCapitalization: TextCapitalization.characters,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [
+                      TextInputFormatter.withFunction(_formatCode),
                     ],
+                    onChanged: (_) => onChanged(),
+                    onSubmitted: (_) => onSubmitted(),
                   ),
                 ),
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: 0,
-                    child: TextField(
-                      key: const ValueKey('groups-join-code'),
-                      controller: controller,
-                      focusNode: focusNode,
-                      enabled: enabled,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      showCursor: false,
-                      enableInteractiveSelection: true,
-                      textCapitalization: TextCapitalization.characters,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: [
-                        TextInputFormatter.withFunction((old, value) {
-                          final parsed = parseInviteInput(value.text);
-                          return TextEditingValue(
-                            text: parsed,
-                            selection: TextSelection.collapsed(
-                              offset: parsed.length,
-                            ),
-                          );
-                        }),
-                      ],
-                      decoration: const InputDecoration(
-                        border: InputBorder.none,
+                if (showBoxes)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ExcludeSemantics(
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < inviteCodeLength; i++) ...[
+                              if (i > 0) const SizedBox(width: 6),
+                              Expanded(
+                                child: Container(
+                                  key: ValueKey('groups-join-box-$i'),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: ui.fill,
+                                    borderRadius: BorderRadius.circular(
+                                      UiRadius.otp,
+                                    ),
+                                    border: Border.all(
+                                      color: ui.fieldBorder,
+                                      width: UiBorder.thin,
+                                    ),
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      i < controller.text.length
+                                          ? controller.text[i]
+                                          : '',
+                                      style: UiText.h2(color: ui.ink)
+                                          .copyWith(height: 1.3),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                      onChanged: (_) => onChanged(),
-                      onSubmitted: (_) => onSubmitted(),
                     ),
                   ),
-                ),
               ],
-            ),
+            );
+          },
+        ),
+        if (!invalid) ...[
+          const SizedBox(height: UiSpace.xs),
+          Text(
+            l10n.groups_joinCodeHint,
+            style: UiText.body(size: 13, color: ui.inkMuted),
           ),
-        );
-      },
+        ],
+      ],
     );
   }
 }

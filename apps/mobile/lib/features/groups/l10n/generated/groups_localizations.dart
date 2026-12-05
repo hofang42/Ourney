@@ -191,7 +191,7 @@ abstract class GroupsL10n {
   /// FR-D2 + late-join rule (SRS 3.1).
   ///
   /// In vi, this message translates to:
-  /// **'Nhóm tối đa 10 người. Tiến độ của bạn tính từ ngày tham gia, và bạn vẫn xem được lịch sử của nhóm.'**
+  /// **'Tiến độ của bạn tính từ ngày tham gia, và bạn vẫn xem được lịch sử của nhóm.'**
   String get groups_joinRules;
 
   /// No description provided for @groups_joinButton.
@@ -215,8 +215,20 @@ abstract class GroupsL10n {
   /// No description provided for @groups_errorFull.
   ///
   /// In vi, this message translates to:
-  /// **'Nhóm này đã đủ 10 thành viên.'**
+  /// **'Nhóm đã đầy.'**
   String get groups_errorFull;
+
+  /// Shown when a full squad's capacity is known.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhóm này đã đủ {capacity} thành viên.'**
+  String groups_errorFullCapacity(int capacity);
+
+  /// No description provided for @groups_checkCapacity.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra chỗ trống'**
+  String get groups_checkCapacity;
 
   /// No description provided for @groups_errorBlocked.
   ///
@@ -547,12 +559,6 @@ abstract class GroupsL10n {
   /// In vi, this message translates to:
   /// **'Hành trình đã kết thúc nên không mời thêm được.'**
   String get groups_inviteClosed;
-
-  /// Screen reader label of the 8-box code input.
-  ///
-  /// In vi, this message translates to:
-  /// **'Mã mời, đã nhập {count} trên 8 ký tự'**
-  String groups_joinCodeBoxesSemantics(int count);
 
   /// Join preview: owner line.
   ///
