@@ -58,17 +58,13 @@ class ImportPhoto {
 
 /// Multi-select library picker. Injectable so widget tests need no plugin.
 abstract interface class ImportPhotoPicker {
-  /// Opens the system picker; empty when the user cancels. [limit] caps how
-  /// many photos one pick may return. For a nonempty selection, [onProgress]
-  /// reports when reading starts and after each file attempted.
-  Future<List<ImportPhoto>> pickPhotos({
-    int limit = importMaxPhotos,
+  /// Completes as soon as the system picker returns, before reading metadata.
+  Future<List<XFile>> pickFiles({required int limit});
+
+  Future<List<ImportPhoto>> describePhotos(
+    List<XFile> files, {
     void Function(int done, int total)? onProgress,
   });
-
-  /// Photos picked before Android killed the app (`retrieveLostData`); empty
-  /// when there are none or on other platforms.
-  Future<List<ImportPhoto>> recoverLost();
 }
 
 /// Fast metadata probe. EXIF values may live beyond
@@ -129,36 +125,26 @@ class ImagePickerImportPicker implements ImportPhotoPicker {
 
   final ImagePicker _picker;
 
-  @override
   Future<List<ImportPhoto>> pickPhotos({
     int limit = importMaxPhotos,
     void Function(int done, int total)? onProgress,
-  }) async {
+  }) async =>
+      describePhotos(await pickFiles(limit: limit), onProgress: onProgress);
+
+  @override
+  Future<List<XFile>> pickFiles({required int limit}) {
     // Ask for metadata explicitly, without resizing or reducing quality.
     // iOS may still export/re-encode a library asset; this does not guarantee
     // EXIF or expose PHAsset.creationDate. Read before our own compression,
     // and leave fresh cache timestamps undated when metadata is missing.
-    final files = await _picker.pickMultiImage(
+    return _picker.pickMultiImage(
       limit: limit < 2 ? 2 : limit,
       requestFullMetadata: true,
     );
-    return _describe(files, onProgress: onProgress);
   }
 
   @override
-  Future<List<ImportPhoto>> recoverLost() async {
-    if (!Platform.isAndroid) return const [];
-    try {
-      final lost = await _picker.retrieveLostData();
-      if (lost.isEmpty || lost.type == RetrieveType.video) return const [];
-      return await _describe(lost.files ?? const []);
-    } on Object catch (e) {
-      debugPrint('import: retrieveLostData failed: $e');
-      return const [];
-    }
-  }
-
-  Future<List<ImportPhoto>> _describe(
+  Future<List<ImportPhoto>> describePhotos(
     List<XFile> files, {
     void Function(int done, int total)? onProgress,
   }) async {

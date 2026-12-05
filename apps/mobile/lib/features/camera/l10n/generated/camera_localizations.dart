@@ -164,6 +164,18 @@ abstract class CameraL10n {
   /// **'Chọn hành trình'**
   String get camera_journeyPicker;
 
+  /// No description provided for @camera_recoveryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn nơi dùng ảnh'**
+  String get camera_recoveryTitle;
+
+  /// No description provided for @camera_recoveryMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm được nơi bạn định dùng ảnh. Hãy chọn hành trình rồi chọn lại ảnh, hoặc đóng để giữ ảnh trong thư viện.'**
+  String get camera_recoveryMessage;
+
   /// No description provided for @camera_journeysError.
   ///
   /// In vi, this message translates to:

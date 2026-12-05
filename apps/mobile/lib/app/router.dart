@@ -10,6 +10,7 @@ import '../features/profile/profile_providers.dart'
 import 'app_routes.dart';
 import 'app_shell.dart';
 import 'feature_routes.dart';
+import 'gallery_recovery.dart';
 import 'navigator_keys.dart';
 import 'overlays/not_found_screen.dart';
 import 'providers.dart';
@@ -107,10 +108,33 @@ final routerProvider = Provider<GoRouter>((ref) {
     profileGate: ref.read(profileGateStatusProvider),
   );
 
+  final recovery = ref.read(galleryRecoveryProvider);
+  unawaited(recovery.ready);
+  String? recoveredDestination(Uri uri) {
+    final pending = recovery.pending;
+    if (pending == null ||
+        !ref.read(onboardingCompleteProvider) ||
+        ref.read(profileGateStatusProvider) != ProfileGateStatus.ready) {
+      return null;
+    }
+    final target = pending.purpose == GalleryPurpose.importAlbum
+        ? AppRoutes.importJourney
+        : AppRoutes.capture;
+    return target == uri.path ? null : target;
+  }
+
   final router = createRouter(
     refreshListenable: refresh,
     redirect: (context, state) {
       final location = redirectFor(state.uri);
+      if (location == null && !state.uri.hasScheme) {
+        if (recovery.initialized) return recoveredDestination(state.uri);
+        return recovery.ready.then(
+          (_) => ref.mounted
+              ? redirectFor(state.uri) ?? recoveredDestination(state.uri)
+              : null,
+        );
+      }
       if (state.uri.scheme != kDeepLinkScheme || location == null) {
         return location;
       }

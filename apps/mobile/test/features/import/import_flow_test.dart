@@ -2,19 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:ourney/app/account_reset.dart' show accountSessionResetProvider;
 import 'package:ourney/app/config.dart';
+import 'package:ourney/app/gallery_recovery.dart';
 import 'package:ourney/app/providers.dart';
 import 'package:ourney/app/router.dart';
+import 'package:ourney/features/checkin/checkin_screen.dart';
 import 'package:ourney/features/import/data/import_draft.dart';
 import 'package:ourney/features/import/data/import_job.dart';
 import 'package:ourney/features/import/data/import_photo_picker.dart';
 import 'package:ourney/features/import/data/import_types.dart';
-import 'package:ourney/features/import/data/photo_dates.dart';
 import 'package:ourney/features/import/ui/import_parts.dart';
 import 'package:ourney/ui/ui.dart' show UiButton;
 import 'package:ourney_core/ourney_core.dart';
 
+import '../../app/test_helpers.dart' show FakeAuthRepository;
 import '../sharing/sharing_fakes.dart';
 import 'import_fakes.dart';
 
@@ -102,8 +105,8 @@ class _DescribingPicker extends FakeImportPicker {
   final finishReading = Completer<void>();
 
   @override
-  Future<List<ImportPhoto>> pickPhotos({
-    int limit = importMaxPhotos,
+  Future<List<ImportPhoto>> describePhotos(
+    List<XFile> files, {
     void Function(int done, int total)? onProgress,
   }) async {
     onProgress?.call(0, photos.length);
@@ -113,6 +116,93 @@ class _DescribingPicker extends FakeImportPicker {
 }
 
 void main() {
+  testWidgets(
+    'opening import first restores a check-in only to its original account and journey',
+    (tester) async {
+      tester.platformDispatcher.defaultRouteNameTestValue = '/import';
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+      final picker = FakeImportPicker([]);
+      final h = await pumpSharing(
+        tester,
+        location: null,
+        picker: picker,
+        journeys: FakeJourneyRepository(
+          journeys: [
+            testJourney(id: 'a'),
+            testJourney(id: 'b'),
+          ],
+        ),
+        initialPrefs: {
+          ActiveJourneyId.prefsKey: 'b',
+          GalleryRecovery.prefsKey:
+              '{"owner":"u1","flow":"checkin","journey":"a"}',
+        },
+        extraOverrides: [
+          lostGalleryFilesProvider.overrideWithValue(
+            () async => [XFile('private.jpg')],
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+      final photo = tester
+          .widget<CheckinScreen>(find.byType(CheckinScreen))
+          .photo!;
+      expect(
+        (photo.journeyId, photo.path, photo.libraryOwner),
+        ('a', 'private.jpg', 'u1'),
+      );
+      expect(picker.picks, 0);
+      (h.container.read(authRepositoryProvider) as FakeAuthRepository).emit(
+        'u2',
+      );
+      await tester.pumpAndSettle();
+      for (final editor in tester.widgetList<CheckinScreen>(
+        find.byType(CheckinScreen),
+      )) {
+        expect(editor.photo, isNull);
+      }
+      await h.go(tester, '/import');
+      expect(picker.picks, 1);
+      expect(_key('import-photo-0'), findsNothing);
+    },
+  );
+
+  testWidgets('cold start routes recovered multi-select to import only once', (
+    tester,
+  ) async {
+    final picker = FakeImportPicker([fakePhoto('fresh.jpg')]);
+    var reads = 0;
+    final h = await pumpSharing(
+      tester,
+      location: null,
+      initialPrefs: {
+        GalleryRecovery.prefsKey: '{"owner":"u1","flow":"importAlbum"}',
+      },
+      picker: picker,
+      extraOverrides: [
+        lostGalleryFilesProvider.overrideWithValue(() async {
+          reads++;
+          return [XFile('recovered-a.jpg'), XFile('recovered-b.jpg')];
+        }),
+      ],
+    );
+    expect(find.text('2 of 2 selected'), findsOneWidget);
+    expect(picker.picks, 0);
+    expect(reads, 1);
+    expect(h.location, '/import');
+    expect(
+      h.container
+          .read(sharedPreferencesProvider)
+          .containsKey(GalleryRecovery.prefsKey),
+      isFalse,
+    );
+    await h.go(tester, '/journeys');
+    await h.go(tester, '/import');
+    expect(find.text('1 of 1 selected'), findsOneWidget);
+    expect(picker.picks, 1);
+    expect(reads, 1);
+  });
+
   testWidgets('shows date reading progress and keeps a screenshot selected', (
     tester,
   ) async {
@@ -131,6 +221,13 @@ void main() {
     await _pr4Frames(tester);
 
     expect(find.text('Reading photo dates… 0/2'), findsOneWidget);
+    expect(
+      h.container
+          .read(sharedPreferencesProvider)
+          .containsKey(GalleryRecovery.prefsKey),
+      isFalse,
+      reason: 'Native selection finished before the slower metadata reads',
+    );
     expect(tester.widget<UiButton>(_key('import-pick')).loading, isTrue);
     expect(_off(tester, 'import-next'), isTrue);
     picker.finishReading.complete();

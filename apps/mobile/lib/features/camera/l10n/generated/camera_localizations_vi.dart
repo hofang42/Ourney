@@ -45,6 +45,13 @@ class CameraL10nVi extends CameraL10n {
   String get camera_journeyPicker => 'Chọn hành trình';
 
   @override
+  String get camera_recoveryTitle => 'Chọn nơi dùng ảnh';
+
+  @override
+  String get camera_recoveryMessage =>
+      'Không tìm được nơi bạn định dùng ảnh. Hãy chọn hành trình rồi chọn lại ảnh, hoặc đóng để giữ ảnh trong thư viện.';
+
+  @override
   String get camera_journeysError => 'Không tải được hành trình';
 
   @override
