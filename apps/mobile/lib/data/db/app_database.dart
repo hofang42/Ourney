@@ -269,6 +269,33 @@ class ImportJobPhotos extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Device-local albums within a member's journey. Never added to the outbox.
+@TableIndex(name: 'journey_milestones_scope', columns: {#journeyId, #memberId})
+@DataClassName('JourneyMilestoneRow')
+class JourneyMilestones extends Table {
+  TextColumn get id => text()();
+  TextColumn get journeyId =>
+      text().references(Journeys, #id, onDelete: KeyAction.cascade)();
+  TextColumn get memberId => text()();
+  TextColumn get name => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@TableIndex(name: 'milestone_photos_photo', columns: {#photoId})
+@DataClassName('MilestonePhotoRow')
+class MilestonePhotos extends Table {
+  TextColumn get milestoneId =>
+      text().references(JourneyMilestones, #id, onDelete: KeyAction.cascade)();
+  // The roster can expose a visible partner photo before its check-in is
+  // cached. Photo deletion and tombstone handlers remove these links.
+  TextColumn get photoId => text()();
+
+  @override
+  Set<Column> get primaryKey => {milestoneId, photoId};
+}
+
 @DriftDatabase(
   tables: [
     Profiles,
@@ -281,13 +308,15 @@ class ImportJobPhotos extends Table {
     SyncCursor,
     ImportJobs,
     ImportJobPhotos,
+    JourneyMilestones,
+    MilestonePhotos,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -397,6 +426,12 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(importJobPhotos, importJobPhotos.dateSource);
         }
       }
+      if (from < 11) {
+        await m.createTable(journeyMilestones);
+        await m.createTable(milestonePhotos);
+        await m.createIndex(journeyMilestonesScope);
+        await m.createIndex(milestonePhotosPhoto);
+      }
     },
   );
 
@@ -418,6 +453,9 @@ class AppDatabase extends _$AppDatabase {
       await delete(table).go();
     }
   });
+
+  Future<void> forgetMilestonePhotos(Iterable<String> ids) =>
+      (delete(milestonePhotos)..where((t) => t.photoId.isIn(ids))).go();
 
   Future<String?> readCursor(String key) async {
     final row = await (select(

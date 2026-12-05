@@ -261,6 +261,9 @@ class SyncEngine {
     await db.transaction(() async {
       await db.delete(db.profiles).go();
       await db.delete(db.blocks).go();
+      // Local milestone names and assignments are private even for journeys
+      // whose unsynced check-ins must survive expiry.
+      await db.delete(db.journeyMilestones).go();
       if (pendingReactionCheckInIds.isEmpty) {
         await db.delete(db.reactions).go();
       } else {

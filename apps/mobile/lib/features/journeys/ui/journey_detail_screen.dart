@@ -42,7 +42,17 @@ import 'widgets/journey_timeline.dart';
 import 'widgets/photo_days_sliver.dart';
 import 'widgets/timeline_archive.dart';
 
-enum _Action { edit, wrapped, pin, invite, renameCouple, end, archive, delete }
+enum _Action {
+  milestones,
+  edit,
+  wrapped,
+  pin,
+  invite,
+  renameCouple,
+  end,
+  archive,
+  delete,
+}
 
 /// `/journey/:id`, V1.0 `Detail`: back / title / share / more header, the
 /// hero (date range, name, day N / M, progress and four stats), the journey
@@ -222,6 +232,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
     }
 
     final actions = [
+      if (membership?.isActive ?? false) _Action.milestones,
       if (perms.isOwner && perms.isActive) _Action.edit,
       if (!perms.isActive) _Action.wrapped,
       if (membership?.isActive ?? false) _Action.pin,
@@ -291,6 +302,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
                     UiMenuItem(
                       key: ValueKey('journey-action-${a.name}'),
                       glyph: switch (a) {
+                        _Action.milestones => 'flag',
                         _Action.edit => 'pencil',
                         _Action.wrapped => 'trophy',
                         _Action.pin => 'star',
@@ -302,6 +314,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
                       },
                       destructive: a == _Action.delete,
                       label: switch (a) {
+                        _Action.milestones => l10n.journeys_namedMilestones,
                         _Action.edit => l10n.journeys_edit_menu,
                         _Action.wrapped => l10n.journeys_wrapped_menu,
                         _Action.pin =>
@@ -968,6 +981,8 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
     // Ended, archived and deleted journeys lose their reminders (FR-G1).
     final reminders = ref.read(reminderSchedulerProvider);
     switch (action) {
+      case _Action.milestones:
+        unawaited(router.push(JourneysPaths.milestones(journey.id)));
       case _Action.edit:
         unawaited(router.push(JourneysPaths.edit(journey.id)));
       case _Action.wrapped:

@@ -98,6 +98,96 @@ abstract class JourneysL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @journeys_milestoneAddTo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào mốc ảnh'**
+  String get journeys_milestoneAddTo;
+
+  /// No description provided for @journeys_milestoneAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm ảnh vào mốc.'**
+  String get journeys_milestoneAdded;
+
+  /// No description provided for @journeys_namedMilestones.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mốc ảnh'**
+  String get journeys_namedMilestones;
+
+  /// No description provided for @journeys_milestoneCreate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo mốc'**
+  String get journeys_milestoneCreate;
+
+  /// No description provided for @journeys_milestoneName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên mốc'**
+  String get journeys_milestoneName;
+
+  /// No description provided for @journeys_milestoneExample.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ: Đi điện tầng trệt'**
+  String get journeys_milestoneExample;
+
+  /// No description provided for @journeys_milestoneRename.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tên mốc'**
+  String get journeys_milestoneRename;
+
+  /// No description provided for @journeys_milestoneSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm mốc theo tên'**
+  String get journeys_milestoneSearch;
+
+  /// No description provided for @journeys_milestoneNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có mốc nào.'**
+  String get journeys_milestoneNone;
+
+  /// No description provided for @journeys_milestoneNoMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy mốc phù hợp.'**
+  String get journeys_milestoneNoMatch;
+
+  /// No description provided for @journeys_milestonePrivate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ bạn xem được các mốc này trên thiết bị này.'**
+  String get journeys_milestonePrivate;
+
+  /// No description provided for @journeys_milestoneChoosePhotos.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh'**
+  String get journeys_milestoneChoosePhotos;
+
+  /// No description provided for @journeys_milestoneEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mốc này chưa có ảnh.'**
+  String get journeys_milestoneEmpty;
+
+  /// No description provided for @journeys_milestoneUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mốc này không còn khả dụng.'**
+  String get journeys_milestoneUnavailable;
+
+  /// No description provided for @journeys_milestonePickHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn những ảnh muốn giữ trong mốc. Khi bỏ chọn, ảnh vẫn còn trong nhật ký.'**
+  String get journeys_milestonePickHint;
+
   /// No description provided for @journeys_comparePhotos.
   ///
   /// In vi, this message translates to:

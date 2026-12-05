@@ -10,6 +10,53 @@ class JourneysL10nVi extends JourneysL10n {
   JourneysL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get journeys_milestoneAddTo => 'Thêm vào mốc ảnh';
+
+  @override
+  String get journeys_milestoneAdded => 'Đã thêm ảnh vào mốc.';
+
+  @override
+  String get journeys_namedMilestones => 'Mốc ảnh';
+
+  @override
+  String get journeys_milestoneCreate => 'Tạo mốc';
+
+  @override
+  String get journeys_milestoneName => 'Tên mốc';
+
+  @override
+  String get journeys_milestoneExample => 'Ví dụ: Đi điện tầng trệt';
+
+  @override
+  String get journeys_milestoneRename => 'Đổi tên mốc';
+
+  @override
+  String get journeys_milestoneSearch => 'Tìm mốc theo tên';
+
+  @override
+  String get journeys_milestoneNone => 'Chưa có mốc nào.';
+
+  @override
+  String get journeys_milestoneNoMatch => 'Không tìm thấy mốc phù hợp.';
+
+  @override
+  String get journeys_milestonePrivate =>
+      'Chỉ bạn xem được các mốc này trên thiết bị này.';
+
+  @override
+  String get journeys_milestoneChoosePhotos => 'Chọn ảnh';
+
+  @override
+  String get journeys_milestoneEmpty => 'Mốc này chưa có ảnh.';
+
+  @override
+  String get journeys_milestoneUnavailable => 'Mốc này không còn khả dụng.';
+
+  @override
+  String get journeys_milestonePickHint =>
+      'Chọn những ảnh muốn giữ trong mốc. Khi bỏ chọn, ảnh vẫn còn trong nhật ký.';
+
+  @override
   String get journeys_comparePhotos => 'So sánh ảnh';
 
   @override

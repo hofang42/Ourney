@@ -6457,6 +6457,545 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
   }
 }
 
+class $JourneyMilestonesTable extends JourneyMilestones
+    with TableInfo<$JourneyMilestonesTable, JourneyMilestoneRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JourneyMilestonesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _journeyIdMeta = const VerificationMeta(
+    'journeyId',
+  );
+  @override
+  late final GeneratedColumn<String> journeyId = GeneratedColumn<String>(
+    'journey_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES journeys (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _memberIdMeta = const VerificationMeta(
+    'memberId',
+  );
+  @override
+  late final GeneratedColumn<String> memberId = GeneratedColumn<String>(
+    'member_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, journeyId, memberId, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journey_milestones';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JourneyMilestoneRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('journey_id')) {
+      context.handle(
+        _journeyIdMeta,
+        journeyId.isAcceptableOrUnknown(data['journey_id']!, _journeyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_journeyIdMeta);
+    }
+    if (data.containsKey('member_id')) {
+      context.handle(
+        _memberIdMeta,
+        memberId.isAcceptableOrUnknown(data['member_id']!, _memberIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_memberIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  JourneyMilestoneRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JourneyMilestoneRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      journeyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}journey_id'],
+      )!,
+      memberId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}member_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $JourneyMilestonesTable createAlias(String alias) {
+    return $JourneyMilestonesTable(attachedDatabase, alias);
+  }
+}
+
+class JourneyMilestoneRow extends DataClass
+    implements Insertable<JourneyMilestoneRow> {
+  final String id;
+  final String journeyId;
+  final String memberId;
+  final String name;
+  const JourneyMilestoneRow({
+    required this.id,
+    required this.journeyId,
+    required this.memberId,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['journey_id'] = Variable<String>(journeyId);
+    map['member_id'] = Variable<String>(memberId);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  JourneyMilestonesCompanion toCompanion(bool nullToAbsent) {
+    return JourneyMilestonesCompanion(
+      id: Value(id),
+      journeyId: Value(journeyId),
+      memberId: Value(memberId),
+      name: Value(name),
+    );
+  }
+
+  factory JourneyMilestoneRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JourneyMilestoneRow(
+      id: serializer.fromJson<String>(json['id']),
+      journeyId: serializer.fromJson<String>(json['journeyId']),
+      memberId: serializer.fromJson<String>(json['memberId']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'journeyId': serializer.toJson<String>(journeyId),
+      'memberId': serializer.toJson<String>(memberId),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  JourneyMilestoneRow copyWith({
+    String? id,
+    String? journeyId,
+    String? memberId,
+    String? name,
+  }) => JourneyMilestoneRow(
+    id: id ?? this.id,
+    journeyId: journeyId ?? this.journeyId,
+    memberId: memberId ?? this.memberId,
+    name: name ?? this.name,
+  );
+  JourneyMilestoneRow copyWithCompanion(JourneyMilestonesCompanion data) {
+    return JourneyMilestoneRow(
+      id: data.id.present ? data.id.value : this.id,
+      journeyId: data.journeyId.present ? data.journeyId.value : this.journeyId,
+      memberId: data.memberId.present ? data.memberId.value : this.memberId,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JourneyMilestoneRow(')
+          ..write('id: $id, ')
+          ..write('journeyId: $journeyId, ')
+          ..write('memberId: $memberId, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, journeyId, memberId, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JourneyMilestoneRow &&
+          other.id == this.id &&
+          other.journeyId == this.journeyId &&
+          other.memberId == this.memberId &&
+          other.name == this.name);
+}
+
+class JourneyMilestonesCompanion extends UpdateCompanion<JourneyMilestoneRow> {
+  final Value<String> id;
+  final Value<String> journeyId;
+  final Value<String> memberId;
+  final Value<String> name;
+  final Value<int> rowid;
+  const JourneyMilestonesCompanion({
+    this.id = const Value.absent(),
+    this.journeyId = const Value.absent(),
+    this.memberId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JourneyMilestonesCompanion.insert({
+    required String id,
+    required String journeyId,
+    required String memberId,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       journeyId = Value(journeyId),
+       memberId = Value(memberId),
+       name = Value(name);
+  static Insertable<JourneyMilestoneRow> custom({
+    Expression<String>? id,
+    Expression<String>? journeyId,
+    Expression<String>? memberId,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (journeyId != null) 'journey_id': journeyId,
+      if (memberId != null) 'member_id': memberId,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JourneyMilestonesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? journeyId,
+    Value<String>? memberId,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return JourneyMilestonesCompanion(
+      id: id ?? this.id,
+      journeyId: journeyId ?? this.journeyId,
+      memberId: memberId ?? this.memberId,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (journeyId.present) {
+      map['journey_id'] = Variable<String>(journeyId.value);
+    }
+    if (memberId.present) {
+      map['member_id'] = Variable<String>(memberId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JourneyMilestonesCompanion(')
+          ..write('id: $id, ')
+          ..write('journeyId: $journeyId, ')
+          ..write('memberId: $memberId, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MilestonePhotosTable extends MilestonePhotos
+    with TableInfo<$MilestonePhotosTable, MilestonePhotoRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MilestonePhotosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _milestoneIdMeta = const VerificationMeta(
+    'milestoneId',
+  );
+  @override
+  late final GeneratedColumn<String> milestoneId = GeneratedColumn<String>(
+    'milestone_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES journey_milestones (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _photoIdMeta = const VerificationMeta(
+    'photoId',
+  );
+  @override
+  late final GeneratedColumn<String> photoId = GeneratedColumn<String>(
+    'photo_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [milestoneId, photoId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'milestone_photos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MilestonePhotoRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('milestone_id')) {
+      context.handle(
+        _milestoneIdMeta,
+        milestoneId.isAcceptableOrUnknown(
+          data['milestone_id']!,
+          _milestoneIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_milestoneIdMeta);
+    }
+    if (data.containsKey('photo_id')) {
+      context.handle(
+        _photoIdMeta,
+        photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_photoIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {milestoneId, photoId};
+  @override
+  MilestonePhotoRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MilestonePhotoRow(
+      milestoneId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}milestone_id'],
+      )!,
+      photoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_id'],
+      )!,
+    );
+  }
+
+  @override
+  $MilestonePhotosTable createAlias(String alias) {
+    return $MilestonePhotosTable(attachedDatabase, alias);
+  }
+}
+
+class MilestonePhotoRow extends DataClass
+    implements Insertable<MilestonePhotoRow> {
+  final String milestoneId;
+  final String photoId;
+  const MilestonePhotoRow({required this.milestoneId, required this.photoId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['milestone_id'] = Variable<String>(milestoneId);
+    map['photo_id'] = Variable<String>(photoId);
+    return map;
+  }
+
+  MilestonePhotosCompanion toCompanion(bool nullToAbsent) {
+    return MilestonePhotosCompanion(
+      milestoneId: Value(milestoneId),
+      photoId: Value(photoId),
+    );
+  }
+
+  factory MilestonePhotoRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MilestonePhotoRow(
+      milestoneId: serializer.fromJson<String>(json['milestoneId']),
+      photoId: serializer.fromJson<String>(json['photoId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'milestoneId': serializer.toJson<String>(milestoneId),
+      'photoId': serializer.toJson<String>(photoId),
+    };
+  }
+
+  MilestonePhotoRow copyWith({String? milestoneId, String? photoId}) =>
+      MilestonePhotoRow(
+        milestoneId: milestoneId ?? this.milestoneId,
+        photoId: photoId ?? this.photoId,
+      );
+  MilestonePhotoRow copyWithCompanion(MilestonePhotosCompanion data) {
+    return MilestonePhotoRow(
+      milestoneId: data.milestoneId.present
+          ? data.milestoneId.value
+          : this.milestoneId,
+      photoId: data.photoId.present ? data.photoId.value : this.photoId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MilestonePhotoRow(')
+          ..write('milestoneId: $milestoneId, ')
+          ..write('photoId: $photoId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(milestoneId, photoId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MilestonePhotoRow &&
+          other.milestoneId == this.milestoneId &&
+          other.photoId == this.photoId);
+}
+
+class MilestonePhotosCompanion extends UpdateCompanion<MilestonePhotoRow> {
+  final Value<String> milestoneId;
+  final Value<String> photoId;
+  final Value<int> rowid;
+  const MilestonePhotosCompanion({
+    this.milestoneId = const Value.absent(),
+    this.photoId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MilestonePhotosCompanion.insert({
+    required String milestoneId,
+    required String photoId,
+    this.rowid = const Value.absent(),
+  }) : milestoneId = Value(milestoneId),
+       photoId = Value(photoId);
+  static Insertable<MilestonePhotoRow> custom({
+    Expression<String>? milestoneId,
+    Expression<String>? photoId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (milestoneId != null) 'milestone_id': milestoneId,
+      if (photoId != null) 'photo_id': photoId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MilestonePhotosCompanion copyWith({
+    Value<String>? milestoneId,
+    Value<String>? photoId,
+    Value<int>? rowid,
+  }) {
+    return MilestonePhotosCompanion(
+      milestoneId: milestoneId ?? this.milestoneId,
+      photoId: photoId ?? this.photoId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (milestoneId.present) {
+      map['milestone_id'] = Variable<String>(milestoneId.value);
+    }
+    if (photoId.present) {
+      map['photo_id'] = Variable<String>(photoId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MilestonePhotosCompanion(')
+          ..write('milestoneId: $milestoneId, ')
+          ..write('photoId: $photoId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6472,9 +7011,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ImportJobPhotosTable importJobPhotos = $ImportJobPhotosTable(
     this,
   );
+  late final $JourneyMilestonesTable journeyMilestones =
+      $JourneyMilestonesTable(this);
+  late final $MilestonePhotosTable milestonePhotos = $MilestonePhotosTable(
+    this,
+  );
   late final Index importJobPhotosJobPos = Index(
     'import_job_photos_job_pos',
     'CREATE INDEX import_job_photos_job_pos ON import_job_photos (job_id, position)',
+  );
+  late final Index journeyMilestonesScope = Index(
+    'journey_milestones_scope',
+    'CREATE INDEX journey_milestones_scope ON journey_milestones (journey_id, member_id)',
+  );
+  late final Index milestonePhotosPhoto = Index(
+    'milestone_photos_photo',
+    'CREATE INDEX milestone_photos_photo ON milestone_photos (photo_id)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -6491,8 +7043,29 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncCursor,
     importJobs,
     importJobPhotos,
+    journeyMilestones,
+    milestonePhotos,
     importJobPhotosJobPos,
+    journeyMilestonesScope,
+    milestonePhotosPhoto,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'journeys',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('journey_milestones', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'journey_milestones',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('milestone_photos', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
@@ -6785,6 +7358,32 @@ typedef $$JourneysTableUpdateCompanionBuilder = JourneysCompanion Function({
   Value<int> rowid,
 });
 
+final class $$JourneysTableReferences
+    extends BaseReferences<_$AppDatabase, $JourneysTable, JourneyRow> {
+  $$JourneysTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$JourneyMilestonesTable, List<JourneyMilestoneRow>>
+  _journeyMilestonesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.journeyMilestones,
+        aliasName: 'journeys__id__journey_milestones__journey_id',
+      );
+
+  $$JourneyMilestonesTableProcessedTableManager get journeyMilestonesRefs {
+    final manager = $$JourneyMilestonesTableTableManager(
+      $_db,
+      $_db.journeyMilestones,
+    ).filter((f) => f.journeyId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _journeyMilestonesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
 class $$JourneysTableFilterComposer
     extends Composer<_$AppDatabase, $JourneysTable> {
   $$JourneysTableFilterComposer({
@@ -6929,6 +7528,31 @@ class $$JourneysTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> journeyMilestonesRefs(
+    Expression<bool> Function($$JourneyMilestonesTableFilterComposer f) f,
+  ) {
+    final $$JourneyMilestonesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.journeyMilestones,
+      getReferencedColumn: (t) => t.journeyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JourneyMilestonesTableFilterComposer(
+            $db: $db,
+            $table: $db.journeyMilestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$JourneysTableOrderingComposer
@@ -7191,6 +7815,32 @@ class $$JourneysTableAnnotationComposer
 
   GeneratedColumn<String> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> journeyMilestonesRefs<T extends Object>(
+    Expression<T> Function($$JourneyMilestonesTableAnnotationComposer a) f,
+  ) {
+    final $$JourneyMilestonesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.journeyMilestones,
+          getReferencedColumn: (t) => t.journeyId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JourneyMilestonesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.journeyMilestones,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$JourneysTableTableManager
@@ -7204,12 +7854,9 @@ class $$JourneysTableTableManager
           $$JourneysTableAnnotationComposer,
           $$JourneysTableCreateCompanionBuilder,
           $$JourneysTableUpdateCompanionBuilder,
-          (
-            JourneyRow,
-            BaseReferences<_$AppDatabase, $JourneysTable, JourneyRow>,
-          ),
+          (JourneyRow, $$JourneysTableReferences),
           JourneyRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool journeyMilestonesRefs})
         > {
   $$JourneysTableTableManager(_$AppDatabase db, $JourneysTable table)
     : super(
@@ -7346,15 +7993,41 @@ class $$JourneysTableTableManager
               .map(
                 (e) => (
                   e.readTable<$JourneysTable, JourneyRow>(table),
-                  BaseReferences<_$AppDatabase, $JourneysTable, JourneyRow>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$JourneysTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({journeyMilestonesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (journeyMilestonesRefs) db.journeyMilestones,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (journeyMilestonesRefs)
+                    await $_getPrefetchedData<
+                      JourneyRow,
+                      $JourneysTable,
+                      JourneyMilestoneRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$JourneysTableReferences
+                          ._journeyMilestonesRefsTable(db),
+                      managerFromTypedResult: (p0) => $$JourneysTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).journeyMilestonesRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.journeyId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -7369,9 +8042,9 @@ typedef $$JourneysTableProcessedTableManager =
       $$JourneysTableAnnotationComposer,
       $$JourneysTableCreateCompanionBuilder,
       $$JourneysTableUpdateCompanionBuilder,
-      (JourneyRow, BaseReferences<_$AppDatabase, $JourneysTable, JourneyRow>),
+      (JourneyRow, $$JourneysTableReferences),
       JourneyRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool journeyMilestonesRefs})
     >;
 typedef $$MembershipsTableCreateCompanionBuilder =
     MembershipsCompanion Function({
@@ -9669,6 +10342,684 @@ typedef $$ImportJobPhotosTableProcessedTableManager =
       ImportJobPhotoRow,
       PrefetchHooks Function()
     >;
+typedef $$JourneyMilestonesTableCreateCompanionBuilder =
+    JourneyMilestonesCompanion Function({
+      required String id,
+      required String journeyId,
+      required String memberId,
+      required String name,
+      Value<int> rowid,
+    });
+typedef $$JourneyMilestonesTableUpdateCompanionBuilder =
+    JourneyMilestonesCompanion Function({
+      Value<String> id,
+      Value<String> journeyId,
+      Value<String> memberId,
+      Value<String> name,
+      Value<int> rowid,
+    });
+
+final class $$JourneyMilestonesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $JourneyMilestonesTable,
+          JourneyMilestoneRow
+        > {
+  $$JourneyMilestonesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $JourneysTable _journeyIdTable(_$AppDatabase db) =>
+      db.journeys.createAlias('journey_milestones__journey_id__journeys__id');
+
+  $$JourneysTableProcessedTableManager get journeyId {
+    final $_column = $_itemColumn<String>('journey_id')!;
+
+    final manager = $$JourneysTableTableManager(
+      $_db,
+      $_db.journeys,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_journeyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$MilestonePhotosTable, List<MilestonePhotoRow>>
+  _milestonePhotosRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.milestonePhotos,
+    aliasName: 'journey_milestones__id__milestone_photos__milestone_id',
+  );
+
+  $$MilestonePhotosTableProcessedTableManager get milestonePhotosRefs {
+    final manager = $$MilestonePhotosTableTableManager(
+      $_db,
+      $_db.milestonePhotos,
+    ).filter((f) => f.milestoneId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _milestonePhotosRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$JourneyMilestonesTableFilterComposer
+    extends Composer<_$AppDatabase, $JourneyMilestonesTable> {
+  $$JourneyMilestonesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get memberId => $composableBuilder(
+    column: $table.memberId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$JourneysTableFilterComposer get journeyId {
+    final $$JourneysTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.journeyId,
+      referencedTable: $db.journeys,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JourneysTableFilterComposer(
+            $db: $db,
+            $table: $db.journeys,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> milestonePhotosRefs(
+    Expression<bool> Function($$MilestonePhotosTableFilterComposer f) f,
+  ) {
+    final $$MilestonePhotosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.milestonePhotos,
+      getReferencedColumn: (t) => t.milestoneId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MilestonePhotosTableFilterComposer(
+            $db: $db,
+            $table: $db.milestonePhotos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$JourneyMilestonesTableOrderingComposer
+    extends Composer<_$AppDatabase, $JourneyMilestonesTable> {
+  $$JourneyMilestonesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get memberId => $composableBuilder(
+    column: $table.memberId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$JourneysTableOrderingComposer get journeyId {
+    final $$JourneysTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.journeyId,
+      referencedTable: $db.journeys,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JourneysTableOrderingComposer(
+            $db: $db,
+            $table: $db.journeys,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JourneyMilestonesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $JourneyMilestonesTable> {
+  $$JourneyMilestonesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get memberId =>
+      $composableBuilder(column: $table.memberId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  $$JourneysTableAnnotationComposer get journeyId {
+    final $$JourneysTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.journeyId,
+      referencedTable: $db.journeys,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JourneysTableAnnotationComposer(
+            $db: $db,
+            $table: $db.journeys,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> milestonePhotosRefs<T extends Object>(
+    Expression<T> Function($$MilestonePhotosTableAnnotationComposer a) f,
+  ) {
+    final $$MilestonePhotosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.milestonePhotos,
+      getReferencedColumn: (t) => t.milestoneId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MilestonePhotosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.milestonePhotos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$JourneyMilestonesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $JourneyMilestonesTable,
+          JourneyMilestoneRow,
+          $$JourneyMilestonesTableFilterComposer,
+          $$JourneyMilestonesTableOrderingComposer,
+          $$JourneyMilestonesTableAnnotationComposer,
+          $$JourneyMilestonesTableCreateCompanionBuilder,
+          $$JourneyMilestonesTableUpdateCompanionBuilder,
+          (JourneyMilestoneRow, $$JourneyMilestonesTableReferences),
+          JourneyMilestoneRow,
+          PrefetchHooks Function({bool journeyId, bool milestonePhotosRefs})
+        > {
+  $$JourneyMilestonesTableTableManager(
+    _$AppDatabase db,
+    $JourneyMilestonesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JourneyMilestonesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JourneyMilestonesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$JourneyMilestonesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> journeyId = const Value.absent(),
+                Value<String> memberId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JourneyMilestonesCompanion(
+                id: id,
+                journeyId: journeyId,
+                memberId: memberId,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String journeyId,
+                required String memberId,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => JourneyMilestonesCompanion.insert(
+                id: id,
+                journeyId: journeyId,
+                memberId: memberId,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$JourneyMilestonesTable, JourneyMilestoneRow>(
+                    table,
+                  ),
+                  $$JourneyMilestonesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({journeyId = false, milestonePhotosRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (milestonePhotosRefs) db.milestonePhotos,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (journeyId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.journeyId,
+                            referencedTable: $$JourneyMilestonesTableReferences
+                                ._journeyIdTable(db),
+                            referencedColumn: $$JourneyMilestonesTableReferences
+                                ._journeyIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (milestonePhotosRefs)
+                        await $_getPrefetchedData<
+                          JourneyMilestoneRow,
+                          $JourneyMilestonesTable,
+                          MilestonePhotoRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$JourneyMilestonesTableReferences
+                              ._milestonePhotosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$JourneyMilestonesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).milestonePhotosRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.milestoneId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$JourneyMilestonesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JourneyMilestonesTable,
+      JourneyMilestoneRow,
+      $$JourneyMilestonesTableFilterComposer,
+      $$JourneyMilestonesTableOrderingComposer,
+      $$JourneyMilestonesTableAnnotationComposer,
+      $$JourneyMilestonesTableCreateCompanionBuilder,
+      $$JourneyMilestonesTableUpdateCompanionBuilder,
+      (JourneyMilestoneRow, $$JourneyMilestonesTableReferences),
+      JourneyMilestoneRow,
+      PrefetchHooks Function({bool journeyId, bool milestonePhotosRefs})
+    >;
+typedef $$MilestonePhotosTableCreateCompanionBuilder =
+    MilestonePhotosCompanion Function({
+      required String milestoneId,
+      required String photoId,
+      Value<int> rowid,
+    });
+typedef $$MilestonePhotosTableUpdateCompanionBuilder =
+    MilestonePhotosCompanion Function({
+      Value<String> milestoneId,
+      Value<String> photoId,
+      Value<int> rowid,
+    });
+
+final class $$MilestonePhotosTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $MilestonePhotosTable,
+          MilestonePhotoRow
+        > {
+  $$MilestonePhotosTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $JourneyMilestonesTable _milestoneIdTable(_$AppDatabase db) => db
+      .journeyMilestones
+      .createAlias('milestone_photos__milestone_id__journey_milestones__id');
+
+  $$JourneyMilestonesTableProcessedTableManager get milestoneId {
+    final $_column = $_itemColumn<String>('milestone_id')!;
+
+    final manager = $$JourneyMilestonesTableTableManager(
+      $_db,
+      $_db.journeyMilestones,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_milestoneIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MilestonePhotosTableFilterComposer
+    extends Composer<_$AppDatabase, $MilestonePhotosTable> {
+  $$MilestonePhotosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$JourneyMilestonesTableFilterComposer get milestoneId {
+    final $$JourneyMilestonesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.milestoneId,
+      referencedTable: $db.journeyMilestones,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JourneyMilestonesTableFilterComposer(
+            $db: $db,
+            $table: $db.journeyMilestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MilestonePhotosTableOrderingComposer
+    extends Composer<_$AppDatabase, $MilestonePhotosTable> {
+  $$MilestonePhotosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get photoId => $composableBuilder(
+    column: $table.photoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$JourneyMilestonesTableOrderingComposer get milestoneId {
+    final $$JourneyMilestonesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.milestoneId,
+      referencedTable: $db.journeyMilestones,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JourneyMilestonesTableOrderingComposer(
+            $db: $db,
+            $table: $db.journeyMilestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MilestonePhotosTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MilestonePhotosTable> {
+  $$MilestonePhotosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get photoId =>
+      $composableBuilder(column: $table.photoId, builder: (column) => column);
+
+  $$JourneyMilestonesTableAnnotationComposer get milestoneId {
+    final $$JourneyMilestonesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.milestoneId,
+          referencedTable: $db.journeyMilestones,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JourneyMilestonesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.journeyMilestones,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$MilestonePhotosTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MilestonePhotosTable,
+          MilestonePhotoRow,
+          $$MilestonePhotosTableFilterComposer,
+          $$MilestonePhotosTableOrderingComposer,
+          $$MilestonePhotosTableAnnotationComposer,
+          $$MilestonePhotosTableCreateCompanionBuilder,
+          $$MilestonePhotosTableUpdateCompanionBuilder,
+          (MilestonePhotoRow, $$MilestonePhotosTableReferences),
+          MilestonePhotoRow,
+          PrefetchHooks Function({bool milestoneId})
+        > {
+  $$MilestonePhotosTableTableManager(
+    _$AppDatabase db,
+    $MilestonePhotosTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MilestonePhotosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MilestonePhotosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MilestonePhotosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> milestoneId = const Value.absent(),
+                Value<String> photoId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MilestonePhotosCompanion(
+                milestoneId: milestoneId,
+                photoId: photoId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String milestoneId,
+                required String photoId,
+                Value<int> rowid = const Value.absent(),
+              }) => MilestonePhotosCompanion.insert(
+                milestoneId: milestoneId,
+                photoId: photoId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MilestonePhotosTable, MilestonePhotoRow>(table),
+                  $$MilestonePhotosTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({milestoneId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (milestoneId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.milestoneId,
+                        referencedTable: $$MilestonePhotosTableReferences
+                            ._milestoneIdTable(db),
+                        referencedColumn: $$MilestonePhotosTableReferences
+                            ._milestoneIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MilestonePhotosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MilestonePhotosTable,
+      MilestonePhotoRow,
+      $$MilestonePhotosTableFilterComposer,
+      $$MilestonePhotosTableOrderingComposer,
+      $$MilestonePhotosTableAnnotationComposer,
+      $$MilestonePhotosTableCreateCompanionBuilder,
+      $$MilestonePhotosTableUpdateCompanionBuilder,
+      (MilestonePhotoRow, $$MilestonePhotosTableReferences),
+      MilestonePhotoRow,
+      PrefetchHooks Function({bool milestoneId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9693,4 +11044,8 @@ class $AppDatabaseManager {
       $$ImportJobsTableTableManager(_db, _db.importJobs);
   $$ImportJobPhotosTableTableManager get importJobPhotos =>
       $$ImportJobPhotosTableTableManager(_db, _db.importJobPhotos);
+  $$JourneyMilestonesTableTableManager get journeyMilestones =>
+      $$JourneyMilestonesTableTableManager(_db, _db.journeyMilestones);
+  $$MilestonePhotosTableTableManager get milestonePhotos =>
+      $$MilestonePhotosTableTableManager(_db, _db.milestonePhotos);
 }

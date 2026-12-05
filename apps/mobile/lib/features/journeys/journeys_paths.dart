@@ -25,6 +25,14 @@ abstract final class JourneysPaths {
 
   static String search(String journeyId) => '${home(journeyId)}/search';
 
+  static String milestones(String journeyId, [String? milestoneId]) =>
+      '${home(journeyId)}/milestones${milestoneId == null ? '' : '/$milestoneId'}';
+
+  static String addToMilestone(String journeyId, String photoId) => Uri(
+    path: milestones(journeyId),
+    queryParameters: {'photo': photoId},
+  ).toString();
+
   /// Edit screen (Figma `JourneyEditScreen`): `/journey/<id>/edit`.
   static String edit(String journeyId) =>
       '${AppRoutes.journey(journeyId)}/edit';
