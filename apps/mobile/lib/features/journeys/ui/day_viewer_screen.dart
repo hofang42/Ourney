@@ -652,6 +652,47 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                           ),
                         ),
                       ),
+                    if (!checkIn.moderated &&
+                        membership?.isActive == true &&
+                        membership?.userId == checkIn.userId &&
+                        (me == checkIn.userId ||
+                            (me == null &&
+                                ref.watch(appConfigProvider).localOnly)))
+                      PositionedDirectional(
+                        start: UiSpace.sm,
+                        bottom: UiSpace.sm,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: UiCamera.bg.withValues(alpha: .55),
+                            borderRadius: BorderRadius.circular(
+                              UiRadius.capsule,
+                            ),
+                          ),
+                          child: Tooltip(
+                            message: l10n.journeys_photoPin,
+                            excludeFromSemantics: true,
+                            child: UiIconButton(
+                              key: const ValueKey('day-photo-pin'),
+                              glyph: const OurneyIcon(
+                                name: 'pin',
+                                color: UiCamera.onPhoto,
+                                flat: true,
+                              ),
+                              label: l10n.journeys_photoPin,
+                              onPressed: _decoded.contains(checkIn.id)
+                                  ? () => Navigator.of(context).push<void>(
+                                      MaterialPageRoute(
+                                        builder: (_) => PhotoPinScreen(
+                                          journeyId: journeyId,
+                                          photoId: checkIn.id,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      ),
                     PositionedDirectional(
                       end: UiSpace.sm,
                       bottom: UiSpace.sm,
@@ -724,20 +765,6 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
       children: [
         if (ownMetadata) ...[
           DayFacts(checkIn: checkIn, journey: journey),
-          if (!checkIn.moderated &&
-              membership?.isActive == true &&
-              membership?.userId == checkIn.userId &&
-              (me == checkIn.userId ||
-                  (me == null && ref.watch(appConfigProvider).localOnly)))
-            UiButton.ghost(
-              label: l10n.journeys_photoPin,
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      PhotoPinScreen(journeyId: journeyId, photoId: checkIn.id),
-                ),
-              ),
-            ),
           DayCaptionSlot(
             caption: checkIn.caption,
             onEdit: canEditCaption ? editCaption : null,

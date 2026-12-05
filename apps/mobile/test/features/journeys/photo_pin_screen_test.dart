@@ -73,7 +73,8 @@ void main() {
         await t.pumpAndSettle();
       }
 
-      await tap('Pin a photo detail');
+      await t.tap(find.bySemanticsLabel('Pin a photo detail'));
+      await t.pumpAndSettle();
       expect(find.bySemanticsLabel('Position from the left'), findsOneWidget);
       expect(find.bySemanticsLabel('Position from the top'), findsOneWidget);
       final image = find.byKey(const ValueKey('pin-image'));
