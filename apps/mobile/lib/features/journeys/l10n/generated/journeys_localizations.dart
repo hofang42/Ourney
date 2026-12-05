@@ -2252,6 +2252,36 @@ abstract class JourneysL10n {
   /// **'Bìa album trên máy này'**
   String get journeys_albumCoverPreview;
 
+  /// No description provided for @journeys_captureCadence.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhịp chụp'**
+  String get journeys_captureCadence;
+
+  /// No description provided for @journeys_dailyCadence.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hằng ngày'**
+  String get journeys_dailyCadence;
+
+  /// No description provided for @journeys_whenProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khi có tiến triển'**
+  String get journeys_whenProgress;
+
+  /// No description provided for @journeys_lastCaptureDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần chụp gần nhất: {date}'**
+  String journeys_lastCaptureDate(String date);
+
+  /// No description provided for @journeys_progressAddPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm ảnh cho {title}'**
+  String journeys_progressAddPhoto(String title);
+
   /// No description provided for @journeys_albumCoverAuto.
   ///
   /// In vi, this message translates to:

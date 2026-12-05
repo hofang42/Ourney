@@ -66,7 +66,8 @@ void main() {
       kind: 'group',
       visibility: 'group',
       inviteCode: 'ABCD1234',
-    )..['template_id'] = 'english_daily';
+    )..['template_id'] = 'english_daily'
+      ..['dna'] = {'cadence': 'progress', 'goal': 'ielts'};
     await db.into(db.journeys).insert(journeyFromRemote(row));
     final j = journeyFromRow(await db.select(db.journeys).getSingle());
     expect(j.kind, JourneyKind.group);
@@ -75,6 +76,8 @@ void main() {
     expect(j.startDate, const LocalDate(2026, 10, 10));
     expect(j.endDate, const LocalDate(2026, 11, 8));
     expect(j.inviteCode, 'ABCD1234');
+    expect(j.whenProgress, isTrue);
+    expect(j.dna?['goal'], 'ielts');
   });
 
   test('unknown enum wire values are rejected', () {

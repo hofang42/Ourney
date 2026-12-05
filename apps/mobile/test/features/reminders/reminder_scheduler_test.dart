@@ -173,6 +173,45 @@ void main() {
       },
     );
 
+    test(
+      'changing cadence replaces pending reminders for just that journey',
+      () async {
+        final daily = reminderJourney(id: 'daily');
+        final site = reminderJourney(id: 'site');
+        final h = await reminderHarness(
+          gateway: FakeNotificationGateway(granted: true),
+          journeys: [site, daily],
+          prefs: {...reminderOn(site.id), ...reminderOn(daily.id)},
+        );
+        addTearDown(h.container.dispose);
+        for (final j in [site, daily]) {
+          h.checkIns.byJourney[j.id] = [
+            reminderCheckIn(j.id, today.addDays(-1)),
+          ];
+        }
+        final scheduler = h.container.read(reminderSchedulerProvider);
+        await scheduler.reschedule();
+        List<DateTime> times(String id) => [
+          for (final request in h.gateway.scheduled.values)
+            if (request.payload == id) request.fireAt,
+        ]..sort();
+        final originalSite = times(site.id);
+        final originalDaily = times(daily.id);
+        expect(originalSite, contains(DateTime.utc(2026, 10, 16, 14)));
+        h.journeys.journeys = [
+          site.copyWith(dna: {'cadence': 'progress'}),
+          daily,
+        ];
+        await scheduler.reschedule();
+        expect(times(site.id), isEmpty);
+        expect(times(daily.id), originalDaily);
+        h.journeys.journeys = [site, daily];
+        await scheduler.reschedule();
+        expect(times(site.id), originalSite);
+        expect(times(daily.id), originalDaily);
+      },
+    );
+
     test('a check-in today removes today and adds tomorrow\'s alert', () async {
       final gateway = FakeNotificationGateway(granted: true);
       final h = await reminderHarness(

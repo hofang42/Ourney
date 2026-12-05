@@ -172,6 +172,63 @@ class JourneyRow extends ConsumerWidget {
         unawaited(checkInNow(context, ref, journey.id));
       }
 
+      final leading = cover == null
+          ? null
+          : SizedBox(
+              width: 38,
+              child: AspectRatio(
+                aspectRatio: 3 / 4,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(UiRadius.thumb),
+                  child: JourneyPhoto(
+                    key: ValueKey('active-cover-${journey.id}'),
+                    checkIn: cover.photo,
+                    alignment: cover.alignment,
+                    cacheWidth: (38 * dpr).ceil(),
+                    fallback: Center(
+                      child: UiTypeBadge(type: typeId, size: 38),
+                    ),
+                  ),
+                ),
+              ),
+            );
+      if (journey.whenProgress) {
+        final lastDate = latest == null
+            ? null
+            : MaterialLocalizations.of(context)
+                  .formatShortDate(displayDate(latest.localDate));
+        return Padding(
+          padding: const EdgeInsets.only(bottom: UiSpace.md),
+          child: UiRow(
+            key: ValueKey('journey-card-${journey.id}'),
+            sticker: true,
+            title: journey.title,
+            leading: leading ?? UiTypeBadge(type: typeId, size: 38),
+            subtitle: Text(
+              [
+                l10n.journeys_whenProgress,
+                ?since,
+                if (progress != null)
+                  l10n.journeys_timelinePhotoCount(progress.allCheckIns.length),
+                if (lastDate != null) l10n.journeys_lastCaptureDate(lastDate),
+              ].join(' · '),
+            ),
+            meta: Text(privacy.label(l10n)),
+            trailing: UiIconButton(
+              key: ValueKey('add-progress-photo-${journey.id}'),
+              glyph: const OurneyIcon(name: 'camera', size: 24),
+              label: [
+                l10n.journeys_progressAddPhoto(journey.title),
+                ?since,
+              ].join(', '),
+              onPressed: snap,
+            ),
+            showChevron: false,
+            onPressed: open,
+          ),
+        );
+      }
+
       return Padding(
         padding: const EdgeInsets.only(bottom: UiSpace.md),
         child: LayoutBuilder(
@@ -191,26 +248,7 @@ class JourneyRow extends ConsumerWidget {
             return UiJourneyStripRow(
               key: ValueKey('journey-card-${journey.id}'),
               badge: typeId,
-              leading: cover == null
-                  ? null
-                  : SizedBox(
-                      width: 38,
-                      child: AspectRatio(
-                        aspectRatio: 3 / 4,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(UiRadius.thumb),
-                          child: JourneyPhoto(
-                            key: ValueKey('active-cover-${journey.id}'),
-                            checkIn: cover.photo,
-                            alignment: cover.alignment,
-                            cacheWidth: (38 * dpr).ceil(),
-                            fallback: Center(
-                              child: UiTypeBadge(type: typeId, size: 38),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+              leading: leading,
               title: journey.title,
               startDateLabel: since,
               meta: [subtitle, privacy.label(l10n)].join(' · '),

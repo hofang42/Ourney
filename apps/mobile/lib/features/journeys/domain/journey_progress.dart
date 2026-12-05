@@ -209,7 +209,8 @@ class JourneyProgress {
   bool get checkedInToday => checkInsByDate.containsKey(today);
 
   bool get showStreak =>
-      journey.origin != JourneyOrigin.imported || summary.best > 0;
+      !journey.whenProgress &&
+      (journey.origin != JourneyOrigin.imported || summary.best > 0);
 
   final LocalDate? retoldThrough;
 

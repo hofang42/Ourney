@@ -5,14 +5,17 @@ import 'package:ourney_core/ourney_core.dart';
 import '../../../../../ui/ui.dart';
 import '../../../domain/journey_form.dart';
 import '../../../l10n/generated/journeys_localizations.dart';
+import '../capture_cadence_picker.dart';
 import '../create_type_option.dart';
 import '../create_widgets.dart';
 import 'step_parts.dart';
 
-/// Step 4: duration, start date calendar, and visibility.
+/// Step 4: duration, capture cadence, start date calendar, and visibility.
 class CreateRhythmStep extends StatelessWidget {
   const CreateRhythmStep({
     required this.form,
+    required this.whenProgress,
+    required this.onCadenceChanged,
     required this.who,
     required this.localOnly,
     required this.showErrors,
@@ -25,6 +28,8 @@ class CreateRhythmStep extends StatelessWidget {
   });
 
   final JourneyForm form;
+  final bool whenProgress;
+  final ValueChanged<bool> onCadenceChanged;
   final CreateWho who;
   final bool localOnly;
   final bool showErrors;
@@ -91,6 +96,11 @@ class CreateRhythmStep extends StatelessWidget {
             final n = int.tryParse(v);
             f.durationDays = n ?? (f.allowOpenEnded ? null : 0);
           }),
+        ),
+        StepLabel(l10n.journeys_captureCadence),
+        CaptureCadencePicker(
+          whenProgress: whenProgress,
+          onChanged: onCadenceChanged,
         ),
         StepLabel(l10n.journeys_fieldStartDate),
         CreateCalendar(

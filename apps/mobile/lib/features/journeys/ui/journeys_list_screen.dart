@@ -682,11 +682,12 @@ class _HubBody extends ConsumerWidget {
         now: now,
       );
     }
+    final daily = buckets.active.where((j) => !j.whenProgress).toList();
     final pending = [
-      for (final j in buckets.active)
+      for (final j in daily)
         if (progress[j.id] case final p? when !p.checkedInToday) p,
     ];
-    final known = progress.length == buckets.active.length;
+    final known = daily.every((j) => progress.containsKey(j.id));
     final activeId =
         ref.watch(activeJourneyProvider).value?.id ??
         ref.watch(activeJourneyIdProvider);
@@ -696,12 +697,11 @@ class _HubBody extends ConsumerWidget {
             (p) => p.journey.id == activeId,
             orElse: () => pending.first,
           );
-    final allDone = known && buckets.active.isNotEmpty && pending.isEmpty;
+    final allDone = known && daily.isNotEmpty && pending.isEmpty;
     final online = !ref.watch(appConfigProvider).localOnly;
-    final bestStreak = progress.values.fold<int>(
-      0,
-      (m, p) => p.summary.current > m ? p.summary.current : m,
-    );
+    final bestStreak = progress.values
+        .where((p) => !p.journey.whenProgress)
+        .fold<int>(0, (m, p) => p.summary.current > m ? p.summary.current : m);
     final cumulativeDays = <LocalDate>{
       for (final p in progress.values)
         for (final d in p.checkInsByDate.keys)
@@ -752,43 +752,47 @@ class _HubBody extends ConsumerWidget {
         ),
         const _HubNotices(),
         const SizedBox(height: UiSpace.sm),
-        UiStaggerItem(
-          index: 0,
-          enabled: staggeredIds.contains('hero'),
-          child: Builder(
-            builder: (context) {
-              final heroLoading = buckets.active.isNotEmpty && !known;
-              final heroSubtitle = allDone
-                  ? l10n.journeys_allDonePrompt
-                  : buckets.active.isEmpty
-                  ? l10n.journeys_activeEmpty
-                  : heroLoading
-                  ? l10n.journeys_hubLoading
-                  : l10n.journeys_remainingToday(pending.length);
-              final cumulativeLabel = heroLoading || buckets.active.isEmpty
-                  ? null
-                  : l10n.journeys_hubDaysLogged(cumulativeDays);
-              final cleanHeroSubtitle = heroSubtitle.replaceAll(
-                RegExp(r'[.]+$'),
-                '',
-              );
-              return UiStreakHero(
-                key: const ValueKey('journeys-hub-hero'),
-                streak: bestStreak,
-                loading: heroLoading,
-                semanticLabel: heroLoading
-                    ? heroSubtitle
-                    : cumulativeLabel == null
-                    ? l10n.journeys_heroSemantics(bestStreak, cleanHeroSubtitle)
-                    : '$cumulativeLabel. '
-                          '${l10n.journeys_heroSemantics(bestStreak, cleanHeroSubtitle)}',
-                title: heroSubtitle,
-                subtitle: cumulativeLabel,
-                state: heroState,
-              );
-            },
+        if (daily.isNotEmpty || buckets.active.isEmpty)
+          UiStaggerItem(
+            index: 0,
+            enabled: staggeredIds.contains('hero'),
+            child: Builder(
+              builder: (context) {
+                final heroLoading = buckets.active.isNotEmpty && !known;
+                final heroSubtitle = allDone
+                    ? l10n.journeys_allDonePrompt
+                    : buckets.active.isEmpty
+                    ? l10n.journeys_activeEmpty
+                    : heroLoading
+                    ? l10n.journeys_hubLoading
+                    : l10n.journeys_remainingToday(pending.length);
+                final cumulativeLabel = heroLoading || buckets.active.isEmpty
+                    ? null
+                    : l10n.journeys_hubDaysLogged(cumulativeDays);
+                final cleanHeroSubtitle = heroSubtitle.replaceAll(
+                  RegExp(r'[.]+$'),
+                  '',
+                );
+                return UiStreakHero(
+                  key: const ValueKey('journeys-hub-hero'),
+                  streak: bestStreak,
+                  loading: heroLoading,
+                  semanticLabel: heroLoading
+                      ? heroSubtitle
+                      : cumulativeLabel == null
+                      ? l10n.journeys_heroSemantics(
+                          bestStreak,
+                          cleanHeroSubtitle,
+                        )
+                      : '$cumulativeLabel. '
+                            '${l10n.journeys_heroSemantics(bestStreak, cleanHeroSubtitle)}',
+                  title: heroSubtitle,
+                  subtitle: cumulativeLabel,
+                  state: heroState,
+                );
+              },
+            ),
           ),
-        ),
         const SizedBox(height: UiSpace.lg),
         if (next != null)
           UiStaggerItem(
@@ -800,7 +804,7 @@ class _HubBody extends ConsumerWidget {
           UiStaggerItem(
             index: 1,
             enabled: staggeredIds.contains('today-or-done'),
-            child: _AllDoneRow(count: buckets.active.length),
+            child: _AllDoneRow(count: daily.length),
           ),
         const SizedBox(height: UiSpace.xl),
         Wrap(

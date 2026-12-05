@@ -678,6 +678,9 @@ abstract final class WidgetSnapshotBuilder {
 
     for (final input in activeInputs) {
       final j = input.journey;
+      // The native daily widgets and Live Activities treat every listed
+      // journey as due today. Group albums can still appear in squad widgets.
+      if (j.whenProgress && j.kind != JourneyKind.group) continue;
       final membership = input.membership;
       final progress = JourneyProgress.compute(
         journey: j,
@@ -808,37 +811,39 @@ abstract final class WidgetSnapshotBuilder {
       final colorVariant = (j.color ?? 0).clamp(0, 2);
       final typeIcon = widgetTypeIconFor(j);
 
-      journeyItems.add(
-        WidgetJourneyItem(
-          id: j.id,
-          title: j.title,
-          kind: j.kind.wireName,
-          skinId: skinId,
-          colorVariant: colorVariant,
-          typeIcon: typeIcon,
-          timezone: zone.name,
-          utcOffsetMinutes: offsetMinutes,
-          pinned: isPinned,
-          dayNumber: progress.dayNumber,
-          totalDays: progress.totalDays,
-          currentStreak: summary.current,
-          bestStreak: summary.best,
-          showStreak: progress.showStreak,
-          streakCheckedInToday: input.myCheckIns.any(
-            (c) => c.localDate == today && countsTowardStreak(j, c),
+      if (!j.whenProgress) {
+        journeyItems.add(
+          WidgetJourneyItem(
+            id: j.id,
+            title: j.title,
+            kind: j.kind.wireName,
+            skinId: skinId,
+            colorVariant: colorVariant,
+            typeIcon: typeIcon,
+            timezone: zone.name,
+            utcOffsetMinutes: offsetMinutes,
+            pinned: isPinned,
+            dayNumber: progress.dayNumber,
+            totalDays: progress.totalDays,
+            currentStreak: summary.current,
+            bestStreak: summary.best,
+            showStreak: progress.showStreak,
+            streakCheckedInToday: input.myCheckIns.any(
+              (c) => c.localDate == today && countsTowardStreak(j, c),
+            ),
+            checkedInToday: progress.checkedInToday,
+            atRisk: summary.atRisk,
+            eveningCueAtUtc: eveningCueUtc.toIso8601String(),
+            streakAlertAtUtc: streakAlertUtc.toIso8601String(),
+            midnightRolloverUtc: midnightRolloverUtc.toIso8601String(),
+            reminderAtUtc: reminderAtUtc,
+            heroThumbFile: heroThumbFile,
+            heroThumbBlurred: heroThumbBlurred,
+            weekStrip: weekStrip,
+            isSensitive: WidgetPrivacyPolicy.isSensitiveMetricJourney(j),
           ),
-          checkedInToday: progress.checkedInToday,
-          atRisk: summary.atRisk,
-          eveningCueAtUtc: eveningCueUtc.toIso8601String(),
-          streakAlertAtUtc: streakAlertUtc.toIso8601String(),
-          midnightRolloverUtc: midnightRolloverUtc.toIso8601String(),
-          reminderAtUtc: reminderAtUtc,
-          heroThumbFile: heroThumbFile,
-          heroThumbBlurred: heroThumbBlurred,
-          weekStrip: weekStrip,
-          isSensitive: WidgetPrivacyPolicy.isSensitiveMetricJourney(j),
-        ),
-      );
+        );
+      }
 
       if (j.kind == JourneyKind.group) {
         final isCouple = isCoupleGroup(j);

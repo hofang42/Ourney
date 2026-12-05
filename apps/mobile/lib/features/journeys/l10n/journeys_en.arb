@@ -584,6 +584,25 @@
   "journeys_coverDown": "Show more of the bottom edge",
   "journeys_coverCenter": "Center the cover photo",
   "journeys_albumCoverPreview": "Album cover on this device",
+  "journeys_captureCadence": "Photo frequency",
+  "journeys_dailyCadence": "Daily",
+  "journeys_whenProgress": "When there’s progress",
+  "journeys_lastCaptureDate": "Last photo: {date}",
+  "journeys_progressAddPhoto": "Add a photo to {title}",
+  "@journeys_lastCaptureDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@journeys_progressAddPhoto": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "journeys_albumCoverAuto": "Reset to automatic cover",
   "journeys_albumCoverSelected": "Keep this cover",
   "journeys_edit_cover": "Cover",

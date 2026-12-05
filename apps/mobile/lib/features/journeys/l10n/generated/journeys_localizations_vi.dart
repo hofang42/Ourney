@@ -1223,6 +1223,25 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_albumCoverPreview => 'Bìa album trên máy này';
 
   @override
+  String get journeys_captureCadence => 'Nhịp chụp';
+
+  @override
+  String get journeys_dailyCadence => 'Hằng ngày';
+
+  @override
+  String get journeys_whenProgress => 'Khi có tiến triển';
+
+  @override
+  String journeys_lastCaptureDate(String date) {
+    return 'Lần chụp gần nhất: $date';
+  }
+
+  @override
+  String journeys_progressAddPhoto(String title) {
+    return 'Thêm ảnh cho $title';
+  }
+
+  @override
   String get journeys_albumCoverAuto => 'Đặt lại bìa tự động';
 
   @override
