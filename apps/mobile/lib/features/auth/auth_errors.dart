@@ -22,7 +22,7 @@ String authErrorMessage(AuthL10n l10n, Object error, AuthStep step) {
   if (code == OurneyErrorCode.rateLimited) return l10n.auth_errorRateLimited;
   if (code == OurneyErrorCode.offline) return l10n.auth_errorOffline;
   if (step == AuthStep.resetConfirm) {
-    if (detail.contains('weak_password')) return l10n.auth_passwordShort;
+    if (detail.contains('weak_password')) return l10n.auth_passwordWeak;
     if (detail.contains('same_password')) return l10n.auth_errorSamePassword;
   }
   final badInput =

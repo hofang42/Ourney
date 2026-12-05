@@ -114,6 +114,9 @@ class AuthL10nEn extends AuthL10n {
   String get auth_newPasswordLabel => 'New password';
 
   @override
+  String get auth_passwordWeak => 'Try a longer, harder-to-guess passphrase.';
+
+  @override
   String get auth_passwordShort => 'Use at least 8 characters.';
 
   @override
