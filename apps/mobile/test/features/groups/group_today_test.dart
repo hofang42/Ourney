@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/features/groups/ui/group_safety_hooks.dart';
@@ -14,6 +16,7 @@ Future<GroupsHarness> _pump(
   WidgetTester tester, {
   JourneyStatus status = JourneyStatus.active,
   Set<String> blocked = const {},
+  FakeGroupRepository? groups,
   List<Reaction> reactions = const [],
   GroupSafetyHooks hooks = const GroupSafetyHooks(),
 }) {
@@ -35,17 +38,19 @@ Future<GroupsHarness> _pump(
     ]),
     safety: FakeSafetyRepository(blocked),
     hooks: hooks,
-    groups: FakeGroupRepository(
-      today: {
-        'g1': [
-          memberToday(me, 'Minh', role: MemberRole.owner, streak: 0),
-          memberToday('u2', 'Ann', today: annToday, streak: 5),
-          memberToday('u3', 'Bao', streak: 0),
-          memberToday('u4', 'Blocky', streak: 2),
-        ],
-      },
-      reactions: {annToday.id: reactions},
-    ),
+    groups:
+        groups ??
+        FakeGroupRepository(
+          today: {
+            'g1': [
+              memberToday(me, 'Minh', role: MemberRole.owner, streak: 0),
+              memberToday('u2', 'Ann', today: annToday, streak: 5),
+              memberToday('u3', 'Bao', streak: 0),
+              memberToday('u4', 'Blocky', streak: 2),
+            ],
+          },
+          reactions: {annToday.id: reactions},
+        ),
   );
 }
 
@@ -94,6 +99,63 @@ void main() {
       expect(find.byKey(const ValueKey('group-member-photo-u3')), findsOne);
       expect(find.textContaining('Latest: '), findsNWidgets(3));
     });
+
+    testWidgets(
+      'wall pull waits for the fresh roster; offline retry preserves the last wall',
+      (tester) async {
+        final initial = [memberToday(me, 'Minh')];
+        final repo = _DelayedWall(initial);
+        await _pump(tester, groups: repo);
+        final refresh = tester
+            .widget<UiRefreshScaffold>(
+              find
+                  .ancestor(
+                    of: find.byKey(const ValueKey('group-today')),
+                    matching: find.byType(UiRefreshScaffold),
+                  )
+                  .first,
+            )
+            .onRefresh;
+        final slow = Completer<List<MemberToday>>();
+        repo.nextRead = slow;
+        var finished = false;
+        final first = refresh().then((_) => finished = true);
+        final second = refresh();
+        await tester.pump();
+        expect(finished, isFalse);
+        expect(find.byKey(ValueKey('group-member-$me')), findsOneWidget);
+        slow.completeError(const GroupException.of(OurneyErrorCode.offline));
+        await tester.pumpAndSettle();
+        await Future.wait([first, second]);
+        expect(find.byKey(ValueKey('group-member-$me')), findsOneWidget);
+        final notice = find.byKey(const ValueKey('group-refresh-error'));
+        expect(notice, findsOneWidget);
+        final retry = Completer<List<MemberToday>>();
+        repo.nextRead = retry;
+        await tester.tap(
+          find.descendant(of: notice, matching: find.text('Retry')),
+        );
+        await tester.pump();
+        expect(repo.nextRead, isNull);
+        retry.complete([...initial, memberToday('u2', 'Ann')]);
+        await tester.pumpAndSettle();
+        expect(notice, findsNothing);
+        expect(find.byKey(const ValueKey('group-member-u2')), findsOneWidget);
+
+        // A permission failure must hide the old roster.
+        final denied = Completer<List<MemberToday>>();
+        repo.nextRead = denied;
+        final pending = refresh();
+        await tester.pump();
+        denied.completeError(
+          const GroupException.of(OurneyErrorCode.forbidden),
+        );
+        await tester.pumpAndSettle();
+        await pending;
+        expect(find.byKey(const ValueKey('group-not-member')), findsOneWidget);
+        expect(find.byKey(const ValueKey('group-member-u2')), findsNothing);
+      },
+    );
 
     testWidgets('blocked users are hidden, also right after blocking', (
       tester,
@@ -271,4 +333,17 @@ void main() {
       expect(find.text('This journey has ended.'), findsOneWidget);
     });
   });
+}
+
+class _DelayedWall extends FakeGroupRepository {
+  _DelayedWall(List<MemberToday> initial) : super(today: {'g1': initial});
+
+  Completer<List<MemberToday>>? nextRead;
+
+  @override
+  Stream<List<MemberToday>> watchToday(String journeyId) {
+    final read = nextRead;
+    nextRead = null;
+    return read?.future.asStream() ?? super.watchToday(journeyId);
+  }
 }

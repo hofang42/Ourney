@@ -455,14 +455,14 @@ abstract class GroupsL10n {
   /// No description provided for @groups_leaveOwnerNote.
   ///
   /// In vi, this message translates to:
-  /// **'Bạn là chủ nhóm: quyền chủ nhóm sẽ chuyển cho người tham gia sớm nhất.'**
+  /// **'Nếu còn thành viên đủ điều kiện, người tham gia sớm nhất sẽ trở thành chủ nhóm. Nếu không, hành trình sẽ được lưu trữ.'**
   String get groups_leaveOwnerNote;
 
-  /// No description provided for @groups_leaveAloneNote.
+  /// No description provided for @groups_wallRefreshError.
   ///
   /// In vi, this message translates to:
-  /// **'Bạn là thành viên duy nhất: hành trình sẽ được lưu trữ.'**
-  String get groups_leaveAloneNote;
+  /// **'Chưa cập nhật được tường nhóm. Bạn đang xem ảnh đã tải lần trước.'**
+  String get groups_wallRefreshError;
 
   /// No description provided for @groups_leftDone.
   ///

@@ -117,6 +117,17 @@ class GroupTodayScreen extends ConsumerWidget {
     }
 
     final journey = journeyAsync.value;
+    final todayError = todayAsync.error;
+    final cause = todayError == null ? null : rootError(todayError);
+    final staleWall =
+        todayAsync.hasValue &&
+        cause is OurneyException &&
+        {
+          OurneyErrorCode.offline,
+          OurneyErrorCode.unavailable,
+          OurneyErrorCode.internal,
+          OurneyErrorCode.rateLimited,
+        }.contains(cause.error);
     Widget? state;
     if (journeyAsync.hasValue && journey == null) {
       state = UiEmptyState(
@@ -126,7 +137,7 @@ class GroupTodayScreen extends ConsumerWidget {
         actionLabel: l10n.groups_title,
         onAction: () => context.go(AppRoutes.groups),
       );
-    } else if (todayAsync.hasError || journeyAsync.hasError) {
+    } else if (journeyAsync.hasError || (todayAsync.hasError && !staleWall)) {
       final e = rootError(firstError!);
       final forbidden =
           e is OurneyException && e.error == OurneyErrorCode.forbidden;
@@ -183,6 +194,7 @@ class GroupTodayScreen extends ConsumerWidget {
             view: view,
             perms: perms,
             style: style,
+            staleWall: staleWall,
             backLabel: backLabel,
             skinId: uiSkinIdFor(personaSkinOf(journey)),
             now: ref.watch(journeysClockProvider).now(),
@@ -193,11 +205,21 @@ class GroupTodayScreen extends ConsumerWidget {
   }
 
   Future<void> _refresh(WidgetRef ref) async {
-    ref
-      ..invalidate(journeyByIdProvider(journeyId))
-      ..invalidate(groupTodayProvider(journeyId))
-      ..invalidate(groupCheckInsProvider(journeyId))
-      ..invalidate(myMembershipProvider(journeyId));
+    final wall = groupTodayProvider(journeyId);
+    try {
+      if (ref.read(wall).isLoading) {
+        await ref.read(wall.future);
+        return;
+      }
+      ref
+        ..invalidate(journeyByIdProvider(journeyId))
+        ..invalidate(groupCheckInsProvider(journeyId))
+        ..invalidate(myMembershipProvider(journeyId));
+      // This stream emits only after group_today returns from the server.
+      await ref.refresh(wall.future);
+    } on Object {
+      // The provider exposes the failure to the wall and its retry action.
+    }
   }
 
   Widget _wall(
@@ -207,6 +229,7 @@ class GroupTodayScreen extends ConsumerWidget {
     required GroupTodayView view,
     required GroupPermissions perms,
     required UiJourneyStyle style,
+    required bool staleWall,
     required String backLabel,
     required String skinId,
     required DateTime now,
@@ -258,6 +281,15 @@ class GroupTodayScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (staleWall) ...[
+                    UiBanner(
+                      key: const ValueKey('group-refresh-error'),
+                      message: l10n.groups_wallRefreshError,
+                      retryLabel: app.common_retry,
+                      onRetry: () => unawaited(_refresh(ref)),
+                    ),
+                    const SizedBox(height: UiSpace.md),
+                  ],
                   if (!perms.isActive) ...[
                     UiBanner(
                       key: const ValueKey('group-ended-banner'),
@@ -266,12 +298,7 @@ class GroupTodayScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: UiSpace.md),
                   ],
-                  _SkinWall(
-                    skinId: skinId,
-                    view: view,
-                    perms: perms,
-                    now: now,
-                  ),
+                  _SkinWall(skinId: skinId, view: view, perms: perms, now: now),
                 ],
               ),
             ),
@@ -534,10 +561,7 @@ Future<void> runGroupAction(
     case GroupAction.leave:
       final notes = [
         l10n.groups_leaveMessage,
-        if (perms.isAlone)
-          l10n.groups_leaveAloneNote
-        else if (perms.isOwner)
-          l10n.groups_leaveOwnerNote,
+        if (perms.isOwner) l10n.groups_leaveOwnerNote,
       ];
       final ok = await confirmGroupAction(
         context,

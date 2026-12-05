@@ -218,11 +218,11 @@ class GroupsL10nEn extends GroupsL10n {
 
   @override
   String get groups_leaveOwnerNote =>
-      'You\'re the owner: ownership passes to the member who joined earliest.';
+      'If an eligible member remains, ownership passes to the one who joined first. Otherwise, the journey will be archived.';
 
   @override
-  String get groups_leaveAloneNote =>
-      'You\'re the only member: the journey will be archived.';
+  String get groups_wallRefreshError =>
+      'Couldn’t update the wall. Showing the last loaded photos.';
 
   @override
   String get groups_leftDone => 'You left the squad.';
