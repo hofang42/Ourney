@@ -10,6 +10,36 @@ class JourneysL10nVi extends JourneysL10n {
   JourneysL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get journeys_photoPin => 'Ghim chi tiết ảnh';
+
+  @override
+  String get journeys_pinHint =>
+      'Chạm vào chi tiết trong ảnh hoặc chỉnh vị trí bên dưới. Ghim chỉ lưu trên thiết bị này.';
+
+  @override
+  String get journeys_pinLabel => 'Tên chi tiết';
+
+  @override
+  String get journeys_pinX => 'Vị trí từ mép trái';
+
+  @override
+  String get journeys_pinY => 'Vị trí từ mép trên';
+
+  @override
+  String get journeys_pinHide => 'Ẩn ghim';
+
+  @override
+  String get journeys_pinShow => 'Hiện ghim';
+
+  @override
+  String get journeys_pinRemove => 'Bỏ ghim';
+
+  @override
+  String journeys_pinPosition(int x, int y) {
+    return '$x% từ trái, $y% từ trên';
+  }
+
+  @override
   String get journeys_milestoneAddTo => 'Thêm vào mốc ảnh';
 
   @override

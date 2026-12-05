@@ -29,6 +29,7 @@ import 'journey_errors.dart';
 import 'journey_photo.dart';
 import 'journey_photo_comparison.dart';
 import 'journey_style.dart';
+import 'photo_pin_screen.dart';
 
 /// A day's photos, metadata and nearest openable check-ins.
 /// Couple journeys show each person's visible contribution on its own page.
@@ -723,6 +724,20 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
       children: [
         if (ownMetadata) ...[
           DayFacts(checkIn: checkIn, journey: journey),
+          if (!checkIn.moderated &&
+              membership?.isActive == true &&
+              membership?.userId == checkIn.userId &&
+              (me == checkIn.userId ||
+                  (me == null && ref.watch(appConfigProvider).localOnly)))
+            UiButton.ghost(
+              label: l10n.journeys_photoPin,
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      PhotoPinScreen(journeyId: journeyId, photoId: checkIn.id),
+                ),
+              ),
+            ),
           DayCaptionSlot(
             caption: checkIn.caption,
             onEdit: canEditCaption ? editCaption : null,

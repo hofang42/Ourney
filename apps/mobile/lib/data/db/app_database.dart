@@ -296,6 +296,19 @@ class MilestonePhotos extends Table {
   Set<Column> get primaryKey => {milestoneId, photoId};
 }
 
+/// One private marker per original photo. Deleting the photo removes its marker.
+@DataClassName('PhotoPinRow')
+class PhotoPins extends Table {
+  TextColumn get photoId =>
+      text().references(CheckIns, #id, onDelete: KeyAction.cascade)();
+  TextColumn get label => text()();
+  RealColumn get x => real()();
+  RealColumn get y => real()();
+
+  @override
+  Set<Column> get primaryKey => {photoId};
+}
+
 @DriftDatabase(
   tables: [
     Profiles,
@@ -310,13 +323,14 @@ class MilestonePhotos extends Table {
     ImportJobPhotos,
     JourneyMilestones,
     MilestonePhotos,
+    PhotoPins,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -432,6 +446,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(journeyMilestonesScope);
         await m.createIndex(milestonePhotosPhoto);
       }
+      if (from < 12) await m.createTable(photoPins);
     },
   );
 

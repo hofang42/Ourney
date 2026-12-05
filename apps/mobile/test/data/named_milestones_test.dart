@@ -249,6 +249,7 @@ void main() {
       final old = AppDatabase(NativeDatabase(file));
       await _journey(old, 'first');
       await _photo(old, 'existing');
+      await old.customStatement('DROP TABLE photo_pins');
       await old.customStatement('DROP TABLE milestone_photos');
       await old.customStatement('DROP TABLE journey_milestones');
       await old.customStatement('PRAGMA user_version = 10');
@@ -275,7 +276,7 @@ void main() {
             .data
             .values
             .single,
-        11,
+        reopened.schemaVersion,
       );
     },
   );
