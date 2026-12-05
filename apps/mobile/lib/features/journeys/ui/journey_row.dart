@@ -88,7 +88,7 @@ class JourneyRow extends ConsumerWidget {
 
   final Journey journey;
 
-  /// Adds "Since 12/10" so two journeys with one title can be told apart.
+  /// Adds the localized start date so two journeys with one title can be told apart.
   final bool showStartDate;
 
   @override
@@ -138,14 +138,8 @@ class JourneyRow extends ConsumerWidget {
       final typeLabel = journeyTypeLabel(l10n, typeId);
       final since = showStartDate
           ? l10n.journeys_listSince(
-              DateFormat.Md(Localizations.localeOf(context).toLanguageTag())
-                  .format(
-                    DateTime(
-                      journey.startDate.year,
-                      journey.startDate.month,
-                      journey.startDate.day,
-                    ),
-                  ),
+              DateFormat.yMd(Localizations.localeOf(context).toLanguageTag())
+                  .format(displayDate(journey.startDate)),
             )
           : null;
       final privacy = JourneyPrivacy(journey: journey);
@@ -218,7 +212,8 @@ class JourneyRow extends ConsumerWidget {
                       ),
                     ),
               title: journey.title,
-              meta: [subtitle, ?since, privacy.label(l10n)].join(' · '),
+              startDateLabel: since,
+              meta: [subtitle, privacy.label(l10n)].join(' · '),
               streak: streak,
               loading: progress == null,
               emptyHint: progress != null && days.isEmpty && !done
@@ -243,10 +238,10 @@ class JourneyRow extends ConsumerWidget {
                     ),
               semanticLabel: [
                 journey.title,
+                ?since,
                 subtitle,
                 if (streak != null) l10n.journeys_cardStreak(streak),
                 privacy.label(l10n),
-                ?since,
                 ?statusText,
                 if (progress != null && days.isNotEmpty)
                   l10n.journeys_stripSummary(
