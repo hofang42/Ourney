@@ -10,6 +10,9 @@ class ShareCardL10nVi extends ShareCardL10n {
   ShareCardL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get share_card_historyError => 'Chưa tải được lịch sử check-in.';
+
+  @override
   String get share_card_title => 'chia sẻ.';
 
   @override

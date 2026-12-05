@@ -736,7 +736,7 @@ void main() {
       // errors, never wrong-code.
       expect(
         fromGoTrue('weak_password', AuthStep.resetConfirm, '422'),
-        l10n.auth_passwordShort,
+        l10n.auth_passwordWeak,
       );
       expect(
         fromGoTrue('same_password', AuthStep.resetConfirm, '422'),

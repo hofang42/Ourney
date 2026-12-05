@@ -1,5 +1,6 @@
 {
   "@@locale": "vi",
+  "share_card_historyError": "Chưa tải được lịch sử check-in.",
   "share_card_title": "chia sẻ.",
   "@share_card_title": {
     "description": "Title of the share_card feature's main screen."

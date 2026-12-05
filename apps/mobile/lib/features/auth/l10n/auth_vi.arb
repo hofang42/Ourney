@@ -133,6 +133,7 @@
   "@auth_newPasswordLabel": {
     "description": "New password field label."
   },
+  "auth_passwordWeak": "Hãy thử một cụm mật khẩu dài hơn và khó đoán hơn.",
   "auth_passwordShort": "Mật khẩu cần ít nhất 8 ký tự.",
   "@auth_passwordShort": {
     "description": "Password validation error."

@@ -263,6 +263,14 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_archiveUndo => 'Undo';
 
   @override
+  String get journeys_shelfArchiveError => 'Could not load archived journeys.';
+
+  @override
+  String journeys_openAlbum(String title) {
+    return 'Open album $title';
+  }
+
+  @override
   String get journeys_archivedSection => 'Archived';
 
   @override
@@ -2041,7 +2049,7 @@ class JourneysL10nEn extends JourneysL10n {
   }
 
   @override
-  String get journeys_reactionsLoadError => 'Couldn?t load reactions';
+  String get journeys_reactionsLoadError => 'Could not load reactions';
 
   @override
   String get journeys_deadRetry => 'Retry';

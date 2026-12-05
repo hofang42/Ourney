@@ -74,6 +74,8 @@
   "journeys_archiveConfirmMessage": "The journey is hidden from your list. You can undo right after archiving.",
   "journeys_archived": "Journey archived",
   "journeys_archiveUndo": "Undo",
+  "journeys_shelfArchiveError": "Could not load archived journeys.",
+  "journeys_openAlbum": "Open album {title}",
   "journeys_archivedSection": "Archived",
   "journeys_unarchive": "Unarchive",
   "journeys_delete": "Delete journey",
@@ -1301,7 +1303,7 @@
     }
   },
   "journeys_deadUploads": "{count, plural, one{1 photo couldn't be sent} other{{count} photos couldn't be sent}}",
-  "journeys_reactionsLoadError": "Couldn?t load reactions",
+  "journeys_reactionsLoadError": "Could not load reactions",
   "journeys_deadRetry": "Retry",
   "journeys_deadDiscard": "Discard",
   "journeys_createSettingsNotSaved": "Some settings couldn't be saved",

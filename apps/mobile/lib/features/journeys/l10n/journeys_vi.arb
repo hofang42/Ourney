@@ -144,6 +144,9 @@
   "journeys_archiveConfirmMessage": "Hành trình sẽ được ẩn khỏi danh sách. Bạn có thể hoàn tác ngay sau khi lưu trữ.",
   "journeys_archived": "Đã lưu trữ hành trình",
   "journeys_archiveUndo": "Hoàn tác",
+  "journeys_shelfArchiveError": "Chưa tải được hành trình đã lưu trữ.",
+  "journeys_openAlbum": "Xem album {title}",
+  "@journeys_openAlbum": {"description": "Open an archived album without restoring it.", "placeholders": {"title": {"type": "String"}}},
   "journeys_archivedSection": "Đã lưu trữ",
   "journeys_unarchive": "Bỏ lưu trữ",
   "journeys_delete": "Xóa hành trình",
@@ -1805,7 +1808,7 @@
       }
     }
   },
-  "journeys_reactionsLoadError": "Ch?a t?i ???c c?m x?c",
+  "journeys_reactionsLoadError": "Chưa tải được cảm xúc",
   "journeys_deadRetry": "Gửi lại",
   "@journeys_deadRetry": {
     "description": "Retry the failed uploads."

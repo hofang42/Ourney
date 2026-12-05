@@ -323,6 +323,27 @@
   "@feedback_emptyMineBody": {
     "description": "Empty state body when My requests chip is active."
   },
+  "feedback_emptyMineCategoryTitle": "Đề xuất của bạn trong mục {category}",
+  "@feedback_emptyMineCategoryTitle": {
+    "description": "Heading for My requests when the selected category has no matches.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "feedback_emptyMineCategoryBody": "Không có đề xuất nào để hiển thị trong mục này.",
+  "@feedback_emptyMineCategoryBody": {
+    "description": "Empty category in My requests with no search text."
+  },
+  "feedback_clearCategory": "Bỏ lọc danh mục",
+  "@feedback_clearCategory": {
+    "description": "Action to remove only the category filter."
+  },
+  "feedback_emptyMineCached": "Không tìm thấy đề xuất phù hợp trong dữ liệu đã lưu trên thiết bị này.",
+  "@feedback_emptyMineCached": {
+    "description": "Empty My requests result based only on locally saved ideas."
+  },
   "feedback_emptySearchTitle": "không tìm thấy đề xuất trùng khớp.",
   "@feedback_emptySearchTitle": {
     "description": "Empty state title when search has no matches."

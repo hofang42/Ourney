@@ -513,6 +513,10 @@ class ProfileL10nEn extends ProfileL10n {
   String get profile_password_newLabel => 'New password';
 
   @override
+  String get profile_password_weakError =>
+      'Try a longer, harder-to-guess passphrase.';
+
+  @override
   String get profile_password_shortError => 'Use at least 8 characters.';
 
   @override

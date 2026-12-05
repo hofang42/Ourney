@@ -261,6 +261,15 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_archiveUndo => 'Hoàn tác';
 
   @override
+  String get journeys_shelfArchiveError =>
+      'Chưa tải được hành trình đã lưu trữ.';
+
+  @override
+  String journeys_openAlbum(String title) {
+    return 'Xem album $title';
+  }
+
+  @override
   String get journeys_archivedSection => 'Đã lưu trữ';
 
   @override
@@ -1877,7 +1886,7 @@ class JourneysL10nVi extends JourneysL10n {
   }
 
   @override
-  String get journeys_reactionsLoadError => 'Ch?a t?i ???c c?m x?c';
+  String get journeys_reactionsLoadError => 'Chưa tải được cảm xúc';
 
   @override
   String get journeys_deadRetry => 'Gửi lại';

@@ -8,6 +8,7 @@ import '../../../app/providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../../auth/auth_providers.dart';
+import '../../auth/otp_resend_timer.dart';
 import '../l10n/generated/profile_localizations.dart';
 import '../settings_providers.dart';
 
@@ -74,14 +75,16 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
   String? _error;
   String? _info;
   int _cooldown = 0;
-  Timer? _timer;
+  late final _resendTimer = OtpResendTimer(
+    (remaining) => setState(() => _cooldown = remaining),
+  );
   late final AuthRepository _auth = ref.read(authRepositoryProvider);
 
   bool get _isChange => widget.mode == PasswordSheetMode.change;
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _resendTimer.cancel();
     if (!_saved) {
       unawaited(_auth.cancelPasswordFlow());
     }
@@ -98,15 +101,7 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
     Navigator.of(context).pop(false);
   }
 
-  void _startCooldown() {
-    _timer?.cancel();
-    setState(() => _cooldown = PasswordSheet.resendCooldown);
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      setState(() => _cooldown--);
-      if (_cooldown <= 0) t.cancel();
-    });
-  }
+  void _startCooldown() => _resendTimer.start(PasswordSheet.resendCooldown);
 
   String _mapError(Object e, ProfileL10n l10n, {required bool isSend}) {
     final code = e is OurneyException ? e.error : OurneyErrorCode.unknown;
@@ -223,7 +218,7 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
       final errCode = e is OurneyException ? e.error : OurneyErrorCode.unknown;
       final detail = e is OurneyException ? (e.detail ?? '') : '';
       if (detail.contains('same_password')) {
-        _timer?.cancel();
+        _resendTimer.cancel();
         _rejectedSamePasswords.add(_newPassword.text);
         setState(() {
           _busy = false;
@@ -238,7 +233,7 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
         return;
       }
       if (detail.contains('weak_password')) {
-        _timer?.cancel();
+        _resendTimer.cancel();
         setState(() {
           _busy = false;
           _verifiedCode = code;
@@ -246,7 +241,7 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
           _stage = _Stage.password;
           _code.clear();
           _cooldown = 0;
-          _error = l10n.profile_password_shortError;
+          _error = l10n.profile_password_weakError;
         });
         unawaited(UiHaptics.reject());
         return;

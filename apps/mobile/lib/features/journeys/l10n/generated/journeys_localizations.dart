@@ -542,6 +542,18 @@ abstract class JourneysL10n {
   /// **'Hoàn tác'**
   String get journeys_archiveUndo;
 
+  /// No description provided for @journeys_shelfArchiveError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được hành trình đã lưu trữ.'**
+  String get journeys_shelfArchiveError;
+
+  /// Open an archived album without restoring it.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem album {title}'**
+  String journeys_openAlbum(String title);
+
   /// No description provided for @journeys_archivedSection.
   ///
   /// In vi, this message translates to:
@@ -3263,7 +3275,7 @@ abstract class JourneysL10n {
   /// No description provided for @journeys_reactionsLoadError.
   ///
   /// In vi, this message translates to:
-  /// **'Ch?a t?i ???c c?m x?c'**
+  /// **'Chưa tải được cảm xúc'**
   String get journeys_reactionsLoadError;
 
   /// Retry the failed uploads.

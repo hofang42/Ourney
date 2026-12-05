@@ -370,7 +370,6 @@ class _UiOtpFieldState extends State<UiOtpField> {
                     keyboardType: TextInputType.number,
                     autofillHints: const [AutofillHints.oneTimeCode],
                     textInputAction: TextInputAction.done,
-                    enableInteractiveSelection: false,
                     showCursor: false,
                     cursorColor: Colors.transparent,
                     style: const TextStyle(
