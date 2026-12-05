@@ -13,7 +13,7 @@ import 'package:ourney/features/reminders/data/notification_gateway.dart';
 import 'package:ourney/features/reminders/data/reminder_scheduler.dart';
 import 'package:ourney/features/reminders/data/reminder_settings.dart';
 import 'package:ourney/features/reminders/domain/reminder_plan.dart';
-import 'package:ourney/ui/ui.dart' show OurneyIcon, UiSwitchRow;
+import 'package:ourney/ui/ui.dart' show UiButton, OurneyIcon, UiSwitchRow;
 import 'package:ourney_core/ourney_core.dart';
 
 import '../reminders/reminders_fakes.dart' show FakeNotificationGateway;
@@ -295,6 +295,49 @@ void main() {
       expect(gateway.requests, 1);
       expect(_key('journey-edit'), findsNothing);
     });
+
+    for (final action in ['save', 'discard', 'keep', 'fail', 'invalid']) {
+      testWidgets('ending with a draft: $action', (tester) async {
+        final h = await _open(tester);
+        final original = h.journeys.journeys.first.title;
+        final title = action == 'invalid' ? '' : 'My first 30 walks';
+        await tester.enterText(_key('edit-name'), title);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(_key('edit-end'));
+        await tester.tap(_key('edit-end'));
+        await tester.pumpAndSettle();
+        if (action == 'invalid') {
+          expect(
+            tester.widget<UiButton>(_key('edit-save-and-end')).onPressed,
+            isNull,
+          );
+          expect(h.journeys.calls, isNot(contains('end:j1')));
+          return;
+        }
+        if (action == 'fail')
+          h.journeys.updateError = const OurneyException(
+            OurneyErrorCode.offline,
+          );
+        final button = switch (action) {
+          'discard' => 'edit-end-confirm',
+          'keep' => 'edit-end-keep',
+          _ => 'edit-save-and-end',
+        };
+        await tester.ensureVisible(_key(button));
+        await tester.tap(_key(button));
+        await tester.pumpAndSettle();
+        final journey = h.journeys.journeys.first;
+        if (action == 'save' || action == 'discard') {
+          expect(journey.status, JourneyStatus.ended);
+          expect(journey.title, action == 'save' ? title : original);
+          expect(h.location, JourneysPaths.wrapped(journey.id));
+        } else {
+          expect(journey.status, JourneyStatus.active);
+          expect(find.text(title), findsOneWidget);
+          expect(h.journeys.calls, isNot(contains('end:j1')));
+        }
+      });
+    }
 
     testWidgets('ending the journey drops its pending reminders (B-B8)', (
       tester,
