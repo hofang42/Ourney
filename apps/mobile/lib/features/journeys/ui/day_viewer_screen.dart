@@ -12,6 +12,7 @@ import 'package:ourney_core/ourney_core.dart';
 import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
 import '../../../data/group_daily_checkins_provider.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/ui/reaction_bar.dart';
@@ -59,6 +60,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
   PageController? _pages;
   final _scroll = ScrollController();
   int _page = 0;
+  final _photoByDate = <LocalDate, String>{};
   late LocalDate? _date = widget.date;
   final _ratios = <String, double>{};
   final _decoded = <String>{};
@@ -200,16 +202,21 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
 
   void _selectDate(LocalDate date) {
     if (date == _date) return;
-    final old = _pages;
     if (_scroll.hasClients) _scroll.jumpTo(0);
     setState(() {
       _date = date;
-      _pages = null;
+      _replacePages(null);
       _page = 0;
     });
-    // Detach the old PageView before disposing its controller.
-    WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
     unawaited(UiHaptics.selection());
+  }
+
+  void _replacePages(PageController? next) {
+    final old = _pages;
+    _pages = next;
+    if (old != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
   }
 
   void _resolvePhoto(CheckIn checkIn) {
@@ -298,11 +305,22 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
         : ownPhotos;
     final waiting = journey == null && journeyAsync.isLoading;
     final count = journey == null ? 0 : dayCheckIns.length;
-    if (count > 0 && _pages == null) {
-      _page = paired ? 0 : count - 1;
-      _pages = PageController(initialPage: _page);
+    if (count > 0 && date != null) {
+      final remembered = _photoByDate[date];
+      final position = dayCheckIns.indexWhere(
+        (photo) => photo.id == remembered,
+      );
+      final fallback = _pages == null ? (paired ? 0 : count - 1) : _page;
+      final next = position >= 0 ? position : fallback.clamp(0, count - 1);
+      if (_pages == null || next != _page) {
+        _replacePages(PageController(initialPage: next, keepPage: false));
+      }
+      _page = next;
+      _photoByDate[date] = dayCheckIns[next].id;
+    } else if (_pages != null) {
+      _replacePages(null);
     }
-    final index = count == 0 ? 0 : _page.clamp(0, count - 1);
+    final index = count == 0 ? 0 : _page;
     final checkIn = count == 0 ? null : dayCheckIns[index];
     if (checkIn != null) _resolvePhoto(checkIn);
     final ownMetadata = checkIn != null && (!paired || checkIn.userId == me);
@@ -384,7 +402,23 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
       final visible =
           state.value?.where((r) => !blocked.contains(r.userId)).isNotEmpty ??
           false;
-      if (!state.isLoading &&
+      if (state.hasError &&
+          !state.isLoading &&
+          checkIn.userId != me &&
+          !blocked.contains(checkIn.userId) &&
+          perms!.isActive) {
+        reactions = Column(
+          children: [
+            Text(l10n.journeys_reactionsLoadError),
+            UiButton.secondary(
+              key: const ValueKey('day-reactions-retry'),
+              label: AppLocalizations.of(context).common_retry,
+              onPressed: () =>
+                  ref.invalidate(groupReactionsProvider(checkIn.id)),
+            ),
+          ],
+        );
+      } else if (!state.isLoading &&
           !state.hasError &&
           (checkIn.userId != me || visible)) {
         reactions = Padding(
@@ -448,7 +482,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                   fit: StackFit.expand,
                   children: [
                     KeyedSubtree(
-                      key: ValueKey(date),
+                      key: ObjectKey(_pages),
                       child: PageView.builder(
                         key: const ValueKey('journey-day-pages'),
                         controller: _pages,
@@ -456,7 +490,12 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                         onPageChanged: (i) {
                           if (i != _page) {
                             unawaited(UiHaptics.selection());
-                            setState(() => _page = i);
+                            setState(() {
+                              _page = i;
+                              if (date != null) {
+                                _photoByDate[date] = dayCheckIns[i].id;
+                              }
+                            });
                           }
                         },
                         itemBuilder: (_, i) {
@@ -625,7 +664,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
         if (paired && slots.isNotEmpty)
           DayPeopleSwitch(
             slots: slots,
-            selectedId: checkIn?.id,
+            selectedUserId: checkIn?.userId,
             onSelect: (id) {
               final i = dayCheckIns.indexWhere((c) => c.id == id);
               if (i < 0) return;

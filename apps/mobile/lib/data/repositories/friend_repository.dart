@@ -44,6 +44,10 @@ class DataFriendRepository implements FriendRepository {
   );
 
   @override
+  Future<void> cancelRequest(String userId) =>
+      social.mutate('cancel_friend_request', {'p_user': userId});
+
+  @override
   Future<void> remove(String userId) =>
       social.mutate('remove_friend', {'p_user': userId});
 

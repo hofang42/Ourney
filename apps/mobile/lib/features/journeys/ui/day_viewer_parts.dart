@@ -290,12 +290,12 @@ class DayCaptionSlot extends StatelessWidget {
 class DayPeopleSwitch extends StatelessWidget {
   const DayPeopleSwitch({
     required this.slots,
-    required this.selectedId,
+    required this.selectedUserId,
     required this.onSelect,
     super.key,
   });
   final List<CouplePhotoSlot> slots;
-  final String? selectedId;
+  final String? selectedUserId;
   final ValueChanged<String> onSelect;
   @override
   Widget build(BuildContext context) {
@@ -323,7 +323,9 @@ class DayPeopleSwitch extends StatelessWidget {
                     key: ValueKey(('day-person-chip', i, s.userId)),
                     semanticLabel: s.checkIn == null ? missing(s) : name(s),
                     excludeChildSemantics: true,
-                    selected: s.checkIn != null && s.checkIn!.id == selectedId,
+                    selected:
+                        s.checkIn != null &&
+                        s.checkIn!.userId == selectedUserId,
                     onPressed: s.checkIn == null
                         ? null
                         : () => onSelect(s.checkIn!.id),
@@ -338,7 +340,8 @@ class DayPeopleSwitch extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color:
-                              s.checkIn != null && s.checkIn!.id == selectedId
+                              s.checkIn != null &&
+                                  s.checkIn!.userId == selectedUserId
                               ? ui.accent
                               : ui.border,
                         ),

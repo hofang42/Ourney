@@ -2,7 +2,7 @@
 -- Users: 1..7 (see each block).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(50);
 
 create schema tests;
 grant usage on schema tests to authenticated;
@@ -134,6 +134,21 @@ select is((select count(*)::int from public.profiles where id = tests.u(6)), 1, 
 -- ===== remove ==================================================================
 select lives_ok($$ select public.remove_friend(tests.u(6)) $$, 'unfriend');
 select is((select count(*)::int from public.my_friends()), 0, 'unfriended pair disappears from my_friends');
+
+-- Sender cancellation before acceptance, after acceptance, and as recipient.
+do $$ begin perform tests.as_user(tests.u(2)); perform public.send_friend_request(tests.u(6)); end $$;
+do $$ begin perform tests.as_user(tests.u(6)); perform public.cancel_friend_request(tests.u(2)); end $$;
+select ok((tests.friend_row(2, 6)).deleted_at is null, 'recipient cannot withdraw the sender request');
+do $$ begin perform tests.as_user(tests.u(2)); perform public.cancel_friend_request(tests.u(6)); end $$;
+select ok((tests.friend_row(2, 6)).deleted_at is not null, 'sender withdraws a pending request');
+do $$ begin perform tests.as_user(tests.u(6)); end $$;
+select throws_ok($$ select public.respond_friend_request(tests.u(2), true) $$, 'P0001', 'not_found',
+  'accepting after withdrawal cannot revive the request');
+do $$ begin perform tests.as_user(tests.u(1)); perform public.cancel_friend_request(tests.u(2)); end $$;
+select ok((tests.friend_row(1, 2)).deleted_at is null and (tests.friend_row(1, 2)).status = 'accepted',
+  'late withdrawal preserves the accepted friendship');
+select ok(not has_function_privilege('anon', 'public.cancel_friend_request(uuid)', 'execute'),
+  'anonymous clients cannot withdraw requests');
 
 select * from finish();
 rollback;

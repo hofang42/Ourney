@@ -283,6 +283,9 @@ class FakeFriendRepository implements FriendRepository {
   @override
   Future<void> respond(String userId, {required bool accept}) async {}
   @override
+  Future<void> cancelRequest(String userId) async {}
+
+  @override
   Future<void> remove(String userId) async {}
   @override
   Future<String> createInvite() async => 'x';
