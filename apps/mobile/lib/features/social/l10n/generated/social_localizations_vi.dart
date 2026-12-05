@@ -438,6 +438,10 @@ class SocialL10nVi extends SocialL10n {
   String get social_groupInviteSkip => 'Bỏ qua';
 
   @override
+  String get social_groupInviteUnavailable =>
+      'Lời mời vào nhóm này không còn hiệu lực.';
+
+  @override
   String social_messageCounter(int count, int max) {
     return '$count/$max';
   }
