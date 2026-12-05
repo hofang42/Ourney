@@ -2031,6 +2031,9 @@ class JourneysL10nEn extends JourneysL10n {
   }
 
   @override
+  String get journeys_reactionsLoadError => 'Couldn?t load reactions';
+
+  @override
   String get journeys_deadRetry => 'Retry';
 
   @override
