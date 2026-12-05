@@ -1877,7 +1877,7 @@ class JourneysL10nVi extends JourneysL10n {
   }
 
   @override
-  String get journeys_reactionsLoadError => 'Ch?a t?i ???c c?m x?c';
+  String get journeys_reactionsLoadError => 'Chưa tải được cảm xúc';
 
   @override
   String get journeys_deadRetry => 'Gửi lại';

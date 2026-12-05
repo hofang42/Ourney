@@ -1253,10 +1253,7 @@ void main() {
           await tester.pump();
 
           // 1. Toggle 9:16 -> 4:5: verify mid-flight aspect ratio at t = 120ms is between (9/16, 4/5).
-          final format45 = find.descendant(
-            of: _key('share-card-format'),
-            matching: find.text('4:5'),
-          );
+          final format45 = _key('share-card-format-4:5');
           await tester.tap(format45);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 120));
@@ -1347,10 +1344,7 @@ void main() {
                 ? '9:16'
                 : '4:5';
             final expectedRatio = targetFormatLabel == '9:16' ? 9 / 16 : 4 / 5;
-            final formatTab = find.descendant(
-              of: _key('share-card-format'),
-              matching: find.text(targetFormatLabel),
-            );
+            final formatTab = _key('share-card-format-$targetFormatLabel');
             await tester.ensureVisible(formatTab);
             await tester.pumpAndSettle();
             await tester.tap(formatTab);

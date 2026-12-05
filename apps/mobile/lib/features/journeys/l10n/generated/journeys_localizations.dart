@@ -3263,7 +3263,7 @@ abstract class JourneysL10n {
   /// No description provided for @journeys_reactionsLoadError.
   ///
   /// In vi, this message translates to:
-  /// **'Ch?a t?i ???c c?m x?c'**
+  /// **'Chưa tải được cảm xúc'**
   String get journeys_reactionsLoadError;
 
   /// Retry the failed uploads.

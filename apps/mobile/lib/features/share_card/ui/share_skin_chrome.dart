@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/motion.dart';
 import '../../../ui/ui.dart';
+import '../domain/share_card_content.dart';
 import '../l10n/generated/share_card_localizations.dart';
 
 /// Per-skin chrome of the share screens (Figma `*TopBar`, `*-share-tabs`,
@@ -180,10 +181,9 @@ class ShareTopBar extends StatelessWidget {
 }
 
 /// `*-share-tabs`: the 9:16 / 4:5 switch, drawn per skin.
-class ShareRatioTabs<T> extends StatelessWidget {
+class ShareRatioTabs extends StatelessWidget {
   const ShareRatioTabs({
     required this.skinId,
-    required this.values,
     required this.value,
     required this.onChanged,
     super.key,
@@ -191,10 +191,8 @@ class ShareRatioTabs<T> extends StatelessWidget {
 
   final String skinId;
 
-  /// `(value, label)` pairs, left to right.
-  final List<(T, String)> values;
-  final T value;
-  final ValueChanged<T> onChanged;
+  final ShareCardFormat value;
+  final ValueChanged<ShareCardFormat> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -214,8 +212,13 @@ class ShareRatioTabs<T> extends StatelessWidget {
       _ => (Colors.transparent, ui.ink, null),
     };
 
-    Widget tab((T, String) item) {
-      final selected = item.$1 == value;
+    final l10n = ShareCardL10n.of(context);
+    Widget tab(ShareCardFormat format) {
+      final story = format == ShareCardFormat.story;
+      final ratio = story ? '9:16' : '4:5';
+      final title =
+          '${story ? l10n.share_card_sizeStory : l10n.share_card_sizeFeed} · $ratio';
+      final selected = format == value;
       final radius = BorderRadius.circular(minimal ? 8 : UiRadius.capsule);
       final decoration = quiet
           ? BoxDecoration(
@@ -240,8 +243,8 @@ class ShareRatioTabs<T> extends StatelessWidget {
                               : null)),
             );
       final label = Text(
-        item.$2,
-        maxLines: 1,
+        title,
+        textAlign: TextAlign.center,
         style: UiText.body(
           size: 15,
           weight: FontWeight.w700,
@@ -259,13 +262,13 @@ class ShareRatioTabs<T> extends StatelessWidget {
         child: label,
       );
       final pressable = UiPressable(
-        key: ValueKey('share-card-format-${item.$2}'),
+        key: ValueKey('share-card-format-$ratio'),
         onPressed: () {
           OurneyHaptics.selection();
-          onChanged(item.$1);
+          onChanged(format);
         },
         selected: selected,
-        semanticLabel: item.$2,
+        semanticLabel: title,
         excludeChildSemantics: true,
         borderRadius: radius,
         // 44dp visual inside a 48dp hit box (U5).
@@ -273,15 +276,14 @@ class ShareRatioTabs<T> extends StatelessWidget {
         centerChild: true,
         child: child,
       );
-      return flexer || minimal ? pressable : Expanded(child: pressable);
+      return Expanded(child: pressable);
     }
 
     final row = Row(
-      mainAxisSize: flexer || minimal ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        for (var i = 0; i < values.length; i++) ...[
+        for (var i = 0; i < ShareCardFormat.values.length; i++) ...[
           if (i > 0 && (flexer || minimal)) const SizedBox(width: 7),
-          tab(values[i]),
+          tab(ShareCardFormat.values[i]),
         ],
       ],
     );

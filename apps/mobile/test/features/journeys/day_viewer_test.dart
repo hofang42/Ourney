@@ -1021,7 +1021,7 @@ void main() {
     expect(retry, findsNothing);
     streams.single.addError(StateError('network error'));
     await t.pumpAndSettle();
-    expect(find.text('Ch?a t?i ???c c?m x?c'), findsOneWidget);
+    expect(find.text('Chưa tải được cảm xúc'), findsOneWidget);
     expect(current(t), partner.id);
     expect(find.byType(ReactionBar), findsNothing);
     await t.ensureVisible(retry);
