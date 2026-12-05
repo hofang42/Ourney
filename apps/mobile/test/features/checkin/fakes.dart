@@ -307,6 +307,11 @@ Widget routedTestApp({
         GoRoute(path: '/capture', builder: (_, s) => _stub('capture', s, log)),
       if (!paths.contains('/checkin'))
         GoRoute(path: '/checkin', builder: (_, s) => _stub('checkin', s, log)),
+      if (!paths.contains('/journey/:journeyId'))
+        GoRoute(
+          path: '/journey/:journeyId',
+          builder: (_, s) => _stub('journey', s, log),
+        ),
       GoRoute(
         path: '/journeys/new',
         builder: (_, s) => _stub('journeys-new', s, log),

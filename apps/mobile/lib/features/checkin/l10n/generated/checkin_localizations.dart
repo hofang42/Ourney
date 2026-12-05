@@ -182,6 +182,54 @@ abstract class CheckinL10n {
   /// **'Không xử lý được ảnh này. Thử ảnh khác nhé.'**
   String get checkin_errorPhoto;
 
+  /// No description provided for @checkin_leaveDraftTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Rời bản nháp này?'**
+  String get checkin_leaveDraftTitle;
+
+  /// No description provided for @checkin_leaveUnsavedPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh vừa chụp chưa được lưu vào thư viện. Rời đi sẽ bỏ ảnh và nội dung bạn vừa nhập.'**
+  String get checkin_leaveUnsavedPhoto;
+
+  /// No description provided for @checkin_leaveDetails.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh vẫn ở trong thư viện. Nội dung bản nháp sẽ bị bỏ khi bạn rời đi.'**
+  String get checkin_leaveDetails;
+
+  /// No description provided for @checkin_stayHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ở lại'**
+  String get checkin_stayHere;
+
+  /// No description provided for @checkin_viewJourney.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem hành trình'**
+  String get checkin_viewJourney;
+
+  /// No description provided for @checkin_savePhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ảnh vào thư viện'**
+  String get checkin_savePhoto;
+
+  /// No description provided for @checkin_photoSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu ảnh vào thư viện'**
+  String get checkin_photoSaved;
+
+  /// No description provided for @checkin_savePhotoFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lưu được ảnh. Kiểm tra quyền truy cập thư viện rồi thử lại.'**
+  String get checkin_savePhotoFailed;
+
   /// No description provided for @checkin_errorEnded.
   ///
   /// In vi, this message translates to:

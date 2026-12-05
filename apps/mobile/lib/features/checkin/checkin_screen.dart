@@ -23,6 +23,8 @@ import '../journeys/domain/run_stats.dart';
 import '../journeys/l10n/generated/journeys_localizations.dart';
 import '../reminders/data/reminder_scheduler.dart';
 import '../reminders/ui/reminder_permission_prompt.dart';
+import '../share_card/data/share_card_providers.dart'
+    show shareCardSaverProvider;
 import '../share_card/domain/share_card_content.dart' show isWeightMetric;
 import '../update/data/update_providers.dart' show appUpdateWorkPausedProvider;
 import '../widgets/data/widget_sync_controller.dart' show syncWidgetsNow;
@@ -63,6 +65,10 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   final _extras = PostExtrasController();
   final _captionFocus = FocusNode();
   bool _posting = false;
+  Journey? _endedJourney;
+  bool _confirmingExit = false;
+  bool _savingPhoto = false;
+  bool _photoSaved = false;
   bool _limitAnnounced = false;
 
   /// The caption counter appears from this many code points.
@@ -133,7 +139,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if ((state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused) && _metricHintShown) {
+            state == AppLifecycleState.paused) &&
+        _metricHintShown) {
       setState(() => _metricHintShown = false);
     }
   }
@@ -247,11 +254,60 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   }
 
   void _closeCompose() {
+    if (_endedJourney != null) {
+      unawaited(_leaveEnded());
+      return;
+    }
     // Closing Post explicitly during a forced update dismisses its draft.
     if (ref.read(appUpdateWorkPausedProvider)) {
       _discardDraftOnExit = true;
     }
     _close();
+  }
+
+  Future<void> _leaveEnded({bool openJourney = false}) async {
+    final journey = _endedJourney;
+    final photo = _activePhoto;
+    if (journey == null || photo == null || _savingPhoto || _confirmingExit) {
+      return;
+    }
+    final l10n = CheckinL10n.of(context);
+    final unsavedPhoto = !photo.fromLibrary && !_photoSaved;
+    _confirmingExit = true;
+    final leave = await showUiConfirmSheet(
+      context: context,
+      title: l10n.checkin_leaveDraftTitle,
+      message: unsavedPhoto
+          ? l10n.checkin_leaveUnsavedPhoto
+          : l10n.checkin_leaveDetails,
+      confirmLabel: l10n.checkin_discardDraft,
+      cancelLabel: l10n.checkin_stayHere,
+      destructive: true,
+      confirmKey: const ValueKey('checkin-ended-discard'),
+    );
+    _confirmingExit = false;
+    if (!mounted || !leave) return;
+    if (openJourney) {
+      context.go(AppRoutes.journey(journey.id));
+    } else {
+      _close();
+    }
+  }
+
+  Future<void> _saveEndedPhoto(CapturedPhoto photo) async {
+    if (_savingPhoto || _photoSaved || photo.fromLibrary) return;
+    final l10n = CheckinL10n.of(context);
+    setState(() => _savingPhoto = true);
+    try {
+      await ref
+          .read(shareCardSaverProvider)
+          .saveImage(path: photo.path, mimeType: 'image/jpeg');
+      if (mounted) setState(() => _photoSaved = true);
+    } on Object {
+      if (mounted) showUiToast(context, l10n.checkin_savePhotoFailed);
+    } finally {
+      if (mounted) setState(() => _savingPhoto = false);
+    }
   }
 
   /// `72,5` (vi keyboards) and `72.5` both parse; empty means no value.
@@ -322,7 +378,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   }
 
   Future<void> _post(Journey journey, CapturedPhoto photo) async {
-    if (_posting) return;
+    if (_posting || _endedJourney != null) return;
     final l10n = CheckinL10n.of(context);
     final caption = _caption.text.trim();
     if (validateCaption(caption) != null) {
@@ -399,7 +455,12 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     } on CheckInPostException catch (e) {
       if (!mounted) return;
       if (e.failure == CheckInFailure.ended) {
-        _discardDraftOnExit = true;
+        setState(() {
+          _posting = false;
+          _endedJourney = journey;
+          _discardDraftOnExit = true;
+        });
+        return;
       }
       setState(() => _posting = false);
       final message = switch (e.failure) {
@@ -456,7 +517,10 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     ref
       ..watch(myCheckInsProvider(photo.journeyId))
       ..watch(myMembershipProvider(photo.journeyId));
-    final journey = ref.watch(checkinJourneyProvider(photo.journeyId));
+    final liveJourney = ref.watch(checkinJourneyProvider(photo.journeyId));
+    final journey = _endedJourney == null
+        ? liveJourney
+        : AsyncData(_endedJourney);
     _canSaveDraft = switch (journey) {
       AsyncData(value: final j?) => j.status == JourneyStatus.active,
       AsyncData() => false,
@@ -467,7 +531,10 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
       AsyncData(value: final j?) => UiSkinScope(
         skinId: uiSkinIdFor(personaSkinOf(j)),
         child: PopScope(
-          canPop: !_posting,
+          canPop: !_posting && _endedJourney == null,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && _endedJourney != null) unawaited(_leaveEnded());
+          },
           child: Builder(builder: (context) => _compose(context, j, photo)),
         ),
       ),
@@ -595,12 +662,14 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     final template = templateFor(journey.templateId);
     final vi = Localizations.localeOf(context).languageCode == 'vi';
     final metricHint = _lastMetricHint(l10n, vi, journey.id);
-    final maskMetricHint = hideMetric && metricHint != null && !_metricHintShown;
+    final maskMetricHint =
+        hideMetric && metricHint != null && !_metricHintShown;
     // The thumbnail swap follows the caption's focus, not any keyboard (the
     // metric field's keyboard keeps the full photo).
     final typing = _captionFocus.hasFocus;
     final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final metricName = journey.metricName != null &&
+    final metricName =
+        journey.metricName != null &&
             journey.templateId == TemplateId.weightLoss
         ? l10n.checkin_metricWeight
         : journey.metricName;
@@ -658,12 +727,25 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
             keyboardUp ? UiSpace.sm : UiSpace.lg,
           ),
           child: UiButton(
-            key: const ValueKey('checkin-post'),
-            label: _posting ? l10n.checkin_posting : postLabel,
-            glyph: const OurneyIcon(name: 'send', size: 20),
+            key: ValueKey(
+              _endedJourney == null ? 'checkin-post' : 'checkin-view-journey',
+            ),
+            label: _endedJourney != null
+                ? l10n.checkin_viewJourney
+                : _posting
+                ? l10n.checkin_posting
+                : postLabel,
+            glyph: OurneyIcon(
+              name: _endedJourney == null ? 'send' : 'flag',
+              size: 20,
+            ),
             accent: style.accent,
             onAccent: style.onAccent,
-            onPressed: _posting ? null : () => _post(journey, photo),
+            onPressed: _posting || _savingPhoto
+                ? null
+                : _endedJourney != null
+                ? () => _leaveEnded(openJourney: true)
+                : () => _post(journey, photo),
           ),
         ),
       ),
@@ -719,6 +801,20 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
             ],
           ),
           const SizedBox(height: UiSpace.sm),
+          if (_endedJourney != null) ...[
+            Semantics(liveRegion: true, child: Text(l10n.checkin_errorEnded)),
+            if (!photo.fromLibrary)
+              UiButton.secondary(
+                key: const ValueKey('checkin-save-photo'),
+                label: _photoSaved
+                    ? l10n.checkin_photoSaved
+                    : l10n.checkin_savePhoto,
+                onPressed: _savingPhoto || _photoSaved
+                    ? null
+                    : () => _saveEndedPhoto(photo),
+              ),
+            const SizedBox(height: UiSpace.sm),
+          ],
           // Photo + caption (Rank #1 Phase 1c): smoothly morphs between the
           // 520dp preview above the caption and the 72x96 thumbnail beside
           // the caption via AnimatedSize + AnimatedSwitcher while keeping
@@ -757,7 +853,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
                           padding: const EdgeInsets.only(bottom: UiSpace.lg),
                           child: _PhotoPreview(
                             photo: photo,
-                            onRetake: _posting
+                            onRetake: _posting || _endedJourney != null
                                 ? null
                                 : photo.fromLibrary
                                 ? () => _repickFromLibrary(photo)

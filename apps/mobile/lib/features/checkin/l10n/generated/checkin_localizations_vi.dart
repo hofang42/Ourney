@@ -57,6 +57,33 @@ class CheckinL10nVi extends CheckinL10n {
       'Không xử lý được ảnh này. Thử ảnh khác nhé.';
 
   @override
+  String get checkin_leaveDraftTitle => 'Rời bản nháp này?';
+
+  @override
+  String get checkin_leaveUnsavedPhoto =>
+      'Ảnh vừa chụp chưa được lưu vào thư viện. Rời đi sẽ bỏ ảnh và nội dung bạn vừa nhập.';
+
+  @override
+  String get checkin_leaveDetails =>
+      'Ảnh vẫn ở trong thư viện. Nội dung bản nháp sẽ bị bỏ khi bạn rời đi.';
+
+  @override
+  String get checkin_stayHere => 'Ở lại';
+
+  @override
+  String get checkin_viewJourney => 'Xem hành trình';
+
+  @override
+  String get checkin_savePhoto => 'Lưu ảnh vào thư viện';
+
+  @override
+  String get checkin_photoSaved => 'Đã lưu ảnh vào thư viện';
+
+  @override
+  String get checkin_savePhotoFailed =>
+      'Chưa lưu được ảnh. Kiểm tra quyền truy cập thư viện rồi thử lại.';
+
+  @override
   String get checkin_errorEnded =>
       'Hành trình đã kết thúc nên không check-in thêm được.';
 

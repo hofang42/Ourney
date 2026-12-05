@@ -57,6 +57,33 @@ class CheckinL10nEn extends CheckinL10n {
       'Couldn\'t process this photo. Try another one.';
 
   @override
+  String get checkin_leaveDraftTitle => 'Leave this draft?';
+
+  @override
+  String get checkin_leaveUnsavedPhoto =>
+      'Your photo has not been saved to your library. Leaving discards the photo and your draft details.';
+
+  @override
+  String get checkin_leaveDetails =>
+      'The photo stays in your library. Leaving discards your draft details.';
+
+  @override
+  String get checkin_stayHere => 'Stay here';
+
+  @override
+  String get checkin_viewJourney => 'View journey';
+
+  @override
+  String get checkin_savePhoto => 'Save photo to library';
+
+  @override
+  String get checkin_photoSaved => 'Saved to your library';
+
+  @override
+  String get checkin_savePhotoFailed =>
+      'Could not save the photo. Check photo access and try again.';
+
+  @override
   String get checkin_errorEnded =>
       'This journey has ended, so no more check-ins.';
 

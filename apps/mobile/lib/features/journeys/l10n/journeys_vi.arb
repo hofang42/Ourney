@@ -311,6 +311,9 @@
   "@journeys_startsToday": {
     "description": "Today card status on day 1."
   },
+  "journeys_weekBrowse": "Xem 7 ngày gần nhất",
+  "journeys_weekViewPhoto": "Xem ảnh",
+  "journeys_weekBeforeJoin": "Trước khi bạn tham gia",
   "journeys_lastSevenDays": "Bảy ngày gần nhất",
   "@journeys_lastSevenDays": {
     "description": "Semantics label of the 7-day strip."

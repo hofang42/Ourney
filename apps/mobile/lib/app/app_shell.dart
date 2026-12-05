@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -117,7 +118,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       _setCompact(false);
       return false;
     }
-    if (p < m.minScrollExtent || p > m.maxScrollExtent) return false;
+    // A clamped drag can land a fraction of a logical pixel past the extent.
+    if (p > m.maxScrollExtent + precisionErrorTolerance) return false;
     final userDriven = n.dragDetails != null || _userScrolling;
     if (!userDriven) return false;
     final dy = n.scrollDelta ?? 0;

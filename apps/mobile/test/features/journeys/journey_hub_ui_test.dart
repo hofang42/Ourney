@@ -137,6 +137,58 @@ void main() {
       );
     });
 
+    for (final narrow in [true, false]) {
+      testWidgets(
+        'week photo opens and returns to the same hub, compact=$narrow',
+        (tester) async {
+          final j = testJourney();
+          final date = testToday.addDays(-2);
+          final member = Membership(
+            journeyId: j.id,
+            userId: 'u1',
+            role: MemberRole.owner,
+            status: MemberStatus.active,
+            joinedAt: DateTime.utc(2026, 10, 13),
+          );
+          final h = await pumpJourneys(
+            tester,
+            locale: const Locale('en'),
+            journeys: FakeJourneyRepository(
+              journeys: [j],
+              memberships: {j.id: member},
+            ),
+            checkIns: FakeCheckInRepository([testCheckIn(j.id, date)]),
+          );
+          tester.view.physicalSize = Size(narrow ? 360 : 700, 1200);
+          tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.pumpAndSettle();
+          final title = MaterialLocalizations.of(
+            tester.element(_key('journeys-list')),
+          ).formatFullDate(DateTime(date.year, date.month, date.day));
+          if (narrow) {
+            await _tap(tester, _key('journeys-week-list'));
+            expect(find.byType(ListTile), findsWidgets);
+            expect(find.text('Before you joined'), findsWidgets);
+            await _tap(tester, find.text(title));
+          } else {
+            expect(_key('journeys-week-list'), findsNothing);
+            expect(
+              find.bySemanticsLabel(RegExp('Before you joined')),
+              findsWidgets,
+            );
+            await _tap(tester, find.bySemanticsLabel('$title, View photo'));
+          }
+          expect(h.location, '/journey/${j.id}/day/$date');
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(h.location, '/journeys');
+          expect(_key('journeys-snap-today'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+
     testWidgets('Snap today on the Today card opens the camera', (
       tester,
     ) async {
