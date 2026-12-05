@@ -593,8 +593,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       final raw = await s.takePicture();
       capturedPath = await drafts.retainCameraPhoto(raw);
     } on Exception catch (error) {
-      if (error is! CameraStartException && error is! FileSystemException)
+      if (error is! CameraStartException && error is! FileSystemException) {
         rethrow;
+      }
       if (mounted) {
         _showStatus(
           CameraL10n.of(context).camera_captureFailed,
