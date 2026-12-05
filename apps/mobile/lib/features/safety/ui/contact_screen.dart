@@ -19,10 +19,14 @@ class ContactScreen extends ConsumerWidget {
 
   Future<void> _send(BuildContext context, WidgetRef ref) async {
     final l10n = SafetyL10n.of(context);
+    // Mailto bodies use CRLF line breaks (RFC 6068).
+    final body = l10n.safety_contactBody.replaceAll('\n', '\r\n');
     final uri = Uri(
       scheme: 'mailto',
       path: ref.read(supportEmailProvider),
-      query: 'subject=${Uri.encodeComponent(l10n.safety_contactSubject)}',
+      query:
+          'subject=${Uri.encodeComponent(l10n.safety_contactSubject)}'
+          '&body=${Uri.encodeComponent(body)}',
     );
     bool opened;
     try {

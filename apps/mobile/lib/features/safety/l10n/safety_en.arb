@@ -58,6 +58,7 @@
   "safety_contactCopy": "Copy address",
   "safety_contactCopied": "Email address copied.",
   "safety_contactSubject": "Ourney - support",
+  "safety_contactBody": "Reporting a problem? Use any of these prompts or write your own message.\n\nWhat were you doing?\n\nWhat happened?\n\nWhich phone (iPhone or Android) and Ourney version (Profile > Settings) were you using?\n\nIf a screenshot would help, you can attach one. Hide any private details first.",
   "safety_contactNoMailApp": "Couldn't open a mail app. Copy the address and write from the app you use.",
   "safety_contactFeatureTitle": "Want to request a feature?",
   "safety_contactFeatureBody": "Browse community ideas, vote on what matters to you and get notified when it ships.",

@@ -207,6 +207,10 @@ class SafetyL10nEn extends SafetyL10n {
   String get safety_contactSubject => 'Ourney - support';
 
   @override
+  String get safety_contactBody =>
+      'Reporting a problem? Use any of these prompts or write your own message.\n\nWhat were you doing?\n\nWhat happened?\n\nWhich phone (iPhone or Android) and Ourney version (Profile > Settings) were you using?\n\nIf a screenshot would help, you can attach one. Hide any private details first.';
+
+  @override
   String get safety_contactNoMailApp =>
       'Couldn\'t open a mail app. Copy the address and write from the app you use.';
 
