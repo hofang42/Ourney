@@ -2210,6 +2210,30 @@ abstract class JourneysL10n {
   /// **'Tên'**
   String get journeys_edit_name;
 
+  /// No description provided for @journeys_albumSetCover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt làm ảnh bìa'**
+  String get journeys_albumSetCover;
+
+  /// No description provided for @journeys_albumCoverPreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bìa album trên máy này'**
+  String get journeys_albumCoverPreview;
+
+  /// No description provided for @journeys_albumCoverAuto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng ảnh mới nhất'**
+  String get journeys_albumCoverAuto;
+
+  /// No description provided for @journeys_albumCoverSelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ ảnh bìa này'**
+  String get journeys_albumCoverSelected;
+
   /// No description provided for @journeys_edit_cover.
   ///
   /// In vi, this message translates to:

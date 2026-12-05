@@ -1217,6 +1217,18 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_edit_name => 'Name';
 
   @override
+  String get journeys_albumSetCover => 'Set as album cover';
+
+  @override
+  String get journeys_albumCoverPreview => 'Album cover on this device';
+
+  @override
+  String get journeys_albumCoverAuto => 'Use latest photo';
+
+  @override
+  String get journeys_albumCoverSelected => 'Keep this cover';
+
+  @override
   String get journeys_edit_cover => 'Cover';
 
   @override
