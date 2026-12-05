@@ -775,6 +775,7 @@ class UiJourneyStripRow extends StatelessWidget {
     required this.today,
     required this.todayLabel,
     required this.semanticLabel,
+    this.leading,
     this.streak,
     this.emptyHint,
     this.loading = false,
@@ -784,6 +785,7 @@ class UiJourneyStripRow extends StatelessWidget {
 
   /// A journey type id (see [UiTypeBadge]).
   final String badge;
+  final Widget? leading;
   final String title;
   final String meta;
   final int? streak;
@@ -837,7 +839,7 @@ class UiJourneyStripRow extends StatelessWidget {
           children: [
             Row(
               children: [
-                UiTypeBadge(type: badge, size: 38),
+                leading ?? UiTypeBadge(type: badge, size: 38),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

@@ -70,9 +70,64 @@ final shelfCoverProvider = Provider.autoDispose
       return null;
     });
 
-final shelfCoverIdProvider = Provider.autoDispose.family<String?, ShelfCoverKey>(
-  (ref, key) => ref.watch(shelfCoverProvider(key))?.photoId,
-);
+final shelfCoverIdProvider = Provider.autoDispose
+    .family<String?, ShelfCoverKey>(
+      (ref, key) => ref.watch(shelfCoverProvider(key))?.photoId,
+    );
+
+typedef JourneyCoverPhoto = ({CheckIn photo, Alignment alignment});
+
+/// Running journeys use an explicit cover. Finished albums can also use the
+/// latest eligible photo when the selection is absent or no longer visible.
+final journeyCoverPhotoProvider = Provider.autoDispose
+    .family<JourneyCoverPhoto?, ({String journeyId, bool useLatest})>((
+      ref,
+      request,
+    ) {
+      final id = request.journeyId;
+      final membership = ref.watch(myMembershipProvider(id));
+      if (membership.isLoading || membership.hasError) return null;
+      final member = membership.value;
+      final viewer =
+          ref.watch(currentUserIdProvider) ??
+          (ref.watch(appConfigProvider).localOnly ? member?.userId : null);
+      if (member == null ||
+          !member.isActive ||
+          member.journeyId != id ||
+          member.userId != viewer) {
+        return null;
+      }
+
+      final saved = member.role == MemberRole.owner
+          ? ref.watch(
+              shelfCoverProvider((memberId: member.userId, journeyId: id)),
+            )
+          : null;
+      if (saved == null && !request.useLatest) return null;
+      final history = ref.watch(myCheckInsProvider(id));
+      if (history.isLoading || history.hasError) return null;
+      final hidden = ref.watch(hiddenCheckInIdsProvider);
+      CheckIn? latest;
+      for (final photo in history.requireValue) {
+        if (photo.journeyId != id ||
+            photo.userId != viewer ||
+            photo.moderated ||
+            hidden.contains(photo.id) ||
+            (photo.photoPath.isEmpty && photo.localPhotoFile == null)) {
+          continue;
+        }
+        if (saved != null && photo.id == saved.photoId) {
+          return (photo: photo, alignment: saved.alignment);
+        }
+        if (request.useLatest &&
+            (latest == null || compareCheckIns(latest, photo) < 0)) {
+          latest = photo;
+        }
+      }
+      return latest == null
+          ? null
+          : (photo: latest, alignment: Alignment.center);
+    });
 
 /// True when [key] is a per-journey local preference (starting weight or
 /// ghost alignment guide) that must be wiped on sign-out / account reset.

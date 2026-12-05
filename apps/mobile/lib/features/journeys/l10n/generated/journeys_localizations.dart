@@ -2255,7 +2255,7 @@ abstract class JourneysL10n {
   /// No description provided for @journeys_albumCoverAuto.
   ///
   /// In vi, this message translates to:
-  /// **'Dùng ảnh mới nhất'**
+  /// **'Đặt lại bìa tự động'**
   String get journeys_albumCoverAuto;
 
   /// No description provided for @journeys_albumCoverSelected.

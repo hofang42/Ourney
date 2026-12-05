@@ -8,6 +8,8 @@ import 'package:ourney/app/providers.dart';
 import 'package:ourney/features/journeys/data/journeys_providers.dart';
 import 'package:ourney/features/journeys/journeys_paths.dart';
 import 'package:ourney/features/journeys/ui/journey_photo.dart';
+import 'package:ourney/features/safety/data/safety_providers.dart';
+import 'package:ourney/ui/ui.dart';
 import 'package:ourney_core/ourney_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -134,6 +136,105 @@ void main() {
       expect(shelfPhoto(), newer.id);
     },
   );
+
+  testWidgets('active cover stays separate from today and follows visibility', (
+    tester,
+  ) async {
+    final path = await _cachePng(tester, _widePng);
+    final j = testJourney();
+    final other = testJourney(id: 'second', title: j.title);
+    final chosen = testCheckIn(j.id, testToday.addDays(-2));
+    final today = testCheckIn(j.id, testToday);
+    final h = await pumpJourneys(
+      tester,
+      journeys: FakeJourneyRepository(
+        journeys: [j, other],
+        memberships: {
+          for (final item in [j, other]) item.id: testMembership(item),
+        },
+      ),
+      checkIns: FakeCheckInRepository([chosen]),
+      extraOverrides: [mediaFileProvider.overrideWith((ref, _) => path)],
+    );
+    final header = key('active-cover-${j.id}');
+    UiJourneyStripRow activeRow() =>
+        tester.widget<UiJourneyStripRow>(key('journey-card-${j.id}'));
+    expect(header, findsNothing);
+    await _openCover(tester, h, chosen);
+    await tap(tester, key('album-cover-left'));
+    final alignment = _imageAlignment(tester, key('album-cover-frame'));
+    await tap(tester, key('album-cover-save'));
+    await h.go(tester, AppRoutes.journeys);
+    expect(tester.widget<JourneyPhoto>(header).checkIn.id, chosen.id);
+    expect(tester.widget<JourneyPhoto>(header).alignment, alignment);
+    expect(tester.getSize(header).aspectRatio, closeTo(0.75, 0.001));
+    expect(key('active-cover-${other.id}'), findsNothing);
+    expect(activeRow().today.onSnap, isNotNull);
+
+    h.checkIns.replaceAll([today, chosen]);
+    await tester.pumpAndSettle();
+    expect(tester.widget<JourneyPhoto>(header).checkIn.id, chosen.id);
+    expect((activeRow().today.image! as JourneyPhoto).checkIn.id, today.id);
+    expect(activeRow().today.onSnap, isNull);
+
+    h.checkIns.replaceAll([today]);
+    await tester.pumpAndSettle();
+    expect(header, findsNothing);
+    expect(activeRow().leading, isNull);
+    h.checkIns.replaceAll([today, chosen]);
+    await tester.pumpAndSettle();
+    expect(header, findsOneWidget);
+    h.container.read(hiddenCheckInIdsProvider.notifier).hide(chosen.id);
+    await tester.pumpAndSettle();
+    expect(header, findsNothing);
+    expect((activeRow().today.image! as JourneyPhoto).checkIn.id, today.id);
+  });
+
+  for (final (width, scale) in [(320.0, 2.0), (420.0, 1.0)]) {
+    testWidgets('tap the cover with a ${width}px viewport and ${scale}x text', (
+      tester,
+    ) async {
+      final journey = testJourney();
+      final photo = testCheckIn(journey.id, testToday.addDays(-4));
+      final h = await pumpJourneys(
+        tester,
+        journeys: FakeJourneyRepository(
+          journeys: [journey],
+          memberships: {journey.id: testMembership(journey)},
+        ),
+        checkIns: FakeCheckInRepository([photo]),
+        prefsPlatform: (defaults) => InMemorySharedPreferencesAsync.withData({
+          ...defaults,
+          shelfCoverPrefKey((memberId: photo.userId, journeyId: journey.id)):
+              photo.id,
+        }),
+      );
+      tester.view.physicalSize = Size(width, 780);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      final header = key('active-cover-${journey.id}');
+      final scrollable = find
+          .descendant(
+            of: key('journeys-list'),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(header, 240, scrollable: scrollable);
+      await tester.pumpAndSettle();
+      final snap = find.descendant(
+        of: key('journey-card-${journey.id}'),
+        matching: key('journey-strip-row-snap'),
+      );
+      final camera = tester.getRect(snap);
+      expect(tester.getRect(header).overlaps(camera), isFalse);
+      expect(camera.shortestSide, greaterThanOrEqualTo(44));
+      expect(tester.takeException(), isNull);
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(h.location, AppRoutes.journey(journey.id));
+    });
+  }
 
   for (final wide in [true, false]) {
     testWidgets(
@@ -320,16 +421,23 @@ void main() {
   ) async {
     final j = testJourney(kind: JourneyKind.group, ownerId: 'another-owner');
     final first = testCheckIn(j.id, testToday);
-    await pumpJourneys(
+    final h = await pumpJourneys(
       tester,
       journeys: FakeJourneyRepository(
         journeys: [j],
         memberships: {j.id: testMembership(j, role: MemberRole.member)},
       ),
       checkIns: FakeCheckInRepository([first]),
+      prefsPlatform: (defaults) => InMemorySharedPreferencesAsync.withData({
+        ...defaults,
+        shelfCoverPrefKey((memberId: first.userId, journeyId: j.id)): first.id,
+      }),
       location: JourneysPaths.day(j.id, first.localDate),
     );
     expect(key('journey-day-viewer'), findsOneWidget);
     expect(key('album-cover-open'), findsNothing);
+    await h.go(tester, AppRoutes.journeys);
+    expect(key('journey-card-${j.id}'), findsOneWidget);
+    expect(key('active-cover-${j.id}'), findsNothing);
   });
 }

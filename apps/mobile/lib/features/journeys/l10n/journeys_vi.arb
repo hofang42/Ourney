@@ -1055,7 +1055,7 @@
   "journeys_coverDown": "Hiện thêm phần phía dưới",
   "journeys_coverCenter": "Căn giữa ảnh bìa",
   "journeys_albumCoverPreview": "Bìa album trên máy này",
-  "journeys_albumCoverAuto": "Dùng ảnh mới nhất",
+  "journeys_albumCoverAuto": "Đặt lại bìa tự động",
   "journeys_albumCoverSelected": "Giữ ảnh bìa này",
   "journeys_edit_cover": "Bìa",
   "journeys_edit_coverOption": "Bìa {n}",
