@@ -390,21 +390,25 @@ class TimelineIndex {
           ..sort((a, b) => b.compareTo(a));
     final days = <TimelinePhotoDay>[];
     for (final date in dates) {
-      final own = progress.checkInsOn(date);
+      final own = progress
+          .checkInsOn(date)
+          .where((photo) => !photo.moderated)
+          .toList();
       final slots = couple.slotsOn(date, ownPhoto: own.lastOrNull);
       // A date route opens the first filled couple slot, or the latest own
       // photo in a personal gallery. Use that same image as the thumbnail.
-      final cover =
-          slots.map((s) => s.checkIn).nonNulls.firstOrNull ?? own.lastOrNull;
-      if (cover == null) continue;
-      final count = slots.isEmpty
-          ? own.length
-          : <String>{
-              for (final slot in slots) ?slot.checkIn?.id,
-              for (final photo in own) photo.id,
-              for (final photo in couple.photosOn(date))
-                if (photo.userId == couple.partnerId) photo.id,
-            }.length;
+      final visible = <String, CheckIn>{
+        for (final slot in slots)
+          if (slot.checkIn case final photo? when !photo.moderated)
+            photo.id: photo,
+        for (final photo in own.reversed) photo.id: photo,
+        for (final photo in couple.photosOn(date))
+          if (photo.userId == couple.partnerId && !photo.moderated)
+            photo.id: photo,
+      };
+      if (visible.isEmpty) continue;
+      final cover = visible.values.first;
+      final count = visible.length;
       days.add((date: date, cover: cover, count: count));
     }
     return List.unmodifiable(days);

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:ourney_core/ourney_core.dart';
 
 import '../../../../ui/ui.dart';
 import '../../domain/journey_time.dart';
@@ -17,7 +16,7 @@ class PhotoDaysSliver extends StatelessWidget {
   });
 
   final List<TimelinePhotoDay> days;
-  final ValueChanged<LocalDate> onTapDay;
+  final ValueChanged<TimelinePhotoDay> onTapDay;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +42,7 @@ class PhotoDaysSliver extends StatelessWidget {
           key: ValueKey('photo-day-${day.date}'),
           semanticLabel: '$date, $count',
           excludeChildSemantics: true,
-          onPressed: () => onTapDay(day.date),
+          onPressed: () => onTapDay(day),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: UiSpace.sm),
             child: Row(

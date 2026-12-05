@@ -109,7 +109,10 @@ void main() {
           .checkIn;
       await tester.tap(row);
       await tester.pumpAndSettle();
-      expect(h.location, JourneysPaths.day(journey.id, foundation));
+      expect(
+        h.location,
+        JourneysPaths.day(journey.id, foundation, photoId: cover.id),
+      );
       expect(
         tester.widget<JourneyPhoto>(_key('journey-day-photo')).checkIn.id,
         cover.id,

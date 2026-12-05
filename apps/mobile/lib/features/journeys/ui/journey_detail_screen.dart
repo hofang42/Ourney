@@ -674,8 +674,9 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
         else if (st.mode == LongTimelineMode.photoDays)
           PhotoDaysSliver(
             days: index.photoDays,
-            onTapDay: (date) =>
-                context.push(JourneysPaths.day(journey.id, date)),
+            onTapDay: (day) => context.push(
+              JourneysPaths.day(journey.id, day.date, photoId: day.cover.id),
+            ),
           )
         else
           SliverToBoxAdapter(
