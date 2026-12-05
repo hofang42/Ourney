@@ -803,23 +803,32 @@ class _HubBody extends ConsumerWidget {
             child: _AllDoneRow(count: buckets.active.length),
           ),
         const SizedBox(height: UiSpace.xl),
-        Row(
+        Wrap(
           key: const ValueKey('hub-section-heading'),
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: UiSpace.sm,
+          runSpacing: UiSpace.xs,
           children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  l10n.journeys_hubSection,
-                  style: UiText.h2(color: ui.ink, size: 20),
-                ),
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.journeys_hubSection,
+                style: UiText.h2(color: ui.ink, size: 20),
               ),
             ),
-            const OurneyIcon(name: 'journeys', size: 17, flat: true),
-            const SizedBox(width: 4),
-            Text(
-              l10n.journeys_hubRunning(buckets.activeCount),
-              style: UiText.eyebrow(color: ui.inkMuted),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const OurneyIcon(name: 'journeys', size: 17, flat: true),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    l10n.journeys_hubRunning(buckets.activeCount),
+                    style: UiText.eyebrow(color: ui.inkMuted),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

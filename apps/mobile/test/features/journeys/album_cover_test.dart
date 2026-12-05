@@ -190,6 +190,52 @@ void main() {
     expect((activeRow().today.image! as JourneyPhoto).checkIn.id, today.id);
   });
 
+  for (final (width, scale) in [(320.0, 2.0), (420.0, 1.0)]) {
+    testWidgets('tap the cover with a ${width}px viewport and ${scale}x text', (
+      tester,
+    ) async {
+      final journey = testJourney();
+      final photo = testCheckIn(journey.id, testToday.addDays(-4));
+      final h = await pumpJourneys(
+        tester,
+        journeys: FakeJourneyRepository(
+          journeys: [journey],
+          memberships: {journey.id: testMembership(journey)},
+        ),
+        checkIns: FakeCheckInRepository([photo]),
+        prefsPlatform: (defaults) => InMemorySharedPreferencesAsync.withData({
+          ...defaults,
+          shelfCoverPrefKey((memberId: photo.userId, journeyId: journey.id)):
+              photo.id,
+        }),
+      );
+      tester.view.physicalSize = Size(width, 780);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      final header = key('active-cover-${journey.id}');
+      final scrollable = find
+          .descendant(
+            of: key('journeys-list'),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(header, 240, scrollable: scrollable);
+      await tester.pumpAndSettle();
+      final snap = find.descendant(
+        of: key('journey-card-${journey.id}'),
+        matching: key('journey-strip-row-snap'),
+      );
+      final camera = tester.getRect(snap);
+      expect(tester.getRect(header).overlaps(camera), isFalse);
+      expect(camera.shortestSide, greaterThanOrEqualTo(44));
+      expect(tester.takeException(), isNull);
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(h.location, AppRoutes.journey(journey.id));
+    });
+  }
+
   for (final wide in [true, false]) {
     testWidgets(
       '${wide ? 'wide' : 'tall'} cover buttons, drag, cancel and save',
