@@ -10,6 +10,9 @@ class ShareCardL10nEn extends ShareCardL10n {
   ShareCardL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get share_card_historyError => 'Could not load check-in history.';
+
+  @override
   String get share_card_title => 'share.';
 
   @override

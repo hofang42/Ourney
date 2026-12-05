@@ -1,5 +1,6 @@
 {
   "@@locale": "en",
+  "share_card_historyError": "Could not load check-in history.",
   "share_card_title": "share.",
   "share_card_sizeLabel": "Card size",
   "share_card_sizeStory": "Story",

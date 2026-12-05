@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ourney/app/localization.dart';
+import 'package:ourney/features/share_card/domain/share_card_content.dart';
 import 'package:ourney/features/share_card/ui/share_card.dart';
 import 'package:ourney/features/share_card/ui/share_skin_chrome.dart';
 import 'package:ourney/ui/ui.dart';
@@ -98,6 +100,8 @@ void main() {
           for (final brightness in Brightness.values) {
             await tester.pumpWidget(
               MaterialApp(
+                localizationsDelegates: ourneyLocalizationsDelegates,
+                supportedLocales: ourneySupportedLocales,
                 theme: OurneyTheme.build(brightness),
                 home: UiSkinScope(
                   skinId: skin.id,
@@ -105,10 +109,9 @@ void main() {
                   child: Scaffold(
                     body: Column(
                       children: [
-                        ShareRatioTabs<String>(
+                        ShareRatioTabs(
                           skinId: skin.id,
-                          values: const [('9:16', '9:16'), ('4:5', '4:5')],
-                          value: '9:16',
+                          value: ShareCardFormat.story,
                           onChanged: (_) {},
                         ),
                         ShareActionButton(
@@ -173,7 +176,8 @@ void main() {
             expect(
               uiContrast(btnText.style!.color!, btnFill),
               greaterThanOrEqualTo(4.5),
-              reason: 'ShareActionButton text ${skin.id} v$v ${brightness.name}',
+              reason:
+                  'ShareActionButton text ${skin.id} v$v ${brightness.name}',
             );
             if (btnDeco.border == null) {
               expect(
