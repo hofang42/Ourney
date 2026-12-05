@@ -399,6 +399,15 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_startsToday => 'Bắt đầu hôm nay';
 
   @override
+  String get journeys_weekBrowse => 'Xem 7 ngày gần nhất';
+
+  @override
+  String get journeys_weekViewPhoto => 'Xem ảnh';
+
+  @override
+  String get journeys_weekBeforeJoin => 'Trước khi bạn tham gia';
+
+  @override
   String get journeys_lastSevenDays => 'Bảy ngày gần nhất';
 
   @override
