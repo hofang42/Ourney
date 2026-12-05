@@ -160,8 +160,8 @@
   "@groups_leaveMessage": {
     "description": "SRS 3.1: leaving hides the member's check-ins."
   },
-  "groups_leaveOwnerNote": "Bạn là chủ nhóm: quyền chủ nhóm sẽ chuyển cho người tham gia sớm nhất.",
-  "groups_leaveAloneNote": "Bạn là thành viên duy nhất: hành trình sẽ được lưu trữ.",
+  "groups_leaveOwnerNote": "Nếu còn thành viên đủ điều kiện, người tham gia sớm nhất sẽ trở thành chủ nhóm. Nếu không, hành trình sẽ được lưu trữ.",
+  "groups_wallRefreshError": "Chưa cập nhật được tường nhóm. Bạn đang xem ảnh đã tải lần trước.",
   "groups_leftDone": "Bạn đã rời nhóm.",
   "groups_actionRemove": "Xóa khỏi nhóm",
   "groups_removeTitle": "Xóa {name} khỏi nhóm?",
