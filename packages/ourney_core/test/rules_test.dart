@@ -32,6 +32,11 @@ void main() {
   });
 
   group('sanitizeJourneyDna (A-B11, FS-37)', () {
+    test('retains the event cadence with other answers', () {
+      expect(sanitizeJourneyDna({'cadence':'progress','goal':'ielts'}),
+          {'cadence':'progress','goal':'ielts'});
+      expect(sanitizeJourneyDna({'cadence':'unknown','goal':'ielts'}), {'goal':'ielts'});
+    });
     test('clips by code points, never inside a surrogate pair', () {
       final trophy = '${'a' * 23}\u{1F3C6}';
       expect(sanitizeJourneyDna({'trophy': trophy})!['trophy'], trophy);

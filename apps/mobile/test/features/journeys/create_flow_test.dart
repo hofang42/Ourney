@@ -24,6 +24,7 @@ import 'package:ourney/features/onboarding/onboarding_providers.dart';
 import 'package:ourney/features/profile/settings_providers.dart';
 import 'package:ourney/features/reminders/data/notification_gateway.dart';
 import 'package:ourney/features/reminders/data/reminder_scheduler.dart';
+import 'package:ourney/features/reminders/data/reminder_settings.dart';
 import 'package:ourney/ui/ui.dart';
 import 'package:ourney_core/ourney_core.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -207,6 +208,55 @@ void _reminderAndIconGroup() {
     expect(gateway.requests, 1);
     expect(gateway.scheduled, isNotEmpty);
     expect(_key('notification-sheet'), findsNothing);
+  });
+
+  testWidgets('progress cadence resumes with DNA and a dormant quiz reminder', (
+    tester,
+  ) async {
+    final gateway = FakeNotificationGateway();
+    final h = await pumpJourneys(
+      tester,
+      location: AppRoutes.journeyNew,
+      locale: const Locale('en'),
+      extraOverrides: [
+        journeySuggestionProvider.overrideWithValue(
+          const JourneySuggestion(
+            templateId: TemplateId.custom,
+            skin: PersonaSkinId.minimalistHabit,
+            kind: JourneyKind.solo,
+            reminder: '07:30',
+          ),
+        ),
+        notificationGatewayProvider.overrideWithValue(gateway),
+      ],
+    );
+    await _tap(tester, 'create-choose');
+    await _skipDna(tester);
+    await tester.enterText(_key('journey-title'), 'Reading');
+    await _tap(tester, 'create-next');
+    await _tap(tester, 'create-next');
+    expect(tester.widget<UiChip>(_key('cadence-daily')).selected, isTrue);
+    await _tap(tester, 'cadence-progress');
+    await _tap(tester, 'create-close');
+    await _tap(tester, 'hub-create-progress');
+    expect(tester.widget<UiChip>(_key('cadence-progress')).selected, isTrue);
+    await _tap(tester, 'create-next');
+    await _tap(tester, 'journey-create');
+
+    final draft = h.journeys.created.single;
+    expect(draft.dna, {
+      'habit': 'Read',
+      'reason': 'Sleep',
+      'cadence': 'progress',
+    });
+    expect(draft.reminderTime, '07:30');
+    final journey = h.journeys.journeys.single;
+    final setting = h.container.read(reminderSettingsProvider)[journey.id];
+    expect(setting?.enabled, isTrue);
+    expect(setting?.time.toString(), '07:30');
+    expect(h.location, AppRoutes.journey(journey.id));
+    expect(_key('notification-sheet'), findsNothing);
+    expect(gateway.requests, 0);
   });
 }
 
@@ -523,6 +573,8 @@ void main() {
       await tester.pumpAndSettle();
       await _tap(tester, 'create-next');
       await _tap(tester, 'create-next');
+      await _tap(tester, 'cadence-progress');
+      await _tap(tester, 'cadence-daily');
       await _tap(tester, 'create-next');
       await _tap(tester, 'journey-create');
       final draft = h.journeys.created.single;

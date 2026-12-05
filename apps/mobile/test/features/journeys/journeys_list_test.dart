@@ -35,6 +35,53 @@ Future<void> _addJourney(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'progress photos stay optional before and after the daily check-in',
+    (tester) async {
+      final site = testJourney(
+        id: 'site',
+        title: 'Site log',
+        durationDays: null,
+      ).copyWith(dna: {'cadence': 'progress'});
+      final daily = testJourney();
+      final older = testCheckIn(site.id, testToday.addDays(-3));
+      final later = testCheckIn(site.id, testToday.addDays(-3), hour: 4);
+      final h = await pumpJourneys(
+        tester,
+        locale: const Locale('en'),
+        journeys: FakeJourneyRepository(
+          journeys: [site, daily],
+          memberships: {
+            site.id: testMembership(site),
+            daily.id: testMembership(daily),
+          },
+        ),
+        checkIns: FakeCheckInRepository([older, later]),
+      );
+      expect(
+        find.byKey(ValueKey('journeys-today-${daily.id}')),
+        findsOneWidget,
+      );
+      final card = find.byKey(const ValueKey('journey-card-site'));
+      expect(
+        find.descendant(of: card, matching: find.textContaining('2 photos')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.textContaining('Last photo:')),
+        findsOneWidget,
+      );
+      h.checkIns.replaceAll([older, later, testCheckIn(daily.id, testToday)]);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('journeys-all-done')), findsOneWidget);
+      final add = find.byKey(const ValueKey('add-progress-photo-site'));
+      await tester.ensureVisible(add);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(Uri.parse(h.location).queryParameters['journeyId'], site.id);
+    },
+  );
+
   group('Journeys tab (FR-B3/B6)', () {
     testWidgets('day-zero hub offers creating the first journey', (
       tester,

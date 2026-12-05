@@ -13,7 +13,7 @@ import 'package:ourney/features/reminders/data/notification_gateway.dart';
 import 'package:ourney/features/reminders/data/reminder_scheduler.dart';
 import 'package:ourney/features/reminders/data/reminder_settings.dart';
 import 'package:ourney/features/reminders/domain/reminder_plan.dart';
-import 'package:ourney/ui/ui.dart' show UiButton, OurneyIcon, UiSwitchRow;
+import 'package:ourney/ui/ui.dart' show OurneyIcon, UiButton, UiChip, UiSwitchRow;
 import 'package:ourney_core/ourney_core.dart';
 
 import '../reminders/reminders_fakes.dart' show FakeNotificationGateway;
@@ -251,7 +251,82 @@ void main() {
       await _open(tester, journey: j);
       expect(_key('edit-save'), findsNothing);
       expect(_key('edit-save-bottom'), findsNothing);
+      expect(tester.widget<UiChip>(_key('cadence-progress')).onPressed, isNull);
       expect(find.text('Only the journey owner can edit.'), findsOneWidget);
+    });
+
+    testWidgets('saving cadence reschedules and preserves DNA and daily time', (
+      tester,
+    ) async {
+      final gateway = FakeNotificationGateway();
+      final journey = testJourney().copyWith(
+        dna: {'sport': 'run'},
+        reminderTime: '07:30',
+      );
+      final h = await _open(tester, journey: journey, gateway: gateway);
+
+      Future<void> tap(String key) async {
+        await tester.ensureVisible(_key(key));
+        await tester.tap(_key(key));
+        await tester.pumpAndSettle();
+      }
+
+      expect(tester.widget<UiChip>(_key('cadence-daily')).selected, isTrue);
+      tester.widget<UiTimeWheel>(find.byType(UiTimeWheel)).onChanged(9, 15);
+      await tester.pumpAndSettle();
+      await tap('cadence-progress');
+      expect(_key('edit-reminder-toggle'), findsNothing);
+      expect(find.byType(UiTimeWheel), findsNothing);
+      final beforeProgress = gateway.initializeCalls;
+      await tap('edit-save-bottom');
+      expect(gateway.initializeCalls, greaterThan(beforeProgress));
+      final progress = h.journeys.updates.single;
+      expect(progress.dna, {'sport': 'run', 'cadence': 'progress'});
+      expect(progress.clear, isNot(contains('reminder_time')));
+      expect(h.journeys.journeys.single.reminderTime, '07:30');
+      expect(_key('notification-sheet'), findsNothing);
+      expect(_key('journey-edit'), findsNothing);
+
+      const local = ReminderSetting(enabled: true, time: ReminderTime(6, 45));
+      await h.container
+          .read(reminderSettingsProvider.notifier)
+          .save(journey.id, local);
+      await h.go(tester, JourneysPaths.edit(journey.id));
+      expect(tester.widget<UiChip>(_key('cadence-progress')).selected, isTrue);
+      expect(find.byType(UiTimeWheel), findsNothing);
+      await tap('cadence-daily');
+      final wheel = tester.widget<UiTimeWheel>(find.byType(UiTimeWheel));
+      expect((wheel.hour, wheel.minute), (6, 45));
+      expect(
+        tester.widget<UiSwitchRow>(_key('edit-reminder-toggle')).value,
+        isTrue,
+      );
+      final beforeDaily = gateway.initializeCalls;
+      await tap('edit-save-bottom');
+      expect(gateway.initializeCalls, greaterThan(beforeDaily));
+      expect(h.journeys.updates.last.dna, {'sport': 'run'});
+      expect(h.journeys.journeys.single.reminderTime, '07:30');
+      expect(h.container.read(reminderSettingsProvider)[journey.id], local);
+      expect(_key('notification-sheet'), findsOneWidget);
+      await tap('notification-turn-on');
+      expect(gateway.requests, 1);
+    });
+
+    testWidgets('returning to daily clears DNA when cadence was its only key', (
+      tester,
+    ) async {
+      final h = await _open(
+        tester,
+        journey: testJourney().copyWith(dna: {'cadence': 'progress'}),
+      );
+      await tester.ensureVisible(_key('cadence-daily'));
+      await tester.tap(_key('cadence-daily'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('edit-save-bottom'));
+      await tester.tap(_key('edit-save-bottom'));
+      await tester.pumpAndSettle();
+      expect(h.journeys.updates.single.dna, isNull);
+      expect(h.journeys.updates.single.clear, containsAll(['cadence', 'dna']));
     });
 
     testWidgets('picking a reminder time turns the reminder on (B-B9)', (

@@ -252,7 +252,10 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
           final pal = JourneyPalette.of(context, styleOfJourney(journey));
           final missedDay = index?.lastMissedDay;
           final showMissedChip =
-              perms.isActive && missedDay != null && skin == 'squad';
+              perms.isActive &&
+              !journey.whenProgress &&
+              missedDay != null &&
+              skin == 'squad';
           final showBottomOverlay = showMissedChip || perms.canCheckIn;
           final bottomInset = MediaQuery.paddingOf(context).bottom;
           // U15: at large text the chip and the button no longer share a row

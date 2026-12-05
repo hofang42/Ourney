@@ -69,6 +69,7 @@ class JourneyReminderInput {
     required this.status,
     required this.streakStart,
     required this.checkedInDates,
+    this.whenProgress = false,
     Set<LocalDate>? streakDates,
     this.endDate,
     this.reminderTime,
@@ -87,6 +88,7 @@ class JourneyReminderInput {
     title: journey.title,
     timezone: journey.timezone,
     status: journey.status,
+    whenProgress: journey.whenProgress,
     streakStart: joinedLocalDate == null
         ? journey.startDate
         : effectiveStreakStart(journey.startDate, joinedLocalDate),
@@ -103,6 +105,7 @@ class JourneyReminderInput {
   /// journey-local (same rule as the server's `local_date`).
   final String timezone;
   final JourneyStatus status;
+  final bool whenProgress;
 
   /// First day that counts for the user (`effectiveStreakStart`). No
   /// notification is planned before it.
@@ -242,7 +245,7 @@ List<PlannedNotification> planReminders({
   final out = <PlannedNotification>[];
 
   for (final j in journeys) {
-    if (j.status != JourneyStatus.active) continue;
+    if (j.status != JourneyStatus.active || j.whenProgress) continue;
     final zone = _location(j.timezone);
     bool inJourney(LocalDate d) =>
         !d.isBefore(j.streakStart) &&

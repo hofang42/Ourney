@@ -107,6 +107,7 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
   /// Step-2 "DNA" question page; equal to the question count = the form.
   int _dnaPage = 0;
   final Map<String, Object> _dna = {};
+  bool get _whenProgress => _dna['cadence'] == 'progress';
   bool _weightSkipped = false;
   CreateTypeOption? _option;
   JourneyForm? _form;
@@ -379,7 +380,11 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
           e.key: e.value,
     };
     if (raw['minutes'] is int) raw['minutes'] = '${raw['minutes']}';
-    return sanitizeJourneyDna(raw);
+    final dna = sanitizeJourneyDna(raw);
+    if (_whenProgress && dna == null) {
+      throw const OurneyException(OurneyErrorCode.invalid);
+    }
+    return dna;
   }
 
   Future<void> _submit() async {
@@ -495,7 +500,9 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
       if (!mounted) return;
       // The quiz turned a reminder on: offer the OS permission now, or the
       // scheduler has nothing it may post (bug #7).
-      if (rt != null) await offerReminderPermission(context, ref, time: rt);
+      if (!_whenProgress && rt != null) {
+        await offerReminderPermission(context, ref, time: rt);
+      }
       if (!mounted) return;
       unawaited(activeJourney.select(journey.id));
       final l10n = JourneysL10n.of(context);
@@ -778,6 +785,14 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
                             ),
                             3 => CreateRhythmStep(
                               form: _form!,
+                              whenProgress: _whenProgress,
+                              onCadenceChanged: (progress) => setState(() {
+                                if (progress) {
+                                  _dna['cadence'] = 'progress';
+                                } else {
+                                  _dna.remove('cadence');
+                                }
+                              }),
                               who: _who,
                               localOnly: _localOnly,
                               showErrors: _attempted.contains(3),

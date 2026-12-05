@@ -78,7 +78,11 @@ class JourneyListQuery {
 
 /// The running journeys split by today's status, each part sorted.
 class JourneyListSections {
-  const JourneyListSections({required this.pending, required this.done});
+  const JourneyListSections({
+    required this.pending,
+    required this.done,
+    this.occasional = const [],
+  });
 
   /// No photo today yet (or not known yet). Shown first.
   final List<JourneyListEntry> pending;
@@ -86,8 +90,10 @@ class JourneyListSections {
   /// Today's photo is in.
   final List<JourneyListEntry> done;
 
-  bool get isEmpty => pending.isEmpty && done.isEmpty;
-  int get length => pending.length + done.length;
+  final List<JourneyListEntry> occasional;
+
+  bool get isEmpty => length == 0;
+  int get length => pending.length + done.length + occasional.length;
 }
 
 /// Whether [entry] matches the search [text]: every word of it appears in
@@ -138,15 +144,25 @@ JourneyListSections applyJourneyListQuery(
 ) {
   final pending = <JourneyListEntry>[];
   final done = <JourneyListEntry>[];
+  final occasional = <JourneyListEntry>[];
   for (final e in entries) {
     if (query.typeId != null && e.typeId != query.typeId) continue;
     if (!journeyMatchesText(e, query.text)) continue;
-    (e.todayDone == true ? done : pending).add(e);
+    if (e.journey.whenProgress) {
+      occasional.add(e);
+    } else {
+      (e.todayDone == true ? done : pending).add(e);
+    }
   }
   int cmp(JourneyListEntry a, JourneyListEntry b) => _compare(a, b, query.sort);
   pending.sort(cmp);
   done.sort(cmp);
-  return JourneyListSections(pending: pending, done: done);
+  occasional.sort(cmp);
+  return JourneyListSections(
+    pending: pending,
+    done: done,
+    occasional: occasional,
+  );
 }
 
 /// Ids of journeys whose title another journey in [journeys] shares

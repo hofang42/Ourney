@@ -84,6 +84,29 @@ void main() {
   // 2026-11-24 11:55 UTC == 2026-11-24 18:55 in Asia/Ho_Chi_Minh (+07:00).
   final nowUtc = DateTime.utc(2026, 11, 24, 11, 55);
 
+  test('daily widget totals and Live Activities omit optional journeys', () {
+    final site = _makeJourney(
+      id: 'site',
+      title: 'Site',
+      dna: {'cadence': 'progress'},
+    );
+    final daily = _makeJourney(id: 'daily', title: 'Daily');
+    WidgetSnapshot snapshot(List<Journey> journeys) =>
+        WidgetSnapshotBuilder.build(
+          now: nowUtc,
+          authStatus: AuthStatus.signedIn,
+          journeyInputs: [
+            for (final j in journeys) WidgetJourneyBuildInput(journey: j),
+          ],
+        );
+    final mixed = snapshot([site, daily]);
+    expect(mixed.journeys.map((j) => j.id), ['daily']);
+    expect(mixed.totals.pendingTodayCount, 1);
+    final optionalOnly = snapshot([site]);
+    expect(optionalOnly.totals.pendingTodayCount, 0);
+    expect(optionalOnly.liveWindow, isNull);
+  });
+
   group('Static widget defaults', () {
     final journeys = [
       WidgetJourneyBuildInput(

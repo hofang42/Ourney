@@ -34,11 +34,12 @@ class TodaySheetContent extends ConsumerWidget {
     final journeysAsync = ref.watch(journeysListProvider);
     final journeys = journeysAsync.value ?? const [];
     final active = JourneyBuckets(journeys).active;
+    final occasional = active.where((j) => j.whenProgress);
     final now = ref.watch(journeysNowProvider);
     var anyLoading = journeysAsync.isLoading && !journeysAsync.hasValue;
     Object? firstError = journeysAsync.hasValue ? null : journeysAsync.error;
     final progress = <JourneyProgress>[];
-    for (final j in active) {
+    for (final j in active.where((j) => !j.whenProgress)) {
       final checkInsAsync = ref.watch(myCheckInsProvider(j.id));
       if (checkInsAsync.value case final c?) {
         progress.add(
@@ -125,7 +126,7 @@ class TodaySheetContent extends ConsumerWidget {
               trailing: UiTag(label: l10n.journeys_addMoreTag, bordered: true),
               onPressed: () => open(p.journey.id),
             ),
-        ] else ...[
+        ] else if (progress.isNotEmpty || occasional.isEmpty) ...[
           Row(
             children: [
               Expanded(
@@ -184,6 +185,18 @@ class TodaySheetContent extends ConsumerWidget {
               ],
             ),
         ],
+        if (occasional.isNotEmpty)
+          _Group(
+            title: l10n.journeys_whenProgress,
+            children: [
+              for (final journey in occasional)
+                UiRow(
+                  title: journey.title,
+                  leading: const OurneyIcon(name: 'camera', size: 22),
+                  onPressed: () => open(journey.id),
+                ),
+            ],
+          ),
       ],
     );
   }

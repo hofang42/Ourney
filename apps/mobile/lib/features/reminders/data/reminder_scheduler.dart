@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, setEquals;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -112,7 +112,7 @@ class ReminderScheduler {
         .timeout(_readTimeout);
     final inputs = <JourneyReminderInput>[];
     for (final j in journeys) {
-      if (j.status != JourneyStatus.active) continue;
+      if (j.status != JourneyStatus.active || j.whenProgress) continue;
       final time = effectiveReminderSettingFor(j, settings).activeTime;
       if (time == null && !streakAlerts) continue;
       inputs.add(await _inputFor(j, time));
@@ -325,6 +325,7 @@ class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
         }
       }
       if (journey == null ||
+          journey.whenProgress ||
           journey.status != JourneyStatus.active ||
           journey.isPastEndOn(localDateIn(journey.timezone, now))) {
         _armNextBanner(p.fireAt);
@@ -433,6 +434,19 @@ class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
 
   @override
   Widget build(BuildContext context) {
+    // A cadence edit can also arrive through sync on another device.
+    ref.listen(reminderJourneysProvider, (previous, next) {
+      final before = previous?.asData?.value;
+      final after = next.asData?.value;
+      if (before == null || after == null) return;
+      Set<String> occasional(List<Journey> rows) => {
+        for (final j in rows)
+          if (j.whenProgress) j.id,
+      };
+      if (!setEquals(occasional(before), occasional(after))) {
+        unawaited(ref.read(reminderSchedulerProvider).reschedule());
+      }
+    });
     // Pending notification texts are written at schedule time: rewrite them
     // in the language just picked in the app.
     ref.listen(reminderLocaleProvider, (prev, next) {

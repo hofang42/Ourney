@@ -1238,6 +1238,25 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_albumCoverPreview => 'Album cover on this device';
 
   @override
+  String get journeys_captureCadence => 'Photo frequency';
+
+  @override
+  String get journeys_dailyCadence => 'Daily';
+
+  @override
+  String get journeys_whenProgress => 'When there’s progress';
+
+  @override
+  String journeys_lastCaptureDate(String date) {
+    return 'Last photo: $date';
+  }
+
+  @override
+  String journeys_progressAddPhoto(String title) {
+    return 'Add a photo to $title';
+  }
+
+  @override
   String get journeys_albumCoverAuto => 'Reset to automatic cover';
 
   @override

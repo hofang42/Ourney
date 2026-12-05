@@ -275,6 +275,9 @@ class Journey {
   /// `journeys.dna` (0012): validated create-flow answers (see [journeyDnaKeys]).
   final Map<String, Object?>? dna;
 
+  /// Missing on existing journeys, which keep their daily rhythm.
+  bool get whenProgress => dna?['cadence'] == 'progress';
+
   LocalDate? get endDate =>
       durationDays == null ? null : startDate.addDays(durationDays! - 1);
 
@@ -392,7 +395,7 @@ class JourneyDraft {
 /// ghost-photo request are deliberately absent: they never leave the device.
 const Set<String> journeyDnaKeys = {
   'goal', 'minutes', 'sport', 'measure', 'hud', 'film', 'ritual', 'side',
-  'trophy', 'place', 'habit', 'reason', 'dates',
+  'trophy', 'place', 'habit', 'reason', 'dates', 'cadence',
 };
 
 /// Keeps only the storable DNA answers (drops unknown keys and empties),
@@ -403,7 +406,9 @@ Map<String, Object?>? sanitizeJourneyDna(Map<String, Object?> answers) {
     final key = e.key;
     final val = e.value;
     if (!journeyDnaKeys.contains(key) || val == null) continue;
-    if (key == 'dates') {
+    if (key == 'cadence') {
+      if (val == 'progress') out[key] = val;
+    } else if (key == 'dates') {
       final dates = _sanitizeDnaDates(val);
       if (dates != null) out[key] = dates;
     } else if (_dnaTextMax.containsKey(key)) {

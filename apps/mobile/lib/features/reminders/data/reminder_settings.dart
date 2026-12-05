@@ -1,10 +1,26 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ourney_core/ourney_core.dart' show Journey;
+import 'package:ourney_core/ourney_core.dart' show Journey, JourneyStatus;
 
 import '../../../app/providers.dart';
 import '../domain/reminder_plan.dart';
+
+/// Active journeys the user can set reminders for.
+final reminderJourneysProvider = StreamProvider.autoDispose<List<Journey>>((
+  ref,
+) {
+  ref.watch(currentUserIdProvider);
+  return ref
+      .watch(journeyRepositoryProvider)
+      .watchActive()
+      .map(
+        (all) => [
+          for (final j in all)
+            if (j.status == JourneyStatus.active) j,
+        ],
+      );
+}, retry: (_, _) => null);
 
 /// Default time proposed when a reminder is first turned on.
 const ReminderTime kDefaultReminderTime = ReminderTime(20, 0);

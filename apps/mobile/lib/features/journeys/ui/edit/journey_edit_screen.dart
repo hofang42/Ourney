@@ -25,6 +25,7 @@ import '../../data/journeys_providers.dart';
 import '../../domain/journey_layouts.dart';
 import '../../journeys_paths.dart';
 import '../../l10n/generated/journeys_localizations.dart';
+import '../create/capture_cadence_picker.dart';
 import '../journey_actions.dart';
 import '../journey_errors.dart';
 import 'layout_preview.dart';
@@ -141,6 +142,8 @@ class _EditBodyState extends ConsumerState<_EditBody> {
   late PersonaSkinId _layout = personaSkinOf(widget.journey);
   late int _color = widget.journey.color ?? 0;
   late bool _link = widget.journey.visibility == JourneyVisibility.link;
+  bool? _stagedWhenProgress;
+  bool get _whenProgress => _stagedWhenProgress ?? j.whenProgress;
 
   /// The reminder setting when the screen opened. `reminderSettingsProvider`
   /// wins over `j.reminderTime` when the user already adjusted the reminder in
@@ -182,10 +185,6 @@ class _EditBodyState extends ConsumerState<_EditBody> {
     super.dispose();
   }
 
-  String _hhmm(ReminderTime t) =>
-      '${t.hour.toString().padLeft(2, '0')}:'
-      '${t.minute.toString().padLeft(2, '0')}';
-
   bool get _nameOk => validateJourneyTitle(_name.text) == null;
 
   bool get _isCoupleCapable =>
@@ -210,13 +209,15 @@ class _EditBodyState extends ConsumerState<_EditBody> {
   }
 
   bool get _reminderChanged =>
-      _reminderEnabled != _initialReminder.enabled ||
-      _hhmm(_time) != _hhmm(_initialReminder.time);
+      !_whenProgress &&
+      (_reminderEnabled != _initialReminder.enabled ||
+          _time != _initialReminder.time);
 
   bool get _changed =>
       _name.text.trim() != j.title ||
       _layout != personaSkinOf(j) ||
       _color != (j.color ?? 0) ||
+      _whenProgress != j.whenProgress ||
       _reminderChanged ||
       _trophy.text.trim() != ((j.dna?['trophy'] as String?) ?? '') ||
       _link != (j.visibility == JourneyVisibility.link) ||
@@ -235,8 +236,21 @@ class _EditBodyState extends ConsumerState<_EditBody> {
     setState(() => _busy = true);
     final repo = ref.read(journeyRepositoryProvider);
     final container = ProviderScope.containerOf(context, listen: false);
+    final cadenceChanged = _whenProgress != j.whenProgress;
+    final reminder = _reminderChanged
+        ? ReminderSetting(enabled: _reminderEnabled, time: _time)
+        : null;
+    final offerTime = !_whenProgress && _reminderEnabled &&
+            (cadenceChanged || reminder != null)
+        ? _time
+        : null;
     try {
       final dna = <String, Object?>{...?j.dna};
+      if (_whenProgress) {
+        dna['cadence'] = 'progress';
+      } else {
+        dna.remove('cadence');
+      }
       final trophy = _trophy.text.trim();
       // An emptied trophy field removes the goal (bug B-B13).
       if (trophy.isNotEmpty) {
@@ -245,11 +259,16 @@ class _EditBodyState extends ConsumerState<_EditBody> {
         dna.remove('trophy');
       }
       final sanitized = sanitizeJourneyDna(dna);
+      if (_whenProgress && sanitized == null) {
+        throw const OurneyException(OurneyErrorCode.invalid);
+      }
       final isDefaultLayout = _layout == defaultSkinOf(j);
       final clear = <String>{
+        if (cadenceChanged && !_whenProgress) 'cadence',
         if (j.dna != null && sanitized == null) 'dna',
         if (isDefaultLayout && j.layout != null) 'layout',
-        if (!_reminderEnabled && j.reminderTime != null) 'reminder_time',
+        if (reminder != null && !reminder.enabled && j.reminderTime != null)
+          'reminder_time',
       };
       await repo.update(
         j.id,
@@ -257,12 +276,20 @@ class _EditBodyState extends ConsumerState<_EditBody> {
           title: _name.text.trim(),
           layout: isDefaultLayout ? null : _layout,
           color: _color,
-          reminderTime: _reminderEnabled ? _hhmm(_time) : null,
+          reminderTime: reminder?.activeTime?.toString(),
           dna: sanitized,
           // A null field is "unchanged": clear it when nothing is left.
           clear: clear,
         ),
       );
+      if (reminder != null) {
+        await container
+            .read(reminderSettingsProvider.notifier)
+            .save(j.id, reminder);
+      }
+      if (cadenceChanged || reminder != null) {
+        unawaited(container.read(reminderSchedulerProvider).reschedule());
+      }
       await reconcileHiddenWeight(container);
       if (_coupleChanged) {
         await ref
@@ -276,18 +303,9 @@ class _EditBodyState extends ConsumerState<_EditBody> {
           hideWeight: ref.read(hideWeightOnShareProvider),
         );
       }
-      final reminders = ref.read(reminderSettingsProvider.notifier);
-      final current = reminders.ofJourney(j);
-      final next = ReminderSetting(enabled: _reminderEnabled, time: _time);
-      final reminderChanged =
-          next.enabled != current.enabled || next.time != current.time;
-      if (reminderChanged) {
-        await reminders.save(j.id, next);
-        unawaited(ref.read(reminderSchedulerProvider).reschedule());
-      }
       if (!mounted) return;
-      if (!endAfterSave && reminderChanged && next.enabled) {
-        await offerReminderPermission(context, ref, time: _time);
+      if (!endAfterSave && offerTime != null) {
+        await offerReminderPermission(context, ref, time: offerTime);
         if (!mounted) return;
       }
       if (endAfterSave) {
@@ -612,38 +630,51 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                       ),
                     ),
                   _Section(
-                    title: l10n.journeys_edit_reminder,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        UiSwitchRow(
-                          key: const ValueKey('edit-reminder-toggle'),
-                          label: l10n.journeys_edit_reminder,
-                          value: _reminderEnabled,
-                          onChanged: _owner
-                              ? (v) => setState(() => _reminderEnabled = v)
-                              : null,
-                        ),
-                        const SizedBox(height: UiSpace.sm),
-                        IgnorePointer(
-                          ignoring: !_owner,
-                          child: Opacity(
-                            opacity: _reminderEnabled ? 1.0 : 0.55,
-                            child: UiTimeWheel(
-                              hour: _time.hour,
-                              minute: _time.minute,
-                              hourLabel: l10n.journeys_edit_reminderHour,
-                              minuteLabel: l10n.journeys_edit_reminderMinute,
-                              onChanged: (h, m) => setState(() {
-                                _time = ReminderTime(h, m);
-                                _reminderEnabled = true;
-                              }),
-                            ),
-                          ),
-                        ),
-                      ],
+                    title: l10n.journeys_captureCadence,
+                    child: CaptureCadencePicker(
+                      whenProgress: _whenProgress,
+                      onChanged: _owner && !_busy
+                          ? (value) => setState(() {
+                              _stagedWhenProgress =
+                                  value == j.whenProgress ? null : value;
+                            })
+                          : null,
                     ),
                   ),
+                  if (!_whenProgress)
+                    _Section(
+                      title: l10n.journeys_edit_reminder,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          UiSwitchRow(
+                            key: const ValueKey('edit-reminder-toggle'),
+                            label: l10n.journeys_edit_reminder,
+                            value: _reminderEnabled,
+                            onChanged: _owner
+                                ? (v) => setState(() => _reminderEnabled = v)
+                                : null,
+                          ),
+                          const SizedBox(height: UiSpace.sm),
+                          IgnorePointer(
+                            ignoring: !_owner,
+                            child: Opacity(
+                              opacity: _reminderEnabled ? 1.0 : 0.55,
+                              child: UiTimeWheel(
+                                hour: _time.hour,
+                                minute: _time.minute,
+                                hourLabel: l10n.journeys_edit_reminderHour,
+                                minuteLabel: l10n.journeys_edit_reminderMinute,
+                                onChanged: (h, m) => setState(() {
+                                  _time = ReminderTime(h, m);
+                                  _reminderEnabled = true;
+                                }),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   _Section(
                     title: l10n.journeys_edit_visibility,
                     child: j.kind == JourneyKind.group

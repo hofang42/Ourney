@@ -95,7 +95,13 @@ class _ActiveJourneysListState extends State<ActiveJourneysList> {
     final types = journeyTypesPresent(entries, UiTypeBadge.ids);
     // A filter whose type disappeared (journey ended) stays clearable.
     if (_query.typeId case final t? when !types.contains(t)) types.add(t);
-    final grouped = sections.pending.isNotEmpty && sections.done.isNotEmpty;
+    final grouped =
+        [
+          sections.pending,
+          sections.done,
+          sections.occasional,
+        ].where((group) => group.isNotEmpty).length >
+        1;
 
     SliverList rows(List<JourneyListEntry> group, {required int offset}) {
       final indices = {
@@ -282,13 +288,13 @@ class _ActiveJourneysListState extends State<ActiveJourneysList> {
             ),
           )
         else ...[
-          if (grouped)
+          if (grouped && sections.pending.isNotEmpty)
             heading(
               'journeys-group-pending',
               l10n.journeys_listPending(sections.pending.length),
             ),
           if (sections.pending.isNotEmpty) rows(sections.pending, offset: 0),
-          if (grouped)
+          if (grouped && sections.done.isNotEmpty)
             heading(
               'journeys-group-done',
               l10n.journeys_listDone(sections.done.length),
@@ -296,6 +302,13 @@ class _ActiveJourneysListState extends State<ActiveJourneysList> {
             ),
           if (sections.done.isNotEmpty)
             rows(sections.done, offset: sections.pending.length),
+          if (grouped && sections.occasional.isNotEmpty)
+            heading('journeys-group-occasional', l10n.journeys_whenProgress),
+          if (sections.occasional.isNotEmpty)
+            rows(
+              sections.occasional,
+              offset: sections.pending.length + sections.done.length,
+            ),
         ],
         SliverToBoxAdapter(child: widget.trailing),
       ],

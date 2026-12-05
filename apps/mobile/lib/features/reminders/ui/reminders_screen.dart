@@ -9,6 +9,7 @@ import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
+import '../../journeys/l10n/generated/journeys_localizations.dart';
 import '../data/notification_gateway.dart';
 import '../data/reminder_permission.dart';
 import '../data/reminder_scheduler.dart';
@@ -16,19 +17,7 @@ import '../data/reminder_settings.dart';
 import '../domain/reminder_plan.dart';
 import '../l10n/generated/reminders_localizations.dart';
 
-/// Active journeys the user can set reminders for.
-final reminderJourneysProvider = StreamProvider.autoDispose<List<Journey>>(
-  (ref) => ref
-      .watch(journeyRepositoryProvider)
-      .watchActive()
-      .map(
-        (all) => [
-          for (final j in all)
-            if (j.status == JourneyStatus.active) j,
-        ],
-      ),
-  retry: (_, _) => null,
-);
+export '../data/reminder_settings.dart' show reminderJourneysProvider;
 
 /// `/reminders`: per-journey daily reminder (on/off + time) and the 21:00
 /// streak alert switch (FR-G1, FR-G2). The notification permission is asked
@@ -164,10 +153,15 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
     final permission = ref.watch(reminderPermissionProvider).value;
     final anyJourneyOn =
         journeys.asData?.value.any(
-          (j) => effectiveReminderSettingFor(j, settings).enabled,
+          (j) =>
+              !j.whenProgress &&
+              effectiveReminderSettingFor(j, settings).enabled,
         ) ??
         settings.values.any((s) => s.enabled);
-    final anyOn = streakAlerts || anyJourneyOn;
+    final anyOn =
+        anyJourneyOn ||
+        (streakAlerts &&
+            (journeys.value?.any((j) => !j.whenProgress) ?? false));
     final ui = context.ui;
 
     return KeyedSubtree(
@@ -242,23 +236,37 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                             child: Column(
                               children: [
                                 for (final j in list)
-                                  _JourneyReminderTile(
-                                    journey: j,
-                                    setting: effectiveReminderSettingFor(
-                                      j,
-                                      settings,
+                                  if (j.whenProgress)
+                                    UiRow(
+                                      title: j.title,
+                                      subtitle: Text(
+                                        JourneysL10n.of(context)
+                                            .journeys_whenProgress,
+                                      ),
+                                      showChevron: false,
+                                    )
+                                  else
+                                    _JourneyReminderTile(
+                                      journey: j,
+                                      setting: effectiveReminderSettingFor(
+                                        j,
+                                        settings,
+                                      ),
+                                      onToggle: (on) => _toggle(j, on: on),
+                                      onPickTime: () => _pickTime(j),
                                     ),
-                                    onToggle: (on) => _toggle(j, on: on),
-                                    onPickTime: () => _pickTime(j),
+                                if (list.any((j) => !j.whenProgress))
+                                  UiSwitchRow(
+                                    key: const ValueKey(
+                                      'reminders-streak-alert',
+                                    ),
+                                    label: l10n.reminders_streakAlertTitle,
+                                    subtitle:
+                                        l10n.reminders_streakAlertSubtitle,
+                                    value: streakAlerts,
+                                    divider: false,
+                                    onChanged: _setStreakAlerts,
                                   ),
-                                UiSwitchRow(
-                                  key: const ValueKey('reminders-streak-alert'),
-                                  label: l10n.reminders_streakAlertTitle,
-                                  subtitle: l10n.reminders_streakAlertSubtitle,
-                                  value: streakAlerts,
-                                  divider: false,
-                                  onChanged: _setStreakAlerts,
-                                ),
                               ],
                             ),
                           ),
