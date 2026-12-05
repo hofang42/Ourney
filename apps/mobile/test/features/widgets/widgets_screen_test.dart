@@ -666,6 +666,33 @@ void main() {
         findsOneWidget,
       );
 
+      for (final kind in ['today', 'streak']) {
+        final tab = byKey('widgets-preview-tab-$kind');
+        await tester.ensureVisible(tab);
+        await pumpAppFrames(tester);
+        await tester.tap(tab);
+        await pumpAppFrames(tester);
+        expect(
+          find.descendant(
+            of: byKey('widgets-preview-$kind-surface'),
+            matching: find.text('Chạy bộ buổi sáng'),
+          ),
+          findsOneWidget,
+        );
+      }
+
+      // When the chosen journey ends, native widgets fall back to Automatic.
+      await journeys.end('j-2');
+      await pumpAppFrames(tester);
+      expect(
+        find.descendant(
+          of: byKey('widgets-preview-streak-surface'),
+          matching: find.text('Chạy bộ buổi sáng'),
+        ),
+        findsNothing,
+      );
+      expect(byKey('widgets-preview-sample-badge'), findsNothing);
+
       // 2. Pick j-couple-1 for Squad & Couple
       await tester.ensureVisible(byKey('widgets-ios-squad-journey-row'));
       await pumpAppFrames(tester);

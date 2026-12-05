@@ -135,9 +135,6 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
         if (j.kind == JourneyKind.group) j,
     ];
 
-    final featuredJourney = activeJourneys.firstOrNull;
-    final featuredSquadJourney = activeSquadJourneys.firstOrNull;
-
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
     final isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
     final capabilities = ref.watch(widgetCapabilitiesProvider).asData?.value;
@@ -163,6 +160,13 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       WidgetPhotoMode.off => l10n.widgets_photoModeOffNote,
       WidgetPhotoMode.clear => l10n.widgets_photoModeClearNote,
     };
+
+    Widget preview(Journey? journey) => _WidgetPreviewCard(
+      key: ValueKey('widgets-preview-card-${_previewKind.name}'),
+      kind: _previewKind,
+      journey: journey,
+      photoMode: photoMode,
+    );
 
     return UiScaffold(
       key: const ValueKey('widgets-screen'),
@@ -233,13 +237,30 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
             duration: UiMotion.fast,
             animateSize: true,
             alignment: Alignment.topCenter,
-            child: _WidgetPreviewCard(
-              key: ValueKey('widgets-preview-card-${_previewKind.name}'),
-              kind: _previewKind,
-              journey: featuredJourney,
-              squadJourney: featuredSquadJourney,
-              photoMode: photoMode,
-            ),
+            child: showJourneyPicker
+                ? ValueListenableBuilder<WidgetSnapshot?>(
+                    key: ValueKey(_previewKind),
+                    valueListenable: ref
+                        .watch(widgetSyncControllerProvider)
+                        .snapshotUpdates,
+                    builder: (_, snapshot, _) => preview(
+                      _staticPreviewJourney(
+                        _previewKind,
+                        _previewKind == WidgetPreviewKind.squad
+                            ? activeSquadJourneys
+                            : activeJourneys,
+                        _previewKind == WidgetPreviewKind.squad
+                            ? defaultSquadId ?? defaultJourneyId
+                            : defaultJourneyId,
+                        snapshot,
+                      ),
+                    ),
+                  )
+                : preview(
+                    _previewKind == WidgetPreviewKind.squad
+                        ? activeSquadJourneys.firstOrNull
+                        : activeJourneys.firstOrNull,
+                  ),
           ),
           const SizedBox(height: UiSpace.xl),
           UiListHeading(title: l10n.widgets_secSetup),
@@ -888,32 +909,63 @@ class _SetupStepRow extends StatelessWidget {
   }
 }
 
+/// Select from the active journeys on this account. For Automatic, native iOS
+/// starts Today with the first pending journey, Squad with the first pending
+/// group, and Streak with the longest current run.
+Journey? _staticPreviewJourney(
+  WidgetPreviewKind kind,
+  List<Journey> journeys,
+  String? pinnedId,
+  WidgetSnapshot? snapshot,
+) {
+  final active = {for (final journey in journeys) journey.id: journey};
+  final pinned = active[pinnedId];
+  if (pinned != null || snapshot == null) return pinned ?? journeys.firstOrNull;
+
+  if (kind == WidgetPreviewKind.squad) {
+    final squads = snapshot.squads.where(
+      (item) => active.containsKey(item.journeyId),
+    );
+    final pick =
+        squads.where((item) => !item.meCheckedInToday).firstOrNull ??
+        squads.firstOrNull;
+    return active[pick?.journeyId] ?? journeys.firstOrNull;
+  }
+  final items = snapshot.journeys.where((item) => active.containsKey(item.id));
+  var selected = items.firstOrNull;
+  if (kind == WidgetPreviewKind.streak && selected != null) {
+    for (final item in items) {
+      if (item.currentStreak > selected!.currentStreak ||
+          (item.currentStreak == selected.currentStreak &&
+              item.pinned &&
+              !selected.pinned)) {
+        selected = item;
+      }
+    }
+  }
+  return active[selected?.id] ?? journeys.firstOrNull;
+}
+
 /// Interactive Soft Neo-Brutalist preview of the selected widget surface,
 /// rendered in the featured journey's `UiSkinScope` (§5.3).
 class _WidgetPreviewCard extends ConsumerWidget {
   const _WidgetPreviewCard({
     required this.kind,
     required this.journey,
-    required this.squadJourney,
     required this.photoMode,
     super.key,
   });
 
   final WidgetPreviewKind kind;
   final Journey? journey;
-  final Journey? squadJourney;
   final WidgetPhotoMode photoMode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = WidgetsL10n.of(context);
     final j = journey;
-    final sq = squadJourney;
-    final targetJourney = kind == WidgetPreviewKind.squad ? sq : j;
-    final skinId = targetJourney == null
-        ? 'squad'
-        : uiSkinIdFor(personaSkinOf(targetJourney));
-    final variantIndex = (targetJourney?.color ?? 0).clamp(0, 2);
+    final skinId = j == null ? 'squad' : uiSkinIdFor(personaSkinOf(j));
+    final variantIndex = (j?.color ?? 0).clamp(0, 2);
 
     return Semantics(
       container: true,
@@ -930,7 +982,7 @@ class _WidgetPreviewCard extends ConsumerWidget {
             ),
             WidgetPreviewKind.streak => _StreakWidgetPreview(journey: j),
             WidgetPreviewKind.squad => _SquadWidgetPreview(
-              journey: sq,
+              journey: j,
               photoMode: photoMode,
             ),
           },

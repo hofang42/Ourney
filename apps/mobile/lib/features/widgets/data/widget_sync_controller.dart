@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:clock/clock.dart';
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart' show ValueListenable, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ourney_core/ourney_core.dart';
@@ -88,8 +88,9 @@ class WidgetSyncController {
   WidgetLiveWindow? _lastActiveWindow;
 
   /// Latest built [WidgetSnapshot], exposed for diagnostics and tests.
-  WidgetSnapshot? get lastSnapshot => _lastSnapshot;
-  WidgetSnapshot? _lastSnapshot;
+  WidgetSnapshot? get lastSnapshot => _snapshot.value;
+  ValueListenable<WidgetSnapshot?> get snapshotUpdates => _snapshot;
+  final _snapshot = ValueNotifier<WidgetSnapshot?>(null);
 
   WidgetBridgeGateway get _gateway => _ref.read(widgetBridgeGatewayProvider);
   WidgetThumbPreparer get _thumbPreparer =>
@@ -167,13 +168,13 @@ class WidgetSyncController {
     _lastSnapshotDigest = null;
     _lastLiveActivityDigest = null;
     _lastActiveWindow = null;
-    _lastSnapshot = null;
+    _snapshot.value = null;
     _nativeClearedForSignedOut = false;
     final next = _serial.then((_) async {
       _lastSnapshotDigest = null;
       _lastLiveActivityDigest = null;
       _lastActiveWindow = null;
-      _lastSnapshot = null;
+      if (!_disposed) _snapshot.value = null;
       await _thumbPreparer.clearCache();
       await _gateway.clearAll();
       if (_disposed || clearEpoch != _epoch) return;
@@ -208,7 +209,7 @@ class WidgetSyncController {
       explicitRedactLockScreenTitles: explicitRedact,
       liveActivityEnabled: liveEnabled,
     );
-    _lastSnapshot = snapshot;
+    _snapshot.value = snapshot;
 
     final fullSnapshotDigest = sha256
         .convert(utf8.encode('${snapshot.computeContentDigest()}|'))
@@ -237,7 +238,7 @@ class WidgetSyncController {
           _lastSnapshotDigest = null;
           _lastLiveActivityDigest = null;
           _lastActiveWindow = null;
-          _lastSnapshot = null;
+          _snapshot.value = null;
           await _thumbPreparer.clearCache();
           await _gateway.clearAll();
           if (_disposed || requestEpoch != _epoch) return;
@@ -345,7 +346,7 @@ class WidgetSyncController {
           _ref.read(currentUserIdProvider) != currentUserId) {
         return;
       }
-      _lastSnapshot = snapshot;
+      _snapshot.value = snapshot;
 
       final thumbPathsSignature = [
         for (final t in preparedThumbs)
@@ -599,6 +600,7 @@ class WidgetSyncController {
 
   void dispose() {
     _disposed = true;
+    _snapshot.dispose();
     _debounceTimer?.cancel();
     _debounceTimer = null;
     for (final timer in _activeTimers) {
