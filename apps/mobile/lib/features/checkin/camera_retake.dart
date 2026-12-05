@@ -12,13 +12,14 @@ import 'checkin_clock.dart';
 import 'l10n/generated/checkin_localizations.dart';
 import 'photo_compressor.dart';
 
-typedef RetakeShot = ({String path, DateTime capturedAt});
+typedef RetakeShot = ({String path, DateTime capturedAt, bool frontCamera});
 
 /// A temporary camera inside the editor. It owns the raw shot until the user
 /// chooses it, at which point the editor takes responsibility for the file.
 class CameraRetake extends ConsumerStatefulWidget {
   const CameraRetake({
     required this.originalPath,
+    required this.frontCamera,
     required this.onCancel,
     required this.onError,
     required this.onAccept,
@@ -26,6 +27,7 @@ class CameraRetake extends ConsumerStatefulWidget {
   });
 
   final String originalPath;
+  final bool frontCamera;
   final VoidCallback onCancel;
   final ValueChanged<String> onError;
   final ValueChanged<RetakeShot> onAccept;
@@ -39,7 +41,7 @@ class _CameraRetakeState extends ConsumerState<CameraRetake>
   late final _camera = ref.read(cameraSessionFactoryProvider)();
   late final _files = ref.read(draftFilesProvider);
   RetakeShot? _shot;
-  bool _front = false;
+  late bool _front = widget.frontCamera;
   bool _foreground = true;
   bool _visible = false;
   bool _running = false;
@@ -95,7 +97,7 @@ class _CameraRetakeState extends ConsumerState<CameraRetake>
   void _switchLens() {
     if (!_ready || _shooting || _finished) return;
     setState(() {
-      _front = !_front;
+      _front = !_camera.isFront;
       _ready = false;
     });
     unawaited(_start(++_generation));
@@ -120,7 +122,7 @@ class _CameraRetakeState extends ConsumerState<CameraRetake>
         return;
       }
       setState(() {
-        _shot = (path: path, capturedAt: takenAt);
+        _shot = (path: path, capturedAt: takenAt, frontCamera: _camera.isFront);
         _syncCamera();
       });
     } on Object {
@@ -189,6 +191,7 @@ class _CameraRetakeState extends ConsumerState<CameraRetake>
                   ),
                   if (_ready && _camera.canSwitch)
                     UiCameraTool(
+                      key: const ValueKey('retake-switch'),
                       glyph: 'switch-camera',
                       label: camera.camera_switchLens,
                       onPressed: _shooting ? null : _switchLens,

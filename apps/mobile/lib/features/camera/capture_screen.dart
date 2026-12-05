@@ -577,6 +577,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       _flashCtrl.value = 0.0;
     }
     final capturedAt = clock.now().toUtc();
+    final frontCamera = s.isFront;
     final drafts = ref.read(checkinDraftsProvider);
     final files = ref.read(draftFilesProvider);
     String? capturedPath;
@@ -624,6 +625,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         CapturedPhoto(
           journeyId: journey.id,
           path: capturedPath,
+          frontCamera: frontCamera,
           capturedAt: capturedAt,
           initialMetricValue: _latestMetric(journey.id),
         ),

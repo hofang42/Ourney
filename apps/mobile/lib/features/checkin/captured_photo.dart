@@ -5,6 +5,7 @@ class CapturedPhoto {
     required this.journeyId,
     required this.path,
     required this.capturedAt,
+    this.frontCamera = false,
     this.fromLibrary = false,
     this.libraryOwner,
     this.initialMetricValue,
@@ -18,6 +19,9 @@ class CapturedPhoto {
 
   /// When the shutter was pressed (or the library photo was picked), UTC.
   final DateTime capturedAt;
+
+  /// Lens used to take this photo, so a retake starts from the same view.
+  final bool frontCamera;
 
   /// Picked from the photo library (FR-C3): labelled "from library" and
   /// stored as `CheckInDraft.fromLibrary`.

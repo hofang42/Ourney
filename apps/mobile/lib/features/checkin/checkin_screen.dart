@@ -302,6 +302,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
         journeyId: original.journeyId,
         path: retained,
         capturedAt: shot.capturedAt,
+        frontCamera: shot.frontCamera,
         initialMetricValue: original.initialMetricValue,
       );
       // A cold resume must see the new manifest before the old file is released.
@@ -640,6 +641,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
               if (_retaking)
                 CameraRetake(
                   originalPath: photo.path,
+                  frontCamera: photo.frontCamera,
                   onCancel: _returnToPreview,
                   onError: _returnToPreview,
                   onAccept: _acceptRetake,

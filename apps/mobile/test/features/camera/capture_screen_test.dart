@@ -195,6 +195,8 @@ void main() {
     final shutter = find.byKey(const ValueKey('capture-shutter'));
     final caption = find.byKey(const ValueKey('checkin-caption'));
 
+    await tester.tap(find.byKey(const ValueKey('capture-switch')));
+    await tester.pumpAndSettle();
     await tester.tap(shutter);
     await tester.pumpAndSettle();
     await tester.enterText(caption, 'Bản nháp của mình');
@@ -232,6 +234,10 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('checkin-retake')));
     await tester.pumpAndSettle();
+    expect(camera.isFront, isTrue);
+    await tester.tap(find.byKey(const ValueKey('retake-switch')));
+    await tester.pumpAndSettle();
+    expect(camera.isFront, isFalse);
     expect(files.discarded, isEmpty);
     await tester.tap(find.byKey(const ValueKey('retake-shutter')));
     await tester.pumpAndSettle();

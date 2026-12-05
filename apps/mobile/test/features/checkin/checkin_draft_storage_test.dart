@@ -72,6 +72,7 @@ void main() {
         path: path,
         capturedAt: DateTime.utc(2026, 8, 1),
         initialMetricValue: 12.5,
+        frontCamera: true,
       );
       final extras = PostExtrasController()..place.text = 'Kitchen';
       final draft = (
@@ -97,6 +98,7 @@ void main() {
       expect(recovered.extras, draft.extras);
       expect(recovered.photo.capturedAt, photo.capturedAt);
       expect(recovered.photo.initialMetricValue, photo.initialMetricValue);
+      expect(recovered.photo.frontCamera, isTrue);
       second.save(recovered);
       second.discard('site');
       second.dispose();
