@@ -101,6 +101,8 @@
   },
   "checkin_daysUnit": "{count, plural, one{day} other{days}}",
   "checkin_retake": "Retake",
+  "checkin_usePhoto": "Use this photo",
+  "checkin_photoReplaced": "Photo replaced",
   "checkin_privacyPrivate": "Only you",
   "checkin_privacyPending": "For this journey",
   "checkin_privacyFutureMembers": "Visible to people who join",

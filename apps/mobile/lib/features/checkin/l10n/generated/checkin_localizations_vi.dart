@@ -256,6 +256,12 @@ class CheckinL10nVi extends CheckinL10n {
   String get checkin_retake => 'Chụp lại';
 
   @override
+  String get checkin_usePhoto => 'Dùng ảnh này';
+
+  @override
+  String get checkin_photoReplaced => 'Đã thay ảnh';
+
+  @override
   String get checkin_privacyPrivate => 'Chỉ mình bạn';
 
   @override

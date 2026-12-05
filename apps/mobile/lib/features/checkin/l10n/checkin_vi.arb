@@ -162,7 +162,15 @@
   },
   "checkin_retake": "Chụp lại",
   "@checkin_retake": {
-    "description": "Left action of the compose header: close and go back to the camera."
+    "description": "Open the camera to replace this check-in photo."
+  },
+  "checkin_usePhoto": "Dùng ảnh này",
+  "@checkin_usePhoto": {
+    "description": "Accept the camera retake and return to the open check-in."
+  },
+  "checkin_photoReplaced": "Đã thay ảnh",
+  "@checkin_photoReplaced": {
+    "description": "Confirmation after accepting a new check-in photo."
   },
   "checkin_privacyPrivate": "Chỉ mình bạn",
   "@checkin_privacyPrivate": {

@@ -29,6 +29,7 @@ import '../share_card/data/share_card_providers.dart'
 import '../share_card/domain/share_card_content.dart' show isWeightMetric;
 import '../update/data/update_providers.dart' show appUpdateWorkPausedProvider;
 import '../widgets/data/widget_sync_controller.dart' show syncWidgetsNow;
+import 'camera_retake.dart';
 import 'captured_photo.dart';
 import 'checkin_audience.dart';
 import 'checkin_clock.dart' show checkinClockProvider;
@@ -65,6 +66,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   final _metric = TextEditingController();
   final _extras = PostExtrasController();
   final _captionFocus = FocusNode();
+  final _previewFocus = FocusNode(debugLabel: 'Check-in photo preview');
+  bool _retaking = false;
+  bool _replacing = false;
   bool _posting = false;
   Journey? _endedJourney;
   bool _confirmingExit = false;
@@ -88,6 +92,16 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   final _extrasKey = GlobalKey();
 
   CapturedPhoto? get _activePhoto => _overridePhoto ?? widget.photo;
+
+  bool get _ownsEditor =>
+      mounted && identical(_savedDrafts, ref.read(checkinDraftsProvider));
+
+  CheckinDraft _draftFor(CapturedPhoto photo) => (
+    photo: photo,
+    caption: _caption.text,
+    metric: _metric.text,
+    extras: _extras.draft,
+  );
 
   /// The first-check-in notification offer; the success view waits for it
   /// before closing by itself (B-B2).
@@ -183,12 +197,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
         _savedDrafts.finish(photo);
         unawaited(_drafts.discard([photo.path]));
       } else {
-        _savedDrafts.save((
-          photo: photo,
-          caption: _caption.text,
-          metric: _metric.text,
-          extras: _extras.draft,
-        ));
+        _savedDrafts.save(_draftFor(photo));
       }
     }
     WidgetsBinding.instance.removeObserver(this);
@@ -199,6 +208,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
       ..removeListener(_onCaptionChanged)
       ..dispose();
     _metricFocus.dispose();
+    _previewFocus.dispose();
     _metric.dispose();
     _extras.dispose();
     super.dispose();
@@ -246,9 +256,68 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     }
   }
 
-  void _retake() {
-    _discardDraftOnExit = true;
-    _close();
+  void _retake(CapturedPhoto photo) {
+    if (_retaking || _replacing || _posting || !_ownsEditor) return;
+    try {
+      _savedDrafts.checkpoint(_draftFor(photo));
+    } on FileSystemException {
+      showUiToast(context, CheckinL10n.of(context).checkin_errorPhoto);
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _retaking = true);
+  }
+
+  void _returnToPreview([String? message]) {
+    setState(() {
+      _retaking = false;
+      _replacing = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_ownsEditor || ModalRoute.of(context)?.isCurrent != true) return;
+      _previewFocus.requestFocus();
+      if (message != null) showUiToast(context, message);
+    });
+  }
+
+  Future<void> _acceptRetake(RetakeShot shot) async {
+    final original = _activePhoto;
+    if (!_ownsEditor || !_retaking || original == null) {
+      unawaited(_drafts.discard([shot.path]));
+      return;
+    }
+    setState(() {
+      _retaking = false;
+      _replacing = true;
+    });
+    String? retained;
+    try {
+      retained = await _savedDrafts.retainCameraPhoto(shot.path);
+      if (!mounted ||
+          !_ownsEditor ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      final replacement = CapturedPhoto(
+        journeyId: original.journeyId,
+        path: retained,
+        capturedAt: shot.capturedAt,
+        initialMetricValue: original.initialMetricValue,
+      );
+      // A cold resume must see the new manifest before the old file is released.
+      _savedDrafts.checkpoint(_draftFor(replacement));
+      _overridePhoto = replacement;
+      retained = null;
+      unawaited(_drafts.discard([original.path]));
+      _returnToPreview(CheckinL10n.of(context).checkin_photoReplaced);
+    } on FileSystemException {
+      if (mounted && _ownsEditor) {
+        _returnToPreview(CheckinL10n.of(context).checkin_errorPhoto);
+      }
+    } finally {
+      if (retained != null) unawaited(_drafts.discard([retained]));
+      if (mounted && _replacing) setState(() => _replacing = false);
+    }
   }
 
   void _closeCompose() {
@@ -329,18 +398,24 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   }
 
   Future<void> _repickFromLibrary(CapturedPhoto current) async {
-    if (_posting) return;
+    if (_posting || _replacing || !_ownsEditor) return;
+    setState(() => _replacing = true);
     final String? picked;
     try {
       picked = await ref.read(galleryPickerProvider).pickPhoto();
     } on Object {
-      if (mounted) {
+      if (mounted && _ownsEditor) {
         showUiToast(context, CheckinL10n.of(context).checkin_errorPhoto);
       }
       return;
+    } finally {
+      if (mounted) setState(() => _replacing = false);
     }
     if (picked == null || picked == current.path) return;
-    if (!mounted || _posting) {
+    if (!mounted ||
+        !_ownsEditor ||
+        _posting ||
+        ModalRoute.of(context)?.isCurrent != true) {
       unawaited(_drafts.discard([picked]));
       return;
     }
@@ -352,6 +427,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
         path: path,
         capturedAt: ref.read(checkinClockProvider).nowUtc(),
         fromLibrary: true,
+        libraryOwner: current.libraryOwner,
         initialMetricValue: current.initialMetricValue,
       );
     });
@@ -376,7 +452,13 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   }
 
   Future<void> _post(Journey journey, CapturedPhoto photo) async {
-    if (_posting || _endedJourney != null) return;
+    if (_posting ||
+        _replacing ||
+        _retaking ||
+        !_ownsEditor ||
+        _endedJourney != null) {
+      return;
+    }
     final l10n = CheckinL10n.of(context);
     final caption = _caption.text.trim();
     if (validateCaption(caption) != null) {
@@ -426,7 +508,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
         : ref.read(galleryRecoveryProvider);
     final session = recovery?.session;
     final mine = await _mine(journey.id);
-    if (!mounted) return;
+    if (!_ownsEditor) return;
     // Bug #2: another photo the same day is added, never replaces (FR-C7).
 
     try {
@@ -438,15 +520,14 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
         caption: caption.isEmpty ? null : caption,
         metricValue: metric,
         extras: extras,
-        maySubmit: recovery == null
-            ? null
-            : () =>
-                  mounted &&
-                  recovery.session == session &&
-                  session?.owner == photo.libraryOwner,
+        maySubmit: () =>
+            _ownsEditor &&
+            (recovery == null ||
+                (recovery.session == session &&
+                    session?.owner == photo.libraryOwner)),
       );
       _savedDrafts.finish(photo);
-      if (!mounted) return;
+      if (!mounted || !_ownsEditor) return;
       // Today is done: skip its reminder, move the 21:00 alert (FR-G1/G2).
       unawaited(rescheduleReminders(ref));
       unawaited(syncWidgetsNow(ref));
@@ -462,7 +543,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
         _permissionOffer = offer;
       });
     } on CheckInPostException catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_ownsEditor) return;
       if (e.failure == CheckInFailure.ended) {
         setState(() {
           _posting = false;
@@ -482,7 +563,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
       showUiToast(context, message);
     } on Object {
       // Never leave the spinner up: anything else is a generic failure.
-      if (!mounted) return;
+      if (!mounted || !_ownsEditor) return;
       setState(() => _posting = false);
       showUiToast(context, AppLocalizations.of(context).common_errorGeneric);
     }
@@ -494,7 +575,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     final haptics = ref.watch(hapticsEnabledProvider);
     _workPaused = ref.watch(appUpdateWorkPausedProvider);
     final l10n = CheckinL10n.of(context);
-    final photo = _activePhoto;
+    final photo = identical(_savedDrafts, ref.watch(checkinDraftsProvider))
+        ? _activePhoto
+        : null;
 
     if (photo == null) {
       _canSaveDraft = false;
@@ -544,7 +627,25 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop && _endedJourney != null) unawaited(_leaveEnded());
           },
-          child: Builder(builder: (context) => _compose(context, j, photo)),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Visibility(
+                visible: !_retaking,
+                maintainState: true,
+                child: Builder(
+                  builder: (context) => _compose(context, j, photo),
+                ),
+              ),
+              if (_retaking)
+                CameraRetake(
+                  originalPath: photo.path,
+                  onCancel: _returnToPreview,
+                  onError: _returnToPreview,
+                  onAccept: _acceptRetake,
+                ),
+            ],
+          ),
         ),
       ),
       AsyncError() => _frame(
@@ -753,6 +854,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
             onAccent: style.onAccent,
             onPressed:
                 _posting ||
+                    _replacing ||
                     _savingPhoto ||
                     (missingDraftPhoto && _endedJourney == null)
                 ? null
@@ -871,11 +973,13 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
                           padding: const EdgeInsets.only(bottom: UiSpace.lg),
                           child: _PhotoPreview(
                             photo: photo,
-                            onRetake: _posting || _endedJourney != null
+                            focusNode: _previewFocus,
+                            onRetake:
+                                _posting || _replacing || _endedJourney != null
                                 ? null
                                 : photo.fromLibrary
                                 ? () => _repickFromLibrary(photo)
-                                : _retake,
+                                : () => _retake(photo),
                           ),
                         ),
                 );
@@ -1009,9 +1113,14 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
 /// `.compose-photo`: 3:4 photo with 20dp corners, up to 55% of the height
 /// (max 520). Retake is a glass button on the photo, bottom-start.
 class _PhotoPreview extends StatelessWidget {
-  const _PhotoPreview({required this.photo, required this.onRetake});
+  const _PhotoPreview({
+    required this.photo,
+    required this.focusNode,
+    required this.onRetake,
+  });
 
   final CapturedPhoto photo;
+  final FocusNode focusNode;
   final VoidCallback? onRetake;
 
   @override
@@ -1042,18 +1151,21 @@ class _PhotoPreview extends StatelessWidget {
                   children: [
                     ColoredBox(
                       color: UiCamera.bg,
-                      child: Semantics(
-                        image: true,
-                        label: l10n.checkin_photoSemantics,
-                        child: Image.file(
-                          File(photo.path),
-                          fit: BoxFit.cover,
-                          cacheWidth: 1080,
-                          errorBuilder: (_, _, _) => const OurneyIcon(
-                            name: 'image',
-                            flat: true,
-                            color: UiCamera.onPhoto,
-                            size: 48,
+                      child: Focus(
+                        focusNode: focusNode,
+                        child: Semantics(
+                          image: true,
+                          label: l10n.checkin_photoSemantics,
+                          child: Image.file(
+                            File(photo.path),
+                            fit: BoxFit.cover,
+                            cacheWidth: 1080,
+                            errorBuilder: (_, _, _) => const OurneyIcon(
+                              name: 'image',
+                              flat: true,
+                              color: UiCamera.onPhoto,
+                              size: 48,
+                            ),
                           ),
                         ),
                       ),

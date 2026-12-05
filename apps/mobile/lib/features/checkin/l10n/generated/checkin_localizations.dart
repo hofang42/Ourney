@@ -512,11 +512,23 @@ abstract class CheckinL10n {
   /// **'{count, plural, other{ngày}}'**
   String checkin_daysUnit(int count);
 
-  /// Left action of the compose header: close and go back to the camera.
+  /// Open the camera to replace this check-in photo.
   ///
   /// In vi, this message translates to:
   /// **'Chụp lại'**
   String get checkin_retake;
+
+  /// Accept the camera retake and return to the open check-in.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng ảnh này'**
+  String get checkin_usePhoto;
+
+  /// Confirmation after accepting a new check-in photo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thay ảnh'**
+  String get checkin_photoReplaced;
 
   /// Privacy tag under the journey name on the compose screen: solo journey.
   ///

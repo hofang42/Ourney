@@ -30,7 +30,8 @@ final List<RouteBase> checkinRoutes = [
                     (extra.libraryOwner == null || extra.libraryOwner == owner)
                 ? extra
                 : null;
-            return CheckinScreen(key: ValueKey(owner), photo: photo);
+            // Keep this editor bound to the draft session that opened it.
+            return CheckinScreen(key: ValueKey(extra), photo: photo);
           },
         ),
       );

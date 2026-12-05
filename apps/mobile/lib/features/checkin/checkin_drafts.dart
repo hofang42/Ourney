@@ -69,6 +69,9 @@ class CheckinDrafts extends ChangeNotifier {
 
   void finish(CapturedPhoto photo) => _storage?.remove(photo);
 
+  /// Persist the open editor without offering its draft to another capture.
+  void checkpoint(CheckinDraft draft) => _storage?.save(draft);
+
   /// Only reopening the saved camera photo transfers its draft to the editor.
   CheckinDraft? takeFor(CapturedPhoto photo) {
     if (photo.fromLibrary || photoFor(photo.journeyId)?.path != photo.path) {
