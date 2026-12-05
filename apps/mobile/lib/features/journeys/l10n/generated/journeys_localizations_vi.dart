@@ -2091,6 +2091,16 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_hideNumbers => 'Ẩn số';
 
   @override
+  String journeys_firstPhotoOnDay(int day) {
+    return 'Ảnh đầu tiên, ngày $day';
+  }
+
+  @override
+  String journeys_latestPhotoOnDay(int day) {
+    return 'Ảnh mới nhất, ngày $day';
+  }
+
+  @override
   String journeys_firstLatest(int first, int latest) {
     return 'Ngày $first và ngày $latest';
   }

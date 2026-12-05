@@ -1534,6 +1534,10 @@
   },
   "journeys_showNumbers": "Show numbers",
   "journeys_hideNumbers": "Hide numbers",
+  "journeys_firstPhotoOnDay": "First photo, day {day}",
+  "@journeys_firstPhotoOnDay": {"placeholders": {"day": {"type":"int"}}},
+  "journeys_latestPhotoOnDay": "Latest photo, day {day}",
+  "@journeys_latestPhotoOnDay": {"placeholders": {"day": {"type":"int"}}},
   "journeys_firstLatest": "Day {first} and day {latest}",
   "@journeys_firstLatest": {
     "placeholders": {
