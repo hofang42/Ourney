@@ -2216,6 +2216,36 @@ abstract class JourneysL10n {
   /// **'Đặt làm ảnh bìa'**
   String get journeys_albumSetCover;
 
+  /// No description provided for @journeys_coverLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện thêm phần bên trái'**
+  String get journeys_coverLeft;
+
+  /// No description provided for @journeys_coverRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện thêm phần bên phải'**
+  String get journeys_coverRight;
+
+  /// No description provided for @journeys_coverUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện thêm phần phía trên'**
+  String get journeys_coverUp;
+
+  /// No description provided for @journeys_coverDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện thêm phần phía dưới'**
+  String get journeys_coverDown;
+
+  /// No description provided for @journeys_coverCenter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Căn giữa ảnh bìa'**
+  String get journeys_coverCenter;
+
   /// No description provided for @journeys_albumCoverPreview.
   ///
   /// In vi, this message translates to:

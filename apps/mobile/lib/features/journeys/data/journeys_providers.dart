@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show WidgetsBinding;
+import 'package:flutter/widgets.dart' show Alignment, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart'
     show ProviderBase, ProviderException;
@@ -48,12 +48,31 @@ typedef ShelfCoverKey = ({String memberId, String journeyId});
 String shelfCoverPrefKey(ShelfCoverKey key) =>
     '$_shelfCoverPrefix${Uri.encodeComponent(key.memberId)}/${Uri.encodeComponent(key.journeyId)}';
 
-final shelfCoverIdProvider = Provider.autoDispose
-    .family<String?, ShelfCoverKey>(
-      (ref, key) => ref
+typedef ShelfCover = ({String photoId, Alignment alignment});
+
+final shelfCoverProvider = Provider.autoDispose
+    .family<ShelfCover?, ShelfCoverKey>((ref, key) {
+      final value = ref
           .watch(sharedPreferencesProvider)
-          .getString(shelfCoverPrefKey(key)),
-    );
+          .get(shelfCoverPrefKey(key));
+      if (value is String) return (photoId: value, alignment: Alignment.center);
+      if (value case [final String id, final String x, final String y]) {
+        final dx = double.tryParse(x);
+        final dy = double.tryParse(y);
+        if (dx != null && dx.isFinite && dy != null && dy.isFinite) {
+          return (
+            photoId: id,
+            alignment: Alignment(dx.clamp(-1.0, 1.0), dy.clamp(-1.0, 1.0)),
+          );
+        }
+        return (photoId: id, alignment: Alignment.center);
+      }
+      return null;
+    });
+
+final shelfCoverIdProvider = Provider.autoDispose.family<String?, ShelfCoverKey>(
+  (ref, key) => ref.watch(shelfCoverProvider(key))?.photoId,
+);
 
 /// True when [key] is a per-journey local preference (starting weight or
 /// ghost alignment guide) that must be wiped on sign-out / account reset.

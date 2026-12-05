@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ourney_core/ourney_core.dart';
@@ -6,8 +8,10 @@ import '../../../app/providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../data/journeys_providers.dart';
+import '../domain/journey_progress.dart';
 import '../l10n/generated/journeys_localizations.dart';
 import 'journey_photo.dart';
+import 'shelf_cover_artwork.dart';
 
 class AlbumCoverAction extends ConsumerWidget {
   const AlbumCoverAction({required this.photo, super.key});
@@ -38,8 +42,13 @@ class _CoverPreview extends ConsumerStatefulWidget {
 
 class _CoverPreviewState extends ConsumerState<_CoverPreview> {
   bool _saving = false;
+  Alignment? _draft;
 
-  Future<void> _save(ShelfCoverKey key, String? id) async {
+  Future<void> _save(
+    ShelfCoverKey key,
+    String? id, [
+    Alignment alignment = Alignment.center,
+  ]) async {
     if (_saving) return;
     setState(() => _saving = true);
     final prefs = ref.read(sharedPreferencesProvider);
@@ -48,11 +57,17 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
       final name = shelfCoverPrefKey(key);
       if (id == null) {
         await prefs.remove(name);
-      } else {
+      } else if (alignment == Alignment.center) {
         await prefs.setString(name, id);
+      } else {
+        await prefs.setStringList(name, [
+          id,
+          alignment.x.toString(),
+          alignment.y.toString(),
+        ]);
       }
       if (!mounted) return;
-      ref.invalidate(shelfCoverIdProvider(key));
+      ref.invalidate(shelfCoverProvider(key));
       Navigator.of(context).pop();
     } on Object {
       if (mounted) showUiToast(context, app.common_errorGeneric);
@@ -92,7 +107,23 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
         member?.userId == viewer &&
         member?.isActive == true &&
         member?.role == MemberRole.owner;
-    final current = allowed ? ref.watch(shelfCoverIdProvider(key)) : null;
+    final current = allowed ? ref.watch(shelfCoverProvider(key)) : null;
+    final journey = ref
+        .watch(journeyByIdProvider(source.journeyId))
+        .asData
+        ?.value;
+    final alignment =
+        _draft ??
+        (current?.photoId == photo?.id ? current?.alignment : null) ??
+        Alignment.center;
+    final progress = journey == null || photos == null
+        ? null
+        : JourneyProgress.compute(
+            journey: journey,
+            membership: member,
+            checkIns: photos,
+            now: ref.watch(journeysNowProvider),
+          );
     return SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -106,26 +137,34 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
             ),
           ),
           const SizedBox(height: UiSpace.md),
-          if (allowed && photo != null) ...[
-            Center(
-              child: SizedBox(
-                width: 144,
-                child: AspectRatio(
-                  aspectRatio: 3 / 4,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(UiRadius.card),
-                    child: JourneyPhoto(checkIn: photo, cacheWidth: 420),
-                  ),
-                ),
-              ),
+          if (allowed && photo != null && journey != null) ...[
+            _CoverFraming(
+              photo: photo,
+              journey: journey,
+              band: shelfCoverBand(l, journey, progress),
+              alignment: alignment,
+              onChanged: _saving
+                  ? null
+                  : (dx, dy) => setState(() {
+                      final previous = _draft ?? alignment;
+                      _draft = Alignment(
+                        (previous.x + dx).clamp(-1.0, 1.0),
+                        (previous.y + dy).clamp(-1.0, 1.0),
+                      );
+                    }),
+              onCenter: _saving
+                  ? null
+                  : () => setState(() => _draft = Alignment.center),
             ),
             const SizedBox(height: UiSpace.md),
             UiButton(
               key: const ValueKey('album-cover-save'),
-              label: current == photo.id
+              label:
+                  current?.photoId == photo.id &&
+                      current?.alignment == alignment
                   ? l.journeys_albumCoverSelected
                   : app.common_save,
-              onPressed: _saving ? null : () => _save(key, photo.id),
+              onPressed: _saving ? null : () => _save(key, photo.id, alignment),
             ),
           ] else
             Text(l.journeys_photoUnavailable),
@@ -141,6 +180,163 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
           ),
         ],
       ),
+    );
+  }
+}
+
+final _imageSize = FutureProvider.autoDispose.family<Size?, ImageProvider>((
+  ref,
+  image,
+) {
+  final result = Completer<Size?>();
+  final stream = image.resolve(ImageConfiguration.empty);
+  final listener = ImageStreamListener(
+    (info, _) {
+      if (!result.isCompleted) {
+        result.complete(
+          Size(info.image.width.toDouble(), info.image.height.toDouble()),
+        );
+      }
+      info.dispose();
+    },
+    onError: (Object _, StackTrace? _) {
+      if (!result.isCompleted) result.complete(null);
+    },
+  );
+  stream.addListener(listener);
+  ref.onDispose(() => stream.removeListener(listener));
+  return result.future;
+});
+
+class _CoverFraming extends ConsumerWidget {
+  const _CoverFraming({
+    required this.photo,
+    required this.journey,
+    required this.band,
+    required this.alignment,
+    required this.onChanged,
+    required this.onCenter,
+  });
+  final CheckIn photo;
+  final Journey journey;
+  final String? band;
+  final Alignment alignment;
+  final void Function(double dx, double dy)? onChanged;
+  final VoidCallback? onCenter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = JourneysL10n.of(context);
+    final image = JourneyPhoto.watchThumbnail(photo, ref, cacheWidth: 400);
+    final source = image == null
+        ? null
+        : ref.watch(_imageSize(image)).asData?.value;
+    final width = MediaQuery.sizeOf(context).width;
+    final safeWidth = width - MediaQuery.viewPaddingOf(context).horizontal;
+    final shelfWidth =
+        safeWidth.clamp(0.0, UiSpace.maxContent(width)) -
+        2 * UiSpace.gutter(width);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final frameWidth = ((shelfWidth - shelfAlbumGap) / 2).clamp(
+          1.0,
+          constraints.maxWidth,
+        );
+        final frame = Size(frameWidth, frameWidth * 4 / 3);
+        // BoxFit.cover crops one axis. Express the hidden span in screen pixels
+        // so the image moves the same distance as the user's finger.
+        final visible = source == null
+            ? frame
+            : applyBoxFit(BoxFit.cover, source, frame).source;
+        final overflow = source == null
+            ? Offset.zero
+            : Offset(
+                (source.width - visible.width) * frame.width / visible.width,
+                (source.height - visible.height) *
+                    frame.height /
+                    visible.height,
+              );
+        final horizontal = overflow.dx > 0.01;
+        final vertical = overflow.dy > 0.01;
+        return Column(
+          children: [
+            GestureDetector(
+              key: const ValueKey('album-cover-frame'),
+              excludeFromSemantics: true,
+              onHorizontalDragUpdate: horizontal && onChanged != null
+                  ? (d) => onChanged!(-2 * d.delta.dx / overflow.dx, 0)
+                  : null,
+              onVerticalDragUpdate: vertical && onChanged != null
+                  ? (d) => onChanged!(0, -2 * d.delta.dy / overflow.dy)
+                  : null,
+              child: SizedBox(
+                width: frame.width,
+                child: ShelfCoverArtwork(
+                  journey: journey,
+                  cover: photo,
+                  band: band,
+                  alignment: alignment,
+                ),
+              ),
+            ),
+            if (horizontal || vertical) ...[
+              const SizedBox(height: UiSpace.sm),
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  UiIconButton(
+                    key: ValueKey(
+                      horizontal ? 'album-cover-left' : 'album-cover-up',
+                    ),
+                    glyph: Icon(
+                      horizontal ? Icons.arrow_back : Icons.arrow_upward,
+                    ),
+                    label: horizontal
+                        ? l.journeys_coverLeft
+                        : l.journeys_coverUp,
+                    onPressed:
+                        onChanged == null ||
+                            (horizontal ? alignment.x : alignment.y) <= -1
+                        ? null
+                        : () => onChanged!(
+                            horizontal ? -0.25 : 0,
+                            vertical ? -0.25 : 0,
+                          ),
+                  ),
+                  UiIconButton(
+                    key: const ValueKey('album-cover-center'),
+                    glyph: const Icon(Icons.center_focus_strong_outlined),
+                    label: l.journeys_coverCenter,
+                    onPressed:
+                        onChanged == null || alignment == Alignment.center
+                        ? null
+                        : onCenter,
+                  ),
+                  UiIconButton(
+                    key: ValueKey(
+                      horizontal ? 'album-cover-right' : 'album-cover-down',
+                    ),
+                    glyph: Icon(
+                      horizontal ? Icons.arrow_forward : Icons.arrow_downward,
+                    ),
+                    label: horizontal
+                        ? l.journeys_coverRight
+                        : l.journeys_coverDown,
+                    onPressed:
+                        onChanged == null ||
+                            (horizontal ? alignment.x : alignment.y) >= 1
+                        ? null
+                        : () => onChanged!(
+                            horizontal ? 0.25 : 0,
+                            vertical ? 0.25 : 0,
+                          ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

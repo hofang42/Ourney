@@ -1205,6 +1205,21 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_albumSetCover => 'Đặt làm ảnh bìa';
 
   @override
+  String get journeys_coverLeft => 'Hiện thêm phần bên trái';
+
+  @override
+  String get journeys_coverRight => 'Hiện thêm phần bên phải';
+
+  @override
+  String get journeys_coverUp => 'Hiện thêm phần phía trên';
+
+  @override
+  String get journeys_coverDown => 'Hiện thêm phần phía dưới';
+
+  @override
+  String get journeys_coverCenter => 'Căn giữa ảnh bìa';
+
+  @override
   String get journeys_albumCoverPreview => 'Bìa album trên máy này';
 
   @override

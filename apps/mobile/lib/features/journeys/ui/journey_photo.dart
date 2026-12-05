@@ -15,6 +15,7 @@ class JourneyPhoto extends ConsumerWidget {
     this.thumbnail = true,
     this.attachment = false,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
     this.cacheWidth,
     this.fallback,
     super.key,
@@ -26,6 +27,7 @@ class JourneyPhoto extends ConsumerWidget {
   /// Shows the historical attachment submitted by this check-in's author.
   final bool attachment;
   final BoxFit fit;
+  final Alignment alignment;
   final int? cacheWidth;
   final Widget? fallback;
 
@@ -82,6 +84,7 @@ class JourneyPhoto extends ConsumerWidget {
       File(path),
       key: ValueKey(path),
       fit: fit,
+      alignment: alignment,
       cacheWidth: cacheWidth,
       gaplessPlayback: true,
       excludeFromSemantics: true,
