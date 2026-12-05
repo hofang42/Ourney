@@ -3242,6 +3242,12 @@ abstract class JourneysL10n {
   /// **'{count, plural, other{{count} ảnh chưa gửi được}}'**
   String journeys_deadUploads(int count);
 
+  /// No description provided for @journeys_reactionsLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ch?a t?i ???c c?m x?c'**
+  String get journeys_reactionsLoadError;
+
   /// Retry the failed uploads.
   ///
   /// In vi, this message translates to:

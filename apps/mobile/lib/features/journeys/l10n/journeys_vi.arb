@@ -1802,6 +1802,7 @@
       }
     }
   },
+  "journeys_reactionsLoadError": "Ch?a t?i ???c c?m x?c",
   "journeys_deadRetry": "Gửi lại",
   "@journeys_deadRetry": {
     "description": "Retry the failed uploads."
