@@ -10,6 +10,42 @@ class ImportL10nVi extends ImportL10n {
   ImportL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get import_assignDate => 'Gán cùng một ngày';
+
+  @override
+  String get import_shiftDates => 'Dịch theo số ngày';
+
+  @override
+  String get import_shiftDaysLabel => 'Số ngày dịch';
+
+  @override
+  String get import_shiftDaysHint =>
+      'Nhập 1 để dịch tới một ngày hoặc -1 để lùi một ngày.';
+
+  @override
+  String get import_shiftNonzero => 'Nhập số ngày nguyên khác 0.';
+
+  @override
+  String import_shiftBounds(String first, String last) {
+    return 'Ngày sau khi dịch phải từ $first đến $last.';
+  }
+
+  @override
+  String import_shiftMissing(int count, String names) {
+    return '$count ảnh cần có ngày trước khi dịch, gồm $names.';
+  }
+
+  @override
+  String import_applyDates(int count) {
+    return 'Áp dụng cho $count ảnh';
+  }
+
+  @override
+  String import_undoDates(int count) {
+    return 'Hoàn tác đổi ngày của $count ảnh';
+  }
+
+  @override
   String get import_headerTitle => 'Kể lại hành trình đã qua';
 
   @override

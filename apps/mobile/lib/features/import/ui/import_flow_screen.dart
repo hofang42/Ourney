@@ -27,6 +27,7 @@ import '../data/import_providers.dart';
 import '../data/import_types.dart';
 import '../data/photo_dates.dart';
 import '../l10n/generated/import_localizations.dart';
+import 'import_bulk_dates.dart';
 import 'import_caption_sheet.dart';
 import 'import_date_sheet.dart';
 import 'import_parts.dart';
@@ -61,6 +62,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   bool _uncertainDismissed = false;
   bool _selecting = false;
   final Set<String> _bulk = {};
+  Map<DraftPhoto, DraftPhotoDate> _previousDates = {};
   String? _jobId;
   bool _saving = false;
   bool _cancelling = false;
@@ -351,17 +353,31 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   Future<void> _editDate(DraftPhoto photo) async {
     final d = await _askDate(photo.date);
     if (d == null || !mounted) return;
-    setState(() => photo.setDate(d));
+    setState(() {
+      _previousDates.clear();
+      photo.setDate(d);
+    });
   }
 
-  /// Sets one date on every photo of [targets].
-  Future<void> _setDateFor(List<DraftPhoto> targets) async {
+  Future<void> _setDateFor(
+    List<DraftPhoto> targets, {
+    bool undatedOnly = false,
+  }) async {
     if (targets.isEmpty) return;
-    final d = await _askDate(targets.first.date);
-    if (d == null || !mounted) return;
+    final today = _today();
+    final edit = await showUiSheet<ImportDateEdit>(
+      context: context,
+      builder: (_) => ImportBulkDates(
+        photos: targets,
+        today: today,
+        undatedOnly: undatedOnly,
+      ),
+    );
+    if (edit == null || !mounted) return;
     setState(() {
+      _previousDates = {for (final p in targets) p: p.dateState};
       for (final p in targets) {
-        p.setDate(d);
+        edit.apply(p);
       }
       _bulk.clear();
       _selecting = false;
@@ -376,6 +392,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     final l10n = ImportL10n.of(context);
     setState(() {
       _photos.removeWhere((p) => ids.contains(p.id));
+      _previousDates.clear();
       _removedPhotos.addAll(removed);
       _bulk.removeAll(ids);
       if (_chosen.isEmpty) {
@@ -512,6 +529,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       _photos
         ..clear()
         ..addAll(restored);
+      _previousDates.clear();
       _keptPaths
         ..clear()
         ..addAll([for (final p in reopened.photos) ?p.sourcePath]);
@@ -610,6 +628,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           _selecting = false;
           _bulk.clear();
           _stage = _Stage.photos;
+          _previousDates.clear();
         });
       case _Stage.details:
         setState(() => _stage = _Stage.timeline);
@@ -899,12 +918,28 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
         ],
       );
     }
-    return UiButton(
+    final next = UiButton(
       key: const ValueKey('import-to-details'),
       label: l10n.import_next,
       onPressed: timelineIssue(_chosen) == null
           ? () => setState(() => _stage = _Stage.details)
           : null,
+    );
+    if (_previousDates.isEmpty) return next;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        UiTextAction(
+          key: const ValueKey('import-undo-dates'),
+          label: l10n.import_undoDates(_previousDates.length),
+          onPressed: () => setState(() {
+            _previousDates.forEach((photo, state) => photo.restoreDate(state));
+            _previousDates.clear();
+          }),
+        ),
+        next,
+      ],
     );
   }
 
@@ -1120,7 +1155,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
                     size: 18,
                     flat: true,
                   ),
-                  onPressed: () => _setDateFor(undated),
+                  onPressed: () => _setDateFor(undated, undatedOnly: true),
                 ),
                 UiTextAction(
                   key: const ValueKey('import-undated-remove'),

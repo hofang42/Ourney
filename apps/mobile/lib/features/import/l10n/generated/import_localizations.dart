@@ -98,6 +98,60 @@ abstract class ImportL10n {
     Locale('vi'),
   ];
 
+  /// Bulk date correction in the import timeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gán cùng một ngày'**
+  String get import_assignDate;
+
+  /// Bulk date correction in the import timeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch theo số ngày'**
+  String get import_shiftDates;
+
+  /// Bulk date correction in the import timeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số ngày dịch'**
+  String get import_shiftDaysLabel;
+
+  /// Bulk date correction in the import timeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập 1 để dịch tới một ngày hoặc -1 để lùi một ngày.'**
+  String get import_shiftDaysHint;
+
+  /// Bulk date correction in the import timeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập số ngày nguyên khác 0.'**
+  String get import_shiftNonzero;
+
+  /// Bulk date correction in the import timeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày sau khi dịch phải từ {first} đến {last}.'**
+  String import_shiftBounds(String first, String last);
+
+  /// Bulk date correction in the import timeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} ảnh cần có ngày trước khi dịch, gồm {names}.'**
+  String import_shiftMissing(int count, String names);
+
+  /// Bulk date correction in the import timeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp dụng cho {count} ảnh'**
+  String import_applyDates(int count);
+
+  /// Bulk date correction in the import timeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tác đổi ngày của {count} ảnh'**
+  String import_undoDates(int count);
+
   /// Retell a past journey flow.
   ///
   /// In vi, this message translates to:

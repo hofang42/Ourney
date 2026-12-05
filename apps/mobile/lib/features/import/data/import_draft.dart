@@ -44,6 +44,20 @@ class DraftPhoto {
   /// Step 1 selection (step 2 can drop a photo for good).
   bool selected = true;
 
+  DraftPhotoDate get dateState => (
+    date: date,
+    seconds: secondsOfDay,
+    offset: offsetMinutes,
+    source: source,
+  );
+
+  void restoreDate(DraftPhotoDate state) {
+    date = state.date;
+    secondsOfDay = state.seconds;
+    offsetMinutes = state.offset;
+    source = state.source;
+  }
+
   /// A new date typed in by the person: noon plus the picking order keeps
   /// photos of one day in the order they were picked.
   void setDate(LocalDate d) {
@@ -53,6 +67,13 @@ class DraftPhoto {
     source = PhotoDateSource.manual;
   }
 }
+
+typedef DraftPhotoDate = ({
+  LocalDate? date,
+  int seconds,
+  int? offset,
+  PhotoDateSource? source,
+});
 
 /// Restore identity from the kept original for jobs written before full-file
 /// hashes. If the original disappeared, keep the draft editable and allow a
