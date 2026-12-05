@@ -336,8 +336,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         gen != _generation ||
         !_appVisible ||
         _phase != _Phase.failure ||
-        !granted)
+        !granted) {
       return;
+    }
     _retry();
   }
 
