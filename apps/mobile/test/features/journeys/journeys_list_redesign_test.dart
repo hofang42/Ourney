@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ourney/app/app_routes.dart';
 import 'package:ourney/ui/ui.dart';
 import 'package:ourney_core/ourney_core.dart';
 
@@ -216,18 +218,14 @@ void main() {
       _j('w', 'Weight loss', template: TemplateId.weightLoss),
     ]);
 
-    expect(find.text('Học · Ngày 7/30 · Từ 10/10 · Riêng tư'), findsOneWidget);
-    expect(find.text('Học · Ngày 15/30 · Từ 2/10 · Nhóm'), findsOneWidget);
-    expect(
-      tester.widget<UiJourneyStripRow>(_row('w')).meta,
-      isNot(contains('Từ')),
-    );
+    expect(find.text('Học · Ngày 7/30 · Riêng tư'), findsOneWidget);
+    expect(find.text('Học · Ngày 15/30 · Nhóm'), findsOneWidget);
+    expect(tester.widget<UiJourneyStripRow>(_row('w')).startDateLabel, isNull);
     final label = tester.widget<UiJourneyStripRow>(_row('e1')).semanticLabel;
-    expect(label, contains('Daily English, Học · Ngày 7/30'));
-    expect(label, contains('Từ 10/10'));
+    expect(label, contains('Daily English, Từ 10/10/2026, Học · Ngày 7/30'));
     final semantics = tester.ensureSemantics();
     try {
-      for (final (id, date) in [('e1', '10/10'), ('e2', '2/10')]) {
+      for (final (id, date) in [('e1', '10/10/2026'), ('e2', '2/10/2026')]) {
         final snap = find.descendant(
           of: _row(id),
           matching: find.byKey(const ValueKey('journey-strip-row-snap')),
@@ -241,6 +239,80 @@ void main() {
       semantics.dispose();
     }
   });
+
+  for (final language in ['vi', 'en']) {
+    testWidgets('full start dates on narrow same-name cards in $language', (
+      tester,
+    ) async {
+      const title = 'Nhật ký sửa nhà của gia đình';
+      final journeys = [
+        for (final year in [2025, 2026])
+          testJourney(
+            id: 'j$year',
+            title: title,
+            startDate: LocalDate(year, 10, 7),
+            durationDays: null,
+          ),
+      ];
+      final h = await pumpJourneys(
+        tester,
+        journeys: FakeJourneyRepository(
+          journeys: journeys,
+          memberships: {for (final j in journeys) j.id: testMembership(j)},
+        ),
+        locale: Locale(language),
+      );
+      tester.view.physicalSize = const Size(320, 780);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      final scrollable = find
+          .descendant(
+            of: find.byKey(const ValueKey('journeys-list')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      // Visit them in their displayed order so both are reached by forward scrolling.
+      for (final j in journeys) {
+        final label = language == 'vi'
+            ? 'Từ 7/10/${j.startDate.year}'
+            : 'Since 10/7/${j.startDate.year}';
+        final date = find.descendant(
+          of: _row(j.id),
+          matching: find.text(label),
+        );
+        await tester.scrollUntilVisible(date, 180, scrollable: scrollable);
+        await tester.pumpAndSettle();
+        final paragraph = tester.renderObject<RenderParagraph>(date);
+        final lastDigit = paragraph.getBoxesForSelection(
+          TextSelection(
+            baseOffset: label.length - 1,
+            extentOffset: label.length,
+          ),
+        );
+        expect(lastDigit, isNotEmpty);
+        final bounds = Offset.zero & paragraph.size;
+        for (final box in lastDigit) {
+          expect(bounds.contains(box.toRect().center), isTrue);
+        }
+        final row = tester.widget<UiJourneyStripRow>(_row(j.id));
+        expect(row.semanticLabel, contains('$title, $label'));
+        expect(row.today.label, contains(label));
+        final snap = find.descendant(
+          of: _row(j.id),
+          matching: find.byKey(const ValueKey('journey-strip-row-snap')),
+        );
+        expect(tester.getRect(date).overlaps(tester.getRect(snap)), isFalse);
+        await tester.tap(date);
+        await tester.pumpAndSettle();
+        expect(h.location, AppRoutes.journey(j.id));
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(date, findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('search folds diacritics and shows the count', (tester) async {
     await _pumpHub(tester, _twelve);

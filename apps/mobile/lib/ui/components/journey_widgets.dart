@@ -776,6 +776,7 @@ class UiJourneyStripRow extends StatelessWidget {
     required this.todayLabel,
     required this.semanticLabel,
     this.leading,
+    this.startDateLabel,
     this.streak,
     this.emptyHint,
     this.loading = false,
@@ -786,6 +787,7 @@ class UiJourneyStripRow extends StatelessWidget {
   /// A journey type id (see [UiTypeBadge]).
   final String badge;
   final Widget? leading;
+  final String? startDateLabel;
   final String title;
   final String meta;
   final int? streak;
@@ -856,6 +858,16 @@ class UiJourneyStripRow extends StatelessWidget {
                           color: ui.ink,
                         ),
                       ),
+                      if (startDateLabel != null)
+                        Text(
+                          startDateLabel!,
+                          style: UiText.body(
+                            size: 13,
+                            weight: FontWeight.w600,
+                            height: 1.35,
+                            color: ui.ink,
+                          ),
+                        ),
                       Text(
                         meta,
                         maxLines: textScale >= 1.3 ? 2 : 1,
