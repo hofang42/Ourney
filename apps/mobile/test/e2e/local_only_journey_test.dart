@@ -50,162 +50,208 @@ class _DiskCompressor implements PhotoCompressor {
 }
 
 void main() {
-  testWidgets('local-only: first journey, first check-in, share card', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(420, 1800);
-    addTearDown(tester.view.reset);
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  testWidgets(
+    'local-only: first journey, check-in, private photo pin and share card',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(420, 1800);
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
 
-    final camera = FakeCameraSession();
-    final notifications = FakeNotificationGateway(granted: true);
-    final drafts = tempDir();
-    final c = await pumpOurneyApp(
-      tester,
-      onboarded: false,
-      overrides: [
-        ...dataOverrides(
-          DataEnvironment(
-            db: memoryDb(),
-            mediaRoot: Directory('${tempDir().path}/media'),
-            listenLifecycle: false,
-            autoSync: false,
+      final camera = FakeCameraSession();
+      final notifications = FakeNotificationGateway(granted: true);
+      final drafts = tempDir();
+      final c = await pumpOurneyApp(
+        tester,
+        onboarded: false,
+        overrides: [
+          ...dataOverrides(
+            DataEnvironment(
+              db: memoryDb(),
+              mediaRoot: Directory('${tempDir().path}/media'),
+              listenLifecycle: false,
+              autoSync: false,
+            ),
           ),
-        ),
-        cameraSessionFactoryProvider.overrideWithValue(() => camera),
-        photoCompressorProvider.overrideWithValue(_DiskCompressor(drafts)),
-        draftFilesProvider.overrideWithValue(FakeDraftFiles()),
-        notificationGatewayProvider.overrideWithValue(notifications),
-        deviceTimezoneProvider.overrideWith((ref) async => _zone),
-        reminderDeviceTimezoneProvider.overrideWith((ref) async => _zone),
-      ],
-    );
-    final router = c.read(routerProvider);
-    String path() => router.state.uri.path;
-    Finder key(String k) => find.byKey(ValueKey(k));
+          cameraSessionFactoryProvider.overrideWithValue(() => camera),
+          photoCompressorProvider.overrideWithValue(_DiskCompressor(drafts)),
+          draftFilesProvider.overrideWithValue(FakeDraftFiles()),
+          notificationGatewayProvider.overrideWithValue(notifications),
+          deviceTimezoneProvider.overrideWith((ref) async => _zone),
+          reminderDeviceTimezoneProvider.overrideWith((ref) async => _zone),
+        ],
+      );
+      final router = c.read(routerProvider);
+      String path() => router.state.uri.path;
+      Finder key(String k) => find.byKey(ValueKey(k));
 
-    // Drift queries and file copies complete on the real event loop, so
-    // alternate real waits with frames (bounded: a spinner never settles).
-    Future<void> settle() async {
-      for (var i = 0; i < 10; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
+      // Drift queries and file copies complete on the real event loop, so
+      // alternate real waits with frames (bounded: a spinner never settles).
+      Future<void> settle() async {
+        for (var i = 0; i < 10; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       }
-    }
 
-    Future<void> waitFor(Finder finder) async {
-      for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 16));
+      Future<void> waitFor(Finder finder) async {
+        for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 16));
+        }
       }
-    }
 
-    Future<void> tap(String k) async {
-      await tester.ensureVisible(key(k));
-      await tester.pump();
-      await tester.tap(key(k));
+      Future<void> tap(String k) async {
+        await tester.ensureVisible(key(k));
+        await tester.pump();
+        await tester.tap(key(k));
+        await settle();
+      }
+
+      // Fresh install: onboarding first.
+      expect(path(), AppRoutes.onboarding);
+      await tap('onboarding-skip');
+      expect(path(), AppRoutes.capture);
       await settle();
-    }
 
-    // Fresh install: onboarding first.
-    expect(path(), AppRoutes.onboarding);
-    await tap('onboarding-skip');
-    expect(path(), AppRoutes.capture);
-    await settle();
+      // No journey yet: the camera stays off and offers to create one.
+      expect(key('capture-no-journeys'), findsOneWidget);
+      expect(camera.starts, 0);
+      await tester.tap(find.text('Tạo hành trình'));
+      await settle();
+      expect(key('journeys-template-picker'), findsOneWidget);
 
-    // No journey yet: the camera stays off and offers to create one.
-    expect(key('capture-no-journeys'), findsOneWidget);
-    expect(camera.starts, 0);
-    await tester.tap(find.text('Tạo hành trình'));
-    await settle();
-    expect(key('journeys-template-picker'), findsOneWidget);
+      await tap('template-${TemplateId.workout30.wireName}');
+      await tap('create-choose');
+      // V2 step 2 starts with the workout DNA questions (sport, measure).
+      for (final c in ['sport-run', 'measure-km']) {
+        await tap('dna-choice-$c');
+        await tap('create-next');
+      }
+      // V2 five-step flow: name (2), who (3), rhythm (4), review (5).
+      expect(key('journeys-create-flow'), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await tap('create-next');
+      }
+      await tap('journey-create');
+      expect(path(), startsWith('/journey/'));
+      final journeyId = path().split('/').last;
+      final journeys = await tester.runAsync(
+        () => c.read(journeyRepositoryProvider).watchActive().first,
+      );
+      expect(journeys!.single.id, journeyId);
+      expect(journeys.single.timezone, _zone);
+      expect(notifications.scheduled, isEmpty, reason: 'no streak to protect');
 
-    await tap('template-${TemplateId.workout30.wireName}');
-    await tap('create-choose');
-    // V2 step 2 starts with the workout DNA questions (sport, measure).
-    for (final c in ['sport-run', 'measure-km']) {
-      await tap('dna-choice-$c');
-      await tap('create-next');
-    }
-    // V2 five-step flow: name (2), who (3), rhythm (4), review (5).
-    expect(key('journeys-create-flow'), findsOneWidget);
-    for (var i = 0; i < 3; i++) {
-      await tap('create-next');
-    }
-    await tap('journey-create');
-    expect(path(), startsWith('/journey/'));
-    final journeyId = path().split('/').last;
-    final journeys = await tester.runAsync(
-      () => c.read(journeyRepositoryProvider).watchActive().first,
-    );
-    expect(journeys!.single.id, journeyId);
-    expect(journeys.single.timezone, _zone);
-    expect(notifications.scheduled, isEmpty, reason: 'no streak to protect');
+      // "Check in now" -> capture: the camera opens after the pre-prompt.
+      await tap('journey-checkin');
+      expect(path(), AppRoutes.capture);
+      // The panel scrolls; bring the button above the camera tools first.
+      await tester.ensureVisible(find.text('Cho phép camera'));
+      await tester.pump();
+      await tester.tap(find.text('Cho phép camera'));
+      await settle();
+      expect(camera.isReady, isTrue);
+      // One journey: no disc strip (bug #5 camera V2); the name chip names it.
+      expect(key('capture-journey-chip'), findsOneWidget);
 
-    // "Check in now" -> capture: the camera opens after the pre-prompt.
-    await tap('journey-checkin');
-    expect(path(), AppRoutes.capture);
-    // The panel scrolls; bring the button above the camera tools first.
-    await tester.ensureVisible(find.text('Cho phép camera'));
-    await tester.pump();
-    await tester.tap(find.text('Cho phép camera'));
-    await settle();
-    expect(camera.isReady, isTrue);
-    // One journey: no disc strip (bug #5 camera V2); the name chip names it.
-    expect(key('capture-journey-chip'), findsOneWidget);
+      await tap('capture-shutter');
+      expect(path(), AppRoutes.checkin);
+      await tester.tap(key('checkin-post'));
+      await waitFor(key('checkin-success'));
+      expect(key('checkin-success'), findsOneWidget);
+      await tap('checkin-done');
+      expect(path(), AppRoutes.capture);
 
-    await tap('capture-shutter');
-    expect(path(), AppRoutes.checkin);
-    await tester.tap(key('checkin-post'));
-    await waitFor(key('checkin-success'));
-    expect(key('checkin-success'), findsOneWidget);
-    await tap('checkin-done');
-    expect(path(), AppRoutes.capture);
+      final now = DateTime.now();
+      final today = localDateOf(now, timeZoneOffsetAt(_zone, now));
+      final saved = await tester.runAsync(
+        () =>
+            c.read(checkInRepositoryProvider).watchForJourney(journeyId).first,
+      );
+      expect(saved!.single.localDate, today);
+      expect(File(saved.single.localPhotoFile!).existsSync(), isTrue);
 
-    final now = DateTime.now();
-    final today = localDateOf(now, timeZoneOffsetAt(_zone, now));
-    final saved = await tester.runAsync(
-      () => c.read(checkInRepositoryProvider).watchForJourney(journeyId).first,
-    );
-    expect(saved!.single.localDate, today);
-    expect(File(saved.single.localPhotoFile!).existsSync(), isTrue);
+      // Reminders were rescheduled after the check-in: the 21:00 alert now
+      // protects tomorrow, nothing is left for today.
+      await settle();
+      expect(notifications.scheduled, isNotEmpty);
+      expect(
+        notifications.scheduled.values.map(
+          (n) => localDateOf(n.fireAt, timeZoneOffsetAt(_zone, n.fireAt)),
+        ),
+        everyElement(isNot(today)),
+      );
 
-    // Reminders were rescheduled after the check-in: the 21:00 alert now
-    // protects tomorrow, nothing is left for today.
-    await settle();
-    expect(notifications.scheduled, isNotEmpty);
-    expect(
-      notifications.scheduled.values.map(
-        (n) => localDateOf(n.fireAt, timeZoneOffsetAt(_zone, n.fireAt)),
-      ),
-      everyElement(isNot(today)),
-    );
+      // Journeys tab: the timeline shows the day as checked in.
+      await tester.tap(find.text('Hành trình'));
+      await settle();
+      expect(path(), AppRoutes.journey(journeyId));
+      expect(key('journey-timeline'), findsOneWidget);
+      final semantics = tester.ensureSemantics();
+      await tester.pump();
+      expect(
+        tester.getSemantics(key('day-$today')),
+        isSemantics(isButton: true),
+        reason: 'only checked-in days are tappable',
+      );
+      semantics.dispose();
 
-    // Journeys tab: the timeline shows the day as checked in.
-    await tester.tap(find.text('Hành trình'));
-    await settle();
-    expect(path(), AppRoutes.journey(journeyId));
-    expect(key('journey-timeline'), findsOneWidget);
-    final semantics = tester.ensureSemantics();
-    await tester.pump();
-    expect(
-      tester.getSemantics(key('day-$today')),
-      isSemantics(isButton: true),
-      reason: 'only checked-in days are tappable',
-    );
-    semantics.dispose();
+      // Keep this journey's real database and media store for the pin round trip.
+      final original = File(saved.single.localPhotoFile!);
+      final originalBytes = original.readAsBytesSync();
+      await tap('day-$today');
+      await waitFor(key('day-photo-pin'));
+      await tap('day-photo-pin');
+      await waitFor(key('pin-image'));
+      expect(key('pin-image'), findsOneWidget);
 
-    // Share card renders for the journey.
-    await tap('journey-share');
-    expect(path(), AppRoutes.share(journeyId));
-    expect(key('share-card-screen'), findsOneWidget);
-    expect(key('share-card-preview-story'), findsOneWidget);
-  });
+      Future<void> choose(String label) async {
+        final button = find.text(label);
+        await tester.ensureVisible(button);
+        await tester.pump();
+        await tester.tap(button);
+        await settle();
+      }
+
+      final label = find.byType(TextField);
+      await tester.ensureVisible(label);
+      await tester.enterText(label, 'Van bếp tầng hai');
+      await settle();
+      await choose('Lưu');
+      await waitFor(find.text('Ẩn ghim'));
+      expect(key('photo-pin-marker'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await settle();
+      await tap('day-photo-pin');
+      await waitFor(find.text('Ẩn ghim'));
+      expect(find.text('Van bếp tầng hai'), findsOneWidget);
+      await choose('Ẩn ghim');
+      expect(key('photo-pin-marker'), findsNothing);
+      await choose('Hiện ghim');
+      expect(key('photo-pin-marker'), findsOneWidget);
+      await choose('Bỏ ghim');
+      expect(find.text('Van bếp tầng hai'), findsNothing);
+      expect(key('photo-pin-marker'), findsNothing);
+      expect(original.readAsBytesSync(), orderedEquals(originalBytes));
+      await tester.binding.handlePopRoute();
+      await settle();
+      await tester.binding.handlePopRoute();
+      await settle();
+
+      // Share card renders for the journey.
+      await tap('journey-share');
+      expect(path(), AppRoutes.share(journeyId));
+      expect(key('share-card-screen'), findsOneWidget);
+      expect(key('share-card-preview-story'), findsOneWidget);
+    },
+  );
 }
