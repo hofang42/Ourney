@@ -2065,6 +2065,10 @@
   },
   "journeys_showNumbers": "Hiện số",
   "journeys_hideNumbers": "Ẩn số",
+  "journeys_firstPhotoOnDay": "Ảnh đầu tiên, ngày {day}",
+  "@journeys_firstPhotoOnDay": {"placeholders": {"day": {"type":"int"}}},
+  "journeys_latestPhotoOnDay": "Ảnh mới nhất, ngày {day}",
+  "@journeys_latestPhotoOnDay": {"placeholders": {"day": {"type":"int"}}},
   "journeys_firstLatest": "Ngày {first} và ngày {latest}",
   "@journeys_firstLatest": {
     "placeholders": {
