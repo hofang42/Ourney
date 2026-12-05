@@ -1082,6 +1082,9 @@ void main() {
     final first = await layer.profiles.watchMe().first;
     expect(first?.username, 'linh');
     expect(first?.termsVersion, 1);
+    // The first import claims this same cache before writing its album.
+    await layer.ctx.claimUserId();
+    expect((await db.select(db.profiles).getSingle()).id, me);
     expect(
       layer.auth.acceptedTermsVersion,
       1,
