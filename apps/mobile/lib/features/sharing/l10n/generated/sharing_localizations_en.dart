@@ -22,7 +22,22 @@ class SharingL10nEn extends SharingL10n {
   String get sharing_friends => 'Friends';
 
   @override
-  String get sharing_selectAll => 'Select all';
+  String get sharing_selectAll => 'Select all friends';
+
+  @override
+  String sharing_shareWithName(String name) {
+    return 'Share with $name';
+  }
+
+  @override
+  String sharing_selectedRecipients(int count) {
+    return 'Selected recipients ($count)';
+  }
+
+  @override
+  String sharing_unselectRecipient(String name, String username) {
+    return 'Deselect $name, @$username';
+  }
 
   @override
   String get sharing_clear => 'Clear';

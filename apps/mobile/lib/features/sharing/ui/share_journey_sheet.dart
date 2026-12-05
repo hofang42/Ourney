@@ -57,7 +57,10 @@ class ShareJourneyScreen extends ConsumerWidget {
       children: [
         switch (journey) {
           null => const SharingNeedsServer(),
-          AsyncValue(value: final Journey j) => ShareJourneyPanel(journey: j),
+          AsyncValue(value: final Journey j) => ShareJourneyPanel(
+            key: ValueKey(j.id),
+            journey: j,
+          ),
           AsyncValue(:final error?) => SharingErrorView(
             error: error,
             onRetry: () => ref.invalidate(sharingJourneyProvider(journeyId)),
@@ -90,7 +93,7 @@ class ShareJourneyPanel extends ConsumerStatefulWidget {
 
 class _ShareJourneyPanelState extends ConsumerState<ShareJourneyPanel> {
   /// Friends ticked to receive a new grant (never already-shared ones).
-  Set<String>? _ticked;
+  final _ticked = <String>{};
   String _query = '';
   bool _sharing = false;
   bool _linkBusy = false;
@@ -106,7 +109,11 @@ class _ShareJourneyPanelState extends ConsumerState<ShareJourneyPanel> {
   @override
   void didUpdateWidget(ShareJourneyPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.journey.id != _journey.id) _linkResult = null;
+    if (oldWidget.journey.id != _journey.id) {
+      _linkResult = null;
+      _ticked.clear();
+      _query = '';
+    }
   }
 
   bool _hideLinkTitle(Membership? membership, bool hideWeight) =>
@@ -156,8 +163,8 @@ class _ShareJourneyPanelState extends ConsumerState<ShareJourneyPanel> {
     if (mounted) setState(() => _sharing = true);
     try {
       await repo.shareWithFriends(journeyId, ids);
-      if (mounted && _ticked != null) {
-        setState(() => _ticked = {..._ticked!}..removeAll(ids));
+      if (mounted && _journey.id == journeyId) {
+        setState(() => _ticked.removeAll(ids));
       }
       if (feedbackContext.mounted && messenger?.mounted == true) {
         showUiToast(
@@ -415,16 +422,10 @@ class _ShareJourneyPanelState extends ConsumerState<ShareJourneyPanel> {
     }
 
     final viewerIds = {for (final v in state.viewers) v.userId};
-    // S7: everyone new ticked, nobody for a sensitive template. Seeded once.
-    _ticked ??= _sensitive
-        ? <String>{}
-        : {
-            for (final f in friends)
-              if (!viewerIds.contains(f.userId)) f.userId,
-          };
     final ticked = {
-      for (final id in _ticked!)
-        if (!viewerIds.contains(id) && friends.any((f) => f.userId == id)) id,
+      for (final f in friends)
+        if (_ticked.contains(f.userId) && !viewerIds.contains(f.userId))
+          f.userId,
     };
 
     final consents = _isGroup
@@ -482,17 +483,15 @@ class _ShareJourneyPanelState extends ConsumerState<ShareJourneyPanel> {
           busy: _sharing,
           onQuery: (q) => setState(() => _query = q),
           onToggle: (id) => setState(() {
-            final next = {..._ticked!};
-            if (!next.remove(id)) next.add(id);
-            _ticked = next;
+            if (!_ticked.remove(id)) _ticked.add(id);
           }),
           onSelectAll: () => setState(
-            () => _ticked = {
+            () => _ticked.addAll({
               for (final f in friends)
                 if (!viewerIds.contains(f.userId)) f.userId,
-            },
+            }),
           ),
-          onClear: () => setState(() => _ticked = {}),
+          onClear: () => setState(_ticked.clear),
           onRemove: _unshareFriend,
           onShare: () => _share(ticked.toList()),
         ),
@@ -748,6 +747,7 @@ class _FriendsBlock extends StatelessWidget {
     final l10n = SharingL10n.of(context);
     final ui = context.ui;
     final q = query.trim().toLowerCase();
+    final selected = friends.where((f) => ticked.contains(f.userId)).toList();
     final shown = q.isEmpty
         ? friends
         : [
@@ -764,45 +764,40 @@ class _FriendsBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          overflowAlignment: OverflowBarAlignment.end,
           children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  l10n.sharing_friends,
-                  style: UiText.h2(size: 18, color: ui.ink),
-                ),
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.sharing_friends,
+                style: UiText.h2(size: 18, color: ui.ink),
               ),
             ),
             if (friends.isNotEmpty)
-              Flexible(
-                flex: 2,
-                // Each action keeps its own width so both sit on one line
-                // (a text action otherwise fills the whole column).
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  children: [
-                    IntrinsicWidth(
-                      child: UiTextAction(
-                        key: const ValueKey('share-select-all'),
-                        label: l10n.sharing_selectAll,
-                        size: 12,
-                        color: ui.inkMuted,
-                        onPressed: onSelectAll,
-                      ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                children: [
+                  IntrinsicWidth(
+                    child: UiTextAction(
+                      key: const ValueKey('share-select-all'),
+                      label: l10n.sharing_selectAll,
+                      size: 12,
+                      color: ui.inkMuted,
+                      onPressed: onSelectAll,
                     ),
-                    IntrinsicWidth(
-                      child: UiTextAction(
-                        key: const ValueKey('share-clear'),
-                        label: l10n.sharing_clear,
-                        size: 12,
-                        color: ui.inkMuted,
-                        onPressed: onClear,
-                      ),
+                  ),
+                  IntrinsicWidth(
+                    child: UiTextAction(
+                      key: const ValueKey('share-clear'),
+                      label: l10n.sharing_clear,
+                      size: 12,
+                      color: ui.inkMuted,
+                      onPressed: onClear,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
           ],
         ),
@@ -864,11 +859,37 @@ class _FriendsBlock extends StatelessWidget {
         if (sensitive) note(l10n.sharing_sensitiveHelper),
         if (running) note(l10n.sharing_runningHelper),
         const SizedBox(height: UiSpace.md),
+        if (selected.isNotEmpty)
+          ExpansionTile(
+            key: const ValueKey('share-review-recipients'),
+            title: Text(l10n.sharing_selectedRecipients(selected.length)),
+            children: [
+              for (final friend in selected)
+                Semantics(
+                  button: true,
+                  label: l10n.sharing_unselectRecipient(
+                    friend.displayName,
+                    friend.username,
+                  ),
+                  excludeSemantics: true,
+                  onTap: busy ? null : () => onToggle(friend.userId),
+                  child: ListTile(
+                    key: ValueKey('share-unselect-${friend.userId}'),
+                    title: Text(friend.displayName),
+                    subtitle: Text('@${friend.username}'),
+                    trailing: const Icon(Icons.close),
+                    onTap: busy ? null : () => onToggle(friend.userId),
+                  ),
+                ),
+            ],
+          ),
         UiButton(
           key: const ValueKey('share-submit'),
-          label: ticked.isEmpty
-              ? l10n.sharing_pickFriends
-              : l10n.sharing_shareWith(ticked.length),
+          label: switch (selected.length) {
+            0 => l10n.sharing_pickFriends,
+            1 => l10n.sharing_shareWithName(selected.single.displayName),
+            _ => l10n.sharing_shareWith(selected.length),
+          },
           onPressed: ticked.isEmpty || busy ? null : onShare,
         ),
       ],

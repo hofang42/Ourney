@@ -48,7 +48,7 @@ final _friends = [
 
 void main() {
   group('Share this journey (SCR-82)', () {
-    testWidgets('S7: new friends ticked by default, shared ones removable', (
+    testWidgets('new grants require a pick, existing viewers stay removable', (
       tester,
     ) async {
       final sharing = FakeSharingRepository(viewers: [_friends.first]);
@@ -59,12 +59,14 @@ void main() {
         journeys: _journeys(),
         friends: _friends,
       );
-      expect(_submitLabel(tester), 'Share with 2 friends');
+      expect(_submitEnabled(tester), isFalse);
+      await _tap(tester, _key('share-friend-f2'));
+      expect(_submitLabel(tester), 'Share with Lan Do');
       expect(_key('share-remove-f1'), findsOneWidget);
       expect(find.text('Can see'), findsOneWidget);
 
       await _tap(tester, _key('share-submit'));
-      expect(sharing.calls, contains('share:f2,f3'));
+      expect(sharing.calls, contains('share:f2'));
       expect(_submitLabel(tester), 'Pick friends to share');
 
       await _tap(tester, _key('share-remove-f1'));
@@ -74,6 +76,55 @@ void main() {
       await tester.pumpAndSettle();
       expect(sharing.calls.last, 'share:f1');
     });
+
+    testWidgets(
+      'searching never adds recipients and hidden picks can be removed',
+      (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.8;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final semantics = tester.ensureSemantics();
+        final friends = [
+          ..._friends,
+          for (var n = 4; n <= 12; n++) person('f$n'),
+        ];
+        final sharing = FakeSharingRepository(
+          viewers: [friends.first, friends.last],
+        );
+        await pumpSharing(
+          tester,
+          location: '/sharing/j1',
+          journeys: _journeys(),
+          friends: friends,
+          sharing: sharing,
+        );
+        expect(_submitEnabled(tester), isFalse);
+        expect(_key('share-remove-f12'), findsOneWidget);
+        final search = _key('share-search');
+        Future<void> filter(String query) async {
+          await tester.ensureVisible(search);
+          await tester.enterText(search, query);
+          await tester.pumpAndSettle();
+        }
+
+        await filter('Lan');
+        await _tap(tester, _key('share-friend-f2'));
+        await filter('Bao');
+        await _tap(tester, _key('share-friend-f3'));
+        await filter('no match');
+        expect(_submitLabel(tester), 'Share with 2 friends');
+        await _tap(tester, _key('share-review-recipients'));
+        final remove = find.bySemanticsLabel('Deselect Bao Le, @f3');
+        expect(remove, findsOneWidget);
+        await _tap(tester, remove);
+        expect(_submitLabel(tester), 'Share with Lan Do');
+        await _tap(tester, _key('share-submit'));
+        expect(sharing.calls.where((call) => call.startsWith('share:')), [
+          'share:f2',
+        ]);
+        expect(_submitEnabled(tester), isFalse);
+        semantics.dispose();
+      },
+    );
 
     for (final undoFails in [false, true]) {
       testWidgets(
@@ -149,7 +200,7 @@ void main() {
       );
 
       await _tap(tester, _key('share-friend-f2'));
-      expect(_submitLabel(tester), 'Share with 1 friend');
+      expect(_submitLabel(tester), 'Share with Lan Do');
       expect(_submitEnabled(tester), isTrue);
       await _tap(tester, _key('share-clear'));
       expect(_submitEnabled(tester), isFalse);
@@ -305,6 +356,7 @@ void main() {
       expect(find.text('Agreed'), findsOneWidget);
       expect(_key('share-ask-group'), findsNothing);
 
+      await _tap(tester, _key('share-friend-f2'));
       await _tap(tester, _key('share-submit'));
       expect(_key('share-ask-group'), findsOneWidget);
       await _tap(tester, _key('share-ask-group'));
@@ -394,7 +446,7 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(_key('share-journey-sheet'), findsOneWidget);
-      expect(_submitLabel(tester), 'Share with 3 friends');
+      expect(_submitEnabled(tester), isFalse);
     });
   });
 
@@ -798,7 +850,10 @@ void main() {
       expect(sharing.calls, contains('public-open:tok123'));
       expect(_key('shared-reply-p1'), findsNothing);
       expect(_key('shared-streak'), findsNothing);
-      expect(find.text('340 likes · 28 people did this journey'), findsOneWidget);
+      expect(
+        find.text('340 likes · 28 people did this journey'),
+        findsOneWidget,
+      );
       expect(find.textContaining('IMPORTED'), findsOneWidget);
       await _tap(tester, _key('shared-add-friend'));
       expect(friends.requests, ['o1:j1']);
