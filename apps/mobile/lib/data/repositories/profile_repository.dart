@@ -36,6 +36,12 @@ class DataProfileRepository implements ProfileRepository {
       return;
     }
     final remote = ctx.remote;
+    if (remote != null) {
+      // A first profile fetch writes to the cache, just like a sync or import.
+      // Claim it before using any rows left by a previous account.
+      await ctx.claimUserId();
+      if (ctx.userId != me) return;
+    }
     final cached = await _local(me);
     if (remote != null && cached == null) {
       final rows = await remote
@@ -45,9 +51,7 @@ class DataProfileRepository implements ProfileRepository {
             onTimeout: () =>
                 throw const OurneyException(OurneyErrorCode.offline),
           );
-      for (final r in rows) {
-        await ctx.store.applyProfile(r);
-      }
+      await _cacheOwnProfile(me, rows);
     } else if (remote != null &&
         (remote.acceptedTermsVersion == null || cached!.termsVersion <= 0)) {
       // Cold start with a cached profile row: refresh own profile in the
@@ -63,14 +67,19 @@ class DataProfileRepository implements ProfileRepository {
   Future<void> _refreshOwnProfile(RemoteApi remote, String me) async {
     try {
       final rows = await remote.select('profiles', eq: {'id': me});
-      if (ctx.userId != me) return;
-      for (final r in rows) {
-        await ctx.store.applyProfile(r);
-      }
+      await _cacheOwnProfile(me, rows);
     } on Object {
       // Offline on cold start: cached `ProfileRow.termsVersion` still works.
     }
   }
+
+  Future<void> _cacheOwnProfile(String me, List<RemoteRow> rows) =>
+      _db.transaction(() async {
+        if (ctx.userId != me) return;
+        for (final row in rows) {
+          await ctx.store.applyProfile(row);
+        }
+      });
 
   Future<ProfileRow?> _local(String me) => (_db.select(
     _db.profiles,
