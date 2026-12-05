@@ -2210,6 +2210,30 @@ abstract class JourneysL10n {
   /// **'Tên'**
   String get journeys_edit_name;
 
+  /// No description provided for @journeys_albumSetCover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt làm ảnh bìa'**
+  String get journeys_albumSetCover;
+
+  /// No description provided for @journeys_albumCoverPreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bìa album trên máy này'**
+  String get journeys_albumCoverPreview;
+
+  /// No description provided for @journeys_albumCoverAuto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng ảnh mới nhất'**
+  String get journeys_albumCoverAuto;
+
+  /// No description provided for @journeys_albumCoverSelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ ảnh bìa này'**
+  String get journeys_albumCoverSelected;
+
   /// No description provided for @journeys_edit_cover.
   ///
   /// In vi, this message translates to:
@@ -3350,6 +3374,18 @@ abstract class JourneysL10n {
   /// **'Theo tháng'**
   String get journeys_timelineByMonth;
 
+  /// No description provided for @journeys_timelinePhotoDays.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày có ảnh'**
+  String get journeys_timelinePhotoDays;
+
+  /// No description provided for @journeys_timelinePhotoCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} ảnh'**
+  String journeys_timelinePhotoCount(int count);
+
   /// No description provided for @journeys_monthSummary.
   ///
   /// In vi, this message translates to:
@@ -3583,6 +3619,18 @@ abstract class JourneysL10n {
   /// In vi, this message translates to:
   /// **'Ẩn số'**
   String get journeys_hideNumbers;
+
+  /// No description provided for @journeys_firstPhotoOnDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh đầu tiên, ngày {day}'**
+  String journeys_firstPhotoOnDay(int day);
+
+  /// No description provided for @journeys_latestPhotoOnDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh mới nhất, ngày {day}'**
+  String journeys_latestPhotoOnDay(int day);
 
   /// No description provided for @journeys_firstLatest.
   ///

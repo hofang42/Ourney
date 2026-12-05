@@ -39,6 +39,7 @@ import 'journey_errors.dart';
 import 'journey_row.dart';
 import 'journey_style.dart';
 import 'widgets/journey_timeline.dart';
+import 'widgets/photo_days_sliver.dart';
 import 'widgets/timeline_archive.dart';
 
 enum _Action { edit, wrapped, pin, invite, renameCouple, end, archive, delete }
@@ -604,8 +605,8 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
     );
   }
 
-  /// The page of a long journey: header, pinned mode bar, then either the
-  /// Recent window or the lazily built month archive, then the footer.
+  /// The page of a long journey: header, pinned mode bar, then the
+  /// Recent window, month archive or photo days, then the footer.
   Widget _longScaffold({
     required BuildContext context,
     required TimelineIndex index,
@@ -670,6 +671,13 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
             onToggle: (id) => notifier.toggleMonth(id, current: current),
             onTapDay: openDay,
           )
+        else if (st.mode == LongTimelineMode.photoDays)
+          PhotoDaysSliver(
+            days: index.photoDays,
+            onTapDay: (day) => context.push(
+              JourneysPaths.day(journey.id, day.date, photoId: day.cover.id),
+            ),
+          )
         else
           SliverToBoxAdapter(
             child: JourneyTimeline(
@@ -715,7 +723,9 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
     onChanged: (m) {
       _jumpToken++;
       notifier.setMode(m);
-      if (m == LongTimelineMode.recent) _toTimelineTop();
+      if (m != LongTimelineMode.month || mode == LongTimelineMode.photoDays) {
+        _toTimelineTop();
+      }
     },
     segments: [
       UiSegment(
@@ -727,6 +737,11 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
         key: const ValueKey('timeline-mode-month'),
         value: LongTimelineMode.month,
         label: l10n.journeys_timelineByMonth,
+      ),
+      UiSegment(
+        key: const ValueKey('timeline-mode-photo-days'),
+        value: LongTimelineMode.photoDays,
+        label: l10n.journeys_timelinePhotoDays,
       ),
     ],
   );
@@ -794,7 +809,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
     ];
   }
 
-  /// Back to Recent: scroll to the top of the timeline section.
+  /// Start the selected view just under the mode switch.
   void _toTimelineTop() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final box = _topKey.currentContext?.findRenderObject();

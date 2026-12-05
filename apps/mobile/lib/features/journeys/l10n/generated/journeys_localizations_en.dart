@@ -1217,6 +1217,18 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_edit_name => 'Name';
 
   @override
+  String get journeys_albumSetCover => 'Set as album cover';
+
+  @override
+  String get journeys_albumCoverPreview => 'Album cover on this device';
+
+  @override
+  String get journeys_albumCoverAuto => 'Use latest photo';
+
+  @override
+  String get journeys_albumCoverSelected => 'Keep this cover';
+
+  @override
   String get journeys_edit_cover => 'Cover';
 
   @override
@@ -2099,6 +2111,20 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_timelineByMonth => 'By month';
 
   @override
+  String get journeys_timelinePhotoDays => 'Photo days';
+
+  @override
+  String journeys_timelinePhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String journeys_monthSummary(int checked, int days, int photos) {
     String _temp0 = intl.Intl.pluralLogic(
       photos,
@@ -2291,6 +2317,16 @@ class JourneysL10nEn extends JourneysL10n {
 
   @override
   String get journeys_hideNumbers => 'Hide numbers';
+
+  @override
+  String journeys_firstPhotoOnDay(int day) {
+    return 'First photo, day $day';
+  }
+
+  @override
+  String journeys_latestPhotoOnDay(int day) {
+    return 'Latest photo, day $day';
+  }
 
   @override
   String journeys_firstLatest(int first, int latest) {
