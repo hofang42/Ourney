@@ -1,8 +1,7 @@
-import 'package:flutter/foundation.dart' show precisionErrorTolerance;
-
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
