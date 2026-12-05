@@ -457,6 +457,24 @@ class ProfileL10nEn extends ProfileL10n {
   }
 
   @override
+  String profile_signOutPendingAtLeast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'At least $count photos have not been uploaded yet.',
+      one: 'At least 1 photo has not been uploaded yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profile_signOutPendingUnknown =>
+      'Couldn\'t check for photos waiting to upload.';
+
+  @override
+  String get profile_signOutCheckAgain => 'Check again';
+
+  @override
   String get profile_settings_secAppearance => 'appearance & language';
 
   @override
