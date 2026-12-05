@@ -2516,6 +2516,30 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_type_custom => 'Custom';
 
   @override
+  String get journeys_captionSearch => 'Search this journey';
+
+  @override
+  String get journeys_captionKeywords => 'Caption keywords';
+
+  @override
+  String get journeys_captionExample => 'For example, Mom’s sour soup';
+
+  @override
+  String get journeys_captionScope =>
+      'Search photo captions from this journey that are loaded on this device.';
+
+  @override
+  String get journeys_captionNone =>
+      'This journey has no captions on this device yet.';
+
+  @override
+  String get journeys_captionNoMatch => 'No matching photos. Try another word.';
+
+  @override
+  String get journeys_captionNoAccess =>
+      'You can’t view photos from this journey.';
+
+  @override
   String get journeys_listSearch => 'Search journeys';
 
   @override

@@ -1,0 +1,403 @@
+import 'dart:async';
+import 'dart:ui' show SemanticsAction;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ourney/app/app_routes.dart';
+import 'package:ourney/app/config.dart';
+import 'package:ourney/data/data_providers.dart';
+import 'package:ourney/data/group_daily_checkins_provider.dart';
+import 'package:ourney/features/journeys/data/journeys_providers.dart';
+import 'package:ourney/features/journeys/domain/journey_time.dart';
+import 'package:ourney/features/journeys/journeys_paths.dart';
+import 'package:ourney/features/journeys/ui/journey_photo.dart';
+import 'package:ourney/features/safety/data/safety_providers.dart';
+import 'package:ourney/ui/ui.dart' show UiSpinner;
+import 'package:ourney_core/ourney_core.dart';
+
+import '../../data/data_test_helpers.dart' as data;
+import 'day_viewer_test.dart' show viewerPhoto;
+import 'journeys_fakes.dart';
+
+Finder _result(CheckIn photo) =>
+    find.byKey(ValueKey('caption-result-${photo.id}'));
+Finder get _field => find.byType(TextField);
+
+Future<void> _search(WidgetTester t, String query) async {
+  await t.enterText(_field, query);
+  await t.testTextInput.receiveAction(TextInputAction.search);
+  await t.pumpAndSettle();
+}
+
+void main() {
+  test(
+    'server-visible IDs constrain cached pair history across batches',
+    () async {
+      final journey = testJourney(kind: JourneyKind.group, maxMembers: 2);
+      final photos = [
+        for (var i = 0; i < 102; i++)
+          viewerPhoto(id: 'p$i', user: 'u2', date: testToday.addDays(-1)),
+      ];
+      final pair = GroupDailySnapshot.build(
+        journey: journey,
+        today: testToday,
+        myUserId: 'u1',
+        allCheckIns: photos,
+        members: const [
+          MemberToday(userId: 'u1', displayName: 'Mai', role: MemberRole.owner),
+          MemberToday(userId: 'u2', displayName: 'An', role: MemberRole.member),
+        ],
+      );
+      final remote = data.FakeRemoteApi(userId: 'u1')
+        ..tables['check_ins'] = [
+          for (final p in photos.skip(1))
+            {
+              'id': p.id,
+              'journey_id': journey.id,
+              'user_id': 'u2',
+              'updated_at': testNow.toIso8601String(),
+              if (p == photos[1]) 'deleted_at': testNow.toIso8601String(),
+            },
+        ];
+      final layer = data.supabaseLayer(
+        db: data.memoryDb(),
+        media: data.tempDir(),
+        clock: data.TestClock(testNow),
+        remote: remote,
+      );
+      final container = ProviderContainer.test(
+        overrides: [
+          groupDailySnapshotProvider(journey).overrideWithValue(pair),
+          dataLayerProvider.overrideWithValue(layer),
+        ],
+      );
+      final visible = await container.read(
+        visiblePartnerPhotoIdsProvider(journey).future,
+      );
+      expect(visible, photos.skip(2).map((p) => p.id).toSet());
+      expect(remote.callsOf('select'), hasLength(2));
+    },
+  );
+  testWidgets(
+    '90 days: accent folding, duplicate captions, exact photo and Back',
+    (t) async {
+      final journey = testJourney(
+        startDate: testToday.addDays(-89),
+        durationDays: 90,
+      );
+      const caption = 'Mẹ nấu canh chua ở Đà Lạt';
+      final photos = [
+        for (var i = 0; i < 90; i += 3)
+          testCheckIn(
+            journey.id,
+            journey.startDate.addDays(i),
+            caption: caption,
+          ),
+      ];
+      final member = testMembership(journey);
+      final refresh = Completer<Membership?>();
+      var refreshing = false;
+      final selected = photos.first;
+      final newer = testCheckIn(
+        journey.id,
+        selected.localDate,
+        hour: 5,
+        caption: caption,
+      );
+      final h = await pumpJourneys(
+        t,
+        journeys: FakeJourneyRepository(
+          journeys: [journey],
+          memberships: {journey.id: testMembership(journey)},
+        ),
+        checkIns: FakeCheckInRepository([...photos, newer]),
+        extraOverrides: [
+          myMembershipProvider(journey.id).overrideWith(
+            (ref) =>
+                refreshing ? refresh.future.asStream() : Stream.value(member),
+          ),
+        ],
+        location: AppRoutes.journey(journey.id),
+      );
+      t.view.physicalSize = const Size(390, 844);
+      t.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel('Tìm trong hành trình'));
+      await t.pumpAndSettle();
+      expect(h.location, JourneysPaths.search(journey.id));
+      for (final query in [
+        'MẸ NẤU',
+        'ME NAU',
+        'đa\u0300 la\u0323t',
+        '  DA LAT  ',
+      ]) {
+        await _search(t, query);
+        expect(find.text('31 ảnh'), findsOneWidget);
+      }
+      final scrollable = find.byType(CustomScrollView).last;
+      final scroll = t.widget<CustomScrollView>(scrollable).controller!;
+      final row = _result(selected);
+      await t.scrollUntilVisible(
+        row,
+        430,
+        scrollable: find
+            .descendant(of: scrollable, matching: find.byType(Scrollable))
+            .first,
+      );
+      await Scrollable.ensureVisible(t.element(row));
+      await t.pumpAndSettle();
+      final offset = scroll.offset;
+      expect(offset, greaterThan(0));
+      final semantic = t.getSemantics(row);
+      final dateLabel = MaterialLocalizations.of(t.element(row))
+          .formatFullDate(displayDate(selected.localDate));
+      expect(semantic.label, contains(dateLabel));
+      expect(semantic.label, contains(caption));
+      expect(semantic.flagsCollection.isButton, isTrue);
+      expect(
+        semantic.getSemanticsData().hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+      expect(
+        t
+            .widget<JourneyPhoto>(
+              find.descendant(of: row, matching: find.byType(JourneyPhoto)),
+            )
+            .checkIn
+            .id,
+        selected.id,
+      );
+      t.semantics.tap(
+        find.semantics.byPredicate((node) => node.id == semantic.id),
+      );
+      await t.pumpAndSettle();
+      expect(
+        h.location,
+        JourneysPaths.day(journey.id, selected.localDate, photoId: selected.id),
+      );
+      expect(
+        t
+            .widget<JourneyPhoto>(
+              find.byKey(const ValueKey('journey-day-photo')),
+            )
+            .checkIn
+            .id,
+        selected.id,
+      );
+      // Access is rechecked while the photo is open. Back may land while
+      // the previous matches are withheld, before the membership resolves.
+      refreshing = true;
+      h.container.invalidate(myMembershipProvider(journey.id));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('journey-day-photo')), findsNothing);
+      expect(await t.binding.handlePopRoute(), isTrue);
+      await t.pumpAndSettle();
+      expect(row, findsNothing);
+      refresh.complete(member);
+      await t.pumpAndSettle();
+      expect(h.location, JourneysPaths.search(journey.id));
+      expect(row.hitTestable(), findsOneWidget);
+      expect(scroll.offset, closeTo(offset, 1));
+      scroll.jumpTo(0);
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(_field).controller!.text, '  DA LAT  ');
+      await t.tap(find.bySemanticsLabel('Xóa tìm kiếm'));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(_field).controller!.text, isEmpty);
+      expect(find.text(caption), findsNothing);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'local-only scope, hidden and moderated photos, and empty states',
+    (t) async {
+      final journey = testJourney();
+      final shown = viewerPhoto(id: 'mine', caption: 'Soup');
+      final h = await pumpJourneys(
+        t,
+        locale: const Locale('en'),
+        journeys: FakeJourneyRepository(
+          journeys: [journey],
+          memberships: {journey.id: testMembership(journey)},
+        ),
+        checkIns: FakeCheckInRepository([
+          shown,
+          viewerPhoto(id: 'moderated', caption: 'Soup hidden', moderated: true),
+          viewerPhoto(id: 'another-user', user: 'u2', caption: 'Soup private'),
+          testCheckIn('j2', testToday, caption: 'Soup elsewhere'),
+          viewerPhoto(id: 'blank', caption: '  '),
+        ]),
+        location: JourneysPaths.search(journey.id),
+      );
+      expect(find.textContaining('loaded on this device'), findsOneWidget);
+      await _search(t, 'unmatched');
+      expect(
+        find.text('No matching photos. Try another word.'),
+        findsOneWidget,
+      );
+      await _search(t, 'SOUP');
+      expect(find.text('1 photo'), findsOneWidget);
+      expect(find.text('Soup'), findsOneWidget);
+      await t.tap(_result(shown));
+      await t.pumpAndSettle();
+      // The blank photo is openable; the moderated same-day photo is not.
+      expect(find.text('2/2'), findsOneWidget);
+      h.container.read(hiddenCheckInIdsProvider.notifier).hide(shown.id);
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('day-target-unavailable')),
+        findsOneWidget,
+      );
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(
+        find.text('This journey has no captions on this device yet.'),
+        findsOneWidget,
+      );
+      expect(find.text('Soup'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'pair search follows current roster, blocked authors, and membership',
+    (t) async {
+      final journey = testJourney(kind: JourneyKind.group, maxMembers: 2);
+      final member = testMembership(journey);
+      const me = MemberToday(
+        userId: 'u1',
+        displayName: 'Mai',
+        role: MemberRole.owner,
+      );
+      const partner = MemberToday(
+        userId: 'u2',
+        displayName: 'An',
+        role: MemberRole.member,
+      );
+      final roster = StreamController<List<MemberToday>>();
+      final blocks = StreamController<Set<String>>();
+      final membership = StreamController<Membership?>();
+      addTearDown(roster.close);
+      addTearDown(blocks.close);
+      addTearDown(membership.close);
+      roster.add([me, partner]);
+      blocks.add({});
+      membership.add(member);
+      final date = testToday.addDays(-1);
+      final mine = viewerPhoto(id: 'mine', date: date, caption: 'Soup');
+      final other = viewerPhoto(
+        id: 'partner',
+        user: 'u2',
+        date: date,
+        caption: 'Soup too',
+      );
+      // Only this historical ID is still visible through the server policy.
+      final access = Completer<Set<String>>();
+      var attempts = 0;
+      final h = await pumpJourneys(
+        t,
+        userId: 'u1',
+        config: const AppConfig(
+          supabaseUrl: 'https://example.supabase.co',
+          supabaseAnonKey: 'anon',
+        ),
+        locale: const Locale('en'),
+        journeys: FakeJourneyRepository(
+          journeys: [journey],
+          memberships: {journey.id: member},
+        ),
+        checkIns: FakeCheckInRepository([
+          mine,
+          other,
+          viewerPhoto(
+            id: 'reported',
+            user: 'u2',
+            date: date,
+            caption: 'Soup stale',
+          ),
+          viewerPhoto(
+            id: 'outsider',
+            user: 'u3',
+            date: date,
+            caption: 'Soup private',
+          ),
+        ]),
+        extraOverrides: [
+          visiblePartnerPhotoIdsProvider(journey).overrideWith((ref) async {
+            attempts++;
+            return attempts == 1 ? await access.future : {other.id};
+          }),
+          groupMembersTodaySafeProvider(journey.id)
+              .overrideWith((ref) => roster.stream),
+          blockedUserIdsProvider.overrideWith((ref) => blocks.stream),
+          myMembershipProvider(journey.id)
+              .overrideWith((ref) => membership.stream),
+        ],
+        location: JourneysPaths.search(journey.id),
+      );
+      await _search(t, 'soup');
+      expect(find.byType(UiSpinner), findsOneWidget);
+      expect(_result(other), findsNothing);
+      access.completeError(StateError('history is offline'));
+      await t.pumpAndSettle();
+      expect(
+        find.text('Something went wrong. Please try again.'),
+        findsOneWidget,
+      );
+      expect(_result(other), findsNothing);
+      await t.tap(find.text('Retry'));
+      await t.pumpAndSettle();
+      expect(find.text('2 photos'), findsOneWidget);
+      await _search(t, 'soup too');
+      expect(_result(other), findsOneWidget);
+      await _search(t, 'soup');
+      expect(attempts, 2);
+      await t.tap(_result(other));
+      await t.pumpAndSettle();
+      expect(
+        h.location,
+        JourneysPaths.day(journey.id, date, photoId: other.id),
+      );
+      expect(
+        t
+            .widget<JourneyPhoto>(
+              find.byKey(const ValueKey('journey-day-photo')),
+            )
+            .checkIn
+            .id,
+        other.id,
+      );
+      blocks.add({'u2'});
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('day-target-unavailable')),
+        findsOneWidget,
+      );
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(_result(other), findsNothing);
+      expect(_result(mine), findsOneWidget);
+      roster.add([partner]);
+      await t.pumpAndSettle();
+      expect(
+        find.text('You can’t view photos from this journey.'),
+        findsOneWidget,
+      );
+      expect(_result(mine), findsNothing);
+      roster.add([me, partner]);
+      await t.pumpAndSettle();
+      expect(_result(mine), findsOneWidget);
+      membership.add(null);
+      await t.pumpAndSettle();
+      expect(_result(mine), findsNothing);
+      expect(
+        find.text('You can’t view photos from this journey.'),
+        findsOneWidget,
+      );
+    },
+  );
+}

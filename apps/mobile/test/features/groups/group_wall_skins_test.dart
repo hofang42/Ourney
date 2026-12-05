@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ourney/data/data_providers.dart';
 import 'package:ourney/features/journeys/ui/journey_photo.dart';
 import 'package:ourney/features/safety/data/safety_providers.dart';
 import 'package:ourney_core/ourney_core.dart';
 
+import '../../data/data_test_helpers.dart' as data;
 import 'groups_fakes.dart';
 
 /// The six Figma group walls on a 320dp phone at 1.35x text, light and dark.
@@ -107,8 +109,25 @@ void main() {
       final mine = testCheckIn('g1', testToday, hour: 2);
       final early = testCheckIn('g1', testToday, userId: 'u2', hour: 3);
       final partner = testCheckIn('g1', testToday, userId: 'u2', hour: 4);
+      final remote = data.FakeRemoteApi(userId: me)
+        ..tables['check_ins'] = [
+          for (final photo in [early, partner])
+            {
+              'id': photo.id,
+              'journey_id': g.id,
+              'user_id': photo.userId,
+              'updated_at': testNow.toIso8601String(),
+            },
+        ];
+      final layer = data.supabaseLayer(
+        db: data.memoryDb(),
+        media: data.tempDir(),
+        clock: data.TestClock(testNow),
+        remote: remote,
+      );
       final h = await pumpGroups(
         tester,
+        overrides: [dataLayerProvider.overrideWithValue(layer)],
         location: '/groups/g1',
         journeys: FakeJourneyRepository(
           journeys: [g],

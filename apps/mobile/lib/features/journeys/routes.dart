@@ -8,6 +8,7 @@ import '../../ui/ui.dart';
 import 'ui/create_journey_screen.dart';
 import 'ui/day_viewer_screen.dart';
 import 'ui/edit/journey_edit_screen.dart';
+import 'ui/journey_caption_search.dart';
 import 'ui/journey_detail_screen.dart';
 import 'ui/journeys_list_screen.dart';
 import 'ui/template_picker_screen.dart';
@@ -142,6 +143,16 @@ final List<RouteBase> journeysRoutes = [
       child: JourneyDetailScreen(journeyId: state.pathParameters['id']!),
     ),
     routes: [
+      GoRoute(
+        path: 'search',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => buildUiPage(
+          context: context,
+          state: _UriKeyedState(state),
+          kind: UiPageTransition.sharedX,
+          child: JourneyCaptionSearch(journeyId: state.pathParameters['id']!),
+        ),
+      ),
       GoRoute(
         path: 'wrapped',
         parentNavigatorKey: rootNavigatorKey,

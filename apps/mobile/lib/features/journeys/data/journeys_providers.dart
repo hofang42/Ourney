@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderException;
+import 'package:flutter_riverpod/misc.dart'
+    show ProviderBase, ProviderException;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:ourney_core/ourney_core.dart';
 
@@ -12,6 +13,8 @@ import '../../../data/group_daily_checkins_provider.dart';
 import '../../../data/sync/outbox.dart' show isTransient;
 
 import '../../../shared/time_zones.dart';
+import '../../safety/data/safety_providers.dart'
+    show blockedUserIdsProvider, hiddenCheckInIdsProvider;
 import '../domain/journey_progress.dart';
 import '../domain/timeline_window.dart';
 
@@ -229,6 +232,96 @@ final myMembershipProvider = StreamProvider.autoDispose
       ref.watch(currentUserIdProvider);
       return ref.watch(journeyRepositoryProvider).watchMyMembership(id);
     }, retry: _noRetry);
+
+typedef _PhotoHistory = Map<String, CheckIn>;
+
+/// A previous value during refresh or error must never grant photo access.
+AsyncValue<_PhotoHistory?>? _pendingPhotos(AsyncValue<Object?> state) {
+  if (state.isLoading) return const AsyncLoading();
+  if (state.hasError) return AsyncError(state.error!, state.stackTrace!);
+  return null;
+}
+
+/// Current journey photos shared by caption search and exact-photo routes.
+/// Null means access was denied. An empty map is an authorized empty history.
+final visibleJourneyPhotosProvider = Provider.autoDispose
+    .family<AsyncValue<_PhotoHistory?>, String>((ref, id) {
+      final journey = ref.watch(journeyByIdProvider(id));
+      final membership = ref.watch(myMembershipProvider(id));
+      final waiting = _pendingPhotos(journey) ?? _pendingPhotos(membership);
+      if (waiting != null) return waiting;
+      final j = journey.value;
+      final member = membership.value;
+      final viewer =
+          ref.watch(currentUserIdProvider) ??
+          (ref.watch(appConfigProvider).localOnly ? member?.userId : null);
+      if (j == null ||
+          j.id != id ||
+          viewer == null ||
+          member == null ||
+          !member.isActive ||
+          member.journeyId != id ||
+          member.userId != viewer) {
+        return const AsyncData(null);
+      }
+
+      final hidden = ref.watch(hiddenCheckInIdsProvider);
+      final photos = <String, CheckIn>{};
+      if (isCoupleGroup(j)) {
+        final roster = ref.watch(groupMembersTodaySafeProvider(id));
+        if (_pendingPhotos(roster) case final pending?) return pending;
+        if (!roster.requireValue.any((m) => m.userId == viewer)) {
+          return const AsyncData(null);
+        }
+        final shared = ref.watch(groupAllCheckInsSafeProvider(id));
+        final blocked = ref.watch(blockedUserIdsProvider);
+        final pending = _pendingPhotos(shared) ?? _pendingPhotos(blocked);
+        if (pending != null) return pending;
+        final pair = ref.watch(groupDailySnapshotProvider(j));
+        if (pair.partnerId != null &&
+            !blocked.requireValue.contains(pair.partnerId)) {
+          final allowed = ref.watch(visiblePartnerPhotoIdsProvider(j));
+          if (_pendingPhotos(allowed) case final pending?) return pending;
+          for (final day in pair.photosByDate.values) {
+            for (final photo in day) {
+              if (photo.userId == pair.partnerId &&
+                  allowed.requireValue.contains(photo.id)) {
+                photos[photo.id] = photo;
+              }
+            }
+          }
+        }
+      }
+      final mine = ref.watch(myCheckInsProvider(id));
+      if (_pendingPhotos(mine) case final pending?) return pending;
+      for (final photo in mine.requireValue) {
+        if (photo.userId == viewer &&
+            photo.journeyId == id &&
+            !photo.moderated &&
+            !hidden.contains(photo.id)) {
+          photos[photo.id] = photo;
+        }
+      }
+      return AsyncData(photos);
+    });
+
+void retryVisibleJourneyPhotos(WidgetRef ref, String id) {
+  final journey = ref.read(journeyByIdProvider(id)).value;
+  final sources = <ProviderBase<AsyncValue<Object?>>>[
+    journeyByIdProvider(id),
+    myMembershipProvider(id),
+    myCheckInsProvider(id),
+    if (journey != null && isCoupleGroup(journey)) ...[
+      groupMembersTodaySafeProvider(id),
+      groupAllCheckInsSafeProvider(id),
+      blockedUserIdsProvider,
+      visiblePartnerPhotoIdsProvider(journey),
+    ],
+  ];
+  for (final source in sources) {
+    if (ref.exists(source) && ref.read(source).hasError) ref.invalidate(source);
+  }
+}
 
 /// The caller's own check-ins in a journey. Local-only mode has no user id;
 /// then the membership's user id is used (or every check-in, which in

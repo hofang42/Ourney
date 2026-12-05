@@ -271,6 +271,22 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     final reduced = UiMotion.reduced(context);
     final journeyAsync = ref.watch(journeyByIdProvider(widget.journeyId));
     final journey = journeyAsync.value;
+    final journeyId = widget.journeyId;
+    final target = widget.initialPhotoId;
+    final history = target == null
+        ? null
+        : ref.watch(visibleJourneyPhotosProvider(journeyId));
+    final visible = history?.asData?.value;
+    if (history != null && visible == null) {
+      _replacePages(null);
+      return _ExactPhotoStatus(
+        journeyId: journeyId,
+        state: history,
+        onBack: _close,
+      );
+    }
+    bool canShow(CheckIn photo) =>
+        target == null || visible?.containsKey(photo.id) == true;
     final checkIns = ref.watch(myCheckInsProvider(widget.journeyId));
     final date = _date;
     final me = ref.watch(currentUserIdProvider);
@@ -282,9 +298,9 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     final paired = journey != null && isCoupleGroup(journey);
     final ownPhotos = [
       for (final c in checkIns.value ?? const <CheckIn>[])
-        if (c.localDate == date) c,
+        if (c.localDate == date && canShow(c)) c,
     ]..sort(compareCheckIns);
-    final slots = !paired || date == null
+    final allSlots = !paired || date == null
         ? const <CouplePhotoSlot>[]
         : couple.memberIds.isEmpty
         ? [
@@ -296,6 +312,18 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
             const CouplePhotoSlot(),
           ]
         : couple.slotsOn(date, ownPhoto: ownPhotos.lastOrNull);
+    final slots = [
+      for (final slot in allSlots)
+        if (slot.checkIn == null || canShow(slot.checkIn!))
+          slot
+        else
+          CouplePhotoSlot(
+            userId: slot.userId,
+            displayName: slot.displayName,
+            isMine: slot.isMine,
+            photoUnavailable: true,
+          ),
+    ];
     final selected = {for (final slot in slots) ?slot.checkIn?.id};
     final dayCheckIns = paired && date != null
         ? [
@@ -304,68 +332,22 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
               for (final c in ownPhotos)
                 if (!selected.contains(c.id)) c,
               for (final c in couple.photosOn(date))
-                if (c.userId == couple.partnerId && !selected.contains(c.id)) c,
+                if (c.userId == couple.partnerId &&
+                    canShow(c) &&
+                    !selected.contains(c.id))
+                  c,
             ]..sort(compareCheckIns)),
           ]
         : ownPhotos;
-    final target = widget.initialPhotoId;
     if (target != null) {
-      final roster = paired
-          ? ref.watch(groupMembersTodaySafeProvider(widget.journeyId))
-          : null;
-      final viewerId =
-          me ??
-          (ref.watch(appConfigProvider).localOnly ? membership?.userId : null);
-      final canView =
-          journey != null &&
-          !journeyAsync.hasError &&
-          !membershipState.hasError &&
-          membership?.isActive == true &&
-          viewerId != null &&
-          membership?.userId == viewerId &&
-          (!paired ||
-              (roster?.asData?.value.any((m) => m.userId == viewerId) ??
-                  false));
-      final position = dayCheckIns.indexWhere(
-        (p) =>
-            p.id == target &&
-            p.journeyId == widget.journeyId &&
-            !p.moderated &&
-            (paired || p.userId == viewerId),
-      );
-      final viewingTarget =
-          !_openedInitialPhoto ||
-          (date == widget.date && _photoByDate[date] == target);
-      if (!canView || (viewingTarget && position < 0)) {
-        // Resolve the address against current permissions and visible data;
-        // another photo from this day is not a substitute for the tapped one.
-        final loading =
-            !_openedInitialPhoto &&
-            !journeyAsync.hasError &&
-            !membershipState.hasError &&
-            !(roster?.hasError ?? false) &&
-            (journeyAsync.isLoading ||
-                membershipState.isLoading ||
-                (roster?.isLoading ?? false) ||
-                checkIns.isLoading);
-        return UiScaffold(
-          child: Column(
-            children: [
-              UiBackHeader(
-                onBack: _close,
-                backLabel: MaterialLocalizations.of(context).backButtonTooltip,
-              ),
-              if (loading)
-                UiSpinner(
-                  semanticsLabel: AppLocalizations.of(context).common_loading,
-                )
-              else
-                Text(
-                  l10n.journeys_photoUnavailable,
-                  key: const ValueKey('day-target-unavailable'),
-                ),
-            ],
-          ),
+      final requested = _openedInitialPhoto ? _photoByDate[date] : target;
+      if (requested != null &&
+          !dayCheckIns.any((photo) => photo.id == requested)) {
+        _replacePages(null);
+        return _ExactPhotoStatus(
+          journeyId: journeyId,
+          state: history!,
+          onBack: _close,
         );
       }
       if (!_openedInitialPhoto && date != null) {
@@ -396,6 +378,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     final ownMetadata = checkIn != null && (!paired || checkIn.userId == me);
     final openable = <LocalDate, CheckIn>{};
     void addOpenable(CheckIn c) {
+      if (!canShow(c)) return;
       final old = openable[c.localDate];
       if (old == null || compareCheckIns(c, old) > 0) openable[c.localDate] = c;
     }
@@ -530,7 +513,23 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
               reverseTransitionDuration: reduced
                   ? Duration.zero
                   : const Duration(milliseconds: 180),
-              pageBuilder: (_, _, _) => DayPhotoFullscreen(checkIn: photo),
+              pageBuilder: (_, _, _) => target == null
+                  ? DayPhotoFullscreen(checkIn: photo)
+                  : Consumer(
+                      builder: (context, ref, _) {
+                        final state = ref.watch(
+                          visibleJourneyPhotosProvider(journeyId),
+                        );
+                        final current = state.asData?.value?[photo.id];
+                        return current == null
+                            ? _ExactPhotoStatus(
+                                journeyId: journeyId,
+                                state: state,
+                                onBack: () => Navigator.of(context).pop(),
+                              )
+                            : DayPhotoFullscreen(checkIn: current);
+                      },
+                    ),
               transitionsBuilder: (context, animation, _, child) =>
                   FadeTransition(
                     opacity: animation,
@@ -849,6 +848,46 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
           ],
         );
       },
+    );
+  }
+}
+
+class _ExactPhotoStatus extends ConsumerWidget {
+  const _ExactPhotoStatus({
+    required this.journeyId,
+    required this.state,
+    required this.onBack,
+  });
+
+  final String journeyId;
+  final AsyncValue<Object?> state;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final app = AppLocalizations.of(context);
+    return UiScaffold(
+      child: Column(
+        children: [
+          UiBackHeader(
+            onBack: onBack,
+            backLabel: MaterialLocalizations.of(context).backButtonTooltip,
+          ),
+          if (state.isLoading)
+            UiSpinner(semanticsLabel: app.common_loading)
+          else if (state.hasError) ...[
+            Text(app.common_errorGeneric),
+            UiButton.secondary(
+              label: app.common_retry,
+              onPressed: () => retryVisibleJourneyPhotos(ref, journeyId),
+            ),
+          ] else
+            Text(
+              JourneysL10n.of(context).journeys_photoUnavailable,
+              key: const ValueKey('day-target-unavailable'),
+            ),
+        ],
+      ),
     );
   }
 }
