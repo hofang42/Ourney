@@ -1298,6 +1298,7 @@
     }
   },
   "journeys_deadUploads": "{count, plural, one{1 photo couldn't be sent} other{{count} photos couldn't be sent}}",
+  "journeys_reactionsLoadError": "Couldn?t load reactions",
   "journeys_deadRetry": "Retry",
   "journeys_deadDiscard": "Discard",
   "journeys_createSettingsNotSaved": "Some settings couldn't be saved",

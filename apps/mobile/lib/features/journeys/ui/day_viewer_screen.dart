@@ -12,6 +12,7 @@ import 'package:ourney_core/ourney_core.dart';
 import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
 import '../../../data/group_daily_checkins_provider.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/ui/reaction_bar.dart';
@@ -401,7 +402,23 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
       final visible =
           state.value?.where((r) => !blocked.contains(r.userId)).isNotEmpty ??
           false;
-      if (!state.isLoading &&
+      if (state.hasError &&
+          !state.isLoading &&
+          checkIn.userId != me &&
+          !blocked.contains(checkIn.userId) &&
+          perms!.isActive) {
+        reactions = Column(
+          children: [
+            Text(l10n.journeys_reactionsLoadError),
+            UiButton.secondary(
+              key: const ValueKey('day-reactions-retry'),
+              label: AppLocalizations.of(context).common_retry,
+              onPressed: () =>
+                  ref.invalidate(groupReactionsProvider(checkIn.id)),
+            ),
+          ],
+        );
+      } else if (!state.isLoading &&
           !state.hasError &&
           (checkIn.userId != me || visible)) {
         reactions = Padding(

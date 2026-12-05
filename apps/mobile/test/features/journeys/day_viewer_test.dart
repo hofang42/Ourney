@@ -84,6 +84,7 @@ Future<ProviderContainer> pumpDayViewer(
   bool activeMember = true,
   GroupDailySnapshot? couple,
   List<Reaction> reactions = const [],
+  Stream<List<Reaction>> Function(String)? reactionStream,
   Set<String> blocked = const {},
   String? imagePath,
   bool reduced = true,
@@ -131,7 +132,9 @@ Future<ProviderContainer> pumpDayViewer(
     groupDailySnapshotProvider(j)
         .overrideWithValue(couple ?? GroupDailySnapshot.empty),
     groupBlockedIdsProvider.overrideWith((ref) => Stream.value(blocked)),
-    groupReactionsProvider.overrideWith((ref, id) => Stream.value(reactions)),
+    groupReactionsProvider.overrideWith(
+      (ref, id) => reactionStream?.call(id) ?? Stream.value(reactions),
+    ),
     mediaFileProvider.overrideWith(
       (ref, path) async =>
           imagePath ?? '${Directory.systemTemp.path}/unavailable-day-photo.jpg',
@@ -982,6 +985,59 @@ void main() {
     expect(find.text('2/2'), findsOneWidget);
     expect(dayKey('journey-day-caption'), findsNothing);
   }, timeout: viewerTimeout);
+  testWidgets('retrying failed reactions keeps the partner photo selected', (
+    t,
+  ) async {
+    final j = testJourney(kind: JourneyKind.group, maxMembers: 2);
+    final partner = viewerPhoto(id: 'partner', user: 'u2');
+    final snap = GroupDailySnapshot.build(
+      journey: j,
+      allCheckIns: [partner],
+      myUserId: 'u1',
+      members: const [
+        MemberToday(userId: 'u1', displayName: 'An', role: MemberRole.owner),
+        MemberToday(userId: 'u2', displayName: 'Binh', role: MemberRole.member),
+      ],
+    );
+    final streams = <StreamController<List<Reaction>>>[];
+    addTearDown(() async {
+      for (final stream in streams) {
+        await stream.close();
+      }
+    });
+    await pumpDayViewer(
+      t,
+      journey: j,
+      couple: snap,
+      localOnly: false,
+      reactionStream: (id) {
+        expect(id, partner.id);
+        final stream = StreamController<List<Reaction>>.broadcast();
+        streams.add(stream);
+        return stream.stream;
+      },
+    );
+    final retry = dayKey('day-reactions-retry');
+    expect(retry, findsNothing);
+    streams.single.addError(StateError('network error'));
+    await t.pumpAndSettle();
+    expect(find.text('Ch?a t?i ???c c?m x?c'), findsOneWidget);
+    expect(current(t), partner.id);
+    expect(find.byType(ReactionBar), findsNothing);
+    await t.ensureVisible(retry);
+    await t.tap(retry);
+    await t.pumpAndSettle();
+    expect(streams, hasLength(2));
+    streams.last.addError(StateError('offline'));
+    await t.pumpAndSettle();
+    expect(retry, findsOneWidget);
+    streams.last.add([]);
+    await t.pumpAndSettle();
+    expect(retry, findsNothing);
+    expect(current(t), partner.id);
+    expect(t.widget<ReactionBar>(find.byType(ReactionBar)).enabled, isTrue);
+  });
+
   testWidgets('partner photo reactions enable only while journey active', (
     tester,
   ) async {
