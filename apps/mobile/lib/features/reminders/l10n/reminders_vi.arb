@@ -22,7 +22,7 @@
       }
     }
   },
-  "reminders_timeOn": "Nhắc lúc {time} mỗi ngày",
+  "reminders_timeOn": "Nhắc hằng ngày lúc {time} theo giờ máy",
   "@reminders_timeOn": {
     "description": "Subtitle of a journey whose reminder is on.",
     "placeholders": {
@@ -50,11 +50,43 @@
   "@reminders_pickTimeHelp": {
     "description": "Help text at the top of the time picker dialog."
   },
-  "reminders_streakAlertTitle": "Nhắc chụp ảnh lúc 21:00",
+  "reminders_previewDevice": "Lần nhắc tới ({date}): {time} trên máy này",
+  "@reminders_previewDevice": {
+    "description": "Next scheduled reminder, with its date and time on this device.",
+    "placeholders": {
+      "date": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
+  "reminders_previewJourney": "{device} · {time} giờ hành trình",
+  "@reminders_previewJourney": {
+    "description": "Adds journey-local time and, when different, the journey date to the device preview.",
+    "placeholders": {
+      "device": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
+  "reminders_previewCheckedIn": "Bạn đã check-in cho ngày hôm nay của hành trình.",
+  "@reminders_previewCheckedIn": {
+    "description": "The user checked in on the current journey-local day."
+  },
+  "reminders_previewNone": "Hiện chưa có lời nhắc nào được lên lịch.",
+  "@reminders_previewNone": {
+    "description": "The applied plan contains no upcoming reminder for this journey."
+  },
+  "reminders_previewNeedsPermission": "Bật thông báo để nhận lời nhắc trên máy này.",
+  "@reminders_previewNeedsPermission": {
+    "description": "Shown instead of a time when notifications are not permitted."
+  },
+  "reminders_previewUnavailable": "Chưa có thông tin về lần nhắc tới.",
+  "@reminders_previewUnavailable": {
+    "description": "No schedule has been confirmed by the notification gateway yet."
+  },
+  "reminders_streakAlertTitle": "Nhắc chụp ảnh buổi tối",
   "@reminders_streakAlertTitle": {
     "description": "Title of the switch for the 21:00 streak-about-to-break alert."
   },
-  "reminders_streakAlertSubtitle": "Nhắc lúc 21:00 nếu hôm nay bạn chưa chụp ảnh.",
+  "reminders_streakAlertSubtitle": "Nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp.",
   "@reminders_streakAlertSubtitle": {
     "description": "Subtitle of the streak alert switch."
   },
@@ -92,7 +124,7 @@
   "@reminders_permissionTitle": {
     "description": "Title of the in-context dialog shown before the OS notification prompt."
   },
-  "reminders_permissionMessage": "Ourney chỉ gửi giờ nhắc bạn chọn và một lời nhắc nhẹ lúc 21:00 nếu hôm nay bạn chưa chụp. Không quảng cáo.",
+  "reminders_permissionMessage": "Ourney có thể gửi lời nhắc vào giờ bạn chọn trên máy này và nhắc chụp ảnh buổi tối theo giờ hành trình. Không quảng cáo.",
   "@reminders_permissionMessage": {
     "description": "Body of the in-context dialog shown before the OS notification prompt."
   },

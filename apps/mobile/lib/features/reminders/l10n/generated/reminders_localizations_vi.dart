@@ -26,7 +26,7 @@ class RemindersL10nVi extends RemindersL10n {
 
   @override
   String reminders_timeOn(String time) {
-    return 'Nhắc lúc $time mỗi ngày';
+    return 'Nhắc hằng ngày lúc $time theo giờ máy';
   }
 
   @override
@@ -41,11 +41,37 @@ class RemindersL10nVi extends RemindersL10n {
   String get reminders_pickTimeHelp => 'Giờ nhắc check-in';
 
   @override
-  String get reminders_streakAlertTitle => 'Nhắc chụp ảnh lúc 21:00';
+  String reminders_previewDevice(String date, String time) {
+    return 'Lần nhắc tới ($date): $time trên máy này';
+  }
+
+  @override
+  String reminders_previewJourney(String device, String time) {
+    return '$device · $time giờ hành trình';
+  }
+
+  @override
+  String get reminders_previewCheckedIn =>
+      'Bạn đã check-in cho ngày hôm nay của hành trình.';
+
+  @override
+  String get reminders_previewNone =>
+      'Hiện chưa có lời nhắc nào được lên lịch.';
+
+  @override
+  String get reminders_previewNeedsPermission =>
+      'Bật thông báo để nhận lời nhắc trên máy này.';
+
+  @override
+  String get reminders_previewUnavailable =>
+      'Chưa có thông tin về lần nhắc tới.';
+
+  @override
+  String get reminders_streakAlertTitle => 'Nhắc chụp ảnh buổi tối';
 
   @override
   String get reminders_streakAlertSubtitle =>
-      'Nhắc lúc 21:00 nếu hôm nay bạn chưa chụp ảnh.';
+      'Nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp.';
 
   @override
   String get reminders_emptyTitle => 'Chưa có hành trình nào';
@@ -83,7 +109,7 @@ class RemindersL10nVi extends RemindersL10n {
 
   @override
   String get reminders_permissionMessage =>
-      'Ourney chỉ gửi giờ nhắc bạn chọn và một lời nhắc nhẹ lúc 21:00 nếu hôm nay bạn chưa chụp. Không quảng cáo.';
+      'Ourney có thể gửi lời nhắc vào giờ bạn chọn trên máy này và nhắc chụp ảnh buổi tối theo giờ hành trình. Không quảng cáo.';
 
   @override
   String get reminders_permissionContinue => 'Tiếp tục';

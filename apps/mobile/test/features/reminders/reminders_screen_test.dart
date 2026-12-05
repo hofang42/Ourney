@@ -1,12 +1,19 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/features/reminders/data/reminder_scheduler.dart';
 import 'package:ourney/features/reminders/data/reminder_settings.dart';
+import 'package:ourney/features/reminders/domain/reminder_plan.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import 'reminders_fakes.dart';
 
 Finder byKey(String key) => find.byKey(ValueKey(key));
+
+String previewText(WidgetTester tester, [String id = 'j1']) =>
+    tester.widget<Text>(byKey('reminders-preview-$id')).data!;
 
 void main() {
   testWidgets('toggle row reads the localized toggle label', (tester) async {
@@ -83,6 +90,7 @@ void main() {
 
     expect(byKey('reminders-denied'), findsOneWidget);
     expect(find.text('Thông báo đang tắt'), findsOneWidget);
+    expect(previewText(tester), 'Bật thông báo để nhận lời nhắc trên máy này.');
     expect(h.gateway.scheduled, isEmpty);
     expect(
       ReminderSetting.decode(h.prefs.getString('reminders.j1')).enabled,
@@ -136,7 +144,194 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.gateway.scheduled, isEmpty);
     expect(byKey('reminders-time-j1'), findsNothing);
+    expect(byKey('reminders-preview-j1'), findsNothing);
   });
+
+  for (final (zone, deviceTime, deviceDay) in [
+    (hcm, '21:00', 16),
+    ('Asia/Tokyo', '23:00', 16),
+    ('Pacific/Auckland', '03:00', 17),
+  ]) {
+    testWidgets('next eligible evening alert on a device in $zone', (
+      tester,
+    ) async {
+      final h = await reminderHarness(
+        gateway: FakeNotificationGateway(granted: true),
+        journeys: [
+          reminderJourney(),
+          reminderJourney(id: 'j2', title: 'Đi bộ'),
+        ],
+        deviceTimezone: zone,
+      );
+      addTearDown(h.container.dispose);
+      h.checkIns.byJourney['j1'] = [
+        reminderCheckIn('j1', const LocalDate(2026, 10, 15)),
+      ];
+      await h.container.read(reminderSchedulerProvider).reschedule();
+      await tester.pumpWidget(remindersApp(h));
+      await tester.pumpAndSettle();
+
+      final pending = h.gateway.scheduled.values.single;
+      expect(pending.payload, 'j1');
+      expect(pending.fireAt, DateTime.utc(2026, 10, 16, 14));
+      final material = MaterialLocalizations.of(
+        tester.element(byKey('reminders-preview-j1')),
+      );
+      final date = material.formatMediumDate(DateTime(2026, 10, deviceDay));
+      final preview = previewText(tester);
+      expect(
+        preview,
+        startsWith('Lần nhắc tới ($date): $deviceTime trên máy này'),
+      );
+      if (zone == hcm) {
+        expect(preview, isNot(contains('giờ hành trình')));
+      } else if (deviceDay == 16) {
+        expect(preview, endsWith('21:00 giờ hành trình'));
+      } else {
+        final journeyDate = material.formatMediumDate(DateTime(2026, 10, 16));
+        expect(preview, endsWith('21:00 ($journeyDate) giờ hành trình'));
+      }
+      expect(
+        previewText(tester, 'j2'),
+        'Hiện chưa có lời nhắc nào được lên lịch.',
+      );
+    });
+  }
+
+  testWidgets(
+    'checked-in status follows the journey day and clears at its midnight',
+    (tester) async {
+      var now = DateTime.utc(2026, 10, 16, 16, 59); // 01:59 on Oct 17 in Tokyo.
+      final h = await reminderHarness(
+        gateway: FakeNotificationGateway(granted: true),
+        prefs: {
+          'reminders.j1': const ReminderSetting(
+            enabled: true,
+            time: kDefaultReminderTime,
+          ).encode(),
+        },
+        deviceTimezone: 'Asia/Tokyo',
+        clock: Clock(() => now),
+      );
+      addTearDown(h.container.dispose);
+      h.checkIns.byJourney['j1'] = [
+        reminderCheckIn('j1', const LocalDate(2026, 10, 16)),
+      ];
+      await h.container.read(reminderSchedulerProvider).reschedule();
+      await tester.pumpWidget(remindersApp(h));
+      await tester.pumpAndSettle();
+
+      expect(
+        h.gateway.scheduled[kReminderIdBase]!.fireAt,
+        DateTime.utc(2026, 10, 17, 11),
+      );
+      expect(previewText(tester), contains('Bạn đã check-in'));
+      expect(
+        previewText(tester),
+        contains('20:00 trên máy này · 18:00 giờ hành trình'),
+      );
+      now = now.add(const Duration(minutes: 1));
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pump();
+      expect(previewText(tester), isNot(contains('đã check-in')));
+
+      // Once the daily reminder fires, the evening alert is next on the same device.
+      now = DateTime.utc(2026, 10, 17, 11);
+      await tester.pump(const Duration(hours: 18));
+      await tester.pump();
+      expect(
+        previewText(tester),
+        contains('23:00 trên máy này · 21:00 giờ hành trình'),
+      );
+    },
+  );
+
+  testWidgets(
+    'spring-forward preview shows the scheduled wall time for a skipped hour',
+    (tester) async {
+      final h = await reminderHarness(
+        gateway: FakeNotificationGateway(granted: true),
+        deviceTimezone: 'America/New_York',
+        clock: Clock.fixed(DateTime.utc(2027, 3, 14, 5)),
+        journeys: [reminderJourney(start: const LocalDate(2027, 3, 1))],
+        prefs: {
+          'reminders.j1': const ReminderSetting(
+            enabled: true,
+            time: ReminderTime(2, 30),
+          ).encode(),
+        },
+      );
+      addTearDown(h.container.dispose);
+      await h.container.read(reminderSchedulerProvider).reschedule();
+      await tester.pumpWidget(remindersApp(h));
+      await tester.pumpAndSettle();
+
+      expect(
+        h.gateway.scheduled[kReminderIdBase]!.fireAt,
+        DateTime.utc(2027, 3, 14, 7, 30),
+      );
+      expect(
+        previewText(tester),
+        contains('03:30 trên máy này · 14:30 giờ hành trình'),
+      );
+    },
+  );
+
+  testWidgets(
+    'saving a new time replaces the device request and updates its preview',
+    (tester) async {
+      final h = await reminderHarness(
+        gateway: FakeNotificationGateway(granted: true),
+        prefs: {
+          'reminders.j1': const ReminderSetting(
+            enabled: true,
+            time: kDefaultReminderTime,
+          ).encode(),
+        },
+        deviceTimezone: 'Asia/Tokyo',
+      );
+      addTearDown(h.container.dispose);
+      h.checkIns.byJourney['j1'] = [
+        reminderCheckIn('j1', const LocalDate(2026, 10, 15)),
+      ];
+      await h.container.read(reminderSchedulerProvider).reschedule();
+      await tester.pumpWidget(remindersApp(h, locale: const Locale('en')));
+      await tester.pumpAndSettle();
+      expect(
+        h.gateway.scheduled[kReminderIdBase]!.fireAt,
+        DateTime.utc(2026, 10, 16, 11),
+      );
+      expect(previewText(tester), contains('8:00 PM on this device'));
+
+      await tester.tap(byKey('reminders-time-j1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Switch to text input mode'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '11');
+      await tester.enterText(find.byType(TextField).last, '30');
+      final sync = Completer<void>();
+      h.journeys.updateDelay = sync.future;
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      // The chosen daily time (23:30) is now later than the 23:00 evening alert.
+      expect(
+        h.gateway.scheduled[kReminderIdBase]!.fireAt,
+        DateTime.utc(2026, 10, 16, 14),
+      );
+      expect(
+        h.gateway.scheduled[kReminderIdBase + 1]!.fireAt,
+        DateTime.utc(2026, 10, 16, 14, 30),
+      );
+      expect(
+        previewText(tester),
+        contains('11:00 PM on this device · 9:00 PM journey time'),
+      );
+      expect(h.journeys.updates.single.$2.reminderTime, '23:30');
+      sync.complete();
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('time picker opens from the time button', (tester) async {
     final h = await reminderHarness(

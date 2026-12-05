@@ -26,7 +26,7 @@ class RemindersL10nEn extends RemindersL10n {
 
   @override
   String reminders_timeOn(String time) {
-    return 'Every day at $time';
+    return 'Daily at $time on this device';
   }
 
   @override
@@ -41,11 +41,35 @@ class RemindersL10nEn extends RemindersL10n {
   String get reminders_pickTimeHelp => 'Check-in reminder time';
 
   @override
-  String get reminders_streakAlertTitle => 'Photo reminder at 9 PM';
+  String reminders_previewDevice(String date, String time) {
+    return 'Next reminder ($date): $time on this device';
+  }
+
+  @override
+  String reminders_previewJourney(String device, String time) {
+    return '$device · $time journey time';
+  }
+
+  @override
+  String get reminders_previewCheckedIn =>
+      'You\'ve checked in for today in this journey.';
+
+  @override
+  String get reminders_previewNone => 'No upcoming reminder scheduled.';
+
+  @override
+  String get reminders_previewNeedsPermission =>
+      'Turn on notifications to receive reminders on this device.';
+
+  @override
+  String get reminders_previewUnavailable => 'Next reminder time unavailable.';
+
+  @override
+  String get reminders_streakAlertTitle => 'Evening photo reminder';
 
   @override
   String get reminders_streakAlertSubtitle =>
-      'Reminds you at 9 PM if you haven\'t taken a photo today.';
+      'Reminds you at 9 PM journey time if you took a photo yesterday and haven\'t taken one today.';
 
   @override
   String get reminders_emptyTitle => 'No journeys yet';
@@ -83,7 +107,7 @@ class RemindersL10nEn extends RemindersL10n {
 
   @override
   String get reminders_permissionMessage =>
-      'Ourney only sends the reminders you choose, plus a gentle 21:00 reminder if you haven\'t snapped today. No ads.';
+      'Ourney can send reminders at the time you choose on this device and evening photo reminders in journey time. No ads.';
 
   @override
   String get reminders_permissionContinue => 'Continue';

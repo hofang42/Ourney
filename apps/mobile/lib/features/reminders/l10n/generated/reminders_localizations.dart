@@ -125,7 +125,7 @@ abstract class RemindersL10n {
   /// Subtitle of a journey whose reminder is on.
   ///
   /// In vi, this message translates to:
-  /// **'Nhắc lúc {time} mỗi ngày'**
+  /// **'Nhắc hằng ngày lúc {time} theo giờ máy'**
   String reminders_timeOn(String time);
 
   /// Subtitle of a journey whose reminder is off.
@@ -146,16 +146,52 @@ abstract class RemindersL10n {
   /// **'Giờ nhắc check-in'**
   String get reminders_pickTimeHelp;
 
+  /// Next scheduled reminder, with its date and time on this device.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần nhắc tới ({date}): {time} trên máy này'**
+  String reminders_previewDevice(String date, String time);
+
+  /// Adds journey-local time and, when different, the journey date to the device preview.
+  ///
+  /// In vi, this message translates to:
+  /// **'{device} · {time} giờ hành trình'**
+  String reminders_previewJourney(String device, String time);
+
+  /// The user checked in on the current journey-local day.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã check-in cho ngày hôm nay của hành trình.'**
+  String get reminders_previewCheckedIn;
+
+  /// The applied plan contains no upcoming reminder for this journey.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện chưa có lời nhắc nào được lên lịch.'**
+  String get reminders_previewNone;
+
+  /// Shown instead of a time when notifications are not permitted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật thông báo để nhận lời nhắc trên máy này.'**
+  String get reminders_previewNeedsPermission;
+
+  /// No schedule has been confirmed by the notification gateway yet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có thông tin về lần nhắc tới.'**
+  String get reminders_previewUnavailable;
+
   /// Title of the switch for the 21:00 streak-about-to-break alert.
   ///
   /// In vi, this message translates to:
-  /// **'Nhắc chụp ảnh lúc 21:00'**
+  /// **'Nhắc chụp ảnh buổi tối'**
   String get reminders_streakAlertTitle;
 
   /// Subtitle of the streak alert switch.
   ///
   /// In vi, this message translates to:
-  /// **'Nhắc lúc 21:00 nếu hôm nay bạn chưa chụp ảnh.'**
+  /// **'Nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp.'**
   String get reminders_streakAlertSubtitle;
 
   /// Empty state title when there is no active journey.
@@ -221,7 +257,7 @@ abstract class RemindersL10n {
   /// Body of the in-context dialog shown before the OS notification prompt.
   ///
   /// In vi, this message translates to:
-  /// **'Ourney chỉ gửi giờ nhắc bạn chọn và một lời nhắc nhẹ lúc 21:00 nếu hôm nay bạn chưa chụp. Không quảng cáo.'**
+  /// **'Ourney có thể gửi lời nhắc vào giờ bạn chọn trên máy này và nhắc chụp ảnh buổi tối theo giờ hành trình. Không quảng cáo.'**
   String get reminders_permissionMessage;
 
   /// Button that continues to the OS notification prompt.

@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ourney_core/ourney_core.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/time_zones.dart';
 import '../../../ui/ui.dart';
 import '../../journeys/l10n/generated/journeys_localizations.dart';
 import '../data/notification_gateway.dart';
@@ -88,10 +90,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
     final controller = ref.read(reminderSettingsProvider.notifier);
     final current = controller.ofJourney(journey);
     if (on && !await _ensurePermissionAsked()) return;
-    final next = current.copyWith(enabled: on);
-    await controller.save(journey.id, next);
-    await _syncToJourney(journey, next);
-    await _reschedule();
+    if (mounted) await _saveSetting(journey, current.copyWith(enabled: on));
   }
 
   Future<void> _pickTime(Journey journey) async {
@@ -106,13 +105,21 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
       ),
       helpText: l10n.reminders_pickTimeHelp,
     );
-    if (picked == null) return;
-    final next = current.copyWith(
-      time: ReminderTime(picked.hour, picked.minute),
+    if (picked == null || !mounted) return;
+    await _saveSetting(
+      journey,
+      current.copyWith(time: ReminderTime(picked.hour, picked.minute)),
     );
-    await controller.save(journey.id, next);
-    await _syncToJourney(journey, next);
-    await _reschedule();
+  }
+
+  Future<void> _saveSetting(Journey journey, ReminderSetting setting) async {
+    final scheduler = ref.read(reminderSchedulerProvider);
+    await ref.read(reminderSettingsProvider.notifier).save(journey.id, setting);
+    // The device uses the saved local override even while owner metadata syncs.
+    await Future.wait([
+      scheduler.reschedule(),
+      _syncToJourney(journey, setting),
+    ]);
   }
 
   Future<void> _syncToJourney(Journey journey, ReminderSetting next) async {
@@ -252,6 +259,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                                         j,
                                         settings,
                                       ),
+                                      streakAlerts: streakAlerts,
+                                      permission: permission,
                                       onToggle: (on) => _toggle(j, on: on),
                                       onPickTime: () => _pickTime(j),
                                     ),
@@ -291,12 +300,16 @@ class _JourneyReminderTile extends StatelessWidget {
   const _JourneyReminderTile({
     required this.journey,
     required this.setting,
+    required this.streakAlerts,
+    required this.permission,
     required this.onToggle,
     required this.onPickTime,
   });
 
   final Journey journey;
   final ReminderSetting setting;
+  final bool streakAlerts;
+  final NotificationPermission? permission;
   final ValueChanged<bool> onToggle;
   final VoidCallback onPickTime;
 
@@ -354,9 +367,75 @@ class _JourneyReminderTile extends StatelessWidget {
               ),
             ),
           ],
+          if (setting.enabled || streakAlerts)
+            _NextReminderPreview(journeyId: journey.id, permission: permission),
         ],
       ),
     );
+  }
+}
+
+class _NextReminderPreview extends ConsumerWidget {
+  const _NextReminderPreview({
+    required this.journeyId,
+    required this.permission,
+  });
+
+  final String journeyId;
+  final NotificationPermission? permission;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (permission == null) return const SizedBox.shrink();
+    final l10n = RemindersL10n.of(context);
+    final String message;
+    if (permission != NotificationPermission.granted) {
+      message = l10n.reminders_previewNeedsPermission;
+    } else {
+      final preview = ref.watch(nextReminderPreviewProvider(journeyId));
+      final time = switch (preview) {
+        null => l10n.reminders_previewUnavailable,
+        (next: final next?, :final deviceTimezone, checkedInToday: _) =>
+          _formatNext(context, next, deviceTimezone),
+        _ => l10n.reminders_previewNone,
+      };
+      message = preview?.checkedInToday == true
+          ? '${l10n.reminders_previewCheckedIn}\n$time'
+          : time;
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: UiSpace.sm),
+      child: Text(
+        message,
+        key: ValueKey('reminders-preview-$journeyId'),
+        style: UiText.muted(color: context.ui.inkMuted),
+      ),
+    );
+  }
+
+  String _formatNext(
+    BuildContext context,
+    PlannedNotification next,
+    String deviceZone,
+  ) {
+    final l10n = RemindersL10n.of(context);
+    final material = MaterialLocalizations.of(context);
+    final device = tz.TZDateTime.from(next.fireAt, resolveTimeZone(deviceZone));
+    final journey = tz.TZDateTime.from(
+      next.fireAt,
+      resolveTimeZone(next.journeyTimezone),
+    );
+    String time(DateTime local) =>
+        formatReminderTime(context, ReminderTime(local.hour, local.minute));
+    final onDevice = l10n.reminders_previewDevice(
+      material.formatMediumDate(device),
+      time(device),
+    );
+    if (device.timeZoneOffset == journey.timeZoneOffset) return onDevice;
+    final journeyTime = DateUtils.isSameDay(device, journey)
+        ? time(journey)
+        : '${time(journey)} (${material.formatMediumDate(journey)})';
+    return l10n.reminders_previewJourney(onDevice, journeyTime);
   }
 }
 
