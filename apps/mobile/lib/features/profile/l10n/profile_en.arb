@@ -165,6 +165,7 @@
   "profile_password_setLead": "You can sign in with this password or a 6-digit code sent to {email}.",
   "profile_password_changeTitle": "change password.",
   "profile_password_newLabel": "New password",
+  "profile_password_weakError": "Try a longer, harder-to-guess passphrase.",
   "profile_password_shortError": "Use at least 8 characters.",
   "profile_password_sameError": "New password must be different from your current password.",
   "profile_password_signOutOthers": "Sign out of other devices",

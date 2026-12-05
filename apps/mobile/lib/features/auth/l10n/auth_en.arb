@@ -32,6 +32,7 @@
   "auth_changePhone": "Change phone number",
   "auth_passwordLabel": "Password",
   "auth_newPasswordLabel": "New password",
+  "auth_passwordWeak": "Try a longer, harder-to-guess passphrase.",
   "auth_passwordShort": "Use at least 8 characters.",
   "auth_showPassword": "Show password",
   "auth_hidePassword": "Hide password",

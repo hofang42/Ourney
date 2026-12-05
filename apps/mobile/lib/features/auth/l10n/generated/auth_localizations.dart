@@ -289,6 +289,12 @@ abstract class AuthL10n {
   /// **'Mật khẩu mới'**
   String get auth_newPasswordLabel;
 
+  /// No description provided for @auth_passwordWeak.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy thử một cụm mật khẩu dài hơn và khó đoán hơn.'**
+  String get auth_passwordWeak;
+
   /// Password validation error.
   ///
   /// In vi, this message translates to:

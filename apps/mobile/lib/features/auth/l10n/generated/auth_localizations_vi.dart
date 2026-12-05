@@ -114,6 +114,10 @@ class AuthL10nVi extends AuthL10n {
   String get auth_newPasswordLabel => 'Mật khẩu mới';
 
   @override
+  String get auth_passwordWeak =>
+      'Hãy thử một cụm mật khẩu dài hơn và khó đoán hơn.';
+
+  @override
   String get auth_passwordShort => 'Mật khẩu cần ít nhất 8 ký tự.';
 
   @override
