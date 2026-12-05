@@ -41,6 +41,9 @@ abstract interface class AppSettingsOpener {
 
   /// Returns false when the page could not be opened.
   Future<bool> open();
+
+  /// Reads current camera access without displaying a permission prompt.
+  Future<bool> cameraGranted();
 }
 
 /// iOS: `UIApplication.openSettingsURLString` is the `app-settings:` URL,
@@ -59,6 +62,17 @@ class PlatformSettingsOpener implements AppSettingsOpener {
   bool get supported =>
       defaultTargetPlatform == TargetPlatform.iOS ||
       defaultTargetPlatform == TargetPlatform.android;
+
+  @override
+  Future<bool> cameraGranted() async {
+    try {
+      return await channel.invokeMethod<bool>('cameraGranted') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
 
   @override
   Future<bool> open() async {

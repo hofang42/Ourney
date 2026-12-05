@@ -38,6 +38,13 @@ class MainActivity : FlutterActivity() {
         // details page in system Settings can grant it again (U7).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ourney/app_settings")
             .setMethodCallHandler { call, result ->
+                if (call.method == "cameraGranted") {
+                    result.success(
+                        ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
+                            PackageManager.PERMISSION_GRANTED,
+                    )
+                    return@setMethodCallHandler
+                }
                 if (call.method != "openAppDetails") {
                     result.notImplemented()
                     return@setMethodCallHandler

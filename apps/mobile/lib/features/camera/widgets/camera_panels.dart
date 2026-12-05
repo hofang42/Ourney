@@ -98,6 +98,7 @@ class CameraFailurePanel extends StatelessWidget {
   const CameraFailurePanel({
     required this.failure,
     required this.settingsSupported,
+    required this.settingsOpenFailed,
     required this.onOpenSettings,
     required this.onRetry,
     super.key,
@@ -105,6 +106,7 @@ class CameraFailurePanel extends StatelessWidget {
 
   final CameraFailure failure;
   final bool settingsSupported;
+  final bool settingsOpenFailed;
   final VoidCallback onOpenSettings;
   final VoidCallback onRetry;
 
@@ -124,10 +126,18 @@ class CameraFailurePanel extends StatelessWidget {
       onPressed: onOpenSettings,
       expand: false,
     );
-    final settingsHint = Text(
-      l10n.camera_deniedSettingsPath,
-      textAlign: TextAlign.center,
-      style: UiText.muted(color: context.ui.inkMuted, size: 13),
+    final manualPath = Theme.of(context).platform == TargetPlatform.iOS
+        ? l10n.camera_deniedSettingsPathIos
+        : l10n.camera_deniedSettingsPath;
+    final settingsHint = Semantics(
+      liveRegion: settingsOpenFailed,
+      child: Text(
+        settingsOpenFailed
+            ? l10n.camera_settingsFailed(manualPath)
+            : manualPath,
+        textAlign: TextAlign.center,
+        style: UiText.muted(color: context.ui.inkMuted, size: 13),
+      ),
     );
     switch (failure) {
       case CameraFailure.permissionDenied:
@@ -143,7 +153,8 @@ class CameraFailurePanel extends StatelessWidget {
           title: l10n.camera_deniedTitle,
           message: l10n.camera_deniedMessage,
           actions: [
-            if (settingsSupported) settings else settingsHint,
+            if (settingsSupported) settings,
+            if (!settingsSupported || settingsOpenFailed) settingsHint,
             if (failure == CameraFailure.permissionDenied || !settingsSupported)
               retry,
           ],

@@ -12,6 +12,7 @@ import 'package:ourney_core/ourney_core.dart';
 import '../../app/app_dock.dart';
 import '../../app/app_routes.dart';
 import '../../app/providers.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../personas/persona_contract.dart' show personaSkinOf;
 import '../../ui/ui.dart';
 import '../checkin/captured_photo.dart';
@@ -78,6 +79,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   FlashSetting _flash = FlashSetting.off;
   bool _front = false;
   bool _busy = false;
+  bool _galleryFailed = false;
   bool _switchingLens = false;
   bool _grid = false;
 
@@ -94,8 +96,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   bool _visible = false;
   bool _appVisible = true;
 
-  /// Set when we sent the user to system Settings for the permission.
-  bool _sentToSettings = false;
+  bool _settingsOpenFailed = false;
   bool _noJourneys = false;
 
   /// Bumped whenever the camera is stopped so a start that finishes late
@@ -203,18 +204,15 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     // switcher; only release the camera once the app is really hidden.
     switch (state) {
       case AppLifecycleState.resumed:
+        final wasHidden = !_appVisible;
         _appVisible = true;
-        // Coming back from Settings: try again if access was blocked.
-        // Android reports a "don't ask again" denial as a plain denial, so
-        // that one is retried too when we opened Settings ourselves (U7).
-        if (_phase == _Phase.failure &&
-            (_failure == CameraFailure.permissionDeniedPermanently ||
-                _failure == CameraFailure.restricted ||
-                (_sentToSettings &&
-                    _failure == CameraFailure.permissionDenied))) {
-          _phase = _Phase.idle;
+        if (wasHidden &&
+            _phase == _Phase.failure &&
+            (_failure == CameraFailure.permissionDenied ||
+                _failure == CameraFailure.permissionDeniedPermanently ||
+                _failure == CameraFailure.restricted)) {
+          unawaited(_refreshCameraPermission());
         }
-        _sentToSettings = false;
         _sync();
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
@@ -276,6 +274,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     final prefs = ref.read(sharedPreferencesProvider);
     setState(() {
       _phase = _Phase.starting;
+      _settingsOpenFailed = false;
       _failure = null;
     });
     try {
@@ -330,10 +329,21 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     _sync();
   }
 
+  Future<void> _refreshCameraPermission() async {
+    final gen = _generation;
+    final granted = await ref.read(appSettingsOpenerProvider).cameraGranted();
+    if (!mounted ||
+        gen != _generation ||
+        !_appVisible ||
+        _phase != _Phase.failure ||
+        !granted)
+      return;
+    _retry();
+  }
+
   Future<void> _openSettings() async {
-    _sentToSettings = true;
     final opened = await ref.read(appSettingsOpenerProvider).open();
-    if (!opened) _sentToSettings = false;
+    if (mounted && !opened) setState(() => _settingsOpenFailed = true);
   }
 
   /// Shows [message] in the status pill for 1.2s (1.5s under Reduce Motion)
@@ -576,51 +586,62 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       }
     }
     if (!mounted) return;
-    _openCheckin(
-      CapturedPhoto(
-        journeyId: journey.id,
-        path: capturedPath,
-        capturedAt: capturedAt,
-        initialMetricValue: _latestMetric(journey.id),
+    unawaited(
+      _openCheckin(
+        CapturedPhoto(
+          journeyId: journey.id,
+          path: capturedPath,
+          capturedAt: capturedAt,
+          initialMetricValue: _latestMetric(journey.id),
+        ),
       ),
     );
   }
 
   Future<void> _pickFromLibrary(Journey journey) async {
     if (_busy) return;
-    setState(() => _busy = true);
-    String? path;
+    setState(() {
+      _busy = true;
+      _galleryFailed = false;
+    });
+    final String? path;
     try {
       path = await ref.read(galleryPickerProvider).pickPhoto();
     } on Object {
-      // Picker unavailable or cancelled by the OS: nothing to do.
-    } finally {
       if (mounted) {
         setState(() {
-          if (path != null) _lastCaptureHeroKey = path;
           _busy = false;
+          _galleryFailed = true;
         });
       }
+      return;
     }
-    if (path == null || !mounted) return;
-    _openCheckin(
-      CapturedPhoto(
-        journeyId: journey.id,
-        path: path,
-        capturedAt: clock.now().toUtc(),
-        fromLibrary: true,
-        initialMetricValue: _latestMetric(journey.id),
-      ),
-    );
+    if (!mounted) return;
+    if (path == null) {
+      setState(() => _busy = false);
+      return;
+    }
+    setState(() => _lastCaptureHeroKey = path);
+    try {
+      await _openCheckin(
+        CapturedPhoto(
+          journeyId: journey.id,
+          path: path,
+          capturedAt: clock.now().toUtc(),
+          fromLibrary: true,
+          initialMetricValue: _latestMetric(journey.id),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
-  /// Fire and forget: the push future is not awaited (it may never
-  /// complete if /checkin is replaced), and no state depends on it.
-  void _openCheckin(CapturedPhoto photo) {
+  Future<void> _openCheckin(CapturedPhoto photo) {
     unawaited(
       ref.read(activeJourneyIdProvider.notifier).select(photo.journeyId),
     );
-    unawaited(context.push<void>(AppRoutes.checkin, extra: photo));
+    return context.push<void>(AppRoutes.checkin, extra: photo);
   }
 
   void _goTab(int index) {
@@ -900,6 +921,29 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
           ),
         ),
         const SizedBox(height: UiSpace.sm),
+        if (_galleryFailed && selected != null)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: gutter),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      l10n.camera_galleryFailed,
+                      style: UiText.body(color: UiCamera.ink),
+                    ),
+                  ),
+                ),
+                UiButton.ghost(
+                  key: const ValueKey('capture-gallery-retry'),
+                  label: AppLocalizations.of(context).common_retry,
+                  onPressed: _busy ? null : () => _pickFromLibrary(selected),
+                  expand: false,
+                ),
+              ],
+            ),
+          ),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: gutter),
           child: SizedBox(
@@ -979,6 +1023,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       _Phase.failure => CameraFailurePanel(
         failure: _failure ?? CameraFailure.failed,
         settingsSupported: ref.read(appSettingsOpenerProvider).supported,
+        settingsOpenFailed: _settingsOpenFailed,
         onOpenSettings: _openSettings,
         onRetry: _retry,
       ),
