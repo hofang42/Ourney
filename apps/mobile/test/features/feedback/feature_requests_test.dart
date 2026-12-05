@@ -459,6 +459,152 @@ Future<ProviderContainer> _pumpFeedbackRouter(
 
 void main() {
   group('Board screen (/feedback)', () {
+    Future<void> tapVisible(WidgetTester tester, Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    for (final (locale, categoryTitle, clearCategory, firstTime, noMatches)
+        in const [
+          (
+            Locale('en'),
+            'Your ideas in Camera & Check-in',
+            'Clear category filter',
+            "you haven't posted an idea yet.",
+            'no matching ideas.',
+          ),
+          (
+            Locale('vi'),
+            'Đề xuất của bạn trong mục Máy ảnh & Check-in',
+            'Bỏ lọc danh mục',
+            'bạn chưa gửi đề xuất nào.',
+            'không tìm thấy đề xuất trùng khớp.',
+          ),
+        ]) {
+      testWidgets('My requests shows the first-time message for an empty '
+          'account (${locale.languageCode})', (tester) async {
+        final repo = FakeFeatureRequestRepository()
+          ..items.removeWhere((item) => item.isMine);
+        await _pumpFeedbackRouter(tester, repo: repo, locale: locale);
+
+        await tapVisible(
+          tester,
+          find.byKey(const ValueKey('feedback-chip-mine')),
+        );
+        expect(find.text(firstTime), findsOneWidget);
+        expect(find.text(clearCategory), findsNothing);
+      });
+
+      testWidgets('My requests clears only the empty category, with and '
+          'without a search (${locale.languageCode})', (tester) async {
+        final container = await _pumpFeedbackRouter(
+          tester,
+          repo: FakeFeatureRequestRepository(),
+          locale: locale,
+        );
+        final mine = find.byKey(const ValueKey('feedback-card-req-2'));
+        final camera = find.byKey(const ValueKey('feedback-filter-camera'));
+        await tapVisible(
+          tester,
+          find.byKey(const ValueKey('feedback-chip-mine')),
+        );
+        expect(mine, findsOneWidget);
+
+        for (final search in ['', 'timelapse']) {
+          if (search.isNotEmpty) {
+            await tester.enterText(
+              find.byKey(const ValueKey('feedback-search-input')),
+              search,
+            );
+            await tester.pump(const Duration(milliseconds: 300));
+            await tester.pumpAndSettle();
+          }
+          await tapVisible(tester, camera);
+          expect(mine, findsNothing);
+          expect(find.text(categoryTitle), findsOneWidget);
+          expect(find.text(firstTime), findsNothing);
+          if (search.isNotEmpty) expect(find.text(noMatches), findsOneWidget);
+
+          await tapVisible(tester, find.text(clearCategory));
+          final query = container.read(feedbackQueryProvider);
+          expect(query.mineOnly, isTrue);
+          expect(query.category, isNull);
+          expect(query.search, search);
+          expect(mine, findsOneWidget);
+        }
+      });
+    }
+
+    testWidgets('a partial offline cache cannot establish an empty account', (
+      tester,
+    ) async {
+      final repo = FakeFeatureRequestRepository();
+      final ownIdea = repo.items.firstWhere((item) => item.isMine);
+      repo.items.remove(ownIdea);
+      final container = await _pumpFeedbackRouter(tester, repo: repo);
+      // Only the popular page was cached before this idea was submitted.
+      repo.items.add(ownIdea);
+      repo.listError = const OurneyException(OurneyErrorCode.offline);
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('feedback-chip-mine')),
+      );
+
+      final cachedMessage = find.text(
+        'Không tìm thấy đề xuất phù hợp trong dữ liệu đã lưu trên thiết bị này.',
+      );
+      expect(cachedMessage, findsOneWidget);
+      expect(find.text('bạn chưa gửi đề xuất nào.'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('feedback-offline-strip')),
+        findsOneWidget,
+      );
+
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('feedback-filter-camera')),
+      );
+      expect(
+        find.text('Đề xuất của bạn trong mục Máy ảnh & Check-in'),
+        findsOneWidget,
+      );
+      expect(cachedMessage, findsOneWidget);
+      await tapVisible(tester, find.text('Bỏ lọc danh mục'));
+      expect(cachedMessage, findsOneWidget);
+
+      repo.listError = null;
+      container.invalidate(rawFeedbackBoardProvider);
+      await tester.pumpAndSettle();
+      expect(container.read(feedbackQueryProvider).mineOnly, isTrue);
+      expect(
+        find.byKey(ValueKey('feedback-card-${ownIdea.id}')),
+        findsOneWidget,
+      );
+      expect(cachedMessage, findsNothing);
+    });
+
+    testWidgets(
+      'locally hidden requests do not trigger the first-time message',
+      (tester) async {
+        final container = await _pumpFeedbackRouter(
+          tester,
+          repo: FakeFeatureRequestRepository(),
+        );
+        await tapVisible(
+          tester,
+          find.byKey(const ValueKey('feedback-chip-mine')),
+        );
+        container.read(hiddenFeatureRequestIdsProvider.notifier).hide('req-2');
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('feedback-card-req-2')), findsNothing);
+        expect(find.text('không tìm thấy đề xuất trùng khớp.'), findsOneWidget);
+        expect(find.text('bạn chưa gửi đề xuất nào.'), findsNothing);
+      },
+    );
+
     testWidgets('renders cards, switches tabs, filters by category & mine', (
       tester,
     ) async {

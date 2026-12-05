@@ -485,7 +485,9 @@ class _BoardBody extends ConsumerWidget {
           ),
         Expanded(
           child: data.items.isEmpty && !data.hasMore
-              ? UiFillScroll(child: _buildEmpty(l10n, query))
+              ? UiFillScroll(
+                  child: _buildEmpty(ref, l10n, query, data.isOfflineCached),
+                )
               : ListView.separated(
                   key: const ValueKey('feedback-list'),
                   keyboardDismissBehavior:
@@ -540,8 +542,39 @@ class _BoardBody extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmpty(FeedbackL10n l10n, FeedbackBoardQuery query) {
+  Widget _buildEmpty(
+    WidgetRef ref,
+    FeedbackL10n l10n,
+    FeedbackBoardQuery query,
+    bool isOfflineCached,
+  ) {
     final trimmedSearch = query.search.trim();
+    final category = query.category;
+    if (query.mineOnly && category != null) {
+      final body = switch ((isOfflineCached, trimmedSearch.isEmpty)) {
+        (true, _) => l10n.feedback_emptyMineCached,
+        (false, true) => l10n.feedback_emptyMineCategoryBody,
+        (false, false) => l10n.feedback_emptySearchTitle,
+      };
+      return UiEmptyState(
+        key: const ValueKey('feedback-empty-mine-category'),
+        glyph: const OurneyIcon(name: 'search', size: 34, active: true),
+        title: l10n.feedback_emptyMineCategoryTitle(
+          feedbackCategoryLabel(l10n, category),
+        ),
+        body: body,
+        actionLabel: l10n.feedback_clearCategory,
+        onAction: () =>
+            ref.read(feedbackQueryProvider.notifier).setCategory(null),
+      );
+    }
+    if (query.mineOnly && isOfflineCached) {
+      return UiEmptyState(
+        key: const ValueKey('feedback-empty-mine-cached'),
+        glyph: const OurneyIcon(name: 'wifi-off', size: 34),
+        title: l10n.feedback_emptyMineCached,
+      );
+    }
     if (trimmedSearch.isNotEmpty) {
       return UiEmptyState(
         key: const ValueKey('feedback-empty-search'),
@@ -554,11 +587,19 @@ class _BoardBody extends ConsumerWidget {
       );
     }
     if (query.mineOnly) {
+      final serverItems = ref
+          .watch(rawFeedbackBoardProvider)
+          .asData
+          ?.value
+          .items;
+      final emptyOnServer = serverItems != null && serverItems.isEmpty;
       return UiEmptyState(
         key: const ValueKey('feedback-empty-mine'),
         glyph: const OurneyIcon(name: 'edit', size: 34, active: true),
-        title: l10n.feedback_emptyMineTitle,
-        body: l10n.feedback_emptyMineBody,
+        title: emptyOnServer
+            ? l10n.feedback_emptyMineTitle
+            : l10n.feedback_emptySearchTitle,
+        body: emptyOnServer ? l10n.feedback_emptyMineBody : null,
       );
     }
     return switch (query.tab) {
