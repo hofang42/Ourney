@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -89,6 +90,7 @@ class ShareCard extends StatelessWidget {
     required this.format,
     required this.blur,
     this.photo,
+    this.original,
     this.gallery = const [],
     this.couplePhotos,
     this.skinId = 'minimal',
@@ -105,6 +107,9 @@ class ShareCard extends StatelessWidget {
   /// Blur the photo (FR-B7).
   final bool blur;
   final ImageProvider? photo;
+
+  /// Decoded primary photo in the card editor.
+  final ui.Image? original;
 
   /// More photos (newest first) for the contact sheet / grids.
   final List<ImageProvider> gallery;
@@ -139,6 +144,7 @@ class ShareCard extends StatelessWidget {
       format: format,
       blur: blur,
       photo: photo,
+      original: original,
       gallery: gallery,
       couplePhotos: couplePhotos,
       skinId: skinId,
@@ -186,6 +192,7 @@ class _Ctx {
     required this.format,
     required this.blur,
     required this.photo,
+    required this.original,
     required this.gallery,
     required this.couplePhotos,
     required this.skinId,
@@ -203,6 +210,7 @@ class _Ctx {
   final ShareCardFormat format;
   final bool blur;
   final ImageProvider? photo;
+  final ui.Image? original;
   final List<ImageProvider> gallery;
   final List<ImageProvider?>? couplePhotos;
   final String skinId;
@@ -211,7 +219,8 @@ class _Ctx {
   final String? wrappedWeights;
   final int? wrappedFirstDay;
   bool get wrapped => wrappedTitle != null;
-  int get availablePhotos => (photo == null ? 0 : 1) + gallery.length;
+  bool get hasPrimary => original != null || photo != null;
+  int get availablePhotos => (hasPrimary ? 1 : 0) + gallery.length;
   Key get titleKey =>
       ValueKey(wrapped ? 'wrapped-summary-title' : 'share-card-title');
   final double width;
@@ -240,12 +249,12 @@ class _Ctx {
       final list = [?photo, ...gallery];
       return i >= 0 && i < list.length ? list[i] : null;
     }
-    if (i == 0 && photo != null) return photo;
+    if (i == 0 && hasPrimary) return photo;
     final list = [
       for (final g in gallery)
         if (g != photo) g,
     ];
-    final j = photo == null ? i : i - 1;
+    final j = hasPrimary ? i - 1 : i;
     return j >= 0 && j < list.length ? list[j] : null;
   }
 
@@ -350,7 +359,16 @@ class _CardPhoto extends StatelessWidget {
       );
     }
 
-    final child = image == null
+    final original = primary ? ctx.original : null;
+    final child = original != null
+        ? applyBlur(
+            RawImage(
+              key: const ValueKey('share-card-photo'),
+              image: original,
+              fit: BoxFit.cover,
+            ),
+          )
+        : image == null
         ? fallback
         : Image(
             key: primary ? const ValueKey('share-card-photo') : null,

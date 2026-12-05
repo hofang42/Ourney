@@ -202,6 +202,10 @@
   "@feedback_editSheetTitle": {
     "description": "Title of the edit request bottom sheet."
   },
+  "feedback_draftChoice": "Bạn có một bản nháp",
+  "feedback_draftReplaceNotice": "Nếu tạo đề xuất mới, bản nháp trên thiết bị này sẽ được thay thế.",
+  "feedback_resumeDraft": "Tiếp tục bản nháp",
+  "feedback_newDraft": "Tạo đề xuất mới",
   "feedback_createSheetSub": "Đề xuất chỉ hiển thị với người dùng đã đăng nhập để cộng đồng cùng bình chọn.",
   "@feedback_createSheetSub": {
     "description": "Subtitle of the create/edit sheet."

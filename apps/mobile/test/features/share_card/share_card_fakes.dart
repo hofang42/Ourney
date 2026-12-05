@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/rendering.dart';
@@ -332,9 +333,7 @@ class FakeCheckInRepository implements CheckInRepository {
   Stream<int> watchPendingUploads() => Stream.value(0);
 }
 
-/// Resolves every path to a (non-existent) local file when [resolve] is
-/// true, so the card has a photo; otherwise fails like an offline cache
-/// miss and the card falls back to its illustration.
+/// Models storage resolution independently from the image codec.
 class FakeMediaStore implements MediaStore {
   FakeMediaStore({this.resolve = false});
 
@@ -448,8 +447,9 @@ Future<ShareHarness> pumpShare(
   Membership? membership,
   List<CheckIn> checkIns = const [],
   bool backend = false,
-  bool photos = false,
+  bool photos = true,
   MediaStore? mediaStore,
+  ShareCardExporter? fileExporter,
   Locale locale = const Locale('vi'),
   double textScale = 1,
   Size size = const Size(420, 1800),
@@ -501,10 +501,24 @@ Future<ShareHarness> pumpShare(
       mediaStoreProvider.overrideWithValue(
         mediaStore ?? FakeMediaStore(resolve: photos),
       ),
+      // Most screen tests only need a decoded frame. Custom media stores
+      // exercise the real file decoder, including corrupt and missing files.
+      if (mediaStore == null || mediaStore is FakeMediaStore)
+        shareCardOriginalProvider.overrideWith((ref, source) async {
+          await ref.watch(shareCardPhotoFileProvider(source).future);
+          final recorder = ui.PictureRecorder();
+          ui.Canvas(recorder)
+              .drawColor(const ui.Color(0xff008800), ui.BlendMode.src);
+          final picture = recorder.endRecording();
+          final image = picture.toImageSync(2, 2);
+          picture.dispose();
+          ref.onDispose(image.dispose);
+          return image;
+        }),
       shareCardClockProvider.overrideWithValue(Clock.fixed(testNow)),
       shareCardSharerProvider.overrideWithValue(sharer),
       shareCardSaverProvider.overrideWithValue(saver),
-      shareCardExporterProvider.overrideWithValue(exporter),
+      shareCardExporterProvider.overrideWithValue(fileExporter ?? exporter),
       ...overrides,
     ],
   );

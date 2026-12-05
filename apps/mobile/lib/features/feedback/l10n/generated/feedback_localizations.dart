@@ -362,6 +362,30 @@ abstract class FeedbackL10n {
   /// **'sửa đề xuất.'**
   String get feedback_editSheetTitle;
 
+  /// No description provided for @feedback_draftChoice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có một bản nháp'**
+  String get feedback_draftChoice;
+
+  /// No description provided for @feedback_draftReplaceNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nếu tạo đề xuất mới, bản nháp trên thiết bị này sẽ được thay thế.'**
+  String get feedback_draftReplaceNotice;
+
+  /// No description provided for @feedback_resumeDraft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục bản nháp'**
+  String get feedback_resumeDraft;
+
+  /// No description provided for @feedback_newDraft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo đề xuất mới'**
+  String get feedback_newDraft;
+
   /// Subtitle of the create/edit sheet.
   ///
   /// In vi, this message translates to:

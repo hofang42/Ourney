@@ -26,10 +26,6 @@ import 'public_link_section.dart';
 import 'share_card.dart';
 import 'share_skin_chrome.dart';
 
-/// How long the share flow waits for the chosen photo to decode before
-/// rendering anyway (the preview normally has it already).
-const Duration _photoWait = Duration(seconds: 3);
-
 /// `/share/:journeyId`: card preview (story / feed), photo and number
 /// options, share sheet (FR-E1/E2) and the solo public link (FR-E3).
 class ShareCardScreen extends ConsumerStatefulWidget {
@@ -64,6 +60,10 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
   late ShareCardFormat _format = widget.initialFormat ?? ShareCardFormat.story;
   ShareCardNumber _number = ShareCardNumber.streak;
   String? _photoCheckInId;
+  bool _useIllustration = false;
+  final _pickerKey = GlobalKey();
+  Object? _exportSelection;
+  ModalRoute<void>? _openSheet;
   late bool? _blurOverride = widget.initialBlur;
   late bool? _hideBrand = widget.initialHideBrand;
   bool _busy = false;
@@ -98,6 +98,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     final backLabel = MaterialLocalizations.of(context).backButtonTooltip;
 
     if (journeyAsync.hasError && shareNotWired(journeyAsync.error!)) {
+      _setExportSelection(null);
       return UiScaffold(
         key: const ValueKey('placeholder-share_card'),
         scroll: false,
@@ -112,6 +113,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     }
     final journey = journeyAsync.value;
     if (journey == null) {
+      _setExportSelection(null);
       return UiScaffold(
         key: const ValueKey('share-card-empty'),
         scroll: false,
@@ -154,6 +156,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     // offered on the card are filtered.
     final history = ref.watch(shareCheckInsProvider(id));
     if (history.isLoading || history.hasError || !history.hasValue) {
+      _setExportSelection(null);
       return UiScaffold(
         key: const ValueKey('share-card-history-state'),
         child: Column(
@@ -227,7 +230,11 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                   !c.localDate.isBefore(journey.startDate) &&
                   !c.localDate.isAfter(lastDay),
             )
-          : shareable,
+          : shareable.where(
+              (c) =>
+                  c.photoPath.isNotEmpty ||
+                  (c.localPhotoFile?.isNotEmpty ?? false),
+            ),
     );
     final couplePhotosByDay = {
       if (coupleMosaic)
@@ -266,13 +273,18 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       blurPhotosOnShare: globalBlur,
       photoCount: coupleMosaic ? candidates.length : null,
     );
-    final selected = coupleMosaic
+    final selected = coupleMosaic || _useIllustration
         ? null
         : candidates.where((c) => c.id == _photoCheckInId).firstOrNull ??
               candidates.firstOrNull;
-    final photo = selected == null
+    final source = selected == null
         ? null
-        : _photoProvider(selected, thumb: false);
+        : (storagePath: selected.photoPath, localFile: selected.localPhotoFile);
+    final original = source == null
+        ? null
+        : ref.watch(shareCardOriginalProvider(source));
+    final frame = original?.isLoading == false ? original?.asData?.value : null;
+    final waitingForPhoto = selected != null && frame == null;
     final blurLocked =
         privacyUnknown || (globalBlur && membership?.blurMedia != true);
     final blur = blurLocked || (_blurOverride ?? content.blurPhoto);
@@ -291,13 +303,34 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     );
     final hideBrand = _hideBrand ?? shareCardHidesBrandByDefault(skinId);
     final gallery = <ImageProvider>[
-      if (!coupleMosaic)
-        for (final c in candidates.where((c) => c.id != selected?.id).take(36))
-          ?_photoProvider(c, thumb: true),
+      if (!coupleMosaic && selected != null && frame != null)
+        for (final c in candidates.where((c) => c.id != selected.id).take(36))
+          ?_thumbnail(c),
     ];
     final screenHeight = MediaQuery.sizeOf(context).height;
     final previewHeight = (screenHeight * 0.55).clamp(280.0, 620.0);
     final quiet = skinId == 'quiet';
+    // A sheet (or an export already encoding) belongs to the selection and
+    // privacy state the user saw. Rebuilding it must not authorize a new card.
+    final selection = (
+      journey.id,
+      _format,
+      selected?.id,
+      frame,
+      _useIllustration,
+      blur,
+      content.metricHidden,
+      skinId,
+      stateAsync,
+      callerId,
+      memberIds.firstOrNull,
+      memberIds.lastOrNull,
+      checkIns,
+    );
+    final canExport = !waitingForPhoto && (stateReady || stateFailed);
+    _setExportSelection(canExport ? selection : null);
+    void share() => _export(journey, selection, save: false);
+    void save() => _export(journey, selection, save: true);
     void openSheet() => showShareSheet(
       context: context,
       skinId: skinId,
@@ -310,8 +343,9 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       },
       hideBrand: hideBrand,
       onHideBrand: (v) => setState(() => _hideBrand = v),
-      onAction: () => _share(journey: journey, photo: photo, skinId: skinId),
-      onSave: () => _save(journey: journey, photo: photo),
+      onRoute: (route) => _openSheet = route,
+      onAction: share,
+      onSave: save,
     );
     final actionLabel = switch (skinId) {
       'quiet' => l10n.share_card_export,
@@ -426,114 +460,139 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                   },
                 ),
                 const SizedBox(height: UiSpace.lg),
-                SizedBox(
-                  height: previewHeight,
-                  child: Center(
-                    child: UiHero(
-                      tag: UiHeroTags.sharePreview(journey.id),
-                      borderRadiusBegin: BorderRadius.circular(UiRadius.card),
-                      borderRadiusEnd: BorderRadius.circular(UiRadius.card),
-                      child: TweenAnimationBuilder<double>(
-                        key: const ValueKey('share-card-aspect-morph'),
-                        tween: Tween<double>(
-                          end: _format == ShareCardFormat.story
-                              ? 9 / 16
-                              : 4 / 5,
-                        ),
-                        duration: UiMotion.of(context, UiMotion.medium),
-                        curve: UiCurves.easeInOutStrong,
-                        builder: (context, aspectRatio, child) =>
-                            AspectRatio(aspectRatio: aspectRatio, child: child),
-                        child: UiFadeThroughSwitcher(
-                          duration: UiMotion.medium,
-                          scaleBegin: 0.96,
-                          instantOnReduceMotion: true,
-                          alignment: Alignment.center,
-                          child: KeyedSubtree(
-                            key: ValueKey('share-card-preview-${_format.name}'),
-                            child: Semantics(
-                              image: true,
-                              label: previewLabel,
-                              excludeSemantics: true,
-                              child: Center(
-                                child: TweenAnimationBuilder<double>(
-                                  key: const ValueKey('share-card-blur-tween'),
-                                  tween: Tween<double>(
-                                    end: (quiet || blur) ? 1.0 : 0.0,
-                                  ),
-                                  duration: UiMotion.of(
-                                    context,
-                                    const Duration(milliseconds: 180),
-                                  ),
-                                  curve: UiCurves.easeOutStrong,
-                                  builder: (context, blurT, baseChild) {
-                                    final targetBlur = quiet || blur;
-                                    final overlayAlpha = targetBlur
-                                        ? (1.0 - blurT)
-                                        : blurT;
-                                    if (blurLocked ||
-                                        coupleMosaic ||
-                                        overlayAlpha <= 0.001) {
-                                      return baseChild!;
-                                    }
-                                    return Stack(
-                                      key: const ValueKey(
-                                        'share-card-blur-crossfade',
-                                      ),
-                                      fit: StackFit.passthrough,
-                                      alignment: Alignment.center,
-                                      children: [
-                                        baseChild!,
-                                        IgnorePointer(
-                                          child: ExcludeSemantics(
-                                            child: FadeTransition(
-                                              key: const ValueKey(
-                                                'share-card-blur-overlay-fade',
-                                              ),
-                                              opacity:
-                                                  AlwaysStoppedAnimation<
-                                                    double
-                                                  >(overlayAlpha),
-                                              child: FittedBox(
-                                                child: ShareCard(
-                                                  content: content,
-                                                  format: _format,
-                                                  blur: !targetBlur,
-                                                  photo: photo,
-                                                  gallery: gallery,
-                                                  skinId: skinId,
-                                                  hideBrand: hideBrand,
+                if (waitingForPhoto)
+                  _OriginalPhotoStatus(
+                    date: selected.localDate,
+                    failed: original!.hasError && !original.isLoading,
+                    onRetry: () {
+                      ref.invalidate(shareCardPhotoFileProvider(source!));
+                      ref.invalidate(shareCardOriginalProvider(source));
+                    },
+                    onSwitch: candidates.length > 1
+                        ? () => Scrollable.ensureVisible(
+                            _pickerKey.currentContext!,
+                            alignment: 0.5,
+                          )
+                        : null,
+                    onIllustration: () =>
+                        setState(() => _useIllustration = true),
+                  )
+                else
+                  SizedBox(
+                    height: previewHeight,
+                    child: Center(
+                      child: UiHero(
+                        tag: UiHeroTags.sharePreview(journey.id),
+                        borderRadiusBegin: BorderRadius.circular(UiRadius.card),
+                        borderRadiusEnd: BorderRadius.circular(UiRadius.card),
+                        child: TweenAnimationBuilder<double>(
+                          key: const ValueKey('share-card-aspect-morph'),
+                          tween: Tween<double>(
+                            end: _format == ShareCardFormat.story
+                                ? 9 / 16
+                                : 4 / 5,
+                          ),
+                          duration: UiMotion.of(context, UiMotion.medium),
+                          curve: UiCurves.easeInOutStrong,
+                          builder: (context, aspectRatio, child) => AspectRatio(
+                            aspectRatio: aspectRatio,
+                            child: child,
+                          ),
+                          child: UiFadeThroughSwitcher(
+                            duration: UiMotion.medium,
+                            scaleBegin: 0.96,
+                            instantOnReduceMotion: true,
+                            alignment: Alignment.center,
+                            child: KeyedSubtree(
+                              key: ValueKey(
+                                'share-card-preview-${_format.name}',
+                              ),
+                              child: Semantics(
+                                image: true,
+                                label: previewLabel,
+                                excludeSemantics: true,
+                                child: Center(
+                                  child: TweenAnimationBuilder<double>(
+                                    key: const ValueKey(
+                                      'share-card-blur-tween',
+                                    ),
+                                    tween: Tween<double>(
+                                      end: (quiet || blur) ? 1.0 : 0.0,
+                                    ),
+                                    duration: UiMotion.of(
+                                      context,
+                                      const Duration(milliseconds: 180),
+                                    ),
+                                    curve: UiCurves.easeOutStrong,
+                                    builder: (context, blurT, baseChild) {
+                                      final targetBlur = quiet || blur;
+                                      final overlayAlpha = targetBlur
+                                          ? (1.0 - blurT)
+                                          : blurT;
+                                      if (blurLocked ||
+                                          coupleMosaic ||
+                                          overlayAlpha <= 0.001) {
+                                        return baseChild!;
+                                      }
+                                      return Stack(
+                                        key: const ValueKey(
+                                          'share-card-blur-crossfade',
+                                        ),
+                                        fit: StackFit.passthrough,
+                                        alignment: Alignment.center,
+                                        children: [
+                                          baseChild!,
+                                          IgnorePointer(
+                                            child: ExcludeSemantics(
+                                              child: FadeTransition(
+                                                key: const ValueKey(
+                                                  'share-card-blur-overlay-fade',
+                                                ),
+                                                opacity:
+                                                    AlwaysStoppedAnimation<
+                                                      double
+                                                    >(overlayAlpha),
+                                                child: FittedBox(
+                                                  child: ShareCard(
+                                                    content: content,
+                                                    format: _format,
+                                                    blur: !targetBlur,
+                                                    original: frame,
+                                                    gallery: gallery,
+                                                    skinId: skinId,
+                                                    hideBrand: hideBrand,
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                  child: FittedBox(
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: ui.shadow,
-                                            blurRadius: 24,
-                                            offset: const Offset(0, 8),
-                                          ),
                                         ],
-                                      ),
-                                      child: RepaintBoundary(
-                                        key: _boundaryKeys[_format],
-                                        child: ShareCard(
-                                          content: content,
-                                          format: _format,
-                                          // The quiet card always blurs its portrait.
-                                          blur: quiet ? true : blur,
-                                          photo: photo,
-                                          gallery: gallery,
-                                          couplePhotos: couplePhotos,
-                                          skinId: skinId,
-                                          hideBrand: hideBrand,
+                                      );
+                                    },
+                                    child: FittedBox(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: ui.shadow,
+                                              blurRadius: 24,
+                                              offset: const Offset(0, 8),
+                                            ),
+                                          ],
+                                        ),
+                                        child: RepaintBoundary(
+                                          key: _boundaryKeys[_format],
+                                          child: ShareCard(
+                                            content: content,
+                                            format: _format,
+                                            // The quiet card always blurs its portrait.
+                                            blur: quiet ? true : blur,
+                                            original: frame,
+                                            gallery: gallery,
+                                            couplePhotos: couplePhotos,
+                                            skinId: skinId,
+                                            hideBrand: hideBrand,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -546,7 +605,6 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                       ),
                     ),
                   ),
-                ),
                 const SizedBox(height: UiSpace.xl),
                 if (quiet) ...[
                   QuietShareControls(
@@ -591,14 +649,10 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                     label: _busy ? l10n.share_card_preparing : actionLabel,
                     glyph: quiet ? null : 'share',
                     loading: _busy,
-                    onPressed: _busy || !(stateReady || stateFailed)
+                    onPressed: _busy || !canExport
                         ? null
                         : quiet
-                        ? () => _share(
-                            journey: journey,
-                            photo: photo,
-                            skinId: skinId,
-                          )
+                        ? share
                         : openSheet,
                   ),
                 ),
@@ -612,9 +666,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                       size: 18,
                       flat: true,
                     ),
-                    onPressed: _busy || !(stateReady || stateFailed)
-                        ? null
-                        : () => _save(journey: journey, photo: photo),
+                    onPressed: _busy || !canExport ? null : save,
                   ),
                 ],
                 const SizedBox(height: UiSpace.xl),
@@ -659,13 +711,14 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                   )
                 else
                   _PhotoStrip(
+                    key: _pickerKey,
                     candidates: candidates,
                     selectedId: selected?.id,
-                    thumbnails: [
-                      for (final c in candidates)
-                        _photoProvider(c, thumb: true),
-                    ],
-                    onSelect: (c) => setState(() => _photoCheckInId = c.id),
+                    thumbnails: [for (final c in candidates) _thumbnail(c)],
+                    onSelect: (c) => setState(() {
+                      _useIllustration = false;
+                      _photoCheckInId = c.id;
+                    }),
                   ),
                 if (candidates.isNotEmpty)
                   // The quiet card always blurs its portrait: the switch
@@ -741,21 +794,16 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
 
   /// Resolved photo (on-device file or MediaStore cache) as an image, or
   /// null while it is being resolved / when it cannot be.
-  ImageProvider? _photoProvider(CheckIn c, {required bool thumb}) {
-    final local = c.localPhotoFile;
+  ImageProvider? _thumbnail(CheckIn c) {
     final key = (
-      storagePath: thumb ? c.thumbPath : c.photoPath,
+      storagePath: c.thumbPath,
       // Thumbnails of uploaded check-ins come from the cache; until upload
       // the only file is the local photo.
-      localFile: thumb && c.uploaded ? null : local,
+      localFile: c.uploaded ? null : c.localPhotoFile,
     );
     final path = ref.watch(shareCardPhotoFileProvider(key)).value;
     if (path == null) return null;
-    return ResizeImage.resizeIfNeeded(
-      thumb ? 216 : null,
-      null,
-      FileImage(File(path)),
-    );
+    return ResizeImage(FileImage(File(path)), width: 216);
   }
 
   ImageProvider? _couplePhotoProvider(CheckIn? checkIn) {
@@ -772,36 +820,50 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
     return ResizeImage(FileImage(File(path)), width: 216);
   }
 
-  Future<void> _share({
-    required Journey journey,
-    required ImageProvider? photo,
-    required String skinId,
+  void _setExportSelection(Object? selection) {
+    if (selection == _exportSelection) return;
+    _exportSelection = selection;
+    final sheet = _openSheet;
+    _openSheet = null;
+    if (sheet != null && sheet.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (sheet.isCurrent) sheet.navigator?.pop();
+      });
+    }
+  }
+
+  Future<void> _export(
+    Journey journey,
+    Object selection, {
+    required bool save,
   }) async {
+    bool current() => mounted && selection == _exportSelection;
+    if (!current() || _busy) return;
     final l10n = ShareCardL10n.of(context);
     final format = _format;
-    final exporter = ref.read(shareCardExporterProvider);
-    final sharer = ref.read(shareCardSharerProvider);
     setState(() => _busy = true);
     try {
-      if (photo != null) {
-        await precacheImage(
-          photo,
-          context,
-          onError: (_, _) {},
-        ).timeout(_photoWait, onTimeout: () {});
-      }
-      // Make sure the latest state is painted before capturing.
       await WidgetsBinding.instance.endOfFrame;
+      if (!current()) return;
       final boundary =
           _boundaryKeys[format]?.currentContext?.findRenderObject()
               as RenderRepaintBoundary?;
       if (boundary == null) throw StateError('share card not laid out');
-      final file = await exporter.export(
-        boundary,
-        format,
-        baseName: shareCardBaseName(journey.id, format),
-      );
-      if (!mounted) return;
+      final file = await ref
+          .read(shareCardExporterProvider)
+          .export(
+            boundary,
+            format,
+            baseName: shareCardBaseName(journey.id, format),
+          );
+      if (!current()) return;
+      if (save) {
+        await ref
+            .read(shareCardSaverProvider)
+            .saveImage(path: file.path, mimeType: file.mimeType);
+        if (mounted) _snack(l10n.share_card_exportSaved);
+        return;
+      }
       bool shouldHideTitle() =>
           !mounted ||
           _privacyUnknown(
@@ -822,54 +884,20 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
             : null,
         hideTitle: shouldHideTitle,
       );
-      if (!mounted) return;
+      if (!current()) return;
       final link = token != null
           ? publicJourneyLink(token)
           : 'https://ourney.tech';
       final captionTitle = shouldHideTitle() ? shareCardLogo : journey.title;
-      await sharer.shareImage(
-        path: file.path,
-        mimeType: file.mimeType,
-        text:
-            '${l10n.share_card_shareText(journey.emoji, captionTitle)}\n$link',
-        origin: _shareOrigin(),
-      );
-    } on Object {
-      if (mounted) _snack(l10n.share_card_shareError);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _save({
-    required Journey journey,
-    required ImageProvider? photo,
-  }) async {
-    final l10n = ShareCardL10n.of(context);
-    final format = _format;
-    final exporter = ref.read(shareCardExporterProvider);
-    final saver = ref.read(shareCardSaverProvider);
-    setState(() => _busy = true);
-    try {
-      if (photo != null) {
-        await precacheImage(
-          photo,
-          context,
-          onError: (_, _) {},
-        ).timeout(_photoWait, onTimeout: () {});
-      }
-      await WidgetsBinding.instance.endOfFrame;
-      final boundary =
-          _boundaryKeys[format]?.currentContext?.findRenderObject()
-              as RenderRepaintBoundary?;
-      if (boundary == null) throw StateError('share card not laid out');
-      final file = await exporter.export(
-        boundary,
-        format,
-        baseName: shareCardBaseName(journey.id, format),
-      );
-      await saver.saveImage(path: file.path, mimeType: file.mimeType);
-      if (mounted) _snack(l10n.share_card_exportSaved);
+      await ref
+          .read(shareCardSharerProvider)
+          .shareImage(
+            path: file.path,
+            mimeType: file.mimeType,
+            text:
+                '${l10n.share_card_shareText(journey.emoji, captionTitle)}\n$link',
+            origin: _shareOrigin(),
+          );
     } on ShareCardSaveException catch (e) {
       if (mounted) {
         if (e.isPermissionDenied) {
@@ -901,6 +929,61 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
   void _snack(String message) => showUiToast(context, message);
 }
 
+class _OriginalPhotoStatus extends StatelessWidget {
+  const _OriginalPhotoStatus({
+    required this.date,
+    required this.failed,
+    required this.onRetry,
+    required this.onSwitch,
+    required this.onIllustration,
+  });
+
+  final LocalDate date;
+  final bool failed;
+  final VoidCallback onRetry;
+  final VoidCallback? onSwitch;
+  final VoidCallback onIllustration;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = ShareCardL10n.of(context);
+    final day = MaterialLocalizations.of(context)
+        .formatMediumDate(DateTime(date.year, date.month, date.day));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            failed
+                ? l10n.share_card_originalFailed(day)
+                : l10n.share_card_originalLoading(day),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const SizedBox(height: UiSpace.md),
+        if (failed)
+          UiButton.secondary(
+            key: const ValueKey('share-card-original-retry'),
+            label: AppLocalizations.of(context).common_retry,
+            onPressed: onRetry,
+          ),
+        if (onSwitch != null)
+          UiButton.ghost(
+            key: const ValueKey('share-card-switch-photo'),
+            label: l10n.share_card_switchPhoto,
+            onPressed: onSwitch,
+          ),
+        UiButton.ghost(
+          key: const ValueKey('share-card-use-illustration'),
+          label: l10n.share_card_useIllustration,
+          onPressed: onIllustration,
+        ),
+      ],
+    );
+  }
+}
+
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
 
@@ -926,6 +1009,7 @@ class _SectionLabel extends StatelessWidget {
 
 class _PhotoStrip extends StatelessWidget {
   const _PhotoStrip({
+    super.key,
     required this.candidates,
     required this.selectedId,
     required this.thumbnails,
