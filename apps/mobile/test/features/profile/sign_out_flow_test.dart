@@ -95,7 +95,7 @@ void main() {
         expect(find.bySemanticsLabel(RegExp(prefix)), findsOneWidget);
         expect(
           tester.getSemantics(byKey('profile-signout-pending')),
-          containsSemantics(isLiveRegion: true),
+          isSemantics(isLiveRegion: true),
         );
         expect(
           find.text('Kiểm tra lại'),
