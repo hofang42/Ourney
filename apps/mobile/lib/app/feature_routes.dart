@@ -37,6 +37,7 @@ abstract final class FeatureRoutes {
   static List<RouteBase> get standalone => [
     ...onboardingRoutes,
     ...authRoutes,
+    cameraReplyRoute,
     ...checkinRoutes,
     ...shareCardRoutes,
     ...safetyRoutes,
@@ -54,7 +55,7 @@ abstract final class FeatureRoutes {
     'auth': authRoutes,
     'onboarding': onboardingRoutes,
     'profile': profileRoutes,
-    'camera': cameraRoutes,
+    'camera': [...cameraRoutes, cameraReplyRoute],
     'checkin': checkinRoutes,
     'journeys': journeysRoutes,
     'groups': groupsRoutes,

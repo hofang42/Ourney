@@ -2202,6 +2202,9 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_dayOpenJourney => 'Open journey';
 
   @override
+  String get journeys_daySendYourPhoto => 'Send your photo';
+
+  @override
   String journeys_dayPartnerNoPhoto(String name) {
     return '$name has no photo for this day';
   }

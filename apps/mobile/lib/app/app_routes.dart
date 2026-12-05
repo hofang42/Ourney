@@ -11,6 +11,9 @@ abstract final class AppRoutes {
   // camera — Capture tab (center). The app's initial location (FR-C1).
   static const capture = '/capture';
 
+  static String captureReply(String journeyId) =>
+      '$capture/reply/${Uri.encodeComponent(journeyId)}';
+
   // checkin — full screen on the root navigator (covers the bottom bar).
   static const checkin = '/checkin';
 

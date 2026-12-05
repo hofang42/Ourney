@@ -1959,6 +1959,7 @@
   },
   "journeys_dayViewFull": "Xem ảnh đầy đủ",
   "journeys_dayOpenJourney": "Mở hành trình",
+  "journeys_daySendYourPhoto": "Gửi ảnh của bạn",
   "journeys_dayPartnerNoPhoto": "{name} chưa có ảnh ngày này",
   "@journeys_dayPartnerNoPhoto": {
     "placeholders": {

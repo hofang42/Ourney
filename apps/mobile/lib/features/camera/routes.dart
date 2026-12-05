@@ -28,3 +28,15 @@ final List<RouteBase> cameraRoutes = [
     ),
   ),
 ];
+
+/// Full-screen reply camera above the existing day viewer and its tab.
+final cameraReplyRoute = GoRoute(
+  path: '${AppRoutes.capture}/reply/:journeyId',
+  pageBuilder: uiPage(
+    (context, state) => CaptureScreen(
+      initialJourneyId: state.pathParameters['journeyId']!,
+      onCancel: () =>
+          context.canPop() ? context.pop() : context.go(AppRoutes.capture),
+    ),
+  ),
+);

@@ -3452,6 +3452,12 @@ abstract class JourneysL10n {
   /// **'Mở hành trình'**
   String get journeys_dayOpenJourney;
 
+  /// No description provided for @journeys_daySendYourPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi ảnh của bạn'**
+  String get journeys_daySendYourPhoto;
+
   /// No description provided for @journeys_dayPartnerNoPhoto.
   ///
   /// In vi, this message translates to:

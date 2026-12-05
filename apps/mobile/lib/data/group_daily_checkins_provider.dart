@@ -68,6 +68,7 @@ class GroupDailySnapshot {
     this.canInvitePartner = false,
     this.today,
     this.partnerPostedToday = false,
+    this.mySlotEmptyToday = false,
     this.memberNames = const {},
     this.byDate = const {},
     this.latestPartnerCheckIn,
@@ -118,10 +119,13 @@ class GroupDailySnapshot {
     final photosByDate = <LocalDate, List<CheckIn>>{};
     CheckIn? latestPartner;
     for (final photo in checkIns) {
-      if (photo.journeyId != journey.id || hiddenCheckInIds.contains(photo.id)) continue;
+      if (photo.journeyId != journey.id || hiddenCheckInIds.contains(photo.id)) {
+        continue;
+      }
       final isMine = myUserId != null && photo.userId == myUserId;
       if (!isMine) {
-        if (photo.moderated || partner == null ||
+        if (photo.moderated ||
+            partner == null ||
             photo.userId != partner.userId ||
             !photo.uploaded) {
           continue;
@@ -183,6 +187,14 @@ class GroupDailySnapshot {
           knownMemberIds.length == 1,
       today: today,
       partnerPostedToday: partner?.checkedIn ?? false,
+      mySlotEmptyToday:
+          hasLoadedMembers &&
+          members.any(
+            (m) =>
+                m.userId == myUserId &&
+                !m.checkedInHidden &&
+                (m.todayCheckIn == null || m.todayCheckIn!.localDate != today),
+          ),
       memberNames: memberNames,
       byDate: byDate,
       latestPartnerCheckIn: latestPartner,
@@ -197,6 +209,7 @@ class GroupDailySnapshot {
   final bool canInvitePartner;
   final LocalDate? today;
   final bool partnerPostedToday;
+  final bool mySlotEmptyToday;
   final Map<String, String> memberNames;
   final Map<LocalDate, Map<String, CheckIn>> byDate;
   final Map<LocalDate, List<CheckIn>> photosByDate;
@@ -297,10 +310,7 @@ final groupDailySnapshotProvider = Provider.autoDispose
           .watch(groupMembersTodaySafeProvider(journey.id))
           .asData;
       final cachedMembers =
-          ref
-              .watch(groupCachedMembersSafeProvider(journey.id))
-              .asData
-              ?.value ??
+          ref.watch(groupCachedMembersSafeProvider(journey.id)).asData?.value ??
           const [];
       // Sample a fresh instant when either the roster or history refreshes.
       // The app day ticker also invalidates the snapshot at midnight.
@@ -316,6 +326,9 @@ final groupDailySnapshotProvider = Provider.autoDispose
         myUserId: ref.watch(currentUserIdProvider),
         blockedIds: ref.watch(groupBlockedIdsProvider).value ?? const {},
         hiddenCheckInIds: ref.watch(hiddenCheckInIdsProvider),
-        today: journeyLocalDate(journey.timezone, ref.watch(journeysClockProvider).now()),
+        today: journeyLocalDate(
+          journey.timezone,
+          ref.watch(journeysClockProvider).now(),
+        ),
       );
     });

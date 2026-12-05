@@ -405,6 +405,22 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
               .watch(journeyTimelineIndexProvider(widget.journeyId))
               ?.progress
               .today;
+    // The roster can already count my post while its local photo is missing.
+    final canReply =
+        paired &&
+        me != null &&
+        membership?.userId == me &&
+        (perms?.canCheckIn ?? false) &&
+        date != null &&
+        date == today &&
+        checkIns.asData != null &&
+        !checkIns.isLoading &&
+        couple.myUserId == me &&
+        checkIn != null &&
+        checkIn.userId == couple.partnerId &&
+        !checkIn.moderated &&
+        !ref.watch(appConfigProvider).localOnly &&
+        couple.mySlotEmptyToday;
     final canEditCaption =
         checkIn != null &&
         journey != null &&
@@ -714,6 +730,11 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
           DayPeopleSwitch(
             slots: slots,
             selectedUserId: checkIn?.userId,
+            onReply: canReply
+                ? () => context.push<void>(
+                    AppRoutes.captureReply(widget.journeyId),
+                  )
+                : null,
             onSelect: (id) {
               final i = dayCheckIns.indexWhere((c) => c.id == id);
               if (i < 0) return;
