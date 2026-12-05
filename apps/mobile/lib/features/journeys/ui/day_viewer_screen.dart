@@ -19,6 +19,7 @@ import '../../groups/ui/reaction_bar.dart';
 import '../data/journeys_providers.dart';
 import '../domain/day_neighbors.dart';
 import '../l10n/generated/journeys_localizations.dart';
+import 'album_cover_action.dart';
 import 'day_photo_fullscreen.dart';
 import 'day_viewer_parts.dart';
 import 'edit_checkin_caption_sheet.dart';
@@ -273,7 +274,8 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     final checkIns = ref.watch(myCheckInsProvider(widget.journeyId));
     final date = _date;
     final me = ref.watch(currentUserIdProvider);
-    final membership = ref.watch(myMembershipProvider(widget.journeyId)).value;
+    final membershipState = ref.watch(myMembershipProvider(widget.journeyId));
+    final membership = membershipState.value;
     final couple = journey == null
         ? GroupDailySnapshot.empty
         : ref.watch(groupDailySnapshotProvider(journey));
@@ -308,14 +310,28 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
         : ownPhotos;
     final target = widget.initialPhotoId;
     if (target != null) {
-      final roster = ref.watch(groupMembersTodaySafeProvider(widget.journeyId));
+      final roster = paired
+          ? ref.watch(groupMembersTodaySafeProvider(widget.journeyId))
+          : null;
+      final viewerId =
+          me ??
+          (ref.watch(appConfigProvider).localOnly ? membership?.userId : null);
       final canView =
-          paired &&
+          journey != null &&
+          !journeyAsync.hasError &&
+          !membershipState.hasError &&
           membership?.isActive == true &&
-          !roster.hasError &&
-          (roster.asData?.value.any((member) => member.userId == me) ?? false);
+          viewerId != null &&
+          membership?.userId == viewerId &&
+          (!paired ||
+              (roster?.asData?.value.any((m) => m.userId == viewerId) ??
+                  false));
       final position = dayCheckIns.indexWhere(
-        (p) => p.id == target && !p.moderated,
+        (p) =>
+            p.id == target &&
+            p.journeyId == widget.journeyId &&
+            !p.moderated &&
+            (paired || p.userId == viewerId),
       );
       final viewingTarget =
           !_openedInitialPhoto ||
@@ -325,8 +341,13 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
         // another photo from this day is not a substitute for the tapped one.
         final loading =
             !_openedInitialPhoto &&
-            !roster.hasError &&
-            (journeyAsync.isLoading || roster.isLoading || checkIns.isLoading);
+            !journeyAsync.hasError &&
+            !membershipState.hasError &&
+            !(roster?.hasError ?? false) &&
+            (journeyAsync.isLoading ||
+                membershipState.isLoading ||
+                (roster?.isLoading ?? false) ||
+                checkIns.isLoading);
         return UiScaffold(
           child: Column(
             children: [
@@ -724,6 +745,17 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
           date: date,
           checkIn: checkIn,
           now: ref.watch(journeysNowProvider),
+          trailing:
+              checkIn != null &&
+                  membership != null &&
+                  membership.isActive &&
+                  membership.role == MemberRole.owner &&
+                  !checkIn.moderated &&
+                  membership.userId == checkIn.userId &&
+                  (me == membership.userId ||
+                      (me == null && ref.watch(appConfigProvider).localOnly))
+              ? AlbumCoverAction(photo: checkIn)
+              : null,
           onBack: _close,
         ),
         if (paired && slots.isNotEmpty)

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ourney/app/gallery_recovery.dart';
+import 'package:ourney/app/providers.dart' show checkInRepositoryProvider;
 import 'package:ourney/features/camera/camera_providers.dart';
 import 'package:ourney/features/camera/camera_session.dart';
 import 'package:ourney/features/camera/capture_services.dart';
@@ -17,12 +18,14 @@ import 'package:ourney/features/checkin/checkin_controller.dart'
 import 'package:ourney/features/checkin/checkin_drafts.dart';
 import 'package:ourney/features/checkin/photo_compressor.dart';
 import 'package:ourney/features/checkin/routes.dart';
+import 'package:ourney/features/reminders/data/notification_gateway.dart';
 import 'package:ourney/ui/ui.dart';
 import 'package:ourney_core/ourney_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/test_helpers.dart';
 import '../checkin/fakes.dart';
+import '../reminders/reminders_fakes.dart' show FakeNotificationGateway;
 
 void main() {
   late FakeCameraSession camera;
@@ -238,7 +241,7 @@ void main() {
   });
 
   testWidgets(
-    'close button preserves caption, metric, and persona extras, and draft cue discard clears it',
+    'trying a gallery photo preserves the camera draft and all its fields',
     (tester) async {
       journeys = FakeJourneyRepository(
         journeys: [
@@ -276,6 +279,32 @@ void main() {
         findsOneWidget,
       );
 
+      final drafts = container.read(checkinDraftsProvider);
+      final cameraPhoto = drafts.photoFor('j1')!;
+      gallery.error = StateError('picker unavailable');
+      await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+      await tester.pumpAndSettle();
+      expect(drafts.photoFor('j1'), same(cameraPhoto));
+      expect(files.discarded, isEmpty);
+
+      gallery.error = null;
+      await tester.tap(find.byKey(const ValueKey('capture-gallery-retry')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('checkin-from-library')),
+        findsOneWidget,
+      );
+      expect(tester.widget<TextField>(caption).controller!.text, isEmpty);
+      expect(tester.widget<UiChip>(moodLight).selected, isFalse);
+      expect(drafts.photoFor('j1'), same(cameraPhoto));
+      expect(files.discarded, isEmpty);
+      await tester.enterText(caption, 'Thử ảnh khác');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(files.discarded, ['/tmp/library.jpg']);
+
       // Reopen via the visible draft cue: caption, metric, and mood restore.
       await tester.tap(find.byKey(const ValueKey('capture-draft-cue')));
       await tester.pumpAndSettle();
@@ -301,7 +330,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('capture-draft-discard')));
       await tester.pumpAndSettle();
-      expect(files.discarded, ['/tmp/shot1.jpg']);
+      expect(files.discarded, ['/tmp/library.jpg', cameraPhoto.path]);
       expect(find.byKey(const ValueKey('capture-draft-cue')), findsNothing);
 
       // Tapping shutter now takes a fresh camera photo with empty fields.
@@ -318,6 +347,50 @@ void main() {
       );
       expect(freshMetric.controller.text, isEmpty);
       expect(tester.widget<UiChip>(moodLight).selected, isFalse);
+    },
+  );
+
+  testWidgets(
+    'posting a gallery photo in another journey keeps the camera draft',
+    (tester) async {
+      final container = await pump(
+        tester,
+        compose: true,
+        overrides: [
+          photoCompressorProvider.overrideWithValue(FakePhotoCompressor()),
+          notificationGatewayProvider.overrideWithValue(
+            FakeNotificationGateway(granted: true),
+          ),
+        ],
+      );
+      final drafts = container.read(checkinDraftsProvider);
+      final files = container.read(draftFilesProvider) as FakeDraftFiles;
+      final caption = find.byKey(const ValueKey('checkin-caption'));
+      await tester.tap(find.byKey(const ValueKey('capture-shutter')));
+      await tester.pumpAndSettle();
+      await tester.enterText(caption, 'Nháp hành trình A');
+      await tester.tap(find.byKey(const ValueKey('checkin-close')));
+      await tester.pumpAndSettle();
+      final cameraPhoto = drafts.photoFor('j1')!;
+
+      await tester.tap(find.byKey(const ValueKey('journey-chip-j2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(caption).controller!.text, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('checkin-post')));
+      await tester.pumpAndSettle();
+      final checkIns =
+          container.read(checkInRepositoryProvider) as FakeCheckInRepository;
+      expect(checkIns.submitted.single.journeyId, 'j2');
+      expect(checkIns.submitted.single.fromLibrary, isTrue);
+      expect(files.discarded, [
+        '/tmp/library.jpg.1080.jpg',
+        '/tmp/library.jpg.thumb.jpg',
+        '/tmp/library.jpg',
+      ]);
+      expect(drafts.photoFor('j2'), isNull);
+      expect(drafts.photoFor('j1'), same(cameraPhoto));
     },
   );
 
@@ -465,19 +538,29 @@ void main() {
     },
   );
 
-  testWidgets('cancelling the library picker keeps the preview and shutter', (
+  testWidgets('cancelling the library picker leaves the shutter draft intact', (
     tester,
   ) async {
     gallery = FakeGalleryPicker(null);
-    await pump(tester);
+    final container = await pump(tester, compose: true);
+    final files = container.read(draftFilesProvider) as FakeDraftFiles;
+    final shutter = find.byKey(const ValueKey('capture-shutter'));
+    final caption = find.byKey(const ValueKey('checkin-caption'));
+    await tester.tap(shutter);
+    await tester.pumpAndSettle();
+    await tester.enterText(caption, 'Giữ ảnh này');
+    await tester.tap(find.byKey(const ValueKey('checkin-close')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('capture-gallery')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('capture-gallery-retry')), findsNothing);
     expect(find.byKey(const ValueKey('fake-preview')), findsOneWidget);
-    expect(log.extras.whereType<CapturedPhoto>(), isEmpty);
-    await tester.tap(find.byKey(const ValueKey('capture-shutter')));
+    expect(find.byKey(const ValueKey('capture-draft-cue')), findsOneWidget);
+    await tester.tap(shutter);
     await tester.pumpAndSettle();
-    expect(lastPhoto().fromLibrary, isFalse);
+    expect(camera.pictures, 1);
+    expect(tester.widget<TextField>(caption).controller!.text, 'Giữ ảnh này');
+    expect(files.discarded, isEmpty);
   });
 
   testWidgets('flash cycles off, auto, on (FR-C2)', (tester) async {

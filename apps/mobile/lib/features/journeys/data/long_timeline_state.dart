@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 
-/// The two views of a long journey's timeline.
-enum LongTimelineMode { recent, month }
+/// Views of a long journey's timeline.
+enum LongTimelineMode { recent, month, photoDays }
 
 /// What the user chose on the long-journey timeline of one journey. Lives in
 /// memory for the session (not persisted): leaving the screen and coming

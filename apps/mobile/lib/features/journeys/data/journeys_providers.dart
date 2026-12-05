@@ -39,9 +39,23 @@ const String journeyGhostGuidePrefPrefix = 'camera.ghostGuide.';
 String journeyGhostGuidePrefKey(String journeyId) =>
     '$journeyGhostGuidePrefPrefix$journeyId';
 
+/// Private shelf preference on this device, scoped to its member and journey.
+const _shelfCoverPrefix = 'journeys.shelfCover.';
+typedef ShelfCoverKey = ({String memberId, String journeyId});
+String shelfCoverPrefKey(ShelfCoverKey key) =>
+    '$_shelfCoverPrefix${Uri.encodeComponent(key.memberId)}/${Uri.encodeComponent(key.journeyId)}';
+
+final shelfCoverIdProvider = Provider.autoDispose
+    .family<String?, ShelfCoverKey>(
+      (ref, key) => ref
+          .watch(sharedPreferencesProvider)
+          .getString(shelfCoverPrefKey(key)),
+    );
+
 /// True when [key] is a per-journey local preference (starting weight or
 /// ghost alignment guide) that must be wiped on sign-out / account reset.
 bool isPerJourneyAccountPrefKey(String key) =>
+    key.startsWith(_shelfCoverPrefix) ||
     key.startsWith(journeyStartingWeightPrefPrefix) ||
     key.startsWith(journeyGhostGuidePrefPrefix);
 

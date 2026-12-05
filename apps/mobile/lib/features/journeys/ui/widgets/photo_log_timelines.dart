@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../ui/ui.dart';
@@ -8,6 +9,7 @@ import '../../domain/journey_progress.dart';
 import '../../domain/run_stats.dart';
 import '../../domain/timeline_window.dart';
 import '../../domain/weight_trend.dart';
+import '../../journeys_paths.dart';
 import '../../l10n/generated/journeys_localizations.dart';
 import '../journey_photo.dart';
 import 'journey_timeline.dart' show wrapTimelineDayHero;
@@ -588,7 +590,7 @@ class _QuietTimelineState extends State<QuietTimeline> {
           ),
           const SizedBox(height: UiSpace.xl),
         ],
-        FirstLatestPair(days: all, onTapDay: widget.onTapDay),
+        FirstLatestPair(days: all),
         JourneyWeekGrid(
           days: widget.days,
           onTapDay: widget.onTapDay,
@@ -776,20 +778,16 @@ class _WeightPainter extends CustomPainter {
 }
 
 class FirstLatestPair extends StatelessWidget {
-  const FirstLatestPair({
-    required this.days,
-    required this.onTapDay,
-    super.key,
-  });
+  const FirstLatestPair({required this.days, super.key});
   final List<TimelineDay> days;
-  final ValueChanged<TimelineDay> onTapDay;
   @override
   Widget build(BuildContext context) {
     final photos = [
       for (final day in days)
         if (day.state == DayState.checkedIn)
           for (final photo in day.checkIns)
-            if (photo.photoPath.isNotEmpty) (day: day, photo: photo),
+            if (photo.photoPath.isNotEmpty && !photo.moderated)
+              (day: day, photo: photo),
     ];
     if (photos.length < 2) return const SizedBox.shrink();
     final l = JourneysL10n.of(context);
@@ -813,10 +811,18 @@ class FirstLatestPair extends StatelessWidget {
                     AspectRatio(
                       aspectRatio: 3 / 4,
                       child: Semantics(
-                        label: l.journeys_dayOpen(d.day.dayNumber),
+                        label: d == photos.first
+                            ? l.journeys_firstPhotoOnDay(d.day.dayNumber)
+                            : l.journeys_latestPhotoOnDay(d.day.dayNumber),
                         button: true,
                         child: GestureDetector(
-                          onTap: () => onTapDay(d.day),
+                          onTap: () => context.push(
+                            JourneysPaths.day(
+                              d.photo.journeyId,
+                              d.day.date,
+                              photoId: d.photo.id,
+                            ),
+                          ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(UiRadius.card),
                             child: JourneyPhoto(

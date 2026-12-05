@@ -1048,6 +1048,10 @@
   "journeys_edit_title": "cập nhật hành trình.",
   "journeys_edit_save": "Lưu",
   "journeys_edit_name": "Tên",
+  "journeys_albumSetCover": "Đặt làm ảnh bìa",
+  "journeys_albumCoverPreview": "Bìa album trên máy này",
+  "journeys_albumCoverAuto": "Dùng ảnh mới nhất",
+  "journeys_albumCoverSelected": "Giữ ảnh bìa này",
   "journeys_edit_cover": "Bìa",
   "journeys_edit_coverOption": "Bìa {n}",
   "@journeys_edit_coverOption": {
@@ -1841,6 +1845,15 @@
   },
   "journeys_timelineRecent": "Gần đây",
   "journeys_timelineByMonth": "Theo tháng",
+  "journeys_timelinePhotoDays": "Ngày có ảnh",
+  "journeys_timelinePhotoCount": "{count} ảnh",
+  "@journeys_timelinePhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "journeys_monthSummary": "{checked}/{days} ngày · {photos} ảnh",
   "@journeys_monthSummary": {
     "placeholders": {
@@ -2059,6 +2072,10 @@
   },
   "journeys_showNumbers": "Hiện số",
   "journeys_hideNumbers": "Ẩn số",
+  "journeys_firstPhotoOnDay": "Ảnh đầu tiên, ngày {day}",
+  "@journeys_firstPhotoOnDay": {"placeholders": {"day": {"type":"int"}}},
+  "journeys_latestPhotoOnDay": "Ảnh mới nhất, ngày {day}",
+  "@journeys_latestPhotoOnDay": {"placeholders": {"day": {"type":"int"}}},
   "journeys_firstLatest": "Ngày {first} và ngày {latest}",
   "@journeys_firstLatest": {
     "placeholders": {

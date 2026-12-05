@@ -105,16 +105,12 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     );
     final photo = widget.photo;
     if (photo != null) {
-      final draft = _savedDrafts.take(photo.journeyId);
+      final draft = _savedDrafts.takeFor(photo);
       if (draft != null) {
-        if (draft.photo.path == photo.path) {
-          _caption.text = draft.caption;
-          _metric.text = draft.metric;
-          _extras.restoreDraft(draft.extras);
-          _limitAnnounced = draft.caption.runes.length >= captionMax;
-        } else {
-          unawaited(_drafts.discard([draft.photo.path]));
-        }
+        _caption.text = draft.caption;
+        _metric.text = draft.metric;
+        _extras.restoreDraft(draft.extras);
+        _limitAnnounced = draft.caption.runes.length >= captionMax;
       }
     }
     _metricFocus.addListener(() {

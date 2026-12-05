@@ -1202,6 +1202,18 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_edit_name => 'Tên';
 
   @override
+  String get journeys_albumSetCover => 'Đặt làm ảnh bìa';
+
+  @override
+  String get journeys_albumCoverPreview => 'Bìa album trên máy này';
+
+  @override
+  String get journeys_albumCoverAuto => 'Dùng ảnh mới nhất';
+
+  @override
+  String get journeys_albumCoverSelected => 'Giữ ảnh bìa này';
+
+  @override
   String get journeys_edit_cover => 'Bìa';
 
   @override
@@ -1934,6 +1946,14 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_timelineByMonth => 'Theo tháng';
 
   @override
+  String get journeys_timelinePhotoDays => 'Ngày có ảnh';
+
+  @override
+  String journeys_timelinePhotoCount(int count) {
+    return '$count ảnh';
+  }
+
+  @override
   String journeys_monthSummary(int checked, int days, int photos) {
     return '$checked/$days ngày · $photos ảnh';
   }
@@ -2089,6 +2109,16 @@ class JourneysL10nVi extends JourneysL10n {
 
   @override
   String get journeys_hideNumbers => 'Ẩn số';
+
+  @override
+  String journeys_firstPhotoOnDay(int day) {
+    return 'Ảnh đầu tiên, ngày $day';
+  }
+
+  @override
+  String journeys_latestPhotoOnDay(int day) {
+    return 'Ảnh mới nhất, ngày $day';
+  }
 
   @override
   String journeys_firstLatest(int first, int latest) {
