@@ -52,6 +52,58 @@ class _FeatureRequestsScreenState extends ConsumerState<FeatureRequestsScreen> {
   }
 
   Future<void> _openCreateSheet({String? initialTitle}) async {
+    final saved = ref.read(feedbackDraftProvider);
+    final seed = initialTitle?.trim() ?? '';
+    if (seed.isNotEmpty && saved != null && saved.title.trim() != seed) {
+      final owner = ref.read(currentUserIdProvider);
+      final choice = await showUiSheet<bool>(
+        context: context,
+        builder: (sheet) {
+          final l10n = FeedbackL10n.of(sheet);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.feedback_draftChoice,
+                style: UiText.h2(color: sheet.ui.ink),
+              ),
+              const SizedBox(height: UiSpace.sm),
+              Text(l10n.feedback_draftReplaceNotice),
+              if (saved.title.isNotEmpty)
+                Text(saved.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: UiSpace.lg),
+              UiButton(
+                key: const ValueKey('feedback-draft-resume'),
+                label: l10n.feedback_resumeDraft,
+                onPressed: () => Navigator.of(sheet).pop(false),
+              ),
+              const SizedBox(height: UiSpace.sm),
+              UiButton.secondary(
+                key: const ValueKey('feedback-draft-new'),
+                label: l10n.feedback_newDraft,
+                onPressed: () => Navigator.of(sheet).pop(true),
+              ),
+              UiTextAction(
+                label: AppLocalizations.of(sheet).common_cancel,
+                onPressed: () => Navigator.of(sheet).pop(),
+              ),
+            ],
+          );
+        },
+      );
+      if (!mounted ||
+          choice == null ||
+          ref.read(currentUserIdProvider) != owner) {
+        return;
+      }
+      if (choice) {
+        await ref
+            .read(feedbackDraftProvider.notifier)
+            .save(FeedbackComposeDraft(title: seed));
+        if (!mounted || ref.read(currentUserIdProvider) != owner) return;
+      }
+    }
     final result = await showCreateFeatureRequestSheet(
       context,
       initialTitle: initialTitle,
