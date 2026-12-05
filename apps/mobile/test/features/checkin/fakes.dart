@@ -240,11 +240,13 @@ class FakeGalleryPicker implements GalleryPicker {
   FakeGalleryPicker([this.result = '/tmp/library.jpg']);
 
   final String? result;
+  Object? error;
   int calls = 0;
 
   @override
   Future<String?> pickPhoto() async {
     calls++;
+    if (error case final failure?) throw failure;
     return result;
   }
 }
@@ -255,11 +257,16 @@ class FakeSettingsOpener implements AppSettingsOpener {
   @override
   final bool supported;
   int opened = 0;
+  bool opens = true;
+  bool granted = false;
+
+  @override
+  Future<bool> cameraGranted() async => granted;
 
   @override
   Future<bool> open() async {
     opened++;
-    return true;
+    return opens;
   }
 }
 

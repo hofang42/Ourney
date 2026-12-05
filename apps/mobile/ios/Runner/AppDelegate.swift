@@ -1,3 +1,4 @@
+import AVFoundation
 import Flutter
 import Photos
 import UIKit
@@ -42,6 +43,18 @@ import flutter_local_notifications
       GeneratedPluginRegistrant.register(with: registry)
     }
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    let settingsChannel = FlutterMethodChannel(
+      name: "ourney/app_settings",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    settingsChannel.setMethodCallHandler { call, result in
+      guard call.method == "cameraGranted" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(AVCaptureDevice.authorizationStatus(for: .video) == .authorized)
+    }
 
     let appIconChannel = FlutterMethodChannel(
       name: "ourney/app_icon",

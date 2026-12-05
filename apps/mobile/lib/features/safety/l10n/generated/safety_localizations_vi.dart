@@ -205,6 +205,10 @@ class SafetyL10nVi extends SafetyL10n {
   String get safety_contactSubject => 'Ourney - hỗ trợ';
 
   @override
+  String get safety_contactBody =>
+      'Nếu bạn gặp sự cố, hãy trả lời những câu phù hợp hoặc viết lời nhắn riêng.\n\nLúc đó bạn đang làm gì?\n\nĐiều gì đã xảy ra?\n\nBạn dùng điện thoại nào (iPhone hay Android) và phiên bản Ourney nào (xem ở Hồ sơ > Cài đặt)?\n\nBạn có thể đính kèm ảnh chụp màn hình nếu muốn. Hãy che thông tin riêng tư trong ảnh trước khi gửi.';
+
+  @override
   String get safety_contactNoMailApp =>
       'Không mở được ứng dụng email. Hãy sao chép địa chỉ và gửi từ ứng dụng bạn dùng.';
 

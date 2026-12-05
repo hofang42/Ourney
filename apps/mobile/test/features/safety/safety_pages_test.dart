@@ -115,25 +115,80 @@ void main() {
   });
 
   group('contact', () {
-    testWidgets('send opens a mailto link; failure explains', (tester) async {
-      final launched = <Uri>[];
-      var ok = true;
+    for (final (language, address, subject, paragraphs) in [
+      (
+        'vi',
+        AppConfig.defaultSupportEmail,
+        'Ourney - hỗ trợ',
+        [
+          'Nếu bạn gặp sự cố, hãy trả lời những câu phù hợp hoặc viết lời nhắn riêng.',
+          'Lúc đó bạn đang làm gì?',
+          'Điều gì đã xảy ra?',
+          'Bạn dùng điện thoại nào (iPhone hay Android) và phiên bản Ourney nào '
+              '(xem ở Hồ sơ > Cài đặt)?',
+          'Bạn có thể đính kèm ảnh chụp màn hình nếu muốn. '
+              'Hãy che thông tin riêng tư trong ảnh trước khi gửi.',
+        ],
+      ),
+      (
+        'en',
+        'help@example.com',
+        'Ourney - support',
+        [
+          'Reporting a problem? Use any of these prompts or write your own message.',
+          'What were you doing?',
+          'What happened?',
+          'Which phone (iPhone or Android) and Ourney version '
+              '(Profile > Settings) were you using?',
+          'If a screenshot would help, you can attach one. Hide any private details first.',
+        ],
+      ),
+    ]) {
+      testWidgets('opens an editable support draft in $language', (
+        tester,
+      ) async {
+        final launched = <Uri>[];
+        final c = await pumpOurneyApp(
+          tester,
+          locale: Locale(language),
+          config: AppConfig(
+            supabaseUrl: '',
+            supabaseAnonKey: '',
+            supportEmail: address,
+          ),
+          overrides: [
+            safetyUrlLauncherProvider.overrideWithValue((uri) async {
+              launched.add(uri);
+              return true;
+            }),
+          ],
+        );
+        await goTo(tester, c, SafetyPaths.contact);
+        expect(find.text(address), findsOneWidget);
+        await tester.tap(byKey('safety-contact-send'));
+        await tester.pumpAndSettle();
+
+        final uri = launched.single;
+        expect(uri.scheme, 'mailto');
+        expect(uri.path, address);
+        expect(uri.query, isNot(contains('+')));
+        expect(uri.queryParametersAll, {
+          'subject': [subject],
+          'body': [paragraphs.join('\r\n\r\n')],
+        });
+      });
+    }
+
+    testWidgets('explains when the mail launcher throws', (tester) async {
       final c = await pumpOurneyApp(
         tester,
         overrides: [
-          safetyUrlLauncherProvider.overrideWithValue((uri) async {
-            launched.add(uri);
-            return ok;
-          }),
+          safetyUrlLauncherProvider.overrideWithValue(
+            (_) async => throw PlatformException(code: 'unavailable'),
+          ),
         ],
       );
       await goTo(tester, c, SafetyPaths.contact);
-      await tester.tap(byKey('safety-contact-send'));
-      await tester.pumpAndSettle();
-      expect(launched.single.scheme, 'mailto');
-      expect(launched.single.path, AppConfig.defaultSupportEmail);
-
-      ok = false;
       await tester.tap(byKey('safety-contact-send'));
       await tester.pumpAndSettle();
       expect(
@@ -142,32 +197,9 @@ void main() {
       );
     });
 
-    testWidgets('uses the configured SUPPORT_EMAIL (H4)', (tester) async {
-      const custom = 'help@example.com';
-      final launched = <Uri>[];
-      final c = await pumpOurneyApp(
-        tester,
-        config: const AppConfig(
-          supabaseUrl: '',
-          supabaseAnonKey: '',
-          supportEmail: custom,
-        ),
-        overrides: [
-          safetyUrlLauncherProvider.overrideWithValue((uri) async {
-            launched.add(uri);
-            return true;
-          }),
-        ],
-      );
-      await goTo(tester, c, SafetyPaths.contact);
-      expect(find.text(custom), findsOneWidget);
-      expect(find.text(AppConfig.defaultSupportEmail), findsNothing);
-      await tester.tap(byKey('safety-contact-send'));
-      await tester.pumpAndSettle();
-      expect(launched.single.path, custom);
-    });
-
-    testWidgets('copy puts the address on the clipboard', (tester) async {
+    testWidgets('can copy just the address when no mail app opens', (
+      tester,
+    ) async {
       String? copied;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
@@ -185,8 +217,20 @@ void main() {
           null,
         ),
       );
-      final c = await pumpOurneyApp(tester);
+      final c = await pumpOurneyApp(
+        tester,
+        overrides: [
+          safetyUrlLauncherProvider.overrideWithValue((_) async => false),
+        ],
+      );
       await goTo(tester, c, SafetyPaths.contact);
+      await tester.tap(byKey('safety-contact-send'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Không mở được ứng dụng email'),
+        findsOneWidget,
+      );
+      expect(copied, isNull);
       await tester.tap(byKey('safety-contact-copy'));
       await tester.pumpAndSettle();
       expect(copied, AppConfig.defaultSupportEmail);
