@@ -470,7 +470,13 @@ void main() {
     await _toggle(tester, RegExp(r'^tháng 9 2026, '));
     await h.go(tester, AppRoutes.journeys);
     await h.go(tester, AppRoutes.journey(j.id));
-    // Still By month, with September open.
+    // Still By month, with September open. A wrapped mode switch can put
+    // this header below the initial viewport when the screen reopens.
+    await tester.scrollUntilVisible(
+      _header(RegExp(r'^tháng 9 2026, ')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(_header(RegExp(r'^tháng 9 2026, ')), findsOneWidget);
     final sep = tester.widget<UiMonthHeader>(
       _header(RegExp(r'^tháng 9 2026, ')),

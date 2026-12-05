@@ -1925,6 +1925,14 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_timelineByMonth => 'Theo tháng';
 
   @override
+  String get journeys_timelinePhotoDays => 'Ngày có ảnh';
+
+  @override
+  String journeys_timelinePhotoCount(int count) {
+    return '$count ảnh';
+  }
+
+  @override
   String journeys_monthSummary(int checked, int days, int photos) {
     return '$checked/$days ngày · $photos ảnh';
   }

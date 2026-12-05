@@ -69,6 +69,8 @@ List<double> cumulativeSeries(List<TimelineDay> days) {
 /// Month key: 12 * year + (month - 1). Sorts like the calendar.
 int monthIdOf(LocalDate d) => d.year * 12 + d.month - 1;
 
+typedef TimelinePhotoDay = ({LocalDate date, CheckIn cover, int count});
+
 /// One calendar month of the journey, up to today (never a future day).
 class MonthBucket {
   const MonthBucket({
@@ -370,6 +372,43 @@ class TimelineIndex {
   }
 
   final JourneyProgress progress;
+
+  /// Newest first, using the same local dates and visible photos as the day
+  /// viewer. Built on demand from photo dates, independently of the calendar.
+  late final List<TimelinePhotoDay> photoDays = _photoDays();
+
+  List<TimelinePhotoDay> _photoDays() {
+    final couple = progress.couple;
+    final dates =
+        {...progress.checkInsByDate.keys, ...couple.photosByDate.keys}
+            .where(
+              (date) =>
+                  !date.isBefore(progress.journey.startDate) &&
+                  !date.isAfter(progress.lastDay),
+            )
+            .toList()
+          ..sort((a, b) => b.compareTo(a));
+    final days = <TimelinePhotoDay>[];
+    for (final date in dates) {
+      final own = progress.checkInsOn(date);
+      final slots = couple.slotsOn(date, ownPhoto: own.lastOrNull);
+      // A date route opens the first filled couple slot, or the latest own
+      // photo in a personal gallery. Use that same image as the thumbnail.
+      final cover =
+          slots.map((s) => s.checkIn).nonNulls.firstOrNull ?? own.lastOrNull;
+      if (cover == null) continue;
+      final count = slots.isEmpty
+          ? own.length
+          : <String>{
+              for (final slot in slots) ?slot.checkIn?.id,
+              for (final photo in own) photo.id,
+              for (final photo in couple.photosOn(date))
+                if (photo.userId == couple.partnerId) photo.id,
+            }.length;
+      days.add((date: date, cover: cover, count: count));
+    }
+    return List.unmodifiable(days);
+  }
 
   late final List<TimelineDay> elapsed = List.unmodifiable(
     progress.range(progress.journey.startDate, progress.lastDay),

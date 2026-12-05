@@ -1838,6 +1838,15 @@
   },
   "journeys_timelineRecent": "Gần đây",
   "journeys_timelineByMonth": "Theo tháng",
+  "journeys_timelinePhotoDays": "Ngày có ảnh",
+  "journeys_timelinePhotoCount": "{count} ảnh",
+  "@journeys_timelinePhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "journeys_monthSummary": "{checked}/{days} ngày · {photos} ảnh",
   "@journeys_monthSummary": {
     "placeholders": {
