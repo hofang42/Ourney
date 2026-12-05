@@ -8,6 +8,7 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../../reminders/data/reminder_scheduler.dart';
 import '../data/journeys_providers.dart';
@@ -33,7 +34,8 @@ class ShelfView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = JourneysL10n.of(context);
     final ui = context.ui;
-    final archived = ref.watch(archivedJourneysProvider).value ?? const [];
+    final archive = ref.watch(archivedJourneysProvider);
+    final archived = archive.value ?? const <Journey>[];
     final tiles = <Widget>[
       if (online) const _RetellTile(),
       for (final j in journeys) _AlbumCard(journey: j),
@@ -59,7 +61,7 @@ class ShelfView extends ConsumerWidget {
             );
           },
         ),
-        if (archived.isNotEmpty) ...[
+        if (archived.isNotEmpty || archive.isLoading || archive.hasError) ...[
           const SizedBox(height: 28),
           Text(
             l10n.journeys_archivedSection,
@@ -72,6 +74,16 @@ class ShelfView extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
+          if (archive.hasError)
+            UiStateCard(
+              key: const ValueKey('shelf-archive-error'),
+              kind: UiStateCardKind.error,
+              title: l10n.journeys_shelfArchiveError,
+              actionLabel: AppLocalizations.of(context).common_retry,
+              onAction: () => ref.invalidate(archivedJourneysProvider),
+            )
+          else if (archive.isLoading && archived.isEmpty)
+            Text(AppLocalizations.of(context).common_loading),
           for (final j in archived) _ArchivedRow(journey: j),
         ],
       ],
@@ -108,11 +120,20 @@ class _ArchivedRow extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              journey.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: UiText.body(size: 15, height: 1.35, color: ui.ink),
+            child: UiPressable(
+              key: ValueKey('open-archived-${journey.id}'),
+              semanticLabel: JourneysL10n.of(context).journeys_openAlbum(journey.title),
+              excludeChildSemantics: true,
+              onPressed: () => context.push(AppRoutes.journey(journey.id)),
+              child: Row(children: [
+                Expanded(child: Text(
+                  journey.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: UiText.body(size: 15, height: 1.35, color: ui.ink),
+                )),
+                const OurneyIcon(name: 'chevron-right', size: 16, flat: true),
+              ]),
             ),
           ),
           const SizedBox(width: UiSpace.sm),

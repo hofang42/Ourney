@@ -542,6 +542,18 @@ abstract class JourneysL10n {
   /// **'Hoàn tác'**
   String get journeys_archiveUndo;
 
+  /// No description provided for @journeys_shelfArchiveError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được hành trình đã lưu trữ.'**
+  String get journeys_shelfArchiveError;
+
+  /// Open an archived album without restoring it.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem album {title}'**
+  String journeys_openAlbum(String title);
+
   /// No description provided for @journeys_archivedSection.
   ///
   /// In vi, this message translates to:
