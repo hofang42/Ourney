@@ -314,10 +314,11 @@ void main() {
           expect(h.journeys.calls, isNot(contains('end:j1')));
           return;
         }
-        if (action == 'fail')
+        if (action == 'fail') {
           h.journeys.updateError = const OurneyException(
             OurneyErrorCode.offline,
           );
+        }
         final button = switch (action) {
           'discard' => 'edit-end-confirm',
           'keep' => 'edit-end-keep',
