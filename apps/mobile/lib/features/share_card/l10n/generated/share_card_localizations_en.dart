@@ -10,6 +10,22 @@ class ShareCardL10nEn extends ShareCardL10n {
   ShareCardL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String share_card_originalLoading(String date) {
+    return 'Loading the original photo from $date…';
+  }
+
+  @override
+  String share_card_originalFailed(String date) {
+    return 'Could not open the original photo from $date.';
+  }
+
+  @override
+  String get share_card_switchPhoto => 'Choose another photo';
+
+  @override
+  String get share_card_useIllustration => 'Use illustration';
+
+  @override
   String get share_card_historyError => 'Could not load check-in history.';
 
   @override

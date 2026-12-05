@@ -10,6 +10,22 @@ class ShareCardL10nVi extends ShareCardL10n {
   ShareCardL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String share_card_originalLoading(String date) {
+    return 'Đang tải ảnh gốc ngày $date…';
+  }
+
+  @override
+  String share_card_originalFailed(String date) {
+    return 'Chưa mở được ảnh gốc ngày $date.';
+  }
+
+  @override
+  String get share_card_switchPhoto => 'Chọn ảnh khác';
+
+  @override
+  String get share_card_useIllustration => 'Dùng hình trang trí';
+
+  @override
   String get share_card_historyError => 'Chưa tải được lịch sử check-in.';
 
   @override

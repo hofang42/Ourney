@@ -357,6 +357,12 @@ class CachedMediaStore implements MediaStore {
   Future<String> localFileFor(String storagePath) {
     final file = files.fileFor(storagePath);
     if (file.existsSync()) return Future.value(file.path);
+    return reloadFromServer(storagePath);
+  }
+
+  /// Downloads a fresh copy without deleting the old file if the request fails.
+  Future<String> reloadFromServer(String storagePath) {
+    final file = files.fileFor(storagePath);
     final api = remote;
     if (api == null) {
       return Future.error(

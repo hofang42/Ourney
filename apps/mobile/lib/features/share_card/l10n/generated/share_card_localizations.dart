@@ -98,6 +98,30 @@ abstract class ShareCardL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @share_card_originalLoading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải ảnh gốc ngày {date}…'**
+  String share_card_originalLoading(String date);
+
+  /// No description provided for @share_card_originalFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa mở được ảnh gốc ngày {date}.'**
+  String share_card_originalFailed(String date);
+
+  /// No description provided for @share_card_switchPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh khác'**
+  String get share_card_switchPhoto;
+
+  /// No description provided for @share_card_useIllustration.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng hình trang trí'**
+  String get share_card_useIllustration;
+
   /// No description provided for @share_card_historyError.
   ///
   /// In vi, this message translates to:

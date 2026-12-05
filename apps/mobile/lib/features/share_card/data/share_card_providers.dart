@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:ourney_core/ourney_core.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/providers.dart';
+import '../../../data/media_store.dart' show CachedMediaStore;
 import 'share_card_exporter.dart';
 
 /// Repository streams must not retry on their own (the repositories handle
@@ -42,12 +45,49 @@ final shareCheckInsProvider = StreamProvider.autoDispose
 
 /// Local file of a check-in photo: the on-device file while it is not
 /// uploaded, else [MediaStore.localFileFor] (disk cache keyed by path).
+typedef ShareCardPhotoSource = ({String storagePath, String? localFile});
+
 final shareCardPhotoFileProvider = FutureProvider.autoDispose
-    .family<String, ({String storagePath, String? localFile})>((ref, key) {
+    .family<String, ShareCardPhotoSource>((ref, key) {
       final local = key.localFile;
-      if (local != null) return local;
+      if (local != null && local.isNotEmpty) return local;
       return ref.watch(mediaStoreProvider).localFileFor(key.storagePath);
     }, retry: _noRetry);
+
+/// Keep the actual first frame for the lifetime of the selection. The preview
+/// and its export boundary paint this frame without a second file/cache read.
+final shareCardOriginalProvider = FutureProvider.autoDispose
+    .family<ui.Image, ShareCardPhotoSource>((ref, source) async {
+      final path = await ref.watch(shareCardPhotoFileProvider(source).future);
+      late final ui.Image image;
+      try {
+        image = await _decodeOriginal(path);
+      } on Exception {
+        if (!ref.mounted || source.localFile != null) rethrow;
+        final store = ref.read(mediaStoreProvider);
+        if (store is! CachedMediaStore || store.remote == null) rethrow;
+        // A corrupted on-disk download otherwise survives every Retry.
+        image = await _decodeOriginal(
+          await store.reloadFromServer(source.storagePath),
+        );
+      }
+      if (!ref.mounted) {
+        image.dispose();
+        throw StateError('Photo selection disposed');
+      }
+      ref.onDispose(image.dispose);
+      return image;
+    }, retry: _noRetry);
+
+Future<ui.Image> _decodeOriginal(String path) async {
+  final buffer = await ui.ImmutableBuffer.fromFilePath(path);
+  final codec = await ui.instantiateImageCodecFromBuffer(buffer);
+  try {
+    return (await codec.getNextFrame()).image;
+  } finally {
+    codec.dispose();
+  }
+}
 
 /// Opens the system share sheet with a card image (FR-E2). Injectable so
 /// tests can assert what is shared.
@@ -89,10 +129,7 @@ final shareCardSharerProvider = Provider<ShareCardSharer>(
 /// Error thrown when saving an exported share card to the device photo gallery
 /// fails (e.g. `PERMISSION_DENIED`, `INVALID_FILE`, `SAVE_FAILED`).
 class ShareCardSaveException implements Exception {
-  const ShareCardSaveException({
-    required this.code,
-    this.message,
-  });
+  const ShareCardSaveException({required this.code, this.message});
 
   final String code;
   final String? message;
@@ -106,10 +143,7 @@ class ShareCardSaveException implements Exception {
 /// Saves an exported share-card image file to the device photo gallery so the
 /// user can keep it locally. Injectable so tests can assert what is saved.
 abstract interface class ShareCardSaver {
-  Future<String> saveImage({
-    required String path,
-    required String mimeType,
-  });
+  Future<String> saveImage({required String path, required String mimeType});
 }
 
 class PlatformShareCardSaver implements ShareCardSaver {
@@ -139,10 +173,7 @@ class PlatformShareCardSaver implements ShareCardSaver {
     } on PlatformException catch (e) {
       throw ShareCardSaveException(code: e.code, message: e.message);
     } on MissingPluginException catch (e) {
-      throw ShareCardSaveException(
-        code: 'UNAVAILABLE',
-        message: e.message,
-      );
+      throw ShareCardSaveException(code: 'UNAVAILABLE', message: e.message);
     }
   }
 }

@@ -1,5 +1,23 @@
 {
   "@@locale": "vi",
+  "share_card_originalLoading": "Đang tải ảnh gốc ngày {date}…",
+  "@share_card_originalLoading": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "share_card_originalFailed": "Chưa mở được ảnh gốc ngày {date}.",
+  "@share_card_originalFailed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "share_card_switchPhoto": "Chọn ảnh khác",
+  "share_card_useIllustration": "Dùng hình trang trí",
   "share_card_historyError": "Chưa tải được lịch sử check-in.",
   "share_card_title": "chia sẻ.",
   "@share_card_title": {
