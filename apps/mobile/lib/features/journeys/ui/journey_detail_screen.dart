@@ -277,6 +277,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
               anchor: _Header(
                 journey: journey,
                 canMore: actions.isNotEmpty,
+                onSearch: () => context.push(JourneysPaths.search(journey.id)),
                 onBack: _back,
                 onShare: () => _share(context, journey),
                 onMore: () => setState(() => _menuOpen = !_menuOpen),
@@ -1050,6 +1051,7 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.journey,
     required this.canMore,
+    required this.onSearch,
     required this.onBack,
     required this.onShare,
     required this.onMore,
@@ -1057,6 +1059,7 @@ class _Header extends StatelessWidget {
 
   final Journey journey;
   final bool canMore;
+  final VoidCallback onSearch;
   final VoidCallback onBack;
   final VoidCallback onShare;
   final VoidCallback onMore;
@@ -1093,6 +1096,11 @@ class _Header extends StatelessWidget {
                 JourneyPrivacy(journey: journey),
               ],
             ),
+          ),
+          UiIconButton(
+            glyph: const OurneyIcon(name: 'search', size: 21, flat: true),
+            label: l10n.journeys_captionSearch,
+            onPressed: onSearch,
           ),
           UiIconButton(
             key: const ValueKey('journey-share'),

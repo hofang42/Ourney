@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/config.dart';
 import 'package:ourney/app/providers.dart';
@@ -263,6 +264,7 @@ Future<GroupsHarness> pumpGroups(
   AppConfig config = testBackendConfig,
   Locale locale = const Locale('en'),
   String? clipboardText,
+  List<Override> overrides = const [],
 }) async {
   tester.platformDispatcher.accessibilityFeaturesTestValue =
       const FakeAccessibilityFeatures(disableAnimations: true);
@@ -305,6 +307,7 @@ Future<GroupsHarness> pumpGroups(
         groupClipboardReaderProvider.overrideWithValue(
           () async => clipboardText,
         ),
+      ...overrides,
     ],
   );
   final h = GroupsHarness(container, g, j, s, shared, copied);

@@ -2236,6 +2236,13 @@
   "journeys_type_couple": "Cặp đôi",
   "journeys_type_workout": "Tập luyện",
   "journeys_type_custom": "Tự đặt",
+  "journeys_captionSearch": "Tìm trong hành trình",
+  "journeys_captionKeywords": "Từ khóa trong chú thích",
+  "journeys_captionExample": "Ví dụ: mẹ nấu canh chua",
+  "journeys_captionScope": "Tìm trong chú thích ảnh của hành trình này đã tải về thiết bị.",
+  "journeys_captionNone": "Hành trình này chưa có chú thích trên thiết bị.",
+  "journeys_captionNoMatch": "Không tìm thấy ảnh khớp. Thử từ khóa khác.",
+  "journeys_captionNoAccess": "Bạn không thể xem ảnh của hành trình này.",
   "journeys_listSearch": "Tìm hành trình",
   "@journeys_listSearch": {
     "description": "Hub search field label (shown from 5 running journeys)."

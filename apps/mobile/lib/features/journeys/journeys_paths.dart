@@ -23,6 +23,8 @@ abstract final class JourneysPaths {
   /// Journey home (same as `AppRoutes.journey`).
   static String home(String journeyId) => AppRoutes.journey(journeyId);
 
+  static String search(String journeyId) => '${home(journeyId)}/search';
+
   /// Edit screen (Figma `JourneyEditScreen`): `/journey/<id>/edit`.
   static String edit(String journeyId) =>
       '${AppRoutes.journey(journeyId)}/edit';

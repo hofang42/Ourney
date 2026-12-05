@@ -6,6 +6,7 @@ import '../app/providers.dart';
 import '../features/groups/data/groups_providers.dart';
 import '../features/journeys/domain/journey_time.dart';
 import '../features/safety/data/safety_providers.dart';
+import 'data_providers.dart' show dataLayerProvider;
 import 'repositories/group_repository.dart';
 
 Duration? _noRetry(int _, Object _) => null;
@@ -119,7 +120,8 @@ class GroupDailySnapshot {
     final photosByDate = <LocalDate, List<CheckIn>>{};
     CheckIn? latestPartner;
     for (final photo in checkIns) {
-      if (photo.journeyId != journey.id || hiddenCheckInIds.contains(photo.id)) {
+      if (photo.journeyId != journey.id ||
+          hiddenCheckInIds.contains(photo.id)) {
         continue;
       }
       final isMine = myUserId != null && photo.userId == myUserId;
@@ -332,3 +334,29 @@ final groupDailySnapshotProvider = Provider.autoDispose
         ),
       );
     });
+
+/// A current roster cannot authorize an older photo reported, moderated or
+/// deleted since the last sync. Check locally known partner IDs against RLS.
+final visiblePartnerPhotoIdsProvider = FutureProvider.autoDispose
+    .family<Set<String>, Journey>((ref, journey) async {
+      final pair = ref.watch(groupDailySnapshotProvider(journey));
+      final ids = [
+        for (final day in pair.photosByDate.values)
+          for (final photo in day)
+            if (photo.userId == pair.partnerId) photo.id,
+      ];
+      if (ids.isEmpty) return {};
+      final remote = ref.watch(dataLayerProvider).ctx.requireRemote();
+      final visible = <String>{};
+      for (var i = 0; i < ids.length && ref.mounted; i += 100) {
+        if (remote.currentUserId != pair.myUserId) return {};
+        final rows = await remote.select(
+          'check_ins',
+          eq: {'journey_id': journey.id, 'user_id': pair.partnerId!},
+          inList: {'id': ids.skip(i).take(100).toList()},
+          onlyLive: true,
+        );
+        visible.addAll(rows.map((row) => row['id'] as String));
+      }
+      return visible;
+    }, retry: _noRetry);

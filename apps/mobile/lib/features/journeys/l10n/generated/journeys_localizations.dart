@@ -3800,6 +3800,48 @@ abstract class JourneysL10n {
   /// **'Tự đặt'**
   String get journeys_type_custom;
 
+  /// No description provided for @journeys_captionSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm trong hành trình'**
+  String get journeys_captionSearch;
+
+  /// No description provided for @journeys_captionKeywords.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ khóa trong chú thích'**
+  String get journeys_captionKeywords;
+
+  /// No description provided for @journeys_captionExample.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ: mẹ nấu canh chua'**
+  String get journeys_captionExample;
+
+  /// No description provided for @journeys_captionScope.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm trong chú thích ảnh của hành trình này đã tải về thiết bị.'**
+  String get journeys_captionScope;
+
+  /// No description provided for @journeys_captionNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hành trình này chưa có chú thích trên thiết bị.'**
+  String get journeys_captionNone;
+
+  /// No description provided for @journeys_captionNoMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy ảnh khớp. Thử từ khóa khác.'**
+  String get journeys_captionNoMatch;
+
+  /// No description provided for @journeys_captionNoAccess.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn không thể xem ảnh của hành trình này.'**
+  String get journeys_captionNoAccess;
+
   /// Hub search field label (shown from 5 running journeys).
   ///
   /// In vi, this message translates to:

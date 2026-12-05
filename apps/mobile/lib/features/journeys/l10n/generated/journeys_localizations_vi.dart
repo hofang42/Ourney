@@ -2243,6 +2243,31 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_type_custom => 'Tự đặt';
 
   @override
+  String get journeys_captionSearch => 'Tìm trong hành trình';
+
+  @override
+  String get journeys_captionKeywords => 'Từ khóa trong chú thích';
+
+  @override
+  String get journeys_captionExample => 'Ví dụ: mẹ nấu canh chua';
+
+  @override
+  String get journeys_captionScope =>
+      'Tìm trong chú thích ảnh của hành trình này đã tải về thiết bị.';
+
+  @override
+  String get journeys_captionNone =>
+      'Hành trình này chưa có chú thích trên thiết bị.';
+
+  @override
+  String get journeys_captionNoMatch =>
+      'Không tìm thấy ảnh khớp. Thử từ khóa khác.';
+
+  @override
+  String get journeys_captionNoAccess =>
+      'Bạn không thể xem ảnh của hành trình này.';
+
+  @override
   String get journeys_listSearch => 'Tìm hành trình';
 
   @override
