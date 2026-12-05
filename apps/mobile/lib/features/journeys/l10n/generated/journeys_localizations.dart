@@ -3350,6 +3350,18 @@ abstract class JourneysL10n {
   /// **'Theo tháng'**
   String get journeys_timelineByMonth;
 
+  /// No description provided for @journeys_timelinePhotoDays.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày có ảnh'**
+  String get journeys_timelinePhotoDays;
+
+  /// No description provided for @journeys_timelinePhotoCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} ảnh'**
+  String journeys_timelinePhotoCount(int count);
+
   /// No description provided for @journeys_monthSummary.
   ///
   /// In vi, this message translates to:

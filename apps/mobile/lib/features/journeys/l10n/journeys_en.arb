@@ -1316,6 +1316,8 @@
   "journeys_deadDiscardBody": "{count, plural, one{1 photo will be deleted from this phone and never uploaded. This can't be undone.} other{{count} photos will be deleted from this phone and never uploaded. This can't be undone.}}",
   "journeys_timelineRecent": "Recent",
   "journeys_timelineByMonth": "By month",
+  "journeys_timelinePhotoDays": "Photo days",
+  "journeys_timelinePhotoCount": "{count, plural, =1{1 photo} other{{count} photos}}",
   "journeys_monthSummary": "{checked}/{days} days · {photos, plural, one{1 photo} other{{photos} photos}}",
   "@journeys_monthSummary": {
     "placeholders": {

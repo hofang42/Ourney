@@ -2099,6 +2099,20 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_timelineByMonth => 'By month';
 
   @override
+  String get journeys_timelinePhotoDays => 'Photo days';
+
+  @override
+  String journeys_timelinePhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String journeys_monthSummary(int checked, int days, int photos) {
     String _temp0 = intl.Intl.pluralLogic(
       photos,
