@@ -416,6 +416,43 @@ void main() {
       expect(repo.calls, contains('end:j1'));
     });
 
+    testWidgets('retry just the archive without hiding finished albums', (tester) async {
+      final album = testJourney(status: JourneyStatus.ended);
+      final archived = testJourney(id: 'saved', title: 'Old trip', status: JourneyStatus.ended);
+      final attempts = <StreamController<List<Journey>>>[];
+      addTearDown(() async { for (final attempt in attempts) { await attempt.close(); } });
+      await pumpJourneys(tester, locale: const Locale('en'),
+        journeys: FakeJourneyRepository(journeys: [album], memberships: {album.id: testMembership(album)}),
+        extraOverrides: [archivedJourneysProvider.overrideWith((ref) {
+          final c = StreamController<List<Journey>>.broadcast();
+          attempts.add(c); return c.stream;
+        })],
+      );
+      attempts.single.addError(StateError('offline'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('journey-card-${album.id}')), findsOneWidget);
+      final retry = find.descendant(of: find.byKey(const ValueKey('shelf-archive-error')), matching: find.text('Retry'));
+      await tester.ensureVisible(retry); await tester.tap(retry); await tester.pumpAndSettle();
+      expect(attempts, hasLength(2));
+      attempts.last.add([archived]); await tester.pumpAndSettle();
+      expect(find.text('Old trip'), findsOneWidget);
+      attempts.last.add([]); await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('shelf-archived-title')), findsNothing);
+    });
+
+    testWidgets('open an archived album and return to the shelf without restoring it', (tester) async {
+      final j = testJourney(status: JourneyStatus.ended);
+      final repo = FakeJourneyRepository(journeys: [j], memberships: {j.id: testMembership(j)});
+      await repo.archive(j.id);
+      final h = await pumpJourneys(tester, locale: const Locale('en'), journeys: repo);
+      await tester.pumpAndSettle();
+      final open = find.bySemanticsLabel('Open album ${j.title}');
+      await tester.ensureVisible(open); await tester.tap(open); await tester.pumpAndSettle();
+      expect(h.location, AppRoutes.journey(j.id));
+      await tester.binding.handlePopRoute(); await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('unarchive-${j.id}')), findsOneWidget);
+      expect(repo.calls, isNot(contains('unarchive:${j.id}')));
+    });
     testWidgets('archived journeys can be restored from the shelf (U12)', (
       tester,
     ) async {

@@ -74,6 +74,8 @@
   "journeys_archiveConfirmMessage": "The journey is hidden from your list. You can undo right after archiving.",
   "journeys_archived": "Journey archived",
   "journeys_archiveUndo": "Undo",
+  "journeys_shelfArchiveError": "Could not load archived journeys.",
+  "journeys_openAlbum": "Open album {title}",
   "journeys_archivedSection": "Archived",
   "journeys_unarchive": "Unarchive",
   "journeys_delete": "Delete journey",
