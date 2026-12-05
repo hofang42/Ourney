@@ -127,6 +127,7 @@ class CreateReviewStep extends StatelessWidget {
                 milestones: milestones,
                 leftName: selfOnRight ? partnerName : selfName,
                 rightName: selfOnRight ? selfName : partnerName,
+                visibility: form.visibility,
                 privateLabel: l10n.journeys_ticketPrivate,
                 memoryLabel: l10n.journeys_ticketMemory,
                 tagline: switch (skinId) {

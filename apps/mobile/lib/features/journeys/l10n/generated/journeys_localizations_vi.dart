@@ -554,6 +554,10 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_streakDaysLabel => 'ngày liên tiếp';
 
   @override
+  String get journeys_ticketLinkStarts =>
+      'Liên kết có hiệu lực ngay khi hành trình được tạo trên máy chủ. Người nhận có thể mở liên kết để xem.';
+
+  @override
   String get journeys_ticketPrivate => 'HỒ SƠ RIÊNG TƯ';
 
   @override

@@ -561,6 +561,10 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_streakDaysLabel => 'streak';
 
   @override
+  String get journeys_ticketLinkStarts =>
+      'The link becomes active when the journey is created on the server. Anyone who receives it can open it to view the journey.';
+
+  @override
   String get journeys_ticketPrivate => 'PRIVATE PROFILE';
 
   @override

@@ -156,6 +156,7 @@
   "journeys_albumDays": "{done}/{total} days",
   "journeys_albumMoments": "{count, plural, =1{1 moment} other{{count} moments}}",
   "journeys_streakDaysLabel": "streak",
+  "journeys_ticketLinkStarts": "The link becomes active when the journey is created on the server. Anyone who receives it can open it to view the journey.",
   "journeys_ticketPrivate": "PRIVATE PROFILE",
   "journeys_ticketMemory": "MEMORY TICKET",
   "journeys_ticketChangeColor": "Change color",

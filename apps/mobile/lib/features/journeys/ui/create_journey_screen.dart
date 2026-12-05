@@ -342,6 +342,7 @@ class _CreateJourneyScreenState extends ConsumerState<CreateJourneyScreen> {
             milestones: milestones,
             leftName: l10n.journeys_ticketYou,
             rightName: l10n.journeys_ticketPartner,
+            visibility: form.visibility,
             privateLabel: l10n.journeys_ticketPrivate,
             memoryLabel: l10n.journeys_ticketMemory,
             tagline: switch (skinId) {

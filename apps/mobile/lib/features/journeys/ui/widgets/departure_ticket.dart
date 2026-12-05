@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:ourney_core/ourney_core.dart';
 
 import '../../../../ui/ui.dart';
 
+import '../../l10n/generated/journeys_localizations.dart';
 import 'ticket_paper.dart';
 
 /// V2 "vé khởi hành" (step 5 of journey creation): one ticket per skin.
@@ -33,6 +35,7 @@ class DepartureTicket extends StatefulWidget {
     this.rightName,
     this.variant = 0,
     this.onChangeVariant,
+    this.visibility,
     this.privateLabel = 'HỒ SƠ RIÊNG TƯ',
     this.memoryLabel = 'VÉ KÝ ỨC',
     this.tagline,
@@ -59,6 +62,7 @@ class DepartureTicket extends StatefulWidget {
 
   /// Shows a "change color" action under the ticket when set.
   final VoidCallback? onChangeVariant;
+  final JourneyVisibility? visibility;
   final String privateLabel;
   final String memoryLabel;
 
@@ -161,8 +165,33 @@ class _DepartureTicketState extends State<DepartureTicket>
     );
     final line =
         widget.tagline ?? DepartureTicket._taglines[widget.skinId] ?? '';
+    final visibility = widget.visibility;
+    final l10n = visibility == null ? null : JourneysL10n.of(context);
+    final audience = switch (visibility) {
+      JourneyVisibility.private => l10n!.journeys_visibilityPrivate,
+      JourneyVisibility.group => l10n!.journeys_visibilityGroup,
+      JourneyVisibility.link => l10n!.journeys_visibilityLink,
+      null => '',
+    };
+    final glyph = switch (visibility) {
+      JourneyVisibility.link => 'share',
+      JourneyVisibility.group => 'squad',
+      _ => 'lock',
+    };
+    final audienceLine = l10n == null
+        ? null
+        : '${l10n.journeys_fieldVisibility} $audience';
     final Widget ticket = switch (widget.skinId) {
-      'quiet' => _quiet(s, line),
+      'quiet' => _quiet(
+        s,
+        switch (visibility) {
+          JourneyVisibility.link => l10n!.journeys_ticketLinkStarts,
+          JourneyVisibility.group => l10n!.journeys_ticketTagSquad,
+          _ => line,
+        },
+        audienceLine,
+        glyph,
+      ),
       'squad' => _squad(s, line),
       'memory' => _memory(s, line),
       'couple' => _couple(s, line),
@@ -187,6 +216,23 @@ class _DepartureTicketState extends State<DepartureTicket>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             rotatedTicket,
+            if (audienceLine != null && widget.skinId != 'quiet') ...[
+              const SizedBox(height: UiSpace.sm),
+              Text(
+                audienceLine,
+                key: const ValueKey('ticket-audience'),
+                style: UiText.body(
+                  size: 14,
+                  weight: FontWeight.w700,
+                  color: ui.ink,
+                ),
+              ),
+              if (visibility == JourneyVisibility.link)
+                Text(
+                  l10n!.journeys_ticketLinkStarts,
+                  style: UiText.body(size: 13, color: ui.inkMuted),
+                ),
+            ],
             if (widget.onChangeVariant != null)
               Align(
                 child: UiPressable(
@@ -257,8 +303,8 @@ class _DepartureTicketState extends State<DepartureTicket>
 
   // ---- skins ----
 
-  Widget _quiet(_Style s, String line) {
-    final lock = Container(
+  Widget _quiet(_Style s, String line, String? audience, String glyph) {
+    final icon = Container(
       width: 58,
       height: 58,
       alignment: Alignment.center,
@@ -267,7 +313,7 @@ class _DepartureTicketState extends State<DepartureTicket>
         border: Border.all(color: s.accent, width: 3),
       ),
       child: OurneyIcon(
-        name: DepartureTicket._icon('lock', 'profile'),
+        name: DepartureTicket._icon(glyph, 'profile'),
         size: 28,
         flat: true,
         color: s.ui.accentText,
@@ -290,9 +336,16 @@ class _DepartureTicketState extends State<DepartureTicket>
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                lock,
+                icon,
                 const SizedBox(height: 12),
-                _eyebrow(s, widget.privateLabel),
+                if (audience != null)
+                  Text(
+                    audience,
+                    key: const ValueKey('ticket-audience'),
+                    style: s.body(14, w: FontWeight.w700),
+                  )
+                else
+                  _eyebrow(s, widget.privateLabel),
                 const SizedBox(height: 8),
                 Text(
                   widget.title,
