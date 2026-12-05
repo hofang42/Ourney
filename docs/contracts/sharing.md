@@ -43,6 +43,7 @@ instants ISO-8601 UTC.
 | `find_user_by_username(p_username text)` | `json` person or `null` | Exact match, case-insensitive, never the caller, not blocked, not deleted. 30 lookups / user / hour → `rate_limited`. |
 | `send_friend_request(p_user uuid, p_source_journey uuid default null)` | `void` | `invalid` for self, `blocked` if blocked pair, idempotent when already pending/accepted; if the other user had a pending request to the caller → accept. With `p_source_journey`: the journey must be public, `allow_viewer_requests`, not a `custom` baby template (n/a in v1 enums), caller not already friend; ≤ 20 such requests / sender / day (S39) → `rate_limited`; source = `public_journey`. |
 | `respond_friend_request(p_user uuid, p_accept boolean)` | `void` | Incoming pending only → else `not_found`. Decline = soft delete. |
+| `cancel_friend_request(p_user uuid)` | `void` | Withdraw only the caller?s pending outgoing request. Idempotent when the relationship has changed. |
 | `remove_friend(p_user uuid)` | `void` | Soft delete; revokes shares both ways. |
 | `create_friend_invite()` | `text` token | Rotates. |
 | `accept_friend_invite(p_token text)` | `json` person | `not_found` for unknown token, `invalid` for own token, `blocked`; creates/turns the pair **accepted** (source `direct`). |

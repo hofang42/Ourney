@@ -346,7 +346,7 @@ class _UsernameSearchState extends ConsumerState<_UsernameSearch> {
       final hit = await ref
           .read(friendRepositoryProvider)
           .findByUsername(username);
-      // A newer search owns the result.
+      // Editing the field or submitting again invalidates this lookup.
       if (!mounted || seq != _searchSeq) return;
       setState(() {
         _result = hit;
@@ -401,6 +401,7 @@ class _UsernameSearchState extends ConsumerState<_UsernameSearch> {
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => _search(),
           onChanged: (_) {
+            _searchSeq++;
             if (_state != _SearchState.idle) {
               setState(() => _state = _SearchState.idle);
             }

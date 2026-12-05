@@ -75,7 +75,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('cancel-mai')));
     await tester.pumpAndSettle();
 
-    expect(fakes.friends.calls, ['decline:khoa', 'remove:mai']);
+    expect(fakes.friends.calls, ['decline:khoa', 'cancel:mai']);
     expect(find.byKey(const ValueKey('request-khoa')), findsNothing);
     expect(find.byKey(const ValueKey('request-mai')), findsNothing);
   });
