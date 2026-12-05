@@ -3,6 +3,7 @@ import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:ourney_core/ourney_core.dart';
 
@@ -12,6 +13,7 @@ import '../../../ui/ui.dart';
 import '../data/journeys_providers.dart';
 import '../domain/journey_progress.dart';
 import '../domain/journey_time.dart';
+import '../journeys_paths.dart';
 import '../l10n/generated/journeys_localizations.dart';
 import 'journey_actions.dart';
 import 'journey_photo.dart';
@@ -238,36 +240,138 @@ class WeekStrip extends StatelessWidget {
   final JourneyProgress progress;
   final JourneyPalette pal;
 
+  String _status(JourneysL10n l10n, LocalDate date) {
+    if (progress.checkInsByDate.containsKey(date)) {
+      return l10n.journeys_weekViewPhoto;
+    }
+    if (date.isBefore(progress.memberStart)) {
+      return l10n.journeys_weekBeforeJoin;
+    }
+    return date == progress.today
+        ? l10n.journeys_notCheckedToday
+        : l10n.journeys_noCheckIn;
+  }
+
+  void _openDay(BuildContext context, LocalDate date) {
+    unawaited(context.push<void>(JourneysPaths.day(progress.journey.id, date)));
+  }
+
+  Future<void> _chooseDay(BuildContext context, List<LocalDate> dates) async {
+    final date = await showUiSheet<LocalDate>(
+      context: context,
+      builder: (sheet) {
+        final l10n = JourneysL10n.of(sheet);
+        return Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.journeys_lastSevenDays,
+                  style: Theme.of(sheet).textTheme.titleLarge,
+                ),
+              ),
+              for (final date in dates)
+                ListTile(
+                  title: Text(
+                    MaterialLocalizations.of(sheet)
+                        .formatFullDate(displayDate(date)),
+                  ),
+                  subtitle: Text(_status(l10n, date)),
+                  trailing: progress.checkInsByDate.containsKey(date)
+                      ? const OurneyIcon(name: 'chevron-right', size: 20)
+                      : null,
+                  onTap: progress.checkInsByDate.containsKey(date)
+                      ? () => Navigator.of(sheet).pop(date)
+                      : null,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (date != null && context.mounted) _openDay(context, date);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = JourneysL10n.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final today = progress.today;
-    final weekday = DateFormat.E(locale);
-    return Semantics(
-      label: l10n.journeys_lastSevenDays,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 11, 0, 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (var i = 6; i >= 0; i--) ...[
-              Expanded(
-                child: _DayCell(
-                  date: today.addDays(-i),
-                  isToday: i == 0,
-                  label: i == 0
-                      ? l10n.journeys_todayLabel
-                      : weekday.format(displayDate(today.addDays(-i))),
-                  checkIn: progress.checkInsByDate[today.addDays(-i)],
-                  beforeStart: today.addDays(-i).isBefore(progress.memberStart),
-                  pal: pal,
-                ),
-              ),
-              if (i > 0) const SizedBox(width: 4),
+    final weekday = DateFormat.E(
+      Localizations.localeOf(context).toLanguageTag(),
+    );
+    final dates = [for (var i = 6; i >= 0; i--) progress.today.addDays(-i)];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 11, 0, 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = 4.0;
+          final compact =
+              constraints.maxWidth <
+              dates.length * UiSize.tap + (dates.length - 1) * gap;
+          Widget day(LocalDate date) {
+            final isToday = date == progress.today;
+            final photo = progress.checkInsByDate[date];
+            final cell = _DayCell(
+              date: date,
+              isToday: isToday,
+              label: isToday
+                  ? l10n.journeys_todayLabel
+                  : weekday.format(displayDate(date)),
+              checkIn: photo,
+              beforeStart: date.isBefore(progress.memberStart),
+              pal: pal,
+            );
+            if (compact) return cell;
+            final label =
+                '${MaterialLocalizations.of(context).formatFullDate(displayDate(date))}, ${_status(l10n, date)}';
+            return photo == null
+                ? Semantics(label: label, child: cell)
+                : UiPressable(
+                    semanticLabel: label,
+                    excludeChildSemantics: true,
+                    onPressed: () => _openDay(context, date),
+                    child: cell,
+                  );
+          }
+
+          final strip = Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final date in dates) ...[
+                if (date != dates.first) const SizedBox(width: gap),
+                Expanded(child: day(date)),
+              ],
             ],
-          ],
-        ),
+          );
+          if (!compact) {
+            return Semantics(
+              label: l10n.journeys_lastSevenDays,
+              container: true,
+              explicitChildNodes: true,
+              child: strip,
+            );
+          }
+          return Tooltip(
+            message: l10n.journeys_weekBrowse,
+            excludeFromSemantics: true,
+            child: UiPressable(
+              key: const ValueKey('journeys-week-list'),
+              semanticLabel: l10n.journeys_weekBrowse,
+              excludeChildSemantics: true,
+              onPressed: () => _chooseDay(context, dates),
+              child: Row(
+                children: [
+                  Expanded(child: strip),
+                  const SizedBox(width: UiSpace.xs),
+                  OurneyIcon(name: 'chevron-right', size: 16, color: pal.ink),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
