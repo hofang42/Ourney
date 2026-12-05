@@ -488,30 +488,39 @@ class _WrappedBodyState extends State<_WrappedBody>
                             style: UiText.eyebrow(color: ui.ink),
                           ),
                         ),
-                        UiIconButton(
-                          key: const ValueKey('wrapped-pause'),
-                          glyph: CustomPaint(
-                            size: const Size(22, 22),
-                            painter: _PlaybackPainter(
-                              paused: _paused,
-                              color: ui.ink,
+                        if (!summary && pages[_page].duration != null)
+                          if (reduced)
+                            UiIconButton(
+                              key: const ValueKey('wrapped-next'),
+                              glyph: const OurneyIcon(
+                                name: 'chevron-right',
+                                size: 22,
+                              ),
+                              label: l10n.journeys_wrapped_nextPage,
+                              onPressed: () => _move(1, pages.length),
+                            )
+                          else
+                            UiIconButton(
+                              key: const ValueKey('wrapped-pause'),
+                              glyph: CustomPaint(
+                                size: const Size(22, 22),
+                                painter: _PlaybackPainter(
+                                  paused: _paused,
+                                  color: ui.ink,
+                                ),
+                              ),
+                              label: _paused
+                                  ? l10n.journeys_wrapped_play
+                                  : l10n.journeys_wrapped_pause,
+                              onPressed: () {
+                                setState(() => _paused = !_paused);
+                                if (_paused) {
+                                  _segmentCtrl.stop();
+                                } else if (!_holding) {
+                                  _segmentCtrl.forward();
+                                }
+                              },
                             ),
-                          ),
-                          label: _paused
-                              ? l10n.journeys_wrapped_play
-                              : l10n.journeys_wrapped_pause,
-                          onPressed: () {
-                            setState(() => _paused = !_paused);
-                            if (_paused) {
-                              _segmentCtrl.stop();
-                            } else if (!_holding &&
-                                !reduced &&
-                                !summary &&
-                                pages[_page].duration != null) {
-                              _segmentCtrl.forward();
-                            }
-                          },
-                        ),
                         UiIconButton(
                           key: const ValueKey('wrapped-close'),
                           glyph: const OurneyIcon(

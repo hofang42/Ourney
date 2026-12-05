@@ -2852,6 +2852,12 @@ abstract class JourneysL10n {
   /// **'Xem thiệp'**
   String get journeys_wrapped_finishCta;
 
+  /// No description provided for @journeys_wrapped_nextPage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang tiếp theo'**
+  String get journeys_wrapped_nextPage;
+
   /// No description provided for @journeys_wrapped_pause.
   ///
   /// In vi, this message translates to:

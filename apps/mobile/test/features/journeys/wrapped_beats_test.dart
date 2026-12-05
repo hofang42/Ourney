@@ -550,6 +550,7 @@ void main() {
       await transition(t);
       await t.pump(const Duration(seconds: 12));
       expect(key('wrapped-beat-finish'), findsOneWidget);
+      expect(key('wrapped-pause'), findsNothing);
       final handle = t.ensureSemantics();
       await t.ensureVisible(key('wrapped-finish-stamp-button'));
       final node = t.getSemantics(key('wrapped-finish-stamp-button'));
@@ -564,6 +565,44 @@ void main() {
         find.text('One photo at a time, at your own pace'),
         findsOneWidget,
       );
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'reduced motion has an accessible next action and summary keeps close in place',
+    (t) async {
+      final j = fixtureJourney(5);
+      await pumpJourneys(
+        t,
+        locale: const Locale('en'),
+        location: JourneysPaths.wrapped(j.id),
+        journeys: FakeJourneyRepository(journeys: [j]),
+        checkIns: FakeCheckInRepository(fixturePhotos(j, 5)),
+      );
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await transition(t);
+      final closeCenter = t.getCenter(key('wrapped-close'));
+      expect(key('wrapped-pause'), findsNothing);
+      final handle = t.ensureSemantics();
+      final next = find.bySemanticsLabel('Next page');
+      expect(next, findsOneWidget);
+      final node = t.getSemantics(next);
+      // ignore: deprecated_member_use
+      t.binding.pipelineOwner.semanticsOwner!.performAction(
+        node.id,
+        SemanticsAction.tap,
+      );
+      await transition(t);
+      expect(key('wrapped-beat-first'), findsOneWidget);
+      await t.tap(key('wrapped-segment-6'));
+      await transition(t);
+      expect(key('wrapped-summary'), findsOneWidget);
+      expect(key('wrapped-pause'), findsNothing);
+      expect(next, findsNothing);
+      expect(t.getCenter(key('wrapped-close')), closeCenter);
       handle.dispose();
     },
   );

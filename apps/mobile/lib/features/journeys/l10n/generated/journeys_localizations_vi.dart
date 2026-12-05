@@ -1601,6 +1601,9 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_wrapped_finishCta => 'Xem thiệp';
 
   @override
+  String get journeys_wrapped_nextPage => 'Trang tiếp theo';
+
+  @override
   String get journeys_wrapped_pause => 'Tạm dừng';
 
   @override

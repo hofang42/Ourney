@@ -1696,6 +1696,9 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_wrapped_finishCta => 'See your card';
 
   @override
+  String get journeys_wrapped_nextPage => 'Next page';
+
+  @override
   String get journeys_wrapped_pause => 'Pause';
 
   @override
