@@ -12,10 +12,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../app/providers.dart';
+import '../features/checkin/checkin_drafts.dart';
 import '../features/import/data/import_job_store.dart';
 import '../features/profile/profile_providers.dart'
     show accountInsightsRepositoryProvider;
 import '../features/update/data/update_providers.dart';
+import 'data_context.dart' show checkinDraftDirName;
 import 'data_layer.dart';
 import 'db/app_database.dart';
 import 'dead_uploads.dart';
@@ -202,6 +204,16 @@ List<Override> socialOverrides() => [
 /// transport is set"; createDataOverrides passes `config.hasBackend`).
 List<Override> dataOverrides(DataEnvironment env, {bool? social}) => [
   dataEnvironmentProvider.overrideWithValue(env),
+  checkinDraftStorageProvider.overrideWith((ref) {
+    ref.watch(currentUserIdProvider);
+    final me = ref.watch(dataLayerProvider).ctx.userId;
+    return me == null
+        ? null
+        : CheckinDraftStorage(
+            Directory('${env.mediaRoot.parent.path}/$checkinDraftDirName'),
+            me,
+          );
+  }),
   authRepositoryProvider.overrideWith(
     (ref) => ref.watch(dataLayerProvider).auth,
   ),

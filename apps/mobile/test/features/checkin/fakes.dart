@@ -175,7 +175,8 @@ class FakeCheckinClock implements CheckinClock {
 }
 
 class FakeCameraSession implements CameraSession {
-  FakeCameraSession({this.failure, this.switchable = true});
+  FakeCameraSession({this.failure, this.switchable = true, this.picturePath});
+  final String? picturePath;
 
   /// When set, [start] throws this failure.
   CameraFailure? failure;
@@ -226,7 +227,7 @@ class FakeCameraSession implements CameraSession {
   @override
   Future<String> takePicture() async {
     pictures++;
-    return '/tmp/shot$pictures.jpg';
+    return picturePath ?? '/tmp/shot$pictures.jpg';
   }
 
   @override

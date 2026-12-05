@@ -98,6 +98,18 @@ abstract class CheckinL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @checkin_draftSaveFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nháp chỉ còn trong phiên này · chạm để mở lại'**
+  String get checkin_draftSaveFailed;
+
+  /// No description provided for @checkin_draftPhotoMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy ảnh nháp. Bạn vẫn có thể sao chép chú thích hoặc quay về camera để bỏ nháp.'**
+  String get checkin_draftPhotoMissing;
+
   /// Title of the checkin feature's main screen.
   ///
   /// In vi, this message translates to:

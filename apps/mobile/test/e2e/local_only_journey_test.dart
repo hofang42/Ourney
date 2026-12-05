@@ -13,6 +13,7 @@ import 'package:ourney/app/providers.dart';
 import 'package:ourney/app/router.dart';
 import 'package:ourney/data/data_providers.dart';
 import 'package:ourney/features/camera/camera_session.dart';
+import 'package:ourney/features/checkin/checkin_drafts.dart';
 import 'package:ourney/features/checkin/photo_compressor.dart';
 import 'package:ourney/features/journeys/data/journeys_providers.dart';
 import 'package:ourney/features/reminders/data/notification_gateway.dart';
@@ -62,31 +63,32 @@ void main() {
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
 
-      final camera = FakeCameraSession();
+      final raw = File('${tempDir().path}/capture.png')..writeAsBytesSync(_png);
+      final camera = FakeCameraSession(picturePath: raw.path);
       final notifications = FakeNotificationGateway(granted: true);
       final drafts = tempDir();
-      final c = await pumpOurneyApp(
+      final overrides = [
+        ...dataOverrides(
+          DataEnvironment(
+            db: memoryDb(),
+            mediaRoot: Directory('${tempDir().path}/media'),
+            listenLifecycle: false,
+            autoSync: false,
+          ),
+        ),
+        cameraSessionFactoryProvider.overrideWithValue(() => camera),
+        photoCompressorProvider.overrideWithValue(_DiskCompressor(drafts)),
+        draftFilesProvider.overrideWithValue(FakeDraftFiles()),
+        notificationGatewayProvider.overrideWithValue(notifications),
+        deviceTimezoneProvider.overrideWith((ref) async => _zone),
+        reminderDeviceTimezoneProvider.overrideWith((ref) async => _zone),
+      ];
+      var c = await pumpOurneyApp(
         tester,
         onboarded: false,
-        overrides: [
-          ...dataOverrides(
-            DataEnvironment(
-              db: memoryDb(),
-              mediaRoot: Directory('${tempDir().path}/media'),
-              listenLifecycle: false,
-              autoSync: false,
-            ),
-          ),
-          cameraSessionFactoryProvider.overrideWithValue(() => camera),
-          photoCompressorProvider.overrideWithValue(_DiskCompressor(drafts)),
-          draftFilesProvider.overrideWithValue(FakeDraftFiles()),
-          notificationGatewayProvider.overrideWithValue(notifications),
-          deviceTimezoneProvider.overrideWith((ref) async => _zone),
-          reminderDeviceTimezoneProvider.overrideWith((ref) async => _zone),
-        ],
+        overrides: overrides,
       );
-      final router = c.read(routerProvider);
-      String path() => router.state.uri.path;
+      String path() => c.read(routerProvider).state.uri.path;
       Finder key(String k) => find.byKey(ValueKey(k));
 
       // Drift queries and file copies complete on the real event loop, so
@@ -165,6 +167,34 @@ void main() {
 
       await tap('capture-shutter');
       expect(path(), AppRoutes.checkin);
+      await tester.enterText(key('checkin-caption'), 'First training session');
+      await tap('checkin-close');
+      expect(key('capture-draft-cue'), findsOneWidget);
+      final retained = c.read(checkinDraftsProvider).photoFor(journeyId)!;
+      expect(File(retained.path).readAsBytesSync(), orderedEquals(_png));
+      expect(retained.path, isNot(raw.path));
+      raw.deleteSync(); // The OS can reclaim the original camera cache.
+      final prefs = c.read(sharedPreferencesProvider);
+      final values = {for (final k in prefs.keys) k: prefs.get(k)!};
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+      c = await pumpOurneyApp(
+        tester,
+        overrides: overrides,
+        initialPrefs: values,
+      );
+      c.read(routerProvider).go(AppRoutes.capture);
+      await waitFor(key('capture-draft-cue'));
+      await tap('capture-draft-cue');
+      expect(
+        tester.widget<TextField>(key('checkin-caption')).controller!.text,
+        'First training session',
+      );
+      final beforePost = await tester.runAsync(
+        () =>
+            c.read(checkInRepositoryProvider).watchForJourney(journeyId).first,
+      );
+      expect(beforePost, isEmpty);
       await tester.tap(key('checkin-post'));
       await waitFor(key('checkin-success'));
       expect(key('checkin-success'), findsOneWidget);
@@ -178,6 +208,8 @@ void main() {
             c.read(checkInRepositoryProvider).watchForJourney(journeyId).first,
       );
       expect(saved!.single.localDate, today);
+      expect(saved.single.caption, 'First training session');
+      expect(c.read(checkinDraftStorageProvider)!.read(journeyId), isNull);
       expect(File(saved.single.localPhotoFile!).existsSync(), isTrue);
 
       // Reminders were rescheduled after the check-in: the 21:00 alert now
@@ -194,6 +226,8 @@ void main() {
       // Journeys tab: the timeline shows the day as checked in.
       await tester.tap(find.text('Hành trình'));
       await settle();
+      await waitFor(key('journey-card-$journeyId'));
+      await tap('journey-card-$journeyId');
       expect(path(), AppRoutes.journey(journeyId));
       expect(key('journey-timeline'), findsOneWidget);
       final semantics = tester.ensureSemantics();
@@ -252,6 +286,7 @@ void main() {
       expect(path(), AppRoutes.share(journeyId));
       expect(key('share-card-screen'), findsOneWidget);
       expect(key('share-card-preview-story'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     },
   );
 }
