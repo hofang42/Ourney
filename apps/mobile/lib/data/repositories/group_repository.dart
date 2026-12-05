@@ -150,20 +150,21 @@ class DataGroupRepository implements GroupRepository {
   /// Cached active roster for [journeyId] in join order, used when offline so
   /// partner slots and cached history stay available without `group_today`.
   Stream<List<MemberToday>> watchCachedMembers(String journeyId) {
-    final query = _db.select(_db.memberships).join([
-      leftOuterJoin(
-        _db.profiles,
-        _db.profiles.id.equalsExp(_db.memberships.userId),
-      ),
-    ])
-      ..where(
-        _db.memberships.journeyId.equals(journeyId) &
-            _db.memberships.status.equals(MemberStatus.active.wireName),
-      )
-      ..orderBy([
-        OrderingTerm.asc(_db.memberships.joinedAt),
-        OrderingTerm.asc(_db.memberships.userId),
-      ]);
+    final query =
+        _db.select(_db.memberships).join([
+            leftOuterJoin(
+              _db.profiles,
+              _db.profiles.id.equalsExp(_db.memberships.userId),
+            ),
+          ])
+          ..where(
+            _db.memberships.journeyId.equals(journeyId) &
+                _db.memberships.status.equals(MemberStatus.active.wireName),
+          )
+          ..orderBy([
+            OrderingTerm.asc(_db.memberships.joinedAt),
+            OrderingTerm.asc(_db.memberships.userId),
+          ]);
     return query.watch().map(
       (rows) => [
         for (final row in rows)
@@ -188,7 +189,13 @@ class DataGroupRepository implements GroupRepository {
     final journey = await (_db.select(
       _db.journeys,
     )..where((t) => t.id.equals(journeyId))).getSingleOrNull();
-    final rows = await remote.rpc('group_today', {'journey': journeyId});
+    final rows = await remote
+        .rpc('group_today', {'journey': journeyId})
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () =>
+              throw const GroupException.of(OurneyErrorCode.offline),
+        );
     final list = (rows as List? ?? const []).cast<Map<dynamic, dynamic>>();
     final today = journey == null ? null : ctx.clock.today(journey.timezone);
     final me = ctx.userId;
@@ -209,34 +216,40 @@ class DataGroupRepository implements GroupRepository {
         final existingProfile = await (_db.select(
           _db.profiles,
         )..where((t) => t.id.equals(member.userId))).getSingleOrNull();
-        await _db.into(_db.profiles).insertOnConflictUpdate(
-          ProfilesCompanion(
-            id: Value(member.userId),
-            username: Value(
-              member.username ?? existingProfile?.username ?? '',
-            ),
-            displayName: Value(
-              member.displayName.isNotEmpty
-                  ? member.displayName
-                  : (existingProfile?.displayName ?? ''),
-            ),
-            avatarPath: Value(member.avatarPath ?? existingProfile?.avatarPath),
-            termsVersion: Value(existingProfile?.termsVersion ?? 0),
-            updatedAt: Value(existingProfile?.updatedAt),
-          ),
-        );
+        await _db
+            .into(_db.profiles)
+            .insertOnConflictUpdate(
+              ProfilesCompanion(
+                id: Value(member.userId),
+                username: Value(
+                  member.username ?? existingProfile?.username ?? '',
+                ),
+                displayName: Value(
+                  member.displayName.isNotEmpty
+                      ? member.displayName
+                      : (existingProfile?.displayName ?? ''),
+                ),
+                avatarPath: Value(
+                  member.avatarPath ?? existingProfile?.avatarPath,
+                ),
+                termsVersion: Value(existingProfile?.termsVersion ?? 0),
+                updatedAt: Value(existingProfile?.updatedAt),
+              ),
+            );
       }
       if (journey != null || member.userId != me) {
-        await _db.into(_db.memberships).insert(
-          MembershipsCompanion.insert(
-            journeyId: journeyId,
-            userId: member.userId,
-            role: member.role.wireName,
-            status: MemberStatus.active.wireName,
-            joinedAt: baseJoinedAt.add(Duration(microseconds: i)),
-          ),
-          mode: InsertMode.insertOrIgnore,
-        );
+        await _db
+            .into(_db.memberships)
+            .insert(
+              MembershipsCompanion.insert(
+                journeyId: journeyId,
+                userId: member.userId,
+                role: member.role.wireName,
+                status: MemberStatus.active.wireName,
+                joinedAt: baseJoinedAt.add(Duration(microseconds: i)),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
       }
       if (member.userId == me && today != null) {
         // Since 0014 a day can hold several photos: show the newest one, which

@@ -9,6 +9,7 @@ Future<GroupsHarness> _pump(
   WidgetTester tester, {
   bool owner = true,
   bool alone = false,
+  Set<String> blocked = const {},
   GroupSafetyHooks hooks = const GroupSafetyHooks(),
 }) {
   final g = groupJourney(ownerId: owner ? me : 'u2');
@@ -16,6 +17,7 @@ Future<GroupsHarness> _pump(
     tester,
     location: '/groups/g1',
     hooks: hooks,
+    safety: FakeSafetyRepository(blocked),
     journeys: FakeJourneyRepository(
       journeys: [g],
       memberships: {'g1': groupMembership(g)},
@@ -149,13 +151,35 @@ void main() {
       expect(h.location, '/groups');
     });
 
-    testWidgets('alone owner leaving is told the journey gets archived', (
+    testWidgets('a blocked peer is not disclosed in the leave confirmation', (
+      tester,
+    ) async {
+      final h = await _pump(tester, blocked: {'u2'});
+      expect(find.byKey(const ValueKey('group-member-u2')), findsNothing);
+      await _openMenu(tester);
+      await tester.tap(find.byKey(const ValueKey('group-action-leave')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('If an eligible member remains'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Ann'), findsNothing);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(h.groups.calls, isNot(contains('leave:g1')));
+    });
+
+    testWidgets('owner without visible peers hears both possible outcomes', (
       tester,
     ) async {
       await _pump(tester, alone: true);
       await _openMenu(tester);
       await tester.tap(find.byKey(const ValueKey('group-action-leave')));
       await tester.pumpAndSettle();
+      expect(
+        find.textContaining('If an eligible member remains'),
+        findsOneWidget,
+      );
       expect(find.textContaining('will be archived'), findsOneWidget);
     });
   });

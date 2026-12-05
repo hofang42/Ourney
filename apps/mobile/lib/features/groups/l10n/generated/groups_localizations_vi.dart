@@ -211,11 +211,11 @@ class GroupsL10nVi extends GroupsL10n {
 
   @override
   String get groups_leaveOwnerNote =>
-      'Bạn là chủ nhóm: quyền chủ nhóm sẽ chuyển cho người tham gia sớm nhất.';
+      'Nếu còn thành viên đủ điều kiện, người tham gia sớm nhất sẽ trở thành chủ nhóm. Nếu không, hành trình sẽ được lưu trữ.';
 
   @override
-  String get groups_leaveAloneNote =>
-      'Bạn là thành viên duy nhất: hành trình sẽ được lưu trữ.';
+  String get groups_wallRefreshError =>
+      'Chưa cập nhật được tường nhóm. Bạn đang xem ảnh đã tải lần trước.';
 
   @override
   String get groups_leftDone => 'Bạn đã rời nhóm.';
