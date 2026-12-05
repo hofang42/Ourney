@@ -252,6 +252,22 @@ class FeedbackL10nVi extends FeedbackL10n {
       'Những ý tưởng bạn gửi sẽ xuất hiện tại đây để bạn theo dõi tiến độ.';
 
   @override
+  String feedback_emptyMineCategoryTitle(String category) {
+    return 'Đề xuất của bạn trong mục $category';
+  }
+
+  @override
+  String get feedback_emptyMineCategoryBody =>
+      'Không có đề xuất nào để hiển thị trong mục này.';
+
+  @override
+  String get feedback_clearCategory => 'Bỏ lọc danh mục';
+
+  @override
+  String get feedback_emptyMineCached =>
+      'Không tìm thấy đề xuất phù hợp trong dữ liệu đã lưu trên thiết bị này.';
+
+  @override
   String get feedback_emptySearchTitle => 'không tìm thấy đề xuất trùng khớp.';
 
   @override

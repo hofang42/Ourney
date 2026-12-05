@@ -263,6 +263,22 @@ class FeedbackL10nEn extends FeedbackL10n {
       'Ideas you post will show up here so you can track their progress.';
 
   @override
+  String feedback_emptyMineCategoryTitle(String category) {
+    return 'Your ideas in $category';
+  }
+
+  @override
+  String get feedback_emptyMineCategoryBody =>
+      'No ideas to show in this category.';
+
+  @override
+  String get feedback_clearCategory => 'Clear category filter';
+
+  @override
+  String get feedback_emptyMineCached =>
+      'No matching ideas saved on this device.';
+
+  @override
   String get feedback_emptySearchTitle => 'no matching ideas.';
 
   @override

@@ -536,6 +536,30 @@ abstract class FeedbackL10n {
   /// **'Những ý tưởng bạn gửi sẽ xuất hiện tại đây để bạn theo dõi tiến độ.'**
   String get feedback_emptyMineBody;
 
+  /// Heading for My requests when the selected category has no matches.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất của bạn trong mục {category}'**
+  String feedback_emptyMineCategoryTitle(String category);
+
+  /// Empty category in My requests with no search text.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có đề xuất nào để hiển thị trong mục này.'**
+  String get feedback_emptyMineCategoryBody;
+
+  /// Action to remove only the category filter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ lọc danh mục'**
+  String get feedback_clearCategory;
+
+  /// Empty My requests result based only on locally saved ideas.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy đề xuất phù hợp trong dữ liệu đã lưu trên thiết bị này.'**
+  String get feedback_emptyMineCached;
+
   /// Empty state title when search has no matches.
   ///
   /// In vi, this message translates to:
