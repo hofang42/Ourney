@@ -320,6 +320,8 @@ class FakeGroupInviteRepository implements GroupInviteRepository {
   Completer<void>? previewGate;
   Object? previewError;
   Object? acceptError;
+  Object? declineError;
+  Completer<void>? pendingGate;
   List<GroupInvitation> invitations;
   String acceptResult = 'g1';
   final List<String> calls = [];
@@ -335,6 +337,7 @@ class FakeGroupInviteRepository implements GroupInviteRepository {
   @override
   Future<List<GroupInvitation>> pending() async {
     calls.add('pending');
+    if (pendingGate case final gate?) await gate.future;
     return invitations;
   }
 
@@ -357,6 +360,7 @@ class FakeGroupInviteRepository implements GroupInviteRepository {
   @override
   Future<void> decline(String invitationId) async {
     calls.add('decline:$invitationId');
+    if (declineError case final e?) throw e;
     invitations = [
       for (final i in invitations)
         if (i.id != invitationId) i,

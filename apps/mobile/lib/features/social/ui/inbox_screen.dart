@@ -38,6 +38,9 @@ class InboxScreen extends ConsumerStatefulWidget {
 class _InboxScreenState extends ConsumerState<InboxScreen> {
   InboxFilter _filter = InboxFilter.all;
   final Set<String> _busy = {};
+  // A resolved invitation can still be present in the previous feed snapshot
+  // while the refreshed list is loading.
+  final Set<String> _resolvedGroupInvites = {};
   final Set<String> _expanded = {};
   bool _hasPlayedInitialEntrance = false;
   final Set<String> _initialWaveIds = <String>{};
@@ -81,19 +84,39 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   );
 
   /// Accept joins the group and opens it (Figma "Tham gia"); skip declines.
-  void _respondGroupInvite(GroupInvitation inv, {required bool accept}) =>
-      _act('g:${inv.id}', () async {
+  Future<void> _respondGroupInvite(
+    GroupInvitation inv, {
+    required bool accept,
+  }) async {
+    final key = 'g:${inv.id}';
+    if (_busy.contains(key) || _resolvedGroupInvites.contains(inv.id)) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    await _act(key, () async {
+      String? journeyId;
+      try {
         if (accept) {
-          final journeyId = await acceptGroupInvitation(
-            ProviderScope.containerOf(context, listen: false),
-            inv.id,
-          );
-          if (mounted) context.go(GroupsPaths.today(journeyId));
+          journeyId = await acceptGroupInvitation(container, inv.id);
         } else {
-          await ref.read(groupInviteRepositoryProvider).decline(inv.id);
-          ref.invalidate(groupInvitationsProvider);
+          await container.read(groupInviteRepositoryProvider).decline(inv.id);
         }
-      });
+      } on OurneyException catch (error) {
+        if (error.error != OurneyErrorCode.notFound) rethrow;
+        if (mounted) {
+          showSocialSnack(
+            context,
+            SocialL10n.of(context).social_groupInviteUnavailable,
+          );
+        }
+      }
+      _resolvedGroupInvites.add(inv.id);
+      // A successful accept already refreshes the pending invitations.
+      if (journeyId == null) container.invalidate(groupInvitationsProvider);
+      container.invalidate(rawInboxCountsProvider);
+      if (mounted && journeyId != null) {
+        context.go(GroupsPaths.today(journeyId));
+      }
+    });
+  }
 
   Future<void> _declineAll(List<Friendship> requests) async {
     final l10n = SocialL10n.of(context);
@@ -280,12 +303,14 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         // A blocked requester arrives anonymised, so it needs no client check.
         if (s.status == ShareConsentStatus.pending) s,
     ];
-    // Group invitations are optional: a failing or unwired lookup shows none.
+    // Keep other cached invitations available if the refresh fails.
     final groupInvites = [
       for (final inv
-          in ref.watch(groupInvitationsProvider).asData?.value ??
+          in ref.watch(groupInvitationsProvider).value ??
               const <GroupInvitation>[])
-        if (!blocked.contains(inv.inviter.userId)) inv,
+        if (!_resolvedGroupInvites.contains(inv.id) &&
+            !blocked.contains(inv.inviter.userId))
+          inv,
     ];
     final conversations = [
       for (final c in convAsync.value ?? const <Conversation>[])

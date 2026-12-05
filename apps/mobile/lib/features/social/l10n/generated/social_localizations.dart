@@ -782,6 +782,12 @@ abstract class SocialL10n {
   /// **'Bỏ qua'**
   String get social_groupInviteSkip;
 
+  /// Activity feedback when the server confirms a group invitation is no longer pending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lời mời vào nhóm này không còn hiệu lực.'**
+  String get social_groupInviteUnavailable;
+
   /// Chat composer length counter near the limit.
   ///
   /// In vi, this message translates to:
