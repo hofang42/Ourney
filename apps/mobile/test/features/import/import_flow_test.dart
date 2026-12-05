@@ -742,7 +742,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Set date · 2'), findsOneWidget);
     await _tap(tester, 'import-bulk-date');
-    await tester.tap(_key('import-date-confirm'));
+    await _tap(tester, 'import-choose-bulk-date');
+    await _tap(tester, 'import-date-confirm');
+    await tester.tap(_key('import-apply-bulk-date'));
     await tester.pumpAndSettle();
     // b and c now share the sheet's default (their own first date).
     expect(find.textContaining('Set by you'), findsNWidgets(3));
@@ -752,6 +754,89 @@ void main() {
     await _tap(tester, 'import-save');
     expect(sharing.importedDraft!.firstDate, const LocalDate(2024, 2, 4));
   });
+
+  testWidgets(
+    'shift across New Year preserves times and undo restores metadata',
+    (tester) async {
+      await pumpSharing(
+        tester,
+        location: '/import',
+        size: const Size(460, 1300),
+        picker: FakeImportPicker([
+          fakePhoto(
+            'first.jpg',
+            taken: DateTime(2024, 12, 31, 9, 21),
+            offsetMinutes: 420,
+          ),
+          fakePhoto('second.jpg', name: 'IMG-20250102-WA0001.jpg'),
+        ]),
+      );
+      await _tap(tester, 'import-next');
+      DraftPhoto photo(int i) =>
+          tester.widget<ImportTimelineTile>(_key('import-row-$i')).photo;
+      final original = [photo(0).dateState, photo(1).dateState];
+      Future<void> selectBoth() async {
+        await _tap(tester, 'import-select-mode');
+        await _tap(tester, 'import-row-0');
+        await _tap(tester, 'import-row-1');
+        await _tap(tester, 'import-bulk-date');
+      }
+
+      await selectBoth();
+      await _tap(tester, 'import-shift-mode');
+      expect(find.text('Dec 31, 2024 → Jan 1, 2025'), findsOneWidget);
+      await tester.enterText(_key('import-shift-days'), '99999');
+      await tester.pumpAndSettle();
+      expect(_off(tester, 'import-apply-bulk-date'), isTrue);
+      await tester.enterText(_key('import-shift-days'), '-1');
+      await tester.pumpAndSettle();
+      expect(find.text('Dec 31, 2024 → Dec 30, 2024'), findsOneWidget);
+      await _tap(tester, 'import-cancel-bulk-date');
+      expect(photo(0).dateState, original[0]);
+      await _tap(tester, 'import-bulk-date');
+      await _tap(tester, 'import-shift-mode');
+      await _tap(tester, 'import-apply-bulk-date');
+      expect(photo(0).date, const LocalDate(2025, 1, 1));
+      expect(photo(1).date, const LocalDate(2025, 1, 3));
+      expect(photo(0).secondsOfDay, original[0].seconds);
+      expect(photo(0).offsetMinutes, 420);
+      await _tap(tester, 'import-undo-dates');
+      expect([photo(0).dateState, photo(1).dateState], original);
+      await selectBoth();
+      await _tap(tester, 'import-apply-bulk-date');
+      expect(photo(0).date, photo(1).date);
+      await _tap(tester, 'import-undo-dates');
+      expect([photo(0).dateState, photo(1).dateState], original);
+    },
+  );
+
+  testWidgets(
+    'an undated selection identifies the missing photo before a shift',
+    (tester) async {
+      await pumpSharing(
+        tester,
+        location: '/import',
+        size: const Size(460, 1300),
+        picker: FakeImportPicker([
+          fakePhoto('before.jpg', taken: DateTime(2025, 2, 28)),
+          fakePhoto('missing.jpg', modified: DateTime(1970)),
+        ]),
+      );
+      await _tap(tester, 'import-next');
+      await _tap(tester, 'import-select-mode');
+      await _tap(tester, 'import-row-0');
+      await _tap(tester, 'import-row-1');
+      await _tap(tester, 'import-bulk-date');
+      await _tap(tester, 'import-shift-mode');
+      expect(find.textContaining('missing.jpg'), findsOneWidget);
+      expect(_off(tester, 'import-apply-bulk-date'), isTrue);
+      await _tap(tester, 'import-assign-mode');
+      await _tap(tester, 'import-apply-bulk-date');
+      expect(_key('import-undated'), findsNothing);
+      await _tap(tester, 'import-undo-dates');
+      expect(_key('import-undated'), findsOneWidget);
+    },
+  );
 
   testWidgets('a photo can be removed from the timeline and undone (UX-22)', (
     tester,
@@ -1414,7 +1499,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_key('import-undated-all'));
       await tester.pumpAndSettle();
-      await tester.tap(_key('import-date-confirm'));
+      await tester.tap(_key('import-apply-bulk-date'));
       await tester.pumpAndSettle();
       await _tap(tester, 'import-to-details');
       expect(tester.takeException(), isNull, reason: 'details step');

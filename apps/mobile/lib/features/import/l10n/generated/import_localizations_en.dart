@@ -10,6 +10,60 @@ class ImportL10nEn extends ImportL10n {
   ImportL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get import_assignDate => 'Set the same date';
+
+  @override
+  String get import_shiftDates => 'Shift dates by days';
+
+  @override
+  String get import_shiftDaysLabel => 'Days to shift';
+
+  @override
+  String get import_shiftDaysHint =>
+      'Enter 1 for one day later or -1 for one day earlier.';
+
+  @override
+  String get import_shiftNonzero => 'Enter a whole number other than zero.';
+
+  @override
+  String import_shiftBounds(String first, String last) {
+    return 'The new dates must fall between $first and $last.';
+  }
+
+  @override
+  String import_shiftMissing(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Set a date for $count selected photos first, including $names.',
+      one: 'Set a date for $names first.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String import_applyDates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Apply to $count photos',
+      one: 'Apply to 1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String import_undoDates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Undo date changes for $count photos',
+      one: 'Undo date change for 1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get import_headerTitle => 'Retell a past journey';
 
   @override
