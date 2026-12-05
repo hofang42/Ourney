@@ -32,9 +32,13 @@ class CheckinDrafts extends ChangeNotifier {
 
   CapturedPhoto? photoFor(String journeyId) => _drafts[journeyId]?.photo;
 
-  CheckinDraft? take(String journeyId) {
-    final draft = _drafts.remove(journeyId);
-    if (draft != null) _notifyAfterLifecycle();
+  /// Only reopening the saved camera photo transfers its draft to the editor.
+  CheckinDraft? takeFor(CapturedPhoto photo) {
+    if (photo.fromLibrary || photoFor(photo.journeyId)?.path != photo.path) {
+      return null;
+    }
+    final draft = _drafts.remove(photo.journeyId);
+    _notifyAfterLifecycle();
     return draft;
   }
 
