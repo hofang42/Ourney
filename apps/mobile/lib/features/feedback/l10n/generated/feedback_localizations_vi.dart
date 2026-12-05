@@ -152,6 +152,19 @@ class FeedbackL10nVi extends FeedbackL10n {
   String get feedback_editSheetTitle => 'sửa đề xuất.';
 
   @override
+  String get feedback_draftChoice => 'Bạn có một bản nháp';
+
+  @override
+  String get feedback_draftReplaceNotice =>
+      'Nếu tạo đề xuất mới, bản nháp trên thiết bị này sẽ được thay thế.';
+
+  @override
+  String get feedback_resumeDraft => 'Tiếp tục bản nháp';
+
+  @override
+  String get feedback_newDraft => 'Tạo đề xuất mới';
+
+  @override
   String get feedback_createSheetSub =>
       'Đề xuất chỉ hiển thị với người dùng đã đăng nhập để cộng đồng cùng bình chọn.';
 

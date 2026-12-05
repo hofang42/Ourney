@@ -164,6 +164,19 @@ class FeedbackL10nEn extends FeedbackL10n {
   String get feedback_editSheetTitle => 'edit idea.';
 
   @override
+  String get feedback_draftChoice => 'You have a saved draft';
+
+  @override
+  String get feedback_draftReplaceNotice =>
+      'Starting a new idea replaces this draft on your device.';
+
+  @override
+  String get feedback_resumeDraft => 'Continue draft';
+
+  @override
+  String get feedback_newDraft => 'Start new idea';
+
+  @override
   String get feedback_createSheetSub =>
       'Ideas are visible to everyone signed in so the community can vote.';
 
