@@ -117,6 +117,7 @@ class FakeReminderJourneyRepository implements JourneyRepository {
   Stream<List<Journey>> watchArchived() => Stream.value(archived);
   final Map<String, Membership> memberships = {};
   final List<(String, JourneyUpdate)> updates = [];
+  Future<void>? updateDelay;
 
   @override
   Stream<List<Journey>> watchActive() =>
@@ -134,6 +135,7 @@ class FakeReminderJourneyRepository implements JourneyRepository {
   @override
   Future<Journey> update(String journeyId, JourneyUpdate update) async {
     updates.add((journeyId, update));
+    await updateDelay;
     final idx = journeys.indexWhere((j) => j.id == journeyId);
     if (idx < 0) throw const OurneyException(OurneyErrorCode.notFound);
     final old = journeys[idx];
@@ -201,6 +203,7 @@ Future<ReminderHarness> reminderHarness({
   bool failJourneys = false,
   bool unwiredJourneys = false,
   String? deviceTimezone = hcm,
+  Clock? clock,
 
   /// Null keeps the real provider (in-app language, then device).
   Locale? locale = const Locale('vi'),
@@ -229,7 +232,9 @@ Future<ReminderHarness> reminderHarness({
         reminderDeviceTimezoneProvider.overrideWith(
           (ref) async => deviceTimezone,
         ),
-      remindersClockProvider.overrideWithValue(Clock.fixed(reminderNow)),
+      remindersClockProvider.overrideWithValue(
+        clock ?? Clock.fixed(reminderNow),
+      ),
       if (locale != null) reminderLocaleProvider.overrideWithValue(locale),
       ...overrides,
     ],

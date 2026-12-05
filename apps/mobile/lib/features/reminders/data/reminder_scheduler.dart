@@ -60,11 +60,9 @@ class ReminderScheduler {
   final Ref _ref;
   Future<void> _last = Future.value();
 
-  /// Latest planned notifications after [reschedule], observed by
-  /// [ReminderLifecycleHook] to trigger [ReminderBannerHost] in the foreground.
-  final ValueNotifier<List<PlannedNotification>> lastPlanned = ValueNotifier(
-    const [],
-  );
+  // Publish the same schedule to the foreground banner and settings preview
+  // only after the gateway has finished replacing its pending requests.
+  final _lastSchedule = ValueNotifier<_ReminderSchedule?>(null);
 
   NotificationGateway get _gateway => _ref.read(notificationGatewayProvider);
   bool get _paused => _ref.read(appUpdateWorkPausedProvider);
@@ -81,12 +79,17 @@ class ReminderScheduler {
       final gateway = _gateway;
       await gateway.initialize();
       final deviceTz = await _ref.read(reminderDeviceTimezoneProvider.future);
-      final planned = await gateway.isPermissionGranted()
-          ? await buildPlan(deviceTimezone: deviceTz)
-          : const <PlannedNotification>[];
+      final schedule = await gateway.isPermissionGranted()
+          ? await _buildSchedule(deviceTz)
+          : _ReminderSchedule(deviceTz);
       if (_paused) return;
-      await _apply(gateway, planned, deviceTimezone: deviceTz);
-      lastPlanned.value = List.unmodifiable(planned);
+      if (await _apply(
+        gateway,
+        schedule.notifications,
+        deviceTimezone: deviceTz,
+      )) {
+        _lastSchedule.value = schedule;
+      }
     } on Object catch (e, st) {
       debugPrint('reminders: reschedule skipped: $e');
       if (kDebugMode && e is! UnimplementedError) {
@@ -95,12 +98,11 @@ class ReminderScheduler {
     }
   }
 
-  /// The notifications that should be pending right now.
-  Future<List<PlannedNotification>> buildPlan({String? deviceTimezone}) async {
+  Future<_ReminderSchedule> _buildSchedule(String deviceTimezone) async {
     // Signed out: nothing of the previous account may still fire (its cache
     // is being wiped).
     if (_ref.read(authStatusProvider) == AuthStatus.signedOut) {
-      return const [];
+      return _ReminderSchedule(deviceTimezone);
     }
     ensureTimeZonesLoaded();
     final settings = _ref.read(reminderSettingsProvider);
@@ -117,14 +119,26 @@ class ReminderScheduler {
       if (time == null && !streakAlerts) continue;
       inputs.add(await _inputFor(j, time));
     }
-    final String deviceTz =
-        deviceTimezone ??
-        await _ref.read(reminderDeviceTimezoneProvider.future);
-    return planReminders(
-      now: _ref.read(remindersClockProvider).now(),
-      deviceTimezone: deviceTz,
-      journeys: inputs,
-      streakAlerts: streakAlerts,
+    final now = _ref.read(remindersClockProvider).now();
+    final checkedInUntil = <String, DateTime>{};
+    for (final j in inputs) {
+      final today = localDateIn(j.timezone, now);
+      if (j.checkedInDates.contains(today)) {
+        checkedInUntil[j.journeyId] = streakDeadlineUtc(
+          journeyTimezone: j.timezone,
+          journeyDate: today,
+        );
+      }
+    }
+    return _ReminderSchedule(
+      deviceTimezone,
+      checkedInUntil: checkedInUntil,
+      notifications: planReminders(
+        now: now,
+        deviceTimezone: deviceTimezone,
+        journeys: inputs,
+        streakAlerts: streakAlerts,
+      ),
     );
   }
 
@@ -163,14 +177,14 @@ class ReminderScheduler {
     );
   }
 
-  Future<void> _apply(
+  Future<bool> _apply(
     NotificationGateway gateway,
     List<PlannedNotification> planned, {
     required String deviceTimezone,
   }) async {
     final l10n = lookupRemindersL10n(_ref.read(reminderLocaleProvider));
     for (var i = 0; i < planned.length && i < kMaxPendingNotifications; i++) {
-      if (_paused) return;
+      if (_paused) return false;
       final p = planned[i];
       final isAlert = p.kind == PlannedKind.streakAlert;
       final String body;
@@ -203,17 +217,67 @@ class ReminderScheduler {
     };
     final pending = await gateway.pendingIds();
     for (final id in pending.where(_isReminderId)) {
-      if (_paused) return;
+      if (_paused) return false;
       if (!used.contains(id)) await gateway.cancel(id);
     }
+    return true;
   }
+}
+
+class _ReminderSchedule {
+  const _ReminderSchedule(
+    this.deviceTimezone, {
+    this.notifications = const [],
+    this.checkedInUntil = const {},
+  });
+
+  final String deviceTimezone;
+  final List<PlannedNotification> notifications;
+  final Map<String, DateTime> checkedInUntil;
 }
 
 final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
   final scheduler = ReminderScheduler(ref);
-  ref.onDispose(scheduler.lastPlanned.dispose);
+  ref.onDispose(scheduler._lastSchedule.dispose);
   return scheduler;
 });
+
+typedef ReminderPreview = ({
+  PlannedNotification? next,
+  String deviceTimezone,
+  bool checkedInToday,
+});
+
+final nextReminderPreviewProvider = Provider.autoDispose
+    .family<ReminderPreview?, String>((ref, journeyId) {
+      final applied = ref.watch(reminderSchedulerProvider)._lastSchedule;
+      applied.addListener(ref.invalidateSelf);
+      ref.onDispose(() => applied.removeListener(ref.invalidateSelf));
+      final schedule = applied.value;
+      if (schedule == null) return null;
+
+      final now = ref.watch(remindersClockProvider).now();
+      final next = schedule.notifications
+          .where((n) => n.journeyId == journeyId && n.fireAt.isAfter(now))
+          .firstOrNull;
+      final midnight = schedule.checkedInUntil[journeyId];
+      final checkedIn = midnight != null && midnight.isAfter(now);
+      var refreshAt = next?.fireAt;
+      if (checkedIn && (refreshAt == null || midnight.isBefore(refreshAt))) {
+        refreshAt = midnight;
+      }
+      if (refreshAt != null) {
+        final timer = Timer(refreshAt.difference(now), ref.invalidateSelf);
+        ref.onCancel(timer.cancel);
+        ref.onResume(ref.invalidateSelf);
+        ref.onDispose(timer.cancel);
+      }
+      return (
+        next: next,
+        deviceTimezone: schedule.deviceTimezone,
+        checkedInToday: checkedIn,
+      );
+    });
 
 /// Rebuilds the reminder schedule. Call after a check-in is saved (the day
 /// is then skipped and the 21:00 alert moves to tomorrow), and whenever
@@ -243,7 +307,7 @@ class ReminderLifecycleHook extends ConsumerStatefulWidget {
 class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
     with WidgetsBindingObserver {
   Timer? _bannerTimer;
-  ValueNotifier<List<PlannedNotification>>? _plannedListenable;
+  late final ValueNotifier<_ReminderSchedule?> _plannedListenable;
   ({ReminderBannerData banner, LocalDate date, String journeyTimezone})?
   _shownStreak;
   bool _foreground = true;
@@ -252,8 +316,8 @@ class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _plannedListenable = ref.read(reminderSchedulerProvider).lastPlanned;
-    _plannedListenable!.addListener(_onPlanChanged);
+    _plannedListenable = ref.read(reminderSchedulerProvider)._lastSchedule;
+    _plannedListenable.addListener(_onPlanChanged);
     unawaited(_start());
   }
 
@@ -280,7 +344,9 @@ class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
     _bannerTimer?.cancel();
     _bannerTimer = null;
     if (!mounted || !_foreground) return;
-    final planned = _plannedListenable?.value ?? const <PlannedNotification>[];
+    final planned =
+        _plannedListenable.value?.notifications ??
+        const <PlannedNotification>[];
     if (planned.isEmpty) return;
     final now = ref.read(remindersClockProvider).now().toUtc();
     final cutoff = afterUtc != null && afterUtc.isAfter(now) ? afterUtc : now;
@@ -427,7 +493,7 @@ class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
   @override
   void dispose() {
     _bannerTimer?.cancel();
-    _plannedListenable?.removeListener(_onPlanChanged);
+    _plannedListenable.removeListener(_onPlanChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
