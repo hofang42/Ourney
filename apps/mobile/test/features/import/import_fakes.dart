@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:ourney/features/import/data/import_files.dart';
 import 'package:ourney/features/import/data/import_job.dart';
 import 'package:ourney/features/import/data/import_job_store.dart';
@@ -36,28 +37,31 @@ ImportPhoto fakePhoto(
 );
 
 class FakeImportPicker implements ImportPhotoPicker {
-  FakeImportPicker(this.photos, {this.lost = const [], this.fail = false});
+  FakeImportPicker(this.photos, {this.fail = false});
 
   /// What the next picks return (the same list each time).
   List<ImportPhoto> photos;
-  final List<ImportPhoto> lost;
   bool fail;
   int picks = 0;
   int? lastLimit;
 
   @override
-  Future<List<ImportPhoto>> pickPhotos({
-    int limit = importMaxPhotos,
-    void Function(int done, int total)? onProgress,
-  }) async {
+  Future<List<XFile>> pickFiles({required int limit}) async {
     picks++;
     lastLimit = limit;
     if (fail) throw StateError('picker boom');
-    return photos;
+    return [for (final p in photos) XFile(p.path)];
   }
 
   @override
-  Future<List<ImportPhoto>> recoverLost() async => lost;
+  Future<List<ImportPhoto>> describePhotos(
+    List<XFile> files, {
+    void Function(int done, int total)? onProgress,
+  }) async => [
+    for (final file in files)
+      photos.where((p) => p.path == file.path).firstOrNull ??
+          fakePhoto(file.path),
+  ];
 }
 
 /// In-memory [ImportJobStore] (shared across a test's "app restarts").

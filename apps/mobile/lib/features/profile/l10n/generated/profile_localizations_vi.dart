@@ -453,6 +453,18 @@ class ProfileL10nVi extends ProfileL10n {
   }
 
   @override
+  String profile_signOutPendingAtLeast(int count) {
+    return 'Còn ít nhất $count ảnh chưa gửi lên.';
+  }
+
+  @override
+  String get profile_signOutPendingUnknown =>
+      'Chưa kiểm tra được ảnh chưa gửi lên.';
+
+  @override
+  String get profile_signOutCheckAgain => 'Kiểm tra lại';
+
+  @override
   String get profile_settings_secAppearance => 'giao diện & ngôn ngữ';
 
   @override

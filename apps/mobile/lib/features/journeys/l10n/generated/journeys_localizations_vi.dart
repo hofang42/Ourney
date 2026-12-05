@@ -399,6 +399,15 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_startsToday => 'Bắt đầu hôm nay';
 
   @override
+  String get journeys_weekBrowse => 'Xem 7 ngày gần nhất';
+
+  @override
+  String get journeys_weekViewPhoto => 'Xem ảnh';
+
+  @override
+  String get journeys_weekBeforeJoin => 'Trước khi bạn tham gia';
+
+  @override
   String get journeys_lastSevenDays => 'Bảy ngày gần nhất';
 
   @override
@@ -1191,6 +1200,18 @@ class JourneysL10nVi extends JourneysL10n {
 
   @override
   String get journeys_edit_name => 'Tên';
+
+  @override
+  String get journeys_albumSetCover => 'Đặt làm ảnh bìa';
+
+  @override
+  String get journeys_albumCoverPreview => 'Bìa album trên máy này';
+
+  @override
+  String get journeys_albumCoverAuto => 'Dùng ảnh mới nhất';
+
+  @override
+  String get journeys_albumCoverSelected => 'Giữ ảnh bìa này';
 
   @override
   String get journeys_edit_cover => 'Bìa';

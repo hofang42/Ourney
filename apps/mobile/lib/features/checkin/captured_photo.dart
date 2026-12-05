@@ -6,6 +6,7 @@ class CapturedPhoto {
     required this.path,
     required this.capturedAt,
     this.fromLibrary = false,
+    this.libraryOwner,
     this.initialMetricValue,
   });
 
@@ -21,6 +22,9 @@ class CapturedPhoto {
   /// Picked from the photo library (FR-C3): labelled "from library" and
   /// stored as `CheckInDraft.fromLibrary`.
   final bool fromLibrary;
+
+  /// Account that opened the library, including the local-only account.
+  final String? libraryOwner;
 
   /// Optional metric value pre-selected on the camera HUD (e.g. Q2 slider).
   final double? initialMetricValue;

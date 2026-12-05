@@ -8,6 +8,7 @@ import 'package:ourney_core/ourney_core.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../app/gallery_recovery.dart';
 import '../../../app/providers.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/time_zones.dart';
@@ -75,10 +76,17 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   ImportFiles? _files;
   DraftFiles? _drafts;
   ImportJobStore? _store;
+  late final GallerySession _openedBy;
 
   @override
   void initState() {
     super.initState();
+    _openedBy = ref.read(galleryRecoveryProvider).session;
+    ref.listenManual(currentUserIdProvider, (previous, next) {
+      // An interrupted job has its own signed-out status and Sign in action.
+      if (next == null && _stage == _Stage.job) return;
+      if (previous != next && mounted) context.go(AppRoutes.journeys);
+    });
     final runner = ref.read(importJobRunnerProvider);
     runner.active.addListener(_onActive);
     _runner = runner;
@@ -179,14 +187,16 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
 
   // --- start -------------------------------------------------------------
 
-  /// A stored job (a kill, or failures kept on exit) comes back first; then
-  /// photos Android held for us; then the picker opens at once.
+  /// Resume the interrupted picker or stored job before opening a fresh picker.
   Future<void> _bootstrap() async {
     final localOnly = ref.read(appConfigProvider).localOnly;
+    final recovery = ref.read(galleryRecoveryProvider);
+    final session = recovery.session;
+    await recovery.ready;
+    if (!mounted || session != recovery.session) return;
+    final selection = recovery.take(forImport: true);
     try {
-      final store = ref.read(importJobStoreProvider);
-      final me =
-          ref.read(currentUserIdProvider) ?? (localOnly ? 'local' : null);
+      final me = session.owner;
       if (me != null) {
         final lastType = ref
             .read(sharedPreferencesProvider)
@@ -197,7 +207,13 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           _layout = importLayoutsFor(_typeId).first;
         }
       }
-      for (final job in await store.unfinished()) {
+      // A recovered selection starts its own editable import. Existing jobs
+      // keep their stored files and are resumed by the usual job runner.
+      final jobs = selection == null
+          ? await ref.read(importJobStoreProvider).unfinished()
+          : const <ImportJob>[];
+      for (final job in jobs) {
+        if (!mounted || session != recovery.session) return;
         // Another account's leftover, a finished job, or one whose photos all
         // failed before a journey existed: nothing to show.
         final foreign = job.ownerId != me;
@@ -226,22 +242,29 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     } on Object catch (e) {
       debugPrint('import: cannot read stored jobs: $e');
     }
+    if (!mounted || session != recovery.session) return;
     if (localOnly) {
       if (mounted) setState(() => _loading = false);
       return;
     }
     List<ImportPhoto> lost = const [];
     try {
-      lost = await ref.read(importPhotoPickerProvider).recoverLost();
+      if (selection != null) {
+        lost = await ref
+            .read(importPhotoPickerProvider)
+            .describePhotos(selection.files);
+      }
     } on Object catch (e) {
-      debugPrint('import: recoverLost failed: $e');
+      debugPrint('import: reading recovered photos failed: $e');
     }
-    if (!mounted) return;
+    if (!mounted || session != recovery.session) return;
     setState(() {
       if (lost.isNotEmpty) _add(lost);
       _loading = false;
     });
-    if (_photos.isEmpty) await _pick();
+    if (selection == null && recovery.pending == null && _photos.isEmpty) {
+      await _pick();
+    }
   }
 
   AddPhotosResult _add(List<ImportPhoto> picked) => addPickedPhotos(
@@ -262,18 +285,24 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       return;
     }
     setState(() => _picking = true);
+    final recovery = ref.read(galleryRecoveryProvider);
+    final session = recovery.session;
+    final picker = ref.read(importPhotoPickerProvider);
     try {
-      final picked = await ref
-          .read(importPhotoPickerProvider)
-          .pickPhotos(
-            limit: remaining,
-            onProgress: (done, total) {
-              if (mounted) {
-                setState(() => _readingDates = (done: done, total: total));
-              }
-            },
-          );
-      if (!mounted) return;
+      final files = await recovery.pick(
+        GalleryPurpose.importAlbum,
+        () async => mounted ? picker.pickFiles(limit: remaining) : null,
+      );
+      if (!mounted || session != recovery.session || files == null) return;
+      final picked = await picker.describePhotos(
+        files,
+        onProgress: (done, total) {
+          if (mounted && session == recovery.session) {
+            setState(() => _readingDates = (done: done, total: total));
+          }
+        },
+      );
+      if (!mounted || session != recovery.session) return;
       late AddPhotosResult result;
       setState(() => result = _add(picked));
       if (result.overLimit > 0) {
@@ -381,7 +410,12 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     setState(() => _titleTouched = true);
     // A second tap while the first is still storing the job would make a
     // second job (and a second journey).
-    if (!_canSave || _running || _saving) return;
+    if (!_canSave ||
+        _running ||
+        _saving ||
+        ref.read(galleryRecoveryProvider).session != _openedBy) {
+      return;
+    }
     setState(() => _saving = true);
     try {
       final owner =
@@ -390,7 +424,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       if (owner == null) throw const OurneyException(OurneyErrorCode.unknown);
       final prefs = ref.read(sharedPreferencesProvider);
       final tz = await _timezone();
-      if (!mounted) return;
+      if (!mounted || ref.read(galleryRecoveryProvider).session != _openedBy) {
+        return;
+      }
       final type = importTypes.firstWhere((t) => t.id == _typeId);
       final job = buildImportJob(
         id: _reuseJobId ?? const Uuid().v4(),

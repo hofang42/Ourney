@@ -277,3 +277,26 @@ test('language control retains its visible labels and names its destination', as
     await page.getByRole('button', { name: /VI.*EN.*Vietnamese/ }).waitFor();
   }
 });
+
+test(`${engine} previews a journal day before downloading`, async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const context = await landingContext(browser, { viewport: { width: 360, height: 800 }, isMobile: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/136.0.0.0 Mobile Safari/537.36' });
+  const page = await context.newPage();
+  for (const [lang, label] of [['vi', 'Xem thử một ngày'], ['en', 'Preview a day']]) {
+    await page.goto(site + '/?lang=' + lang);
+    const preview = page.getByRole('link', {name: label});
+    const bounds = await preview.boundingBox();
+    assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 800);
+    await preview.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.activeElement.id === 'sample-day');
+    assert.ok(await page.locator('#sample-day').locator('..').locator('img[alt]').isVisible());
+    const back = page.locator('#sample-return');
+    assert.equal(await back.getAttribute('href'), '#hero-android-dl');
+    await back.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.activeElement.id === 'hero-android-dl');
+  }
+});

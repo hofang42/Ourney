@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,10 +19,11 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   final l10n = ProfileL10n.of(context);
   // Read before any await: the screen may be gone once the sheet closes.
   final auth = ref.read(authRepositoryProvider);
-  final pending = await _pendingUploads(ref);
+  var pending = await _pendingUploads(ref);
   if (!context.mounted) return;
   final errorText = AppLocalizations.of(context).common_errorGeneric;
   var busy = false;
+  var checking = false;
   var failed = false;
   await showUiSheet<bool>(
     context: context,
@@ -30,6 +33,13 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
     builder: (context) => StatefulBuilder(
       builder: (context, setSheet) {
         final ui = context.ui;
+        final warning = switch (pending) {
+          (complete: true, known: 0) => null,
+          (complete: true, known: final n) => l10n.profile_signOutPending(n),
+          (complete: false, known: 0) => l10n.profile_signOutPendingUnknown,
+          (complete: false, known: final n) =>
+            l10n.profile_signOutPendingAtLeast(n),
+        };
         return Column(
           key: const ValueKey('profile-signout-dialog'),
           mainAxisSize: MainAxisSize.min,
@@ -47,16 +57,19 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
               l10n.profile_signOutMessage,
               style: UiText.muted(color: ui.inkMuted, size: 14),
             ),
-            if (pending > 0) ...[
+            if (warning != null) ...[
               const SizedBox(height: UiSpace.sm),
-              Text(
-                l10n.profile_signOutPending(pending),
-                key: const ValueKey('profile-signout-pending'),
-                style: UiText.body(
-                  size: 14,
-                  weight: FontWeight.w700,
-                  height: 1.4,
-                  color: ui.danger,
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  warning,
+                  key: const ValueKey('profile-signout-pending'),
+                  style: UiText.body(
+                    size: 14,
+                    weight: FontWeight.w700,
+                    height: 1.4,
+                    color: ui.danger,
+                  ),
                 ),
               ),
             ],
@@ -84,6 +97,24 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
               label: AppLocalizations.of(context).common_cancel,
               onPressed: busy ? null : () => Navigator.of(context).pop(false),
             ),
+            if (!pending.complete) ...[
+              const SizedBox(height: UiSpace.sm),
+              UiButton.secondary(
+                label: l10n.profile_signOutCheckAgain,
+                loading: checking,
+                onPressed: busy || checking
+                    ? null
+                    : () async {
+                        setSheet(() => checking = true);
+                        final updated = await _pendingUploads(ref);
+                        if (!context.mounted) return;
+                        setSheet(() {
+                          pending = updated;
+                          checking = false;
+                        });
+                      },
+              ),
+            ],
           ],
         );
       },
@@ -92,24 +123,34 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   if (failed && context.mounted) showUiToast(context, errorText);
 }
 
-/// Check-ins still waiting to upload; 0 when unknown (never blocks the sheet).
-Future<int> _pendingUploads(WidgetRef ref) async {
+Future<({int known, bool complete})> _pendingUploads(WidgetRef ref) async {
+  final (live, dead) = await (
+    _readCount(() => ref.read(checkInRepositoryProvider).watchPendingUploads()),
+    _readCount(
+      () => ref.read(deadUploadsProvider)?.watch().map((items) => items.length),
+    ),
+  ).wait;
+  return (
+    known: (live ?? 0) + (dead ?? 0),
+    complete: live != null && dead != null,
+  );
+}
+
+/// A missing, failed, or timed-out queue contributes an unknown count.
+Future<int?> _readCount(Stream<int>? Function() watch) async {
+  StreamIterator<int>? counts;
   try {
-    final live = await ref
-        .read(checkInRepositoryProvider)
-        .watchPendingUploads()
-        .first
-        .timeout(const Duration(seconds: 1));
-    // Uploads the outbox gave up on are lost by the wipe too.
-    final dead =
-        await ref
-            .read(deadUploadsProvider)
-            ?.watch()
-            .first
-            .timeout(const Duration(seconds: 1)) ??
-        const [];
-    return live + dead.length;
+    final stream = watch();
+    if (stream == null) return null;
+    counts = StreamIterator(stream);
+    final hasCount = await counts.moveNext().timeout(
+      const Duration(seconds: 1),
+    );
+    return hasCount ? counts.current : null;
   } on Object {
-    return 0;
+    return null;
+  } finally {
+    // Release the watch even if no count arrived before the sheet's deadline.
+    counts?.cancel().ignore();
   }
 }

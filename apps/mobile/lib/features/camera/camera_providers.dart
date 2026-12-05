@@ -13,8 +13,11 @@ Duration? _noRetry(int _, Object _) => null;
 /// Active journeys for the journey chip row (FR-C1). A journey whose last
 /// day is over in ITS time zone takes no photo (B-B7); the clock re-filters at
 /// midnight without resubscribing to the database.
-final captureJourneysProvider = StreamProvider.autoDispose<List<Journey>>(
-  (ref) => mapWithNow(
+final captureJourneysProvider = StreamProvider.autoDispose<List<Journey>>((
+  ref,
+) {
+  ref.watch(currentUserIdProvider);
+  return mapWithNow(
     ref,
     ref.watch(journeyRepositoryProvider).watchActive(),
     (all, now) => [
@@ -23,9 +26,8 @@ final captureJourneysProvider = StreamProvider.autoDispose<List<Journey>>(
             !j.isPastEndOn(journeyLocalDate(j.timezone, now)))
           j,
     ],
-  ),
-  retry: _noRetry,
-);
+  );
+}, retry: _noRetry);
 
 /// Shared-preferences keys owned by the camera feature.
 abstract final class CameraPrefs {

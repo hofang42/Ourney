@@ -55,6 +55,10 @@ const EN = {
   "hero_cta_secondary": "see 6 layouts",
   "hero_cta_android": "Download Android APK",
   "hero_cta_ios": "Join the iOS waitlist",
+  "sample_open": "Preview a day",
+  "sample_day": "Vy’s journal · Saturday, 5 December",
+  "sample_return": "Back to Android download",
+  "sample_return_ios": "Back to the iOS waitlist",
   "hero_apk_note": "Android already has a beta APK to download. If you use an iPhone, you can join the iOS waitlist.",
   "hero_scroll_aria": "Scroll down to explore 6 layouts",
   "dock_cta_aria": "Download Android APK or join the iOS beta waitlist",
@@ -270,7 +274,7 @@ const EN = {
 };
 
 
-const RUNTIME_KEYS = new Set(["nudge_sent", "title", "meta_desc", "og_title", "og_image", "og_image_alt", "og_url", "og_locale", "og_locale_alt", "nav_cta", "nav_cta_android", "nav_cta_ios", "ticket_title", "ticket_title_android", "ticket_title_ios", "ticket_sub", "ticket_sub_android", "ticket_sub_ios", "hero_apk_note", "dock_cta_aria", "dock_cta_aria_android", "dock_cta_aria_ios", "dock_cta_text", "dock_cta_text_android", "dock_cta_text_ios", "dock_cta_btn", "dock_cta_btn_android", "dock_cta_btn_ios", "beta_eyebrow", "beta_eyebrow_android", "beta_eyebrow_ios", "beta_ios_lead", "beta_ios_lead_android", "beta_ios_lead_ios", "form_err", "form_plat_err", "form_ok", "form_ok_ios", "form_ok_android", "form_ok_both", "form_sending", "form_fail", "form_rate", "footer_beta", "footer_beta_android", "footer_beta_ios", "hero_cycle_0", "hero_cycle_1", "hero_cycle_2", "rx_clap", "rx_heart", "rx_laugh", "rx_flex", "nav_lang_aria", "__journeys"]);
+const RUNTIME_KEYS = new Set(["sample_open", "sample_day", "sample_return", "sample_return_ios", "nudge_sent", "title", "meta_desc", "og_title", "og_image", "og_image_alt", "og_url", "og_locale", "og_locale_alt", "nav_cta", "nav_cta_android", "nav_cta_ios", "ticket_title", "ticket_title_android", "ticket_title_ios", "ticket_sub", "ticket_sub_android", "ticket_sub_ios", "hero_apk_note", "dock_cta_aria", "dock_cta_aria_android", "dock_cta_aria_ios", "dock_cta_text", "dock_cta_text_android", "dock_cta_text_ios", "dock_cta_btn", "dock_cta_btn_android", "dock_cta_btn_ios", "beta_eyebrow", "beta_eyebrow_android", "beta_eyebrow_ios", "beta_ios_lead", "beta_ios_lead_android", "beta_ios_lead_ios", "form_err", "form_plat_err", "form_ok", "form_ok_ios", "form_ok_android", "form_ok_both", "form_sending", "form_fail", "form_rate", "footer_beta", "footer_beta_android", "footer_beta_ios", "hero_cycle_0", "hero_cycle_1", "hero_cycle_2", "rx_clap", "rx_heart", "rx_laugh", "rx_flex", "nav_lang_aria", "__journeys"]);
 const RUNTIME_COPY = JSON.stringify(Object.fromEntries(Object.entries(EN).filter(([key]) => RUNTIME_KEYS.has(key))));
 
 export async function onRequestGet(context) {

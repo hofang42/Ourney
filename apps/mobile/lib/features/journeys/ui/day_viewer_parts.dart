@@ -20,6 +20,7 @@ class DayViewerHeader extends StatelessWidget {
     required this.checkIn,
     required this.now,
     required this.onBack,
+    this.trailing,
     super.key,
   });
   final Journey? journey;
@@ -27,6 +28,7 @@ class DayViewerHeader extends StatelessWidget {
   final CheckIn? checkIn;
   final DateTime now;
   final VoidCallback onBack;
+  final Widget? trailing;
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
@@ -95,6 +97,7 @@ class DayViewerHeader extends StatelessWidget {
                 ),
               ),
             ],
+            ?trailing,
           ],
         ),
         if (dateText.isNotEmpty)

@@ -758,6 +758,24 @@ abstract class JourneysL10n {
   /// **'Bắt đầu hôm nay'**
   String get journeys_startsToday;
 
+  /// No description provided for @journeys_weekBrowse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem 7 ngày gần nhất'**
+  String get journeys_weekBrowse;
+
+  /// No description provided for @journeys_weekViewPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem ảnh'**
+  String get journeys_weekViewPhoto;
+
+  /// No description provided for @journeys_weekBeforeJoin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trước khi bạn tham gia'**
+  String get journeys_weekBeforeJoin;
+
   /// Semantics label of the 7-day strip.
   ///
   /// In vi, this message translates to:
@@ -2191,6 +2209,30 @@ abstract class JourneysL10n {
   /// In vi, this message translates to:
   /// **'Tên'**
   String get journeys_edit_name;
+
+  /// No description provided for @journeys_albumSetCover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt làm ảnh bìa'**
+  String get journeys_albumSetCover;
+
+  /// No description provided for @journeys_albumCoverPreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bìa album trên máy này'**
+  String get journeys_albumCoverPreview;
+
+  /// No description provided for @journeys_albumCoverAuto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng ảnh mới nhất'**
+  String get journeys_albumCoverAuto;
+
+  /// No description provided for @journeys_albumCoverSelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ ảnh bìa này'**
+  String get journeys_albumCoverSelected;
 
   /// No description provided for @journeys_edit_cover.
   ///

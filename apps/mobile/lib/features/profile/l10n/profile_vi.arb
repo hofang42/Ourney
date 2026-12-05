@@ -465,6 +465,23 @@
       }
     }
   },
+  "profile_signOutPendingAtLeast": "Còn ít nhất {count} ảnh chưa gửi lên.",
+  "@profile_signOutPendingAtLeast": {
+    "description": "Lower bound when only part of the upload queue could be checked.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profile_signOutPendingUnknown": "Chưa kiểm tra được ảnh chưa gửi lên.",
+  "@profile_signOutPendingUnknown": {
+    "description": "The upload check was incomplete and found no known pending photos."
+  },
+  "profile_signOutCheckAgain": "Kiểm tra lại",
+  "@profile_signOutCheckAgain": {
+    "description": "Recheck upload counts without signing out."
+  },
   "profile_settings_secAppearance": "giao diện & ngôn ngữ",
   "@profile_settings_secAppearance": {
     "description": "Settings group: theme, language, haptics."

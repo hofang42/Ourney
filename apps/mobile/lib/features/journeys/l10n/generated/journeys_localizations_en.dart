@@ -401,6 +401,15 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_startsToday => 'Starts today';
 
   @override
+  String get journeys_weekBrowse => 'View last seven days';
+
+  @override
+  String get journeys_weekViewPhoto => 'View photo';
+
+  @override
+  String get journeys_weekBeforeJoin => 'Before you joined';
+
+  @override
   String get journeys_lastSevenDays => 'Last seven days';
 
   @override
@@ -1206,6 +1215,18 @@ class JourneysL10nEn extends JourneysL10n {
 
   @override
   String get journeys_edit_name => 'Name';
+
+  @override
+  String get journeys_albumSetCover => 'Set as album cover';
+
+  @override
+  String get journeys_albumCoverPreview => 'Album cover on this device';
+
+  @override
+  String get journeys_albumCoverAuto => 'Use latest photo';
+
+  @override
+  String get journeys_albumCoverSelected => 'Keep this cover';
 
   @override
   String get journeys_edit_cover => 'Cover';
