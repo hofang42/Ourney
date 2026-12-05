@@ -282,6 +282,9 @@ const Map<String, List<_Prim>> _drawings = {
     _Prim.path('M3 7v14h14'),
     _Prim.path('m8 14 3-3 3 3 2-2 3 3'),
   ],
+  'compare-photos': [
+    _Prim.path('M2 5h9v14H2ZM14 5h8v14h-8ZM3 16l3-4 4 5m5-2 2-3 4 5'),
+  ],
   'image-off': [
     _Prim.path('M3 5h18v14H3Z'),
     _Prim.circle(8, 9, 1.5),

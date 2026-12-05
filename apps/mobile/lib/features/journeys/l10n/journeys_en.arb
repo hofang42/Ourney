@@ -1,4 +1,12 @@
 {
+  "journeys_comparePhotos": "Compare photos",
+  "journeys_comparePickFirst": "Choose a photo",
+  "journeys_comparePickSecond": "Choose another photo",
+  "journeys_compareMonth": "Change month",
+  "journeys_compareReplace": "Replace photo",
+  "journeys_compareNeedTwo": "You need two visible photos in this journey to compare.",
+  "journeys_compareOrdinal": "Photo {index} of {count}",
+  "@journeys_compareOrdinal": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
   "@@locale": "en",
   "journeys_title": "Journeys",
   "journeys_activeSection": "Active",

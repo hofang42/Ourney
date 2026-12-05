@@ -10,6 +10,30 @@ class JourneysL10nVi extends JourneysL10n {
   JourneysL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get journeys_comparePhotos => 'So sánh ảnh';
+
+  @override
+  String get journeys_comparePickFirst => 'Chọn một ảnh';
+
+  @override
+  String get journeys_comparePickSecond => 'Chọn ảnh thứ hai';
+
+  @override
+  String get journeys_compareMonth => 'Đổi tháng';
+
+  @override
+  String get journeys_compareReplace => 'Đổi ảnh';
+
+  @override
+  String get journeys_compareNeedTwo =>
+      'Bạn cần hai ảnh có thể xem trong hành trình để so sánh.';
+
+  @override
+  String journeys_compareOrdinal(int index, int count) {
+    return 'Ảnh $index trong số $count';
+  }
+
+  @override
   String get journeys_title => 'Hành trình';
 
   @override

@@ -98,6 +98,48 @@ abstract class JourneysL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @journeys_comparePhotos.
+  ///
+  /// In vi, this message translates to:
+  /// **'So sánh ảnh'**
+  String get journeys_comparePhotos;
+
+  /// No description provided for @journeys_comparePickFirst.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một ảnh'**
+  String get journeys_comparePickFirst;
+
+  /// No description provided for @journeys_comparePickSecond.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh thứ hai'**
+  String get journeys_comparePickSecond;
+
+  /// No description provided for @journeys_compareMonth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tháng'**
+  String get journeys_compareMonth;
+
+  /// No description provided for @journeys_compareReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi ảnh'**
+  String get journeys_compareReplace;
+
+  /// No description provided for @journeys_compareNeedTwo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn cần hai ảnh có thể xem trong hành trình để so sánh.'**
+  String get journeys_compareNeedTwo;
+
+  /// No description provided for @journeys_compareOrdinal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {index} trong số {count}'**
+  String journeys_compareOrdinal(int index, int count);
+
   /// Title of the journeys feature's main screen.
   ///
   /// In vi, this message translates to:
