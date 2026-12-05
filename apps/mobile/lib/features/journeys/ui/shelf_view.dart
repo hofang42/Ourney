@@ -8,6 +8,7 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
+import '../../../data/group_daily_checkins_provider.dart' show compareCheckIns;
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../../reminders/data/reminder_scheduler.dart';
@@ -15,7 +16,6 @@ import '../data/journeys_providers.dart';
 import '../domain/journey_progress.dart';
 import '../domain/journey_time.dart';
 import '../l10n/generated/journeys_localizations.dart';
-import 'journey_actions.dart';
 import 'journey_errors.dart';
 import 'journey_photo.dart';
 import 'journey_style.dart';
@@ -122,18 +122,23 @@ class _ArchivedRow extends ConsumerWidget {
           Expanded(
             child: UiPressable(
               key: ValueKey('open-archived-${journey.id}'),
-              semanticLabel: JourneysL10n.of(context).journeys_openAlbum(journey.title),
+              semanticLabel: JourneysL10n.of(context)
+                  .journeys_openAlbum(journey.title),
               excludeChildSemantics: true,
               onPressed: () => context.push(AppRoutes.journey(journey.id)),
-              child: Row(children: [
-                Expanded(child: Text(
-                  journey.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: UiText.body(size: 15, height: 1.35, color: ui.ink),
-                )),
-                const OurneyIcon(name: 'chevron-right', size: 16, flat: true),
-              ]),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      journey.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: UiText.body(size: 15, height: 1.35, color: ui.ink),
+                    ),
+                  ),
+                  const OurneyIcon(name: 'chevron-right', size: 16, flat: true),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: UiSpace.sm),
@@ -228,7 +233,33 @@ class _AlbumCard extends ConsumerWidget {
         : null;
     final style = styleOfJourney(journey);
     final pal = JourneyPalette.of(context, style);
-    final latest = progress == null ? null : latestCheckIn(progress);
+    final member = ref.watch(myMembershipProvider(journey.id)).asData?.value;
+    final viewer =
+        ref.watch(currentUserIdProvider) ??
+        (ref.watch(appConfigProvider).localOnly ? member?.userId : null);
+    final canSeePhotos = member?.isActive == true && member?.userId == viewer;
+    final coverId = canSeePhotos && viewer != null
+        ? ref.watch(
+            shelfCoverIdProvider((memberId: viewer, journeyId: journey.id)),
+          )
+        : null;
+    final candidates = canSeePhotos && !checkIns.hasError
+        ? (checkIns.value ?? const <CheckIn>[]).where(
+            (c) =>
+                c.journeyId == journey.id &&
+                c.userId == viewer &&
+                !c.moderated &&
+                (c.photoPath.isNotEmpty || c.localPhotoFile != null),
+          )
+        : const <CheckIn>[];
+    CheckIn? cover;
+    for (final photo in candidates) {
+      if (photo.id == coverId && member?.role == MemberRole.owner) {
+        cover = photo;
+        break;
+      }
+      if (cover == null || compareCheckIns(cover, photo) < 0) cover = photo;
+    }
     final month = DateFormat.yMMM(locale);
     final start = month.format(displayDate(journey.startDate));
     final end = journey.endDate == null
@@ -264,8 +295,8 @@ class _AlbumCard extends ConsumerWidget {
               children: [
                 ClipRRect(
                   borderRadius: _albumRadius,
-                  child: latest != null
-                      ? JourneyPhoto(checkIn: latest, cacheWidth: 400)
+                  child: cover != null
+                      ? JourneyPhoto(checkIn: cover, cacheWidth: 400)
                       : ColoredBox(
                           color: pal.paper,
                           child: Center(

@@ -577,6 +577,10 @@
   "journeys_edit_title": "update journey.",
   "journeys_edit_save": "Save",
   "journeys_edit_name": "Name",
+  "journeys_albumSetCover": "Set as album cover",
+  "journeys_albumCoverPreview": "Album cover on this device",
+  "journeys_albumCoverAuto": "Use latest photo",
+  "journeys_albumCoverSelected": "Keep this cover",
   "journeys_edit_cover": "Cover",
   "journeys_edit_coverOption": "Cover {n}",
   "@journeys_edit_coverOption": {

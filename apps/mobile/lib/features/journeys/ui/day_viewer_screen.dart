@@ -19,6 +19,7 @@ import '../../groups/ui/reaction_bar.dart';
 import '../data/journeys_providers.dart';
 import '../domain/day_neighbors.dart';
 import '../l10n/generated/journeys_localizations.dart';
+import 'album_cover_action.dart';
 import 'day_photo_fullscreen.dart';
 import 'day_viewer_parts.dart';
 import 'edit_checkin_caption_sheet.dart';
@@ -744,6 +745,17 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
           date: date,
           checkIn: checkIn,
           now: ref.watch(journeysNowProvider),
+          trailing:
+              checkIn != null &&
+                  membership != null &&
+                  membership.isActive &&
+                  membership.role == MemberRole.owner &&
+                  !checkIn.moderated &&
+                  membership.userId == checkIn.userId &&
+                  (me == membership.userId ||
+                      (me == null && ref.watch(appConfigProvider).localOnly))
+              ? AlbumCoverAction(photo: checkIn)
+              : null,
           onBack: _close,
         ),
         if (paired && slots.isNotEmpty)

@@ -1202,6 +1202,18 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_edit_name => 'Tên';
 
   @override
+  String get journeys_albumSetCover => 'Đặt làm ảnh bìa';
+
+  @override
+  String get journeys_albumCoverPreview => 'Bìa album trên máy này';
+
+  @override
+  String get journeys_albumCoverAuto => 'Dùng ảnh mới nhất';
+
+  @override
+  String get journeys_albumCoverSelected => 'Giữ ảnh bìa này';
+
+  @override
   String get journeys_edit_cover => 'Bìa';
 
   @override

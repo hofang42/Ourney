@@ -1048,6 +1048,10 @@
   "journeys_edit_title": "cập nhật hành trình.",
   "journeys_edit_save": "Lưu",
   "journeys_edit_name": "Tên",
+  "journeys_albumSetCover": "Đặt làm ảnh bìa",
+  "journeys_albumCoverPreview": "Bìa album trên máy này",
+  "journeys_albumCoverAuto": "Dùng ảnh mới nhất",
+  "journeys_albumCoverSelected": "Giữ ảnh bìa này",
   "journeys_edit_cover": "Bìa",
   "journeys_edit_coverOption": "Bìa {n}",
   "@journeys_edit_coverOption": {
