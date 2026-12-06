@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ourney_core/ourney_core.dart';
@@ -329,6 +330,18 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
             final field = focus.context;
             if (field != null && field.mounted && focus.hasFocus) {
               unawaited(Scrollable.ensureVisible(field, alignment: 0.4));
+              // The focus change can swallow the inline live-region update.
+              // Announce the first invalid field after focus has settled.
+              final l10n = JourneysL10n.of(field);
+              unawaited(
+                SemanticsService.sendAnnouncement(
+                  View.of(field),
+                  focus == _habitFocus
+                      ? l10n.journeys_dna_habit_required
+                      : l10n.journeys_dna_reason_required,
+                  Directionality.of(field),
+                ),
+              );
             }
           });
         }
