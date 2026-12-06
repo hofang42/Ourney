@@ -1,5 +1,9 @@
 {
   "@@locale": "vi",
+  "onboarding_inviteTitle": "Bạn được mời vào một hành trình",
+  "onboarding_inviteBody": "Bạn có thể xem lời mời rồi quyết định có tham gia hay không. Các câu hỏi ban đầu có thể để sau.",
+  "onboarding_inviteContinue": "Tiếp tục tham gia",
+  "onboarding_leaveInvite": "Tiếp tục mà không dùng lời mời",
   "onboarding_title": "Chào mừng đến Ourney",
   "@onboarding_title": {
     "description": "Feature title / app welcome (used in tests and accessibility)."

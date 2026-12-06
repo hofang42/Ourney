@@ -1,5 +1,7 @@
 {
   "@@locale": "en",
+  "auth_inviteContext": "Sign in to review your invitation and choose whether to join the journey.",
+  "auth_leaveInvite": "Continue without the invitation",
   "auth_codeTitle": "enter the code.",
   "auth_otpHelperEmail": "No email? Check Spam or Promotions.",
   "auth_title": "get into ourney.",

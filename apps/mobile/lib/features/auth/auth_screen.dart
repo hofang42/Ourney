@@ -8,10 +8,8 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/app_routes.dart';
 import '../../app/providers.dart';
-import '../../app/redirect.dart' show safeFrom;
 import '../../ui/ui.dart';
 import '../onboarding/onboarding_providers.dart';
-import '../profile/routes.dart' show profileSetupPath;
 import '../safety/data/safety_providers.dart';
 import '../safety/safety_paths.dart';
 import 'auth_errors.dart';
@@ -27,13 +25,12 @@ import 'phone_format.dart';
 ///
 /// Everything goes through `AuthRepository`. On success the repository's
 /// `watchUserId()` emits and the router leaves `/auth` by itself. If
-/// `ProfileRepository.watchMe()` then yields null (first sign-in), this screen
-/// sends the user to `/profile/setup?from=<target>`.
+/// `ProfileRepository.watchMe()` then yields null, the router carries the
+/// current destination through profile setup.
 class AuthScreen extends ConsumerStatefulWidget {
-  const AuthScreen({this.from, super.key});
+  const AuthScreen({this.invited = false, super.key});
 
-  /// Sanitized `?from=` target to continue to after sign-in.
-  final String? from;
+  final bool invited;
 
   /// Seconds before "resend code" is enabled again.
   static const resendCooldown = 60;
@@ -257,11 +254,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     if (!_formValid) return;
     final auth = ref.read(authRepositoryProvider);
     final prefs = ref.read(sharedPreferencesProvider);
-    final router = GoRouter.of(context);
     final profiles = _profiles();
     final quiz = ref.read(onboardingQuizProvider.notifier);
     final eula = ref.read(eulaAcceptedProvider.notifier);
-    final from = widget.from;
     setState(() => _busy = true);
     var step = AuthStep.sendOtp;
     try {
@@ -289,12 +284,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
             );
           }
           await _finishSignIn(
-            router,
             auth,
             profiles,
             quiz,
             eula,
-            from,
             recordInitialTerms: true,
           );
           return;
@@ -359,13 +352,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
     // Capture everything before awaiting: the router may replace this screen
     // as soon as the user id is emitted.
-    final router = GoRouter.of(context);
     final auth = ref.read(authRepositoryProvider);
     final prefs = ref.read(sharedPreferencesProvider);
     final profiles = _profiles();
     final quiz = ref.read(onboardingQuizProvider.notifier);
     final eula = ref.read(eulaAcceptedProvider.notifier);
-    final from = widget.from;
 
     setState(() => _busy = true);
     var step = AuthStep.verifyOtp;
@@ -419,12 +410,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     final recordInitialTerms = _flow != _Flow.reset;
     if (mounted) setState(() => _success = true);
     await _finishSignIn(
-      router,
       auth,
       profiles,
       quiz,
       eula,
-      from,
       recordInitialTerms: recordInitialTerms,
     );
   }
@@ -438,18 +427,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   }
 
   Future<void> _finishSignIn(
-    GoRouter router,
     AuthRepository auth,
     ProfileRepository? profiles,
     OnboardingQuizNotifier quiz,
-    EulaAccepted eula,
-    String? from, {
+    EulaAccepted eula, {
     required bool recordInitialTerms,
   }) async {
     unawaited(UiHaptics.success());
+    final userId = auth.currentUserId;
+    if (userId == null) return;
     final result = profiles == null
         ? (profile: null, loaded: true)
         : await _loadProfile(profiles);
+    if (auth.currentUserId != userId) return;
     final needsSetup =
         profiles != null && (!result.loaded || result.profile == null);
     if (!needsSetup) {
@@ -483,25 +473,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
         }
       } else {
         eula.deferInitialClickwrap(auth.currentUserId);
-      }
-    }
-    if (needsSetup) {
-      final safeTarget = from == null
-          ? null
-          : safeFrom(
-              Uri(
-                path: AppRoutes.auth,
-                queryParameters: {AppRoutes.fromParam: from},
-              ),
-            );
-      final targetUri = Uri(
-        path: profileSetupPath,
-        queryParameters: safeTarget == null
-            ? null
-            : {AppRoutes.fromParam: safeTarget},
-      ).toString();
-      if (router.state.uri.toString() != targetUri) {
-        router.go(targetUri);
       }
     }
     if (mounted) setState(() => _busy = false);
@@ -634,6 +605,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
               ),
             ),
           SizedBox(height: codeStep || _subForm ? 12 : 10),
+          if (widget.invited) ...[
+            Text(l10n.auth_inviteContext, style: UiText.body(color: ui.ink)),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: UiTextAction(
+                label: l10n.auth_leaveInvite,
+                onPressed: _busy
+                    ? null
+                    : () {
+                        ref.invalidate(inviteQuizDeferralProvider);
+                        context.go(AppRoutes.capture);
+                      },
+              ),
+            ),
+          ],
           UiDirectionalSwitcher(
             step: stepKey,
             direction: _flowDirection,

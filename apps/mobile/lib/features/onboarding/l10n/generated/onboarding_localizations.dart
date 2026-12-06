@@ -98,6 +98,30 @@ abstract class OnboardingL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @onboarding_inviteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn được mời vào một hành trình'**
+  String get onboarding_inviteTitle;
+
+  /// No description provided for @onboarding_inviteBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có thể xem lời mời rồi quyết định có tham gia hay không. Các câu hỏi ban đầu có thể để sau.'**
+  String get onboarding_inviteBody;
+
+  /// No description provided for @onboarding_inviteContinue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục tham gia'**
+  String get onboarding_inviteContinue;
+
+  /// No description provided for @onboarding_leaveInvite.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục mà không dùng lời mời'**
+  String get onboarding_leaveInvite;
+
   /// Feature title / app welcome (used in tests and accessibility).
   ///
   /// In vi, this message translates to:

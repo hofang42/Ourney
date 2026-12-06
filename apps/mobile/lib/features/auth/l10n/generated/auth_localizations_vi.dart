@@ -10,6 +10,13 @@ class AuthL10nVi extends AuthL10n {
   AuthL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get auth_inviteContext =>
+      'Đăng nhập để xem lời mời và quyết định có tham gia hành trình hay không.';
+
+  @override
+  String get auth_leaveInvite => 'Tiếp tục mà không dùng lời mời';
+
+  @override
   String get auth_codeTitle => 'nhập mã.';
 
   @override

@@ -8,6 +8,19 @@ import 'package:ourney_core/ourney_core.dart';
 import '../../app/providers.dart';
 import '../profile/profile_providers.dart';
 
+/// The quiz is still due on the next ordinary launch. Keep only the choice
+/// to defer in memory; the invite destination lives on the route.
+class InviteQuizDeferral extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void defer() => state = true;
+}
+
+final inviteQuizDeferralProvider = NotifierProvider<InviteQuizDeferral, bool>(
+  InviteQuizDeferral.new,
+);
+
 /// The onboarding quiz answers (FR-A3 v2).
 ///
 /// Stored locally in shared preferences (works signed out / local-only) and,

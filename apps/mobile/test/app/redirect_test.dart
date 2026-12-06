@@ -373,6 +373,28 @@ void main() {
   });
 
   group('safeFrom', () {
+    test('only a local join destination with a valid code gets invite copy', () {
+      for (final from in [
+        null,
+        '',
+        '/join',
+        '/join/SHORT',
+        '/join/__invalid__',
+        '/join/ABCD1234/extra',
+        '/join/AB%2F12345',
+        '/join/%FF',
+        '/join/ABCD1234/',
+        '/auth?from=/join/ABCD1234',
+        '/journeys?from=/join/ABCD1234',
+        '/f/ABCD1234',
+        '//host/join/ABCD1234',
+        'https://ourney.tech/j/ABCD1234',
+      ]) {
+        expect(isJourneyInvite(from), isFalse, reason: from);
+      }
+      expect(isJourneyInvite('/join/abcd1234?source=pair'), isTrue);
+    });
+
     Uri u(String from) =>
         Uri(path: '/auth', queryParameters: {AppRoutes.fromParam: from});
 
