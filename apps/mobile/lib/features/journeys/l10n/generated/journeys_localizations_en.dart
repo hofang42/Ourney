@@ -47,6 +47,14 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_pinRemove => 'Remove pin';
 
   @override
+  String get journeys_pinRemoveTitle => 'Remove this pin?';
+
+  @override
+  String journeys_pinRemoveMessage(String label) {
+    return 'The label “$label” and its pinned location will be removed from this photo.';
+  }
+
+  @override
   String journeys_pinPosition(int x, int y) {
     return '$x% from the left, $y% from the top';
   }

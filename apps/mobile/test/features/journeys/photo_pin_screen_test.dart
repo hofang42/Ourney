@@ -131,6 +131,12 @@ void main() {
       await tap('Save');
       expect(store.pin?.label, 'New label');
       await tap('Remove pin');
+      expect(store.pin?.label, 'New label');
+      expect(find.text('Remove this pin?'), findsOneWidget);
+      await tap('Cancel');
+      expect(find.text('New label'), findsOneWidget);
+      await tap('Remove pin');
+      await tap('Remove pin');
       expect(store.pin, isNull);
       await tap('Pin a photo detail');
       await t.enterText(find.byType(TextField), 'Private note');

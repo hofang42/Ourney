@@ -163,6 +163,22 @@ class _EditorState extends ConsumerState<_Editor> {
     }
   }
 
+  Future<void> _confirmRemove(PhotoPinRow pin) async {
+    final l = JourneysL10n.of(context);
+    final confirmed = await showUiConfirmSheet(
+      context: context,
+      title: l.journeys_pinRemoveTitle,
+      message: l.journeys_pinRemoveMessage(pin.label),
+      confirmLabel: l.journeys_pinRemove,
+      cancelLabel: AppLocalizations.of(context).common_cancel,
+      destructive: true,
+      confirmKey: const ValueKey('confirm-remove-photo-pin'),
+    );
+    if (confirmed && mounted && widget.pin == pin) {
+      await _write(remove: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = JourneysL10n.of(context);
@@ -314,7 +330,7 @@ class _EditorState extends ConsumerState<_Editor> {
           if (pin != null)
             UiButton.ghost(
               label: l.journeys_pinRemove,
-              onPressed: _saving ? null : () => _write(remove: true),
+              onPressed: _saving ? null : () => _confirmRemove(pin),
             ),
         ],
         if (_failed) Text(app.common_errorGeneric),

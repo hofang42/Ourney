@@ -47,6 +47,14 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_pinRemove => 'Bỏ ghim';
 
   @override
+  String get journeys_pinRemoveTitle => 'Bỏ ghim này?';
+
+  @override
+  String journeys_pinRemoveMessage(String label) {
+    return 'Tên “$label” và vị trí ghim sẽ bị xóa khỏi ảnh.';
+  }
+
+  @override
   String journeys_pinPosition(int x, int y) {
     return '$x% từ trái, $y% từ trên';
   }
