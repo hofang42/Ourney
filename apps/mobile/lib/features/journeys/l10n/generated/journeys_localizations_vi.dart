@@ -10,6 +10,18 @@ class JourneysL10nVi extends JourneysL10n {
   JourneysL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get journeys_firstWeek => 'Tuần đầu qua ảnh';
+
+  @override
+  String get journeys_firstWeekPreview => 'Xem trước riêng tư';
+
+  @override
+  String get journeys_firstWeekSkip => 'Bỏ qua';
+
+  @override
+  String get journeys_firstWeekSave => 'Lưu vào thư viện ảnh';
+
+  @override
   String get journeys_photoPin => 'Ghim chi tiết ảnh';
 
   @override

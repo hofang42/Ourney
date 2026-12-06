@@ -21,6 +21,7 @@ import '../../profile/settings_providers.dart' show hideWeightOnShareProvider;
 import '../../profile/share_privacy_sync.dart';
 import '../../reminders/data/reminder_scheduler.dart';
 import '../../share_card/domain/share_card_content.dart' show isWeightMetric;
+import '../data/first_week_recap.dart';
 import '../data/journeys_providers.dart';
 import '../data/long_timeline_state.dart';
 import '../domain/journey_progress.dart';
@@ -31,6 +32,7 @@ import '../l10n/generated/journeys_localizations.dart';
 import 'couple_rename_sheet.dart';
 import 'day_ticker.dart';
 import 'dead_uploads_banner.dart';
+import 'first_week_recap.dart';
 import 'home/journey_home_header.dart';
 import 'home/journey_home_intro.dart';
 import 'home/journey_home_sections.dart';
@@ -43,6 +45,7 @@ import 'widgets/photo_days_sliver.dart';
 import 'widgets/timeline_archive.dart';
 
 enum _Action {
+  firstWeek,
   milestones,
   edit,
   wrapped,
@@ -231,7 +234,9 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
           false;
     }
 
+    final recap = ref.watch(firstWeekRecapProvider(journeyId));
     final actions = [
+      if (recap != null) _Action.firstWeek,
       if (membership?.isActive ?? false) _Action.milestones,
       if (perms.isOwner && perms.isActive) _Action.edit,
       if (!perms.isActive) _Action.wrapped,
@@ -302,6 +307,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
                     UiMenuItem(
                       key: ValueKey('journey-action-${a.name}'),
                       glyph: switch (a) {
+                        _Action.firstWeek => 'lock',
                         _Action.milestones => 'flag',
                         _Action.edit => 'pencil',
                         _Action.wrapped => 'trophy',
@@ -314,6 +320,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
                       },
                       destructive: a == _Action.delete,
                       label: switch (a) {
+                        _Action.firstWeek => l10n.journeys_firstWeek,
                         _Action.milestones => l10n.journeys_namedMilestones,
                         _Action.edit => l10n.journeys_edit_menu,
                         _Action.wrapped => l10n.journeys_wrapped_menu,
@@ -366,6 +373,8 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
               ),
             if (progress != null) SizedBox(height: bigText ? 10 : UiSpace.lg),
             DeadUploadsBanner(journeyId: journey.id),
+            if (recap != null)
+              FirstWeekInvitation(journey: journey, memberId: recap.memberId),
             if (!photoLog)
               UiEyebrow(_dateRange(context, journey).toUpperCase()),
             if (!photoLog) const SizedBox(height: 4),
@@ -981,6 +990,11 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
     // Ended, archived and deleted journeys lose their reminders (FR-G1).
     final reminders = ref.read(reminderSchedulerProvider);
     switch (action) {
+      case _Action.firstWeek:
+        final recap = ref.read(firstWeekRecapProvider(journey.id));
+        if (recap != null) {
+          await showFirstWeekRecap(context, journey, recap.memberId);
+        }
       case _Action.milestones:
         unawaited(router.push(JourneysPaths.milestones(journey.id)));
       case _Action.edit:
