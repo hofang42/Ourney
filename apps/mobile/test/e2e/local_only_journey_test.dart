@@ -51,7 +51,7 @@ class _DiskCompressor implements PhotoCompressor {
 }
 
 void main() {
-  testWidgets(
+  testOurneyFlow(
     'local-only: first journey, check-in, private photo pin and share card',
     (tester) async {
       tester.view.devicePixelRatio = 1;
@@ -325,7 +325,6 @@ void main() {
       );
       await waitFor(thumbnail);
       expect(thumbnail, findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
     },
   );
 }

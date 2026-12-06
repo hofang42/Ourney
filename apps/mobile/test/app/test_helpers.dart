@@ -89,6 +89,18 @@ Future<ProviderContainer> pumpOurneyApp(
   return container;
 }
 
+/// Unmounts the real app while the widget test clock is still running, even
+/// when a journey assertion fails. Provider and locale teardown happen later.
+void testOurneyFlow(String description, WidgetTesterCallback scenario) {
+  testWidgets(description, (tester) async {
+    try {
+      await scenario(tester);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+}
+
 /// Allows the 2.7-second first-launch splash while bounding continuous animations.
 Future<void> pumpAppFrames(WidgetTester tester) async {
   for (var frame = 0; frame < 50; frame++) {

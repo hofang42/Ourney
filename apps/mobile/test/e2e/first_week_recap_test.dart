@@ -37,7 +37,7 @@ class _Gallery implements ShareCardSaver {
 }
 
 void main() {
-  testWidgets('Journeys → private preview, save, skip, restart and reopen', (
+  testOurneyFlow('Journeys → private preview, save, skip, restart and reopen', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
