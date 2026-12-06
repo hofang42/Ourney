@@ -264,6 +264,10 @@
   "@checkin_extraMinutesLabel": {
     "description": "Post screen per-skin input."
   },
+  "checkin_workoutMinutesLabel": "Hôm nay bạn tập bao lâu?",
+  "@checkin_workoutMinutesLabel": {
+    "description": "Duration prompt for a workout logged in minutes."
+  },
   "checkin_extraMinutesValue": "{minutes} phút",
   "@checkin_extraMinutesValue": {
     "placeholders": {

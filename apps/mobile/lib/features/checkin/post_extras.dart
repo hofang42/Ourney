@@ -170,6 +170,7 @@ class PostExtrasSection extends StatelessWidget {
     required this.partnerName,
     this.ritual,
     this.isRunning = true,
+    this.minutesLabel,
     this.destination,
     this.recentPlaces = const [],
     super.key,
@@ -187,6 +188,7 @@ class PostExtrasSection extends StatelessWidget {
 
   /// False when a workout journey is non-running (gym, pilates, yoga, etc.).
   final bool isRunning;
+  final String? minutesLabel;
   final String? destination;
   final List<String> recentPlaces;
 
@@ -197,7 +199,8 @@ class PostExtrasSection extends StatelessWidget {
       builder: (context, _) {
         final child = switch (skin) {
           PersonaSkinId.quietTransformer => _MoodPicker(controller),
-          PersonaSkinId.accountabilitySquad => _MinutesPicker(controller),
+          PersonaSkinId.accountabilitySquad =>
+            _MinutesPicker(controller, label: minutesLabel),
           PersonaSkinId.memoryCollectors => _PlaceField(
             controller.place,
             destination: destination,
@@ -210,7 +213,9 @@ class PostExtrasSection extends StatelessWidget {
             ritual: ritual,
           ),
           PersonaSkinId.aestheticFlexer =>
-            isRunning ? _FlexerInputs(controller) : _MinutesPicker(controller),
+            isRunning
+                ? _FlexerInputs(controller)
+                : _MinutesPicker(controller, label: minutesLabel),
           PersonaSkinId.minimalistHabit => null,
         };
         if (child == null) return const SizedBox.shrink();
@@ -287,7 +292,9 @@ class _MoodPicker extends StatelessWidget {
 }
 
 class _MinutesPicker extends StatelessWidget {
-  const _MinutesPicker(this.c);
+  const _MinutesPicker(this.c, {this.label});
+
+  final String? label;
 
   final PostExtrasController c;
 
@@ -300,7 +307,7 @@ class _MinutesPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          l10n.checkin_extraMinutesLabel,
+          label ?? l10n.checkin_extraMinutesLabel,
           style: UiText.fieldLabel(color: ui.inkMuted),
         ),
         const SizedBox(height: UiSpace.sm),

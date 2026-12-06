@@ -662,6 +662,12 @@ abstract class CheckinL10n {
   /// **'Hôm nay học bao lâu?'**
   String get checkin_extraMinutesLabel;
 
+  /// Duration prompt for a workout logged in minutes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay bạn tập bao lâu?'**
+  String get checkin_workoutMinutesLabel;
+
   /// No description provided for @checkin_extraMinutesValue.
   ///
   /// In vi, this message translates to:

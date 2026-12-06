@@ -336,6 +336,9 @@ class CheckinL10nVi extends CheckinL10n {
   String get checkin_extraMinutesLabel => 'Hôm nay học bao lâu?';
 
   @override
+  String get checkin_workoutMinutesLabel => 'Hôm nay bạn tập bao lâu?';
+
+  @override
   String checkin_extraMinutesValue(int minutes) {
     return '$minutes phút';
   }
