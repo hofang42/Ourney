@@ -442,6 +442,11 @@ class SocialL10nEn extends SocialL10n {
   }
 
   @override
+  String social_joinedGroup(String group) {
+    return 'You joined $group.';
+  }
+
+  @override
   String get social_groupInviteJoin => 'Join';
 
   @override

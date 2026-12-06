@@ -179,7 +179,9 @@ class LocalNotificationGateway implements NotificationGateway {
   @override
   Future<void> openSettings() async {
     await initialize();
-    await _plugin.openAppNotificationSettings();
+    if (await _plugin.openAppNotificationSettings() != true) {
+      throw StateError('Could not open notification settings');
+    }
   }
 
   @override

@@ -321,6 +321,7 @@ Future<bool> confirmSharingAction(
   required String message,
   required String confirmLabel,
   String? title,
+  Widget? preview,
   bool destructive = false,
 }) async {
   final app = AppLocalizations.of(context);
@@ -336,6 +337,16 @@ Future<bool> confirmSharingAction(
             const SizedBox(height: UiSpace.sm),
           ],
           Text(message, style: UiText.muted(color: ui.inkMuted)),
+          if (preview != null) ...[
+            const SizedBox(height: UiSpace.sm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(UiRadius.thumb),
+                child: SizedBox.square(dimension: 72, child: preview),
+              ),
+            ),
+          ],
           const SizedBox(height: UiSpace.xl),
           UiButton(
             key: const ValueKey('sharing-confirm'),

@@ -278,6 +278,12 @@ abstract class OnboardingL10n {
   /// **'Ourney sẽ dùng phong cách Hai đứa mình'**
   String get onboarding_coupleStyleHint;
 
+  /// No description provided for @onboarding_noReminder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đặt giờ nhắc'**
+  String get onboarding_noReminder;
+
   /// Reminder option.
   ///
   /// In vi, this message translates to:

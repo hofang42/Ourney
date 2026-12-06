@@ -15,7 +15,69 @@ Finder byKey(String key) => find.byKey(ValueKey(key));
 String previewText(WidgetTester tester, [String id = 'j1']) =>
     tester.widget<Text>(byKey('reminders-preview-$id')).data!;
 
+class _FailedFirstRequest extends FakeNotificationGateway {
+  bool fail = true;
+
+  @override
+  Future<void> openSettings() async => throw StateError('Settings unavailable');
+
+  @override
+  Future<bool> requestPermission() async {
+    if (fail) {
+      fail = false;
+      throw StateError('OS prompt unavailable');
+    }
+    return super.requestPermission();
+  }
+}
+
 void main() {
+  testWidgets('a failed OS request leaves the saved time available to retry', (
+    tester,
+  ) async {
+    final h = await reminderHarness(
+      journeys: [reminderJourney().copyWithReminder('07:00')],
+      gateway: _FailedFirstRequest(),
+    );
+    addTearDown(h.container.dispose);
+    await tester.pumpWidget(remindersApp(h));
+    await tester.pumpAndSettle();
+    final enable = byKey('reminders-enable-j1');
+    for (var attempt = 0; attempt < 2; attempt++) {
+      await tester.ensureVisible(enable);
+      await tester.tap(enable);
+      await tester.pumpAndSettle();
+      await tester.tap(byKey('reminders-permission-continue'));
+      await tester.pumpAndSettle();
+      if (attempt == 0) {
+        expect(byKey('ui-toast'), findsOneWidget);
+        expect(byKey('reminders-open-settings'), findsNothing);
+        expect(h.gateway.scheduled, isEmpty);
+      }
+    }
+    expect(previewText(tester), contains('07:00'));
+    expect(h.gateway.scheduled.values.first.fireAt, DateTime.utc(2026, 10, 17));
+  });
+
+  testWidgets('a failed Settings launch keeps the action and saved reminder', (
+    tester,
+  ) async {
+    final h = await reminderHarness(
+      journeys: [reminderJourney().copyWithReminder('07:00')],
+      prefs: {ReminderPrefs.permissionAsked: true},
+      gateway: _FailedFirstRequest(),
+    );
+    addTearDown(h.container.dispose);
+    await tester.pumpWidget(remindersApp(h));
+    await tester.pumpAndSettle();
+    await tester.tap(byKey('reminders-open-settings'));
+    await tester.pumpAndSettle();
+    expect(byKey('ui-toast'), findsOneWidget);
+    expect(byKey('reminders-open-settings'), findsOneWidget);
+    expect(byKey('reminders-time-j1'), findsOneWidget);
+    expect(h.gateway.requests, 0);
+  });
+
   testWidgets('toggle row reads the localized toggle label', (tester) async {
     final handle = tester.ensureSemantics();
     final h = await reminderHarness();
@@ -101,6 +163,20 @@ void main() {
     await tester.tap(byKey('reminders-open-settings'));
     await tester.pumpAndSettle();
     expect(h.gateway.settingsOpened, 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    h.gateway.granted = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(byKey('reminders-denied'), findsNothing);
+    expect(h.gateway.scheduled, isNotEmpty);
+    expect(previewText(tester), contains('20:00'));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    h.gateway.granted = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(byKey('reminders-open-settings'), findsOneWidget);
+    expect(h.gateway.scheduled, isEmpty);
+    expect(h.gateway.requests, 1);
   });
 
   testWidgets('already asked and denied: no second prompt, banner shown', (

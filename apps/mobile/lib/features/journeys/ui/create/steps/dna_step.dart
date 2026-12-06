@@ -22,6 +22,9 @@ class CreateDnaStep extends StatelessWidget {
     required this.nameRightController,
     required this.habitController,
     required this.reasonController,
+    required this.habitFocus,
+    required this.reasonFocus,
+    required this.showHabitErrors,
     required this.onSetDna,
     required this.onHideWeightChanged,
     required this.onAdvanceDna,
@@ -44,6 +47,9 @@ class CreateDnaStep extends StatelessWidget {
   final TextEditingController nameRightController;
   final TextEditingController habitController;
   final TextEditingController reasonController;
+  final FocusNode habitFocus;
+  final FocusNode reasonFocus;
+  final bool showHabitErrors;
   final void Function(String key, Object value) onSetDna;
   final ValueChanged<bool> onHideWeightChanged;
   final VoidCallback onAdvanceDna;
@@ -127,6 +133,10 @@ class CreateDnaStep extends StatelessWidget {
             label: l10n.journeys_dna_habit_label,
             hint: l10n.journeys_dna_habit_hint,
             controller: habitController,
+            focusNode: habitFocus,
+            error: showHabitErrors && habitController.text.trim().isEmpty
+                ? l10n.journeys_dna_habit_required
+                : null,
             inputFormatters: [LengthLimitingTextInputFormatter(dnaHabitMax)],
             helper: '${habitController.text.length}/$dnaHabitMax',
             onChanged: (v) => onSetDna('habit', v),
@@ -137,6 +147,10 @@ class CreateDnaStep extends StatelessWidget {
             label: l10n.journeys_dna_reason_label,
             hint: l10n.journeys_dna_reason_hint,
             controller: reasonController,
+            focusNode: reasonFocus,
+            error: showHabitErrors && reasonController.text.trim().isEmpty
+                ? l10n.journeys_dna_reason_required
+                : null,
             inputFormatters: [LengthLimitingTextInputFormatter(dnaReasonMax)],
             helper: '${reasonController.text.length}/$dnaReasonMax',
             onChanged: (v) => onSetDna('reason', v),

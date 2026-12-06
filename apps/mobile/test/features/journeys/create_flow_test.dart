@@ -261,6 +261,56 @@ void _reminderAndIconGroup() {
 }
 
 void main() {
+  for (final missing in ['', '   ']) {
+    testWidgets(
+      'custom habit reveals required reason with keyboard open (length ${missing.length})',
+      (tester) async {
+        await pumpJourneys(
+          tester,
+          location: AppRoutes.journeyNew,
+          extraOverrides: [
+            notificationGatewayProvider.overrideWithValue(
+              FakeNotificationGateway(),
+            ),
+            reminderDeviceTimezoneProvider.overrideWith((ref) async => testTz),
+          ],
+        );
+        tester.view.physicalSize = const Size(390, 720);
+        await tester.pumpAndSettle();
+        await _chooseType(tester, 'template-custom');
+        await tester.enterText(_key('dna-habit'), 'Đọc 10 trang');
+        if (missing.isNotEmpty) {
+          await tester.enterText(_key('dna-reason'), missing);
+        }
+        await tester.showKeyboard(_key('dna-habit'));
+        tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+        await tester.pumpAndSettle();
+        await tester.tap(_key('create-next'));
+        await tester.pumpAndSettle();
+        expect(find.text('vì sao (bắt buộc)'), findsOneWidget);
+        const message = 'Nhập lý do để tiếp tục';
+        expect(find.text(message).hitTestable(), findsOneWidget);
+        expect(
+          tester.getSemantics(find.text(message)),
+          matchesSemantics(label: message, isLiveRegion: true),
+        );
+        expect(
+          tester.widget<TextField>(_key('dna-reason')).focusNode!.hasFocus,
+          isTrue,
+        );
+        expect(
+          tester.widget<TextField>(_key('dna-habit')).controller!.text,
+          'Đọc 10 trang',
+        );
+        await tester.enterText(_key('dna-reason'), 'Để ngủ ngon hơn');
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsNothing);
+        await tester.tap(_key('create-next'));
+        await tester.pumpAndSettle();
+        expect(_key('journey-title'), findsOneWidget);
+      },
+    );
+  }
   group('trip length (B-B11)', () {
     test('counts calendar days, whatever the DST change in between', () {
       // An explicit DST zone, not the machine's: US spring-forward is
