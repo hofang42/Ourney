@@ -30,6 +30,9 @@ for entry in "$LANDING_DIR"/*; do
   cp -R "$entry" "$DIST_DIR/$name"
 done
 
+mkdir -p "$DIST_DIR/.well-known"
+cp "$LANDING_DIR/.well-known/security.txt" "$DIST_DIR/.well-known/security.txt"
+
 for required in _headers _redirects index.html 404.html f.html j.html p.html privacy.html terms.html support.html; do
   if [ ! -f "$DIST_DIR/$required" ]; then
     printf 'build-pages: missing required output file: %s\n' "$required" >&2
