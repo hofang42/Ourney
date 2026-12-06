@@ -43,6 +43,7 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
 
   /// Local mirror of the hidden set (optimistic toggles).
   Set<String>? _hidden;
+  final _pendingVisibility = <String>{};
 
   @override
   void dispose() {
@@ -131,13 +132,32 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
 
   Future<void> _toggleHidden(CheckIn checkIn) async {
     // Hide toggles during a save would race its story write.
-    if (_saving) return;
-    final hidden = _hidden!;
-    final hide = !hidden.contains(checkIn.id);
+    if (_saving || _pendingVisibility.contains(checkIn.id)) return;
+    final hide = !_hidden!.contains(checkIn.id);
+    if (!hide) {
+      final l10n = SharingL10n.of(context);
+      final confirmed = await confirmSharingAction(
+        context,
+        title: l10n.sharing_showPhotoTitle,
+        message: l10n.sharing_showPhotoMessage(
+          formatLocalDate(context, checkIn.localDate),
+        ),
+        confirmLabel: l10n.sharing_showPhotoConfirm,
+        preview: StoragePhoto(path: checkIn.thumbPath, cacheWidth: 240),
+      );
+      if (!confirmed ||
+          !mounted ||
+          _saving ||
+          !_hidden!.contains(checkIn.id) ||
+          _pendingVisibility.contains(checkIn.id)) {
+        return;
+      }
+    }
     final dropsCover = hide && _coverId == checkIn.id;
     final hadInitialCover = dropsCover && _initial.coverCheckInId == checkIn.id;
     setState(() {
-      _hidden = {...hidden}..let(hide, checkIn.id);
+      _pendingVisibility.add(checkIn.id);
+      if (hide) _hidden!.add(checkIn.id);
       // A hidden photo can no longer be the cover (S11).
       // Not an unsaved edit: the hide itself already dropped it (C-B14).
       if (dropsCover) {
@@ -164,7 +184,11 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
       ),
     );
     _hideChain = job;
-    await job;
+    try {
+      await job;
+    } finally {
+      if (mounted) setState(() => _pendingVisibility.remove(checkIn.id));
+    }
   }
 
   /// Server side of a hide toggle. A Save waits for it ([_hideChain]), so
@@ -178,6 +202,7 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
   }) async {
     try {
       await repo.setHiddenInShare(checkIn.id, hidden: hide);
+      if (!hide && mounted) setState(() => _hidden!.remove(checkIn.id));
       // Once a save started its story write already carries the cleared
       // cover: a late write of the older saved fields could revert it.
       if (!_saving && dropsCover && _saved.coverCheckInId == checkIn.id) {
@@ -403,7 +428,9 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
             _HideCell(
               checkIn: ci,
               hidden: hidden.contains(ci.id),
-              onTap: _saving ? null : () => _toggleHidden(ci),
+              onTap: _saving || _pendingVisibility.contains(ci.id)
+                  ? null
+                  : () => _toggleHidden(ci),
             ),
         ],
       ),
@@ -482,6 +509,8 @@ class _HideCell extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: hidden,
+      enabled: onTap != null,
+      onTap: onTap,
       label: hidden
           ? l10n.sharing_photoHidden(date)
           : l10n.sharing_photoShown(date),

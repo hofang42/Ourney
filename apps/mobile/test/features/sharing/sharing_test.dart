@@ -451,6 +451,68 @@ void main() {
   });
 
   group('Prepare the story (SCR-83)', () {
+    testWidgets('discarding story edits leaves an unconfirmed photo hidden', (
+      tester,
+    ) async {
+      final photo = testCheckIn('j1', testToday);
+      final sharing = FakeSharingRepository(viewers: [person('f1', 'Lan')]);
+      await sharing.setHiddenInShare(photo.id, hidden: true);
+      sharing.calls.clear();
+      final h = await pumpSharing(
+        tester,
+        location: '/sharing/j1',
+        journeys: _journeys(),
+        sharing: sharing,
+        checkIns: FakeCheckInRepository([photo]),
+      );
+      await h.go(tester, '/sharing/j1/story');
+      await tester.enterText(_key('story-title'), 'Draft title');
+      await _tap(tester, _key('story-hide-${photo.id}'));
+      expect(_key('sharing-confirm'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await _tap(tester, _key('sharing-confirm'));
+      expect(sharing.calls, isEmpty);
+      expect(sharing.state.hiddenCheckInIds, contains(photo.id));
+      expect(sharing.savedStory, isNull);
+    });
+
+    testWidgets('screen reader can hide a photo and confirm showing it again', (
+      tester,
+    ) async {
+      final photo = testCheckIn('j1', testToday);
+      final sharing = FakeSharingRepository();
+      await pumpSharing(
+        tester,
+        location: '/sharing/j1/story',
+        journeys: _journeys(),
+        sharing: sharing,
+        checkIns: FakeCheckInRepository([photo]),
+      );
+      final target = _key('story-hide-${photo.id}');
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      Future<void> activate(String status) async {
+        tester.semantics.tap(find.semantics.byLabel(RegExp(status)));
+        await tester.pumpAndSettle();
+      }
+
+      await activate('shown in shares');
+      expect(sharing.state.hiddenCheckInIds, contains(photo.id));
+      await activate('hidden in shares');
+      expect(sharing.calls, ['hide:${photo.id}:true']);
+      sharing.hideError = Exception('unavailable');
+      await _tap(tester, _key('sharing-confirm'));
+      expect(sharing.state.hiddenCheckInIds, contains(photo.id));
+      sharing.hideError = null;
+      await activate('hidden in shares');
+      await _tap(tester, _key('sharing-confirm'));
+      expect(sharing.state.hiddenCheckInIds, isEmpty);
+    });
+
     testWidgets('saves the story and hides a photo', (tester) async {
       final sharing = FakeSharingRepository();
       final checkIns = FakeCheckInRepository([
