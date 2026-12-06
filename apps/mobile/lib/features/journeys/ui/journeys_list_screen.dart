@@ -17,6 +17,7 @@ import '../../update/ui/hub_update_banner.dart';
 import '../data/create_progress.dart';
 import '../data/journeys_providers.dart';
 import '../domain/journey_progress.dart';
+import '../domain/journey_time.dart';
 import '../l10n/generated/journeys_localizations.dart';
 import 'active_journeys_list.dart';
 import 'day_ticker.dart';
@@ -682,7 +683,13 @@ class _HubBody extends ConsumerWidget {
         now: now,
       );
     }
-    final daily = buckets.active.where((j) => !j.whenProgress).toList();
+    final daily = buckets.active
+        .where(
+          (j) =>
+              !j.whenProgress &&
+              !journeyLocalDate(j.timezone, now).isBefore(j.startDate),
+        )
+        .toList();
     final pending = [
       for (final j in daily)
         if (progress[j.id] case final p? when !p.checkedInToday) p,
@@ -890,6 +897,7 @@ class _HubBody extends ConsumerWidget {
                     ),
                   )
                 : ActiveJourneysList(
+                    now: now,
                     journeys: buckets.active,
                     progress: progress,
                     rowWrapper: (journey, i, row) => UiStaggerItem(

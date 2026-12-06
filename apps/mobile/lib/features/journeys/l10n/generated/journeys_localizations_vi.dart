@@ -509,6 +509,14 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_openToday => 'Hôm nay đang mở';
 
   @override
+  String get journeys_upcoming => 'Sắp bắt đầu';
+
+  @override
+  String journeys_scheduledFor(String date) {
+    return 'Bắt đầu $date';
+  }
+
+  @override
   String get journeys_startsToday => 'Bắt đầu hôm nay';
 
   @override

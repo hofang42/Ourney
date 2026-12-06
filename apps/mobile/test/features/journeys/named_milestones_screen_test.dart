@@ -29,11 +29,7 @@ class _MemoryStore extends Fake implements MilestoneStore {
     String? photoId,
   }) async {
     final id = 'm${groups.length}';
-    groups[id] = NamedMilestone(
-      id: id,
-      name: name,
-      photoIds: {?photoId},
-    );
+    groups[id] = NamedMilestone(id: id, name: name, photoIds: {?photoId});
     changes.add(null);
     return id;
   }
@@ -74,6 +70,62 @@ Future<void> _tap(WidgetTester t, Finder target) async {
 }
 
 void main() {
+  testWidgets(
+    'milestone navigation skips unrelated dates and visits each selected photo',
+    (tester) async {
+      final j = testJourney();
+      final a = testCheckIn(j.id, testToday.addDays(-150));
+      final otherVisits = [
+        for (var visit = 1; visit <= 22; visit++)
+          testCheckIn(j.id, a.localDate.addDays(visit * 6)),
+      ];
+      final b = testCheckIn(j.id, testToday, hour: 7);
+      final c = testCheckIn(j.id, testToday, hour: 8);
+      final store = _MemoryStore();
+      addTearDown(store.changes.close);
+      final scope = (journeyId: j.id, memberId: j.ownerId);
+      final group = await store.create(scope, 'Đường nước bếp');
+      await store.adjustPhotos(
+        scope,
+        group,
+        add: {a.id, b.id, c.id},
+        remove: {},
+      );
+      final h = await pumpJourneys(
+        tester,
+        journeys: FakeJourneyRepository(
+          journeys: [j],
+          memberships: {j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository([a, ...otherVisits, b, c]),
+        location: JourneysPaths.milestones(j.id, group),
+        extraOverrides: [milestoneStoreProvider.overrideWithValue(store)],
+      );
+      String current() =>
+          tester.widget<JourneyPhoto>(_key('journey-day-photo')).checkIn.id;
+      await _tap(tester, _key('milestone-photo-${a.id}'));
+      expect(
+        find.descendant(
+          of: _key('journey-day-viewer'),
+          matching: find.text('Đường nước bếp'),
+        ),
+        findsOneWidget,
+      );
+      await _tap(tester, _key('day-next'));
+      expect(current(), b.id);
+      await _tap(tester, _key('day-next'));
+      expect(current(), c.id);
+      await _tap(tester, _key('day-previous'));
+      expect(current(), b.id);
+      await store.adjustPhotos(scope, group, add: {}, remove: {b.id});
+      await tester.pumpAndSettle();
+      expect(_key('day-target-unavailable'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(h.location, JourneysPaths.milestones(j.id, group));
+      expect(_key('milestone-photo-${b.id}'), findsNothing);
+    },
+  );
   testWidgets(
     'name, assign across visits, find by name, open exact photo and unlink',
     (t) async {
@@ -139,7 +191,15 @@ void main() {
       expect(_key('milestone-photo-${sibling.id}'), findsNothing);
       expect(t.getTopLeft(earlyRow).dy, lessThan(t.getTopLeft(laterRow).dy));
       await _tap(t, laterRow);
-      expect(h.location, JourneysPaths.day(j.id, testToday, photoId: later.id));
+      expect(
+        h.location,
+        JourneysPaths.day(
+          j.id,
+          testToday,
+          photoId: later.id,
+          milestoneId: 'm0',
+        ),
+      );
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       await _tap(t, find.text('Đổi tên mốc'));

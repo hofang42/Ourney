@@ -84,11 +84,55 @@ Alignment _imageAlignment(WidgetTester tester, Finder parent) {
 }
 
 void main() {
+  testWidgets('an unreadable photo keeps the current cover', (tester) async {
+    final j = testJourney(status: JourneyStatus.ended);
+    final existing = testCheckIn(j.id, testToday.addDays(-1));
+    final candidate = testCheckIn(j.id, testToday);
+    final pref = shelfCoverPrefKey((
+      memberId: existing.userId,
+      journeyId: j.id,
+    ));
+    final path = await _cachePng(tester, _widePng);
+    final h = await pumpJourneys(
+      tester,
+      journeys: FakeJourneyRepository(
+        journeys: [j],
+        memberships: {j.id: testMembership(j)},
+      ),
+      checkIns: FakeCheckInRepository([existing, candidate]),
+      prefsPlatform: (defaults) => InMemorySharedPreferencesAsync.withData({
+        ...defaults,
+        pref: existing.id,
+      }),
+      extraOverrides: [
+        mediaFileProvider.overrideWith((ref, storagePath) {
+          if (storagePath == candidate.photoPath ||
+              storagePath == candidate.thumbPath) {
+            throw StateError('Missing photo');
+          }
+          return path;
+        }),
+      ],
+    );
+    await _openCover(tester, h, candidate);
+    expect(tester.widget<UiButton>(key('album-cover-save')).onPressed, isNull);
+    expect(
+      h.container.read(sharedPreferencesProvider).getString(pref),
+      existing.id,
+    );
+    await tap(tester, find.text('Hủy'));
+    await _openShelf(tester, h);
+    expect(
+      tester.widget<JourneyPhoto>(_shelfPhoto(j.id)).checkIn.id,
+      existing.id,
+    );
+  });
   testWidgets(
     'preview, cancel, save, use latest and fall back when the cover disappears',
     (tester) async {
       final j = testJourney(status: JourneyStatus.ended);
       final first = testCheckIn(j.id, testToday.addDays(-7));
+      final path = await _cachePng(tester, _widePng);
       final latest = testCheckIn(j.id, testToday);
       final h = await pumpJourneys(
         tester,
@@ -97,6 +141,14 @@ void main() {
           memberships: {j.id: testMembership(j)},
         ),
         checkIns: FakeCheckInRepository([first, latest]),
+        extraOverrides: [
+          mediaFileProvider.overrideWith((ref, key) {
+            if (key == first.thumbPath) {
+              throw StateError('Thumbnail unavailable');
+            }
+            return path;
+          }),
+        ],
       );
       final coverKey = (memberId: 'u1', journeyId: j.id);
       final prefs = h.container.read(sharedPreferencesProvider);
@@ -112,6 +164,7 @@ void main() {
       expect(prefs.containsKey(shelfCoverPrefKey(coverKey)), isFalse);
       await openPreview();
       final beforeSave = prefs.keys;
+      expect(key('album-cover-left'), findsOneWidget);
       await tap(tester, key('album-cover-save'));
       final savedKeys = prefs.keys.difference(beforeSave);
       expect(savedKeys, hasLength(1));

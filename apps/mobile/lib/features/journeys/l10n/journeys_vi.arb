@@ -344,6 +344,9 @@
   "@journeys_openToday": {
     "description": "Calm non-countdown status on the Today card when today is open for check-in."
   },
+  "journeys_upcoming": "Sắp bắt đầu",
+  "journeys_scheduledFor": "Bắt đầu {date}",
+  "@journeys_scheduledFor": {"description":"Start date of an upcoming journey.", "placeholders":{"date":{"type":"String"}}},
   "journeys_startsToday": "Bắt đầu hôm nay",
   "@journeys_startsToday": {
     "description": "Today card status on day 1."

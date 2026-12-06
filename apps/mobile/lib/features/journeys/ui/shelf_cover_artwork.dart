@@ -57,6 +57,7 @@ class ShelfCoverArtwork extends StatelessWidget {
             child: cover != null
                 ? JourneyPhoto(
                     checkIn: cover!,
+                    cover: true,
                     cacheWidth: 400,
                     alignment: alignment,
                   )

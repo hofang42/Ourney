@@ -4,6 +4,7 @@ import 'package:ourney_core/ourney_core.dart';
 import '../../../ui/ui.dart';
 import '../domain/journey_list_query.dart';
 import '../domain/journey_progress.dart';
+import '../domain/journey_time.dart';
 import '../l10n/generated/journeys_localizations.dart';
 import 'journey_row.dart';
 
@@ -16,6 +17,7 @@ import 'journey_row.dart';
 class ActiveJourneysList extends StatefulWidget {
   const ActiveJourneysList({
     required this.journeys,
+    required this.now,
     required this.progress,
     required this.trailing,
     this.rowWrapper,
@@ -23,6 +25,7 @@ class ActiveJourneysList extends StatefulWidget {
   });
 
   final List<Journey> journeys;
+  final DateTime now;
 
   /// Progress of the journeys whose check-ins have loaded, by journey id.
   final Map<String, JourneyProgress> progress;
@@ -62,6 +65,7 @@ class _ActiveJourneysListState extends State<ActiveJourneysList> {
       typeLabel: journeyTypeLabel(l10n, typeId),
       lastActivity: last ?? j.startDate,
       todayDone: p?.checkedInToday,
+      upcoming: journeyLocalDate(j.timezone, widget.now).isBefore(j.startDate),
       daysLeft: p == null || total == null
           ? null
           : (total - p.dayNumber).clamp(0, total),
@@ -100,6 +104,7 @@ class _ActiveJourneysListState extends State<ActiveJourneysList> {
           sections.pending,
           sections.done,
           sections.occasional,
+          sections.upcoming,
         ].where((group) => group.isNotEmpty).length >
         1;
 
@@ -308,6 +313,13 @@ class _ActiveJourneysListState extends State<ActiveJourneysList> {
             rows(
               sections.occasional,
               offset: sections.pending.length + sections.done.length,
+            ),
+          if (grouped && sections.upcoming.isNotEmpty)
+            heading('journeys-group-upcoming', l10n.journeys_upcoming),
+          if (sections.upcoming.isNotEmpty)
+            rows(
+              sections.upcoming,
+              offset: sections.length - sections.upcoming.length,
             ),
         ],
         SliverToBoxAdapter(child: widget.trailing),

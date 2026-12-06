@@ -146,6 +146,8 @@
   "journeys_dayShort": "Day {day}/{total}",
   "journeys_streakWord": "streak",
   "journeys_openToday": "Open today",
+  "journeys_upcoming": "Upcoming",
+  "journeys_scheduledFor": "Starts {date}",
   "journeys_startsToday": "Starts today",
   "journeys_weekBrowse": "View last seven days",
   "journeys_weekViewPhoto": "View photo",

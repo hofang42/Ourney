@@ -21,6 +21,7 @@ class DayViewerHeader extends StatelessWidget {
     required this.now,
     required this.onBack,
     this.trailing,
+    this.milestoneName,
     super.key,
   });
   final Journey? journey;
@@ -29,6 +30,7 @@ class DayViewerHeader extends StatelessWidget {
   final DateTime now;
   final VoidCallback onBack;
   final Widget? trailing;
+  final String? milestoneName;
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
@@ -86,10 +88,10 @@ class DayViewerHeader extends StatelessWidget {
               const SizedBox(width: UiSpace.sm),
               Expanded(
                 child: Semantics(
-                  label: journey!.title,
+                  label: milestoneName ?? journey!.title,
                   excludeSemantics: true,
                   child: Text(
-                    journey!.title,
+                    milestoneName ?? journey!.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: UiText.body(size: 14, height: 1.3, color: ui.ink),
@@ -420,7 +422,7 @@ class DayNeighborNav extends StatelessWidget {
   });
   final CheckIn? previous;
   final CheckIn? next;
-  final ValueChanged<LocalDate> onSelect;
+  final ValueChanged<CheckIn> onSelect;
   @override
   Widget build(BuildContext context) {
     if (previous == null && next == null) return const SizedBox.shrink();
@@ -438,7 +440,7 @@ class DayNeighborNav extends StatelessWidget {
                 ? l10n.journeys_dayPreviousSemantics(date)
                 : l10n.journeys_dayNextSemantics(date),
             excludeChildSemantics: true,
-            onPressed: () => onSelect(photo.localDate),
+            onPressed: () => onSelect(photo),
             borderRadius: BorderRadius.circular(16),
             child: Container(
               height: 56,
