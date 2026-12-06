@@ -21,7 +21,9 @@ class AssignImportDate extends ImportDateEdit {
   @override
   LocalDate dateFor(DraftPhoto photo) => date;
   @override
-  void apply(DraftPhoto photo) => photo.setDate(date);
+  void apply(DraftPhoto photo) {
+    if (photo.date != date) photo.setDate(date);
+  }
 }
 
 class ShiftImportDates extends ImportDateEdit {
