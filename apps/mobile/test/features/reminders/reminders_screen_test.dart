@@ -32,6 +32,33 @@ class _FailedFirstRequest extends FakeNotificationGateway {
 }
 
 void main() {
+  testWidgets('each scheduled preview names its own journey', (tester) async {
+    final h = await reminderHarness(
+      gateway: FakeNotificationGateway(granted: true),
+      journeys: [
+        reminderJourney().copyWithReminder('07:00'),
+        reminderJourney(id: 'j2', title: 'Đi bộ').copyWithReminder('18:00'),
+      ],
+    );
+    addTearDown(h.container.dispose);
+    await h.container.read(reminderSchedulerProvider).reschedule();
+    await tester.pumpWidget(remindersApp(h));
+    await tester.pumpAndSettle();
+
+    for (final (id, title, time) in [
+      ('j1', 'Tập mỗi ngày', '07:00'),
+      ('j2', 'Đi bộ', '18:00'),
+    ]) {
+      final preview = previewText(tester, id);
+      expect(preview, contains(time));
+      expect(find.bySemanticsLabel('$title\n$preview'), findsOneWidget);
+      expect(
+        tester.getSemantics(byKey('reminders-preview-$id')).label,
+        '$title\n$preview',
+      );
+    }
+  });
+
   testWidgets('a failed OS request leaves the saved time available to retry', (
     tester,
   ) async {

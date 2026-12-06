@@ -403,10 +403,7 @@ class _JourneyReminderTile extends StatelessWidget {
                 onPressed: onEnableNotifications,
               )
             else
-              _NextReminderPreview(
-                journeyId: journey.id,
-                permission: permission,
-              ),
+              _NextReminderPreview(journey: journey, permission: permission),
         ],
       ),
     );
@@ -414,12 +411,9 @@ class _JourneyReminderTile extends StatelessWidget {
 }
 
 class _NextReminderPreview extends ConsumerWidget {
-  const _NextReminderPreview({
-    required this.journeyId,
-    required this.permission,
-  });
+  const _NextReminderPreview({required this.journey, required this.permission});
 
-  final String journeyId;
+  final Journey journey;
   final NotificationPermission? permission;
 
   @override
@@ -430,7 +424,7 @@ class _NextReminderPreview extends ConsumerWidget {
     if (permission != NotificationPermission.granted) {
       message = l10n.reminders_previewNeedsPermission;
     } else {
-      final preview = ref.watch(nextReminderPreviewProvider(journeyId));
+      final preview = ref.watch(nextReminderPreviewProvider(journey.id));
       final time = switch (preview) {
         null => l10n.reminders_previewUnavailable,
         (next: final next?, :final deviceTimezone, checkedInToday: _) =>
@@ -443,10 +437,14 @@ class _NextReminderPreview extends ConsumerWidget {
     }
     return Padding(
       padding: const EdgeInsets.only(top: UiSpace.sm),
-      child: Text(
-        message,
-        key: ValueKey('reminders-preview-$journeyId'),
-        style: UiText.muted(color: context.ui.inkMuted),
+      child: Semantics(
+        container: true,
+        child: Text(
+          message,
+          semanticsLabel: '${journey.title}\n$message',
+          key: ValueKey('reminders-preview-${journey.id}'),
+          style: UiText.muted(color: context.ui.inkMuted),
+        ),
       ),
     );
   }
