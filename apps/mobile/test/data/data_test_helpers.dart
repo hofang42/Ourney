@@ -49,7 +49,9 @@ AppDatabase memoryDb() {
 
 Directory tempDir() {
   final dir = Directory.systemTemp.createTempSync('ourney_data_test');
-  addTearDown(() {
+  addTearDown(() async {
+    // A background trash deletion may still be walking this directory.
+    await MediaWipe.settled();
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
   return dir;
