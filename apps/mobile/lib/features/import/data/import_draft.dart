@@ -22,6 +22,39 @@ class DraftPhoto {
     this.likelyScreenshot = false,
   });
 
+  factory DraftPhoto.fromJson(Map<String, dynamic> row) =>
+      DraftPhoto(
+          id: row['id'] as String,
+          path: row['path'] as String,
+          dedupeKey: row['key'] as String,
+          order: row['order'] as int,
+          date: row['date'] == null
+              ? null
+              : LocalDate.parse(row['date'] as String),
+          secondsOfDay: row['seconds'] as int,
+          offsetMinutes: row['offset'] as int?,
+          source: row['source'] == null
+              ? null
+              : PhotoDateSource.fromWire(row['source'] as String),
+          likelyScreenshot: row['screenshot'] == true,
+        )
+        ..caption = row['caption'] as String?
+        ..selected = row['selected'] == true;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'path': path,
+    'key': dedupeKey,
+    'order': order,
+    'date': ?date?.toString(),
+    'seconds': secondsOfDay,
+    'offset': ?offsetMinutes,
+    'source': ?source?.wire,
+    'screenshot': likelyScreenshot,
+    'caption': ?caption,
+    'selected': selected,
+  };
+
   final String id;
   final String path;
   final String dedupeKey;

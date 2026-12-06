@@ -22,6 +22,8 @@ typedef RecoveredGallery = ({
   String? journeyId,
   String? photoId,
   List<XFile> files,
+  Map<String, dynamic>? albumDraft,
+  bool readFailed,
   GallerySession session,
 });
 
@@ -29,9 +31,8 @@ final lostGalleryFilesProvider = Provider<Future<List<XFile>> Function()>(
   (ref) => () async {
     if (!Platform.isAndroid) return const [];
     final lost = await ImagePicker().retrieveLostData();
-    if (lost.isEmpty ||
-        lost.exception != null ||
-        lost.type == RetrieveType.video) {
+    if (lost.exception case final error?) throw error;
+    if (lost.isEmpty || lost.type == RetrieveType.video) {
       return const [];
     }
     return lost.files ?? [?lost.file];
@@ -82,13 +83,17 @@ class GalleryRecovery {
     final started = session;
     try {
       final raw = _prefs.get(prefsKey);
-      final List<XFile> files;
+      List<XFile> files = const [];
+      var readFailed = false;
       try {
         files = await _retrieve();
+      } on Object catch (error) {
+        readFailed = true;
+        debugPrint('gallery: could not read picker result: $error');
       } finally {
         if (raw != null) await _prefs.remove(prefsKey);
       }
-      if (files.isEmpty || started.owner == null || started != session) return;
+      if (started.owner == null || started != session) return;
 
       Object? intent;
       if (raw is String) {
@@ -121,7 +126,16 @@ class GalleryRecovery {
         ),
         _ => (null, null, null),
       };
+      final draft = switch (intent) {
+        {'albumDraft': final Map<String, dynamic> album}
+            when purpose == GalleryPurpose.importAlbum =>
+          album,
+        _ => null,
+      };
+      if (files.isEmpty && draft == null) return;
       _pending = (
+        albumDraft: draft,
+        readFailed: readFailed,
         purpose: purpose,
         journeyId: journeyId,
         photoId: photoId,
@@ -148,6 +162,7 @@ class GalleryRecovery {
     Future<T?> Function() launch, {
     String? journeyId,
     String? photoId,
+    Map<String, dynamic>? albumDraft,
   }) async {
     final started = session;
     await ready;
@@ -166,6 +181,7 @@ class GalleryRecovery {
           'flow': purpose.name,
           'journey': ?journeyId,
           'photo': ?photoId,
+          'albumDraft': ?albumDraft,
         }),
       );
       if (started != session) return null;

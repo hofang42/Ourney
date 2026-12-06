@@ -225,6 +225,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           _layout = importLayoutsFor(_typeId).first;
         }
       }
+      if (selection?.albumDraft case final draft?) {
+        _restoreAlbum(draft);
+      }
       // A recovered selection starts its own editable import. Existing jobs
       // keep their stored files and are resumed by the usual job runner.
       final replacing = selection?.purpose == GalleryPurpose.importReplacement;
@@ -278,6 +281,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       return;
     }
     List<ImportPhoto> lost = const [];
+    var readFailed = selection?.readFailed == true;
     try {
       if (selection?.purpose == GalleryPurpose.importAlbum) {
         lost = await ref
@@ -285,6 +289,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
             .describePhotos(selection!.files);
       }
     } on Object catch (e) {
+      readFailed = true;
       debugPrint('import: reading recovered photos failed: $e');
     }
     if (!mounted || session != recovery.session) return;
@@ -292,9 +297,51 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       if (lost.isNotEmpty) _add(lost);
       _loading = false;
     });
+    if (readFailed) {
+      showUiToast(context, ImportL10n.of(context).import_pickFailed);
+    }
     if (selection == null && recovery.pending == null && _photos.isEmpty) {
       await _pick();
     }
+  }
+
+  // Store the editor and its picker intent in one owner-scoped write. The
+  // picker returns cached file paths that survive Android process recreation.
+  Map<String, dynamic> _albumDraft() => {
+    'photos': [for (final p in _photos) p.toJson()],
+    'removed': [for (final p in _removedPhotos) p.toJson()],
+    'title': _title.text,
+    'type': _typeId,
+    'layout': _layout,
+    'layoutPicked': _layoutPicked,
+    'titleTouched': _titleTouched,
+    'continues': _continues,
+    'cover': ?_coverPhotoId,
+    'job': ?_reuseJobId,
+    'kept': _keptPaths.toList(),
+  };
+
+  void _restoreAlbum(Map<String, dynamic> draft) {
+    List<DraftPhoto> photos(String key) => (draft[key] as List)
+        .cast<Map<String, dynamic>>()
+        .map(DraftPhoto.fromJson)
+        .toList();
+    _photos.addAll(photos('photos'));
+    _removedPhotos.addAll(photos('removed'));
+    _title.text = draft['title'] as String;
+    _typeId = draft['type'] as String;
+    _layout = draft['layout'] as String;
+    _layoutPicked = draft['layoutPicked'] == true;
+    _titleTouched = draft['titleTouched'] == true;
+    _continues = draft['continues'] == true;
+    _coverPhotoId = draft['cover'] as String?;
+    final jobId = draft['job'] as String?;
+    // Only generated UUIDs name folders that this editor may later release.
+    if (jobId != null && Uuid.isValidUUID(fromString: jobId)) {
+      _reuseJobId = jobId;
+      _runner!.protectEditorFiles(jobId);
+    }
+    _keptPaths.addAll((draft['kept'] as List).cast<String>());
   }
 
   AddPhotosResult _add(List<ImportPhoto> picked) => addPickedPhotos(
@@ -322,6 +369,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       final files = await recovery.pick(
         GalleryPurpose.importAlbum,
         () async => mounted ? picker.pickFiles(limit: remaining) : null,
+        albumDraft: _photos.isEmpty && _removedPhotos.isEmpty
+            ? null
+            : _albumDraft(),
       );
       if (!mounted || session != recovery.session || files == null) return;
       final picked = await picker.describePhotos(

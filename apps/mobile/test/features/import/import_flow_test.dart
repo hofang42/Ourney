@@ -99,6 +99,14 @@ Future<void> _scrollTimelineTo(
   await _pr4Frames(tester);
 }
 
+class _AppendPicker extends FakeImportPicker {
+  _AppendPicker(super.photos);
+  final append = Completer<List<XFile>>();
+  @override
+  Future<List<XFile>> pickFiles({required int limit}) =>
+      picks == 0 ? super.pickFiles(limit: limit) : append.future;
+}
+
 class _DescribingPicker extends FakeImportPicker {
   _DescribingPicker(super.photos);
 
@@ -315,6 +323,80 @@ void main() {
         );
       },
     );
+  }
+
+  for (final result in ['append', 'cancel', 'error']) {
+    final cancel = result != 'append';
+    testWidgets('cold append restores edited album ($result)', (tester) async {
+      final picker = _AppendPicker(threePhotos().take(2).toList());
+      final h = await pumpSharing(tester, location: '/import', picker: picker);
+      await _tap(tester, 'import-next');
+      await _tap(tester, 'import-row-0');
+      await tester.enterText(_key('import-caption-field'), 'First caption');
+      await _tap(tester, 'import-caption-done');
+      await _tap(tester, 'import-calendar-0');
+      await tester.drag(
+        find.byWidgetPredicate((w) => '${w.key}'.contains('import-date-day')),
+        const Offset(0, -48),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, 'import-date-confirm');
+      await _tap(tester, 'import-row-1');
+      await tester.enterText(_key('import-caption-field'), 'Second caption');
+      await _tap(tester, 'import-caption-done');
+      await _tap(tester, 'import-calendar-1');
+      await tester.drag(
+        find.byWidgetPredicate((w) => '${w.key}'.contains('import-date-day')),
+        const Offset(0, -48),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, 'import-date-confirm');
+      await _tap(tester, 'import-back');
+      final second = tester
+          .widget<ImportPhotoTile>(_key('import-photo-1'))
+          .photo;
+      final before = tester
+          .widget<ImportPhotoTile>(_key('import-photo-0'))
+          .photo;
+      await _pr4Tap(tester, 'import-pick');
+      final prefs = h.container.read(sharedPreferencesProvider);
+      final snapshot = {for (final k in prefs.keys) k: prefs.get(k)!};
+      await tester.pumpWidget(const SizedBox.shrink());
+      final third = fakePhoto('third.jpg', taken: DateTime(2024, 2, 9));
+      final next = await pumpSharing(
+        tester,
+        location: null,
+        picker: FakeImportPicker([third]),
+        initialPrefs: snapshot,
+        extraOverrides: [
+          lostGalleryFilesProvider.overrideWithValue(() async {
+            if (result == 'error') throw StateError('picker unavailable');
+            return cancel ? [] : [XFile(third.path), XFile(third.path)];
+          }),
+        ],
+      );
+      expect(next.location, '/import');
+      final photos = tester
+          .widgetList<ImportPhotoTile>(find.byType(ImportPhotoTile))
+          .map((w) => w.photo)
+          .toList();
+      expect(photos.map((p) => p.path), [
+        'b.jpg',
+        'a.jpg',
+        if (!cancel) 'third.jpg',
+      ]);
+      expect(photos.first.id, before.id);
+      expect(photos.first.dateState, before.dateState);
+      expect(photos.first.caption, 'First caption');
+      expect(photos[1].dateState, second.dateState);
+      expect(photos[1].caption, 'Second caption');
+      expect(
+        find.text(cancel ? '2 of 2 selected' : '3 of 3 selected'),
+        findsOneWidget,
+      );
+      picker.append.complete([]);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   }
 
   testWidgets('cold start routes recovered multi-select to import only once', (
