@@ -332,6 +332,12 @@
   "@sharing_hidePhotosHint": {
     "description": "SCR-83 grid hint."
   },
+  "sharing_showPhotoTitle": "Hiện lại ảnh này?",
+  "@sharing_showPhotoTitle": {"description": "Photo visibility confirmation title."},
+  "sharing_showPhotoMessage": "Ảnh ngày {date} sẽ hiện ngay với những người đang có quyền xem hành trình này, kể cả khi bạn bỏ các thay đổi khác trong câu chuyện.",
+  "@sharing_showPhotoMessage": {"description": "Explains when a previously hidden photo becomes visible.", "placeholders": {"date": {"type": "String"}}},
+  "sharing_showPhotoConfirm": "Hiện ảnh khi chia sẻ",
+  "@sharing_showPhotoConfirm": {"description": "Confirms revealing the selected photo in shares."},
   "sharing_photoHidden": "Ảnh ngày {date}, đã ẩn khi chia sẻ",
   "@sharing_photoHidden": {
     "description": "Semantics of a hidden photo.",

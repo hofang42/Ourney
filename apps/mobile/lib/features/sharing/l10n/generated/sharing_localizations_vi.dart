@@ -287,6 +287,17 @@ class SharingL10nVi extends SharingL10n {
   String get sharing_hidePhotosHint => 'Chạm ảnh để ẩn khỏi mọi lượt chia sẻ';
 
   @override
+  String get sharing_showPhotoTitle => 'Hiện lại ảnh này?';
+
+  @override
+  String sharing_showPhotoMessage(String date) {
+    return 'Ảnh ngày $date sẽ hiện ngay với những người đang có quyền xem hành trình này, kể cả khi bạn bỏ các thay đổi khác trong câu chuyện.';
+  }
+
+  @override
+  String get sharing_showPhotoConfirm => 'Hiện ảnh khi chia sẻ';
+
+  @override
   String sharing_photoHidden(String date) {
     return 'Ảnh ngày $date, đã ẩn khi chia sẻ';
   }

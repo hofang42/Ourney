@@ -578,6 +578,24 @@ abstract class SharingL10n {
   /// **'Chạm ảnh để ẩn khỏi mọi lượt chia sẻ'**
   String get sharing_hidePhotosHint;
 
+  /// Photo visibility confirmation title.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện lại ảnh này?'**
+  String get sharing_showPhotoTitle;
+
+  /// Explains when a previously hidden photo becomes visible.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh ngày {date} sẽ hiện ngay với những người đang có quyền xem hành trình này, kể cả khi bạn bỏ các thay đổi khác trong câu chuyện.'**
+  String sharing_showPhotoMessage(String date);
+
+  /// Confirms revealing the selected photo in shares.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện ảnh khi chia sẻ'**
+  String get sharing_showPhotoConfirm;
+
   /// Semantics of a hidden photo.
   ///
   /// In vi, this message translates to:
