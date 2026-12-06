@@ -1389,6 +1389,10 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_albumCoverPreview => 'Album cover on this device';
 
   @override
+  String get journeys_albumCoverAccountReset =>
+      'This cover resets to automatic when you sign out or switch accounts.';
+
+  @override
   String get journeys_captureCadence => 'Photo frequency';
 
   @override

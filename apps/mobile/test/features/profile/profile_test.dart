@@ -10,6 +10,8 @@ import 'package:ourney/app/providers.dart';
 import 'package:ourney/app/router.dart';
 import 'package:ourney/features/auth/auth_providers.dart';
 import 'package:ourney/features/feedback/data/feedback_providers.dart';
+import 'package:ourney/features/journeys/data/journeys_providers.dart'
+    show shelfCoverPrefKey;
 import 'package:ourney/features/onboarding/onboarding_providers.dart';
 import 'package:ourney/features/profile/avatar_picker.dart';
 import 'package:ourney/features/profile/profile_providers.dart';
@@ -547,6 +549,9 @@ void main() {
             AuthMethodPrefs.lastMethodKey,
             RememberedAuthMethod.password.wireName,
           );
+      final coverKey = shelfCoverPrefKey((memberId: 'u1', journeyId: 'journal'));
+      final prefs = c.read(sharedPreferencesProvider);
+      await prefs.setStringList(coverKey, ['photo', '-0.5', '0.0']);
       await toCodeStep(tester);
       expect(auth.calls, ['requestDeleteCode']);
 
@@ -560,6 +565,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(auth.calls.last, 'deleteAccount:123456');
       // Wrong code: back on the code step with an error, nothing reset.
+      expect(prefs.getStringList(coverKey), ['photo', '-0.5', '0.0']);
       expect(find.text('Mã chưa đúng. Kiểm tra lại nhé.'), findsOneWidget);
       expect(c.read(onboardingCompleteProvider), isTrue);
       expect(
@@ -575,6 +581,7 @@ void main() {
       await tapVisible(tester, 'profile-delete-confirm');
       await tester.pumpAndSettle();
       expect(auth.calls.last, 'deleteAccount:654321');
+      expect(prefs.containsKey(coverKey), isFalse);
       expect(c.read(onboardingCompleteProvider), isFalse);
       expect(c.read(eulaAcceptedProvider), isFalse);
       expect(

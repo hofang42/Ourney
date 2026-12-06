@@ -83,9 +83,9 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
         .watch(myMembershipProvider(source.journeyId))
         .asData
         ?.value;
+    final localOnly = ref.watch(appConfigProvider).localOnly;
     final viewer =
-        ref.watch(currentUserIdProvider) ??
-        (ref.watch(appConfigProvider).localOnly ? member?.userId : null);
+        ref.watch(currentUserIdProvider) ?? (localOnly ? member?.userId : null);
     final photos = ref
         .watch(myCheckInsProvider(source.journeyId))
         .asData
@@ -163,6 +163,13 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
                 !image.size.isLoading &&
                 image.size.value == null)
               Text(l.journeys_photoUnavailable),
+            if (!localOnly && image?.size.value != null) ...[
+              Text(
+                l.journeys_albumCoverAccountReset,
+                style: UiText.body(size: 14, color: context.ui.ink),
+              ),
+              const SizedBox(height: UiSpace.sm),
+            ],
             UiButton(
               key: const ValueKey('album-cover-save'),
               label:

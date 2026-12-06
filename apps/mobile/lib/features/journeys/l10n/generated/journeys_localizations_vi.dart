@@ -1373,6 +1373,10 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_albumCoverPreview => 'Bìa album trên máy này';
 
   @override
+  String get journeys_albumCoverAccountReset =>
+      'Bìa sẽ trở về chế độ tự động khi bạn đăng xuất hoặc đổi tài khoản.';
+
+  @override
   String get journeys_captureCadence => 'Nhịp chụp';
 
   @override
