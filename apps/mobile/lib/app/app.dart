@@ -353,7 +353,6 @@ class _SplashGateState extends State<_SplashGate>
 
   @override
   Widget build(BuildContext context) {
-    if (_completed || _c.isCompleted) return widget.child;
     final reduce = UiMotion.reduced(context);
     final l10n = OnboardingL10n.of(context);
     final taglines = [
@@ -365,34 +364,37 @@ class _SplashGateState extends State<_SplashGate>
     return Stack(
       fit: StackFit.expand,
       children: [
+        // Keep the router mounted when the splash ends. A recovered check-in
+        // can already be open with its photo in the route's in-memory extra.
         widget.child,
-        IgnorePointer(
-          ignoring: _ignoring,
-          child: FadeTransition(
-            opacity: _opacityAnim,
-            child: Semantics(
-              button: !widget.returning,
-              label: widget.returning
-                  ? l10n.onboarding_splashOpening
-                  : l10n.onboarding_splashStart,
-              excludeSemantics: true,
-              onTap: widget.returning ? null : _skipHold,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
+        if (!_completed && !_c.isCompleted)
+          IgnorePointer(
+            ignoring: _ignoring,
+            child: FadeTransition(
+              opacity: _opacityAnim,
+              child: Semantics(
+                button: !widget.returning,
+                label: widget.returning
+                    ? l10n.onboarding_splashOpening
+                    : l10n.onboarding_splashStart,
+                excludeSemantics: true,
                 onTap: widget.returning ? null : _skipHold,
-                child: UiSplash(
-                  returning: widget.returning,
-                  firstLaunch: !widget.returning,
-                  tagline: widget.returning
-                      ? null
-                      : reduce
-                      ? '${taglines[0]} ${taglines[1]}'
-                      : taglines[index],
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.returning ? null : _skipHold,
+                  child: UiSplash(
+                    returning: widget.returning,
+                    firstLaunch: !widget.returning,
+                    tagline: widget.returning
+                        ? null
+                        : reduce
+                        ? '${taglines[0]} ${taglines[1]}'
+                        : taglines[index],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
