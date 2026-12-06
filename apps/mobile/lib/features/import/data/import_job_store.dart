@@ -42,13 +42,14 @@ abstract interface class ImportJobStore {
     String? sourcePath,
   });
 
-  /// Checkpoints a confirmed replacement together with the phase that resumes
-  /// it. Returns false if the job or failed row changed while picking.
-  Future<bool> replaceUnreadable({
+  /// Requeues just this failed row and checkpoints any approved range with it.
+  /// A null source reuses a bad-date row's files. Returns false for a stale row.
+  Future<bool> recoverPhoto({
     required String jobId,
     required String ownerId,
     required String photoId,
-    required String sourcePath,
+    String? sourcePath,
+    ImportDateRange? approvedRange,
   });
 
   /// Removes the job and its photo rows.
@@ -107,6 +108,8 @@ class DriftImportJobStore implements ImportJobStore {
               offsetMinutes: Value(p.offsetMinutes),
               dateSource: Value(p.source?.wire),
               dedupeKey: Value(p.dedupeKey),
+              approvedStart: Value(p.approvedRange?.first),
+              approvedEnd: Value(p.approvedRange?.last),
               state: p.state.wire,
               failure: Value(p.failure?.wire),
             ),
@@ -154,6 +157,9 @@ class DriftImportJobStore implements ImportJobStore {
                 ? null
                 : PhotoDateSource.fromWire(p.dateSource!),
             dedupeKey: p.dedupeKey,
+            approvedRange: p.approvedStart != null && p.approvedEnd != null
+                ? (first: p.approvedStart!, last: p.approvedEnd!)
+                : null,
             state: ImportPhotoState.fromWire(p.state),
             failure: ImportFailure.fromWire(p.failure),
           ),
@@ -248,11 +254,12 @@ class DriftImportJobStore implements ImportJobStore {
       );
 
   @override
-  Future<bool> replaceUnreadable({
+  Future<bool> recoverPhoto({
     required String jobId,
     required String ownerId,
     required String photoId,
-    required String sourcePath,
+    String? sourcePath,
+    ImportDateRange? approvedRange,
   }) => _db.transaction(() async {
     final job =
         await (_db.select(_db.importJobs)
@@ -261,7 +268,9 @@ class DriftImportJobStore implements ImportJobStore {
     if (job == null ||
         job.paused ||
         (job.phase != ImportPhase.done.wire &&
-            job.phase != ImportPhase.preparing.wire)) {
+            (job.phase != ImportPhase.preparing.wire ||
+                sourcePath == null ||
+                approvedRange != null))) {
       return false;
     }
     final changed =
@@ -270,14 +279,29 @@ class DriftImportJobStore implements ImportJobStore {
                   p.jobId.equals(jobId) &
                   p.id.equals(photoId) &
                   p.state.equals(ImportPhotoState.failed.wire) &
-                  p.failure.equals(ImportFailure.unreadable.wire),
+                  p.failure.equals(
+                    (sourcePath == null
+                            ? ImportFailure.badDate
+                            : ImportFailure.unreadable)
+                        .wire,
+                  ),
             ))
             .write(
               ImportJobPhotosCompanion(
-                sourcePath: Value(sourcePath),
-                photoFile: const Value(null),
-                thumbFile: const Value(null),
-                dedupeKey: const Value(null),
+                approvedStart: Value(approvedRange?.first),
+                approvedEnd: Value(approvedRange?.last),
+                sourcePath: sourcePath == null
+                    ? const Value.absent()
+                    : Value(sourcePath),
+                photoFile: sourcePath == null
+                    ? const Value.absent()
+                    : const Value(null),
+                thumbFile: sourcePath == null
+                    ? const Value.absent()
+                    : const Value(null),
+                dedupeKey: sourcePath == null
+                    ? const Value.absent()
+                    : const Value(null),
                 state: Value(ImportPhotoState.pending.wire),
                 failure: const Value(null),
               ),

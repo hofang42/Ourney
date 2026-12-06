@@ -629,6 +629,15 @@ class $JourneysTable extends Journeys
     requiredDuringInsert: false,
     defaultValue: const Constant('live'),
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<LocalDate?, String>
+  importEndDate = GeneratedColumn<String>(
+    'import_end_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<LocalDate?>($JourneysTable.$converterimportEndDaten);
   static const VerificationMeta _coupleSelfNameMeta = const VerificationMeta(
     'coupleSelfName',
   );
@@ -745,6 +754,7 @@ class $JourneysTable extends Journeys
     maxMembers,
     publicToken,
     origin,
+    importEndDate,
     coupleSelfName,
     couplePartnerName,
     layout,
@@ -1042,6 +1052,12 @@ class $JourneysTable extends Journeys
         DriftSqlType.string,
         data['${effectivePrefix}origin'],
       )!,
+      importEndDate: $JourneysTable.$converterimportEndDaten.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}import_end_date'],
+        ),
+      ),
       coupleSelfName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}couple_self_name'],
@@ -1088,6 +1104,10 @@ class $JourneysTable extends Journeys
 
   static TypeConverter<LocalDate, String> $converterstartDate =
       const LocalDateConverter();
+  static TypeConverter<LocalDate, String> $converterimportEndDate =
+      const LocalDateConverter();
+  static TypeConverter<LocalDate?, String?> $converterimportEndDaten =
+      NullAwareTypeConverter.wrap($converterimportEndDate);
 }
 
 class JourneyRow extends DataClass implements Insertable<JourneyRow> {
@@ -1111,6 +1131,9 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
 
   /// `journeys.origin` wire value (v1.3, schema version 2).
   final String origin;
+
+  /// Historical library window of an open-ended import (0019).
+  final LocalDate? importEndDate;
 
   /// Couple names (`journeys.couple_*_name`, 0007; schema version 3).
   final String? coupleSelfName;
@@ -1145,6 +1168,7 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
     required this.maxMembers,
     this.publicToken,
     required this.origin,
+    this.importEndDate,
     this.coupleSelfName,
     this.couplePartnerName,
     this.layout,
@@ -1190,6 +1214,11 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
       map['public_token'] = Variable<String>(publicToken);
     }
     map['origin'] = Variable<String>(origin);
+    if (!nullToAbsent || importEndDate != null) {
+      map['import_end_date'] = Variable<String>(
+        $JourneysTable.$converterimportEndDaten.toSql(importEndDate),
+      );
+    }
     if (!nullToAbsent || coupleSelfName != null) {
       map['couple_self_name'] = Variable<String>(coupleSelfName);
     }
@@ -1248,6 +1277,9 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
           ? const Value.absent()
           : Value(publicToken),
       origin: Value(origin),
+      importEndDate: importEndDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(importEndDate),
       coupleSelfName: coupleSelfName == null && nullToAbsent
           ? const Value.absent()
           : Value(coupleSelfName),
@@ -1298,6 +1330,7 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
       maxMembers: serializer.fromJson<int>(json['maxMembers']),
       publicToken: serializer.fromJson<String?>(json['publicToken']),
       origin: serializer.fromJson<String>(json['origin']),
+      importEndDate: serializer.fromJson<LocalDate?>(json['importEndDate']),
       coupleSelfName: serializer.fromJson<String?>(json['coupleSelfName']),
       couplePartnerName: serializer.fromJson<String?>(
         json['couplePartnerName'],
@@ -1333,6 +1366,7 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
       'maxMembers': serializer.toJson<int>(maxMembers),
       'publicToken': serializer.toJson<String?>(publicToken),
       'origin': serializer.toJson<String>(origin),
+      'importEndDate': serializer.toJson<LocalDate?>(importEndDate),
       'coupleSelfName': serializer.toJson<String?>(coupleSelfName),
       'couplePartnerName': serializer.toJson<String?>(couplePartnerName),
       'layout': serializer.toJson<String?>(layout),
@@ -1364,6 +1398,7 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
     int? maxMembers,
     Value<String?> publicToken = const Value.absent(),
     String? origin,
+    Value<LocalDate?> importEndDate = const Value.absent(),
     Value<String?> coupleSelfName = const Value.absent(),
     Value<String?> couplePartnerName = const Value.absent(),
     Value<String?> layout = const Value.absent(),
@@ -1392,6 +1427,9 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
     maxMembers: maxMembers ?? this.maxMembers,
     publicToken: publicToken.present ? publicToken.value : this.publicToken,
     origin: origin ?? this.origin,
+    importEndDate: importEndDate.present
+        ? importEndDate.value
+        : this.importEndDate,
     coupleSelfName: coupleSelfName.present
         ? coupleSelfName.value
         : this.coupleSelfName,
@@ -1444,6 +1482,9 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
           ? data.publicToken.value
           : this.publicToken,
       origin: data.origin.present ? data.origin.value : this.origin,
+      importEndDate: data.importEndDate.present
+          ? data.importEndDate.value
+          : this.importEndDate,
       coupleSelfName: data.coupleSelfName.present
           ? data.coupleSelfName.value
           : this.coupleSelfName,
@@ -1485,6 +1526,7 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
           ..write('maxMembers: $maxMembers, ')
           ..write('publicToken: $publicToken, ')
           ..write('origin: $origin, ')
+          ..write('importEndDate: $importEndDate, ')
           ..write('coupleSelfName: $coupleSelfName, ')
           ..write('couplePartnerName: $couplePartnerName, ')
           ..write('layout: $layout, ')
@@ -1518,6 +1560,7 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
     maxMembers,
     publicToken,
     origin,
+    importEndDate,
     coupleSelfName,
     couplePartnerName,
     layout,
@@ -1550,6 +1593,7 @@ class JourneyRow extends DataClass implements Insertable<JourneyRow> {
           other.maxMembers == this.maxMembers &&
           other.publicToken == this.publicToken &&
           other.origin == this.origin &&
+          other.importEndDate == this.importEndDate &&
           other.coupleSelfName == this.coupleSelfName &&
           other.couplePartnerName == this.couplePartnerName &&
           other.layout == this.layout &&
@@ -1580,6 +1624,7 @@ class JourneysCompanion extends UpdateCompanion<JourneyRow> {
   final Value<int> maxMembers;
   final Value<String?> publicToken;
   final Value<String> origin;
+  final Value<LocalDate?> importEndDate;
   final Value<String?> coupleSelfName;
   final Value<String?> couplePartnerName;
   final Value<String?> layout;
@@ -1609,6 +1654,7 @@ class JourneysCompanion extends UpdateCompanion<JourneyRow> {
     this.maxMembers = const Value.absent(),
     this.publicToken = const Value.absent(),
     this.origin = const Value.absent(),
+    this.importEndDate = const Value.absent(),
     this.coupleSelfName = const Value.absent(),
     this.couplePartnerName = const Value.absent(),
     this.layout = const Value.absent(),
@@ -1639,6 +1685,7 @@ class JourneysCompanion extends UpdateCompanion<JourneyRow> {
     this.maxMembers = const Value.absent(),
     this.publicToken = const Value.absent(),
     this.origin = const Value.absent(),
+    this.importEndDate = const Value.absent(),
     this.coupleSelfName = const Value.absent(),
     this.couplePartnerName = const Value.absent(),
     this.layout = const Value.absent(),
@@ -1678,6 +1725,7 @@ class JourneysCompanion extends UpdateCompanion<JourneyRow> {
     Expression<int>? maxMembers,
     Expression<String>? publicToken,
     Expression<String>? origin,
+    Expression<String>? importEndDate,
     Expression<String>? coupleSelfName,
     Expression<String>? couplePartnerName,
     Expression<String>? layout,
@@ -1708,6 +1756,7 @@ class JourneysCompanion extends UpdateCompanion<JourneyRow> {
       if (maxMembers != null) 'max_members': maxMembers,
       if (publicToken != null) 'public_token': publicToken,
       if (origin != null) 'origin': origin,
+      if (importEndDate != null) 'import_end_date': importEndDate,
       if (coupleSelfName != null) 'couple_self_name': coupleSelfName,
       if (couplePartnerName != null) 'couple_partner_name': couplePartnerName,
       if (layout != null) 'layout': layout,
@@ -1740,6 +1789,7 @@ class JourneysCompanion extends UpdateCompanion<JourneyRow> {
     Value<int>? maxMembers,
     Value<String?>? publicToken,
     Value<String>? origin,
+    Value<LocalDate?>? importEndDate,
     Value<String?>? coupleSelfName,
     Value<String?>? couplePartnerName,
     Value<String?>? layout,
@@ -1770,6 +1820,7 @@ class JourneysCompanion extends UpdateCompanion<JourneyRow> {
       maxMembers: maxMembers ?? this.maxMembers,
       publicToken: publicToken ?? this.publicToken,
       origin: origin ?? this.origin,
+      importEndDate: importEndDate ?? this.importEndDate,
       coupleSelfName: coupleSelfName ?? this.coupleSelfName,
       couplePartnerName: couplePartnerName ?? this.couplePartnerName,
       layout: layout ?? this.layout,
@@ -1842,6 +1893,11 @@ class JourneysCompanion extends UpdateCompanion<JourneyRow> {
     if (origin.present) {
       map['origin'] = Variable<String>(origin.value);
     }
+    if (importEndDate.present) {
+      map['import_end_date'] = Variable<String>(
+        $JourneysTable.$converterimportEndDaten.toSql(importEndDate.value),
+      );
+    }
     if (coupleSelfName.present) {
       map['couple_self_name'] = Variable<String>(coupleSelfName.value);
     }
@@ -1896,6 +1952,7 @@ class JourneysCompanion extends UpdateCompanion<JourneyRow> {
           ..write('maxMembers: $maxMembers, ')
           ..write('publicToken: $publicToken, ')
           ..write('origin: $origin, ')
+          ..write('importEndDate: $importEndDate, ')
           ..write('coupleSelfName: $coupleSelfName, ')
           ..write('couplePartnerName: $couplePartnerName, ')
           ..write('layout: $layout, ')
@@ -5737,6 +5794,24 @@ class $ImportJobPhotosTable extends ImportJobPhotos
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<LocalDate?, String>
+  approvedStart = GeneratedColumn<String>(
+    'approved_start',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<LocalDate?>($ImportJobPhotosTable.$converterapprovedStartn);
+  @override
+  late final GeneratedColumnWithTypeConverter<LocalDate?, String> approvedEnd =
+      GeneratedColumn<String>(
+        'approved_end',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<LocalDate?>($ImportJobPhotosTable.$converterapprovedEndn);
   static const VerificationMeta _dateSourceMeta = const VerificationMeta(
     'dateSource',
   );
@@ -5791,6 +5866,8 @@ class $ImportJobPhotosTable extends ImportJobPhotos
     localDate,
     secondsOfDay,
     offsetMinutes,
+    approvedStart,
+    approvedEnd,
     dateSource,
     dedupeKey,
     state,
@@ -5950,6 +6027,18 @@ class $ImportJobPhotosTable extends ImportJobPhotos
         DriftSqlType.int,
         data['${effectivePrefix}offset_minutes'],
       ),
+      approvedStart: $ImportJobPhotosTable.$converterapprovedStartn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}approved_start'],
+        ),
+      ),
+      approvedEnd: $ImportJobPhotosTable.$converterapprovedEndn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}approved_end'],
+        ),
+      ),
       dateSource: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}date_source'],
@@ -5976,6 +6065,14 @@ class $ImportJobPhotosTable extends ImportJobPhotos
 
   static TypeConverter<LocalDate, String> $converterlocalDate =
       const LocalDateConverter();
+  static TypeConverter<LocalDate, String> $converterapprovedStart =
+      const LocalDateConverter();
+  static TypeConverter<LocalDate?, String?> $converterapprovedStartn =
+      NullAwareTypeConverter.wrap($converterapprovedStart);
+  static TypeConverter<LocalDate, String> $converterapprovedEnd =
+      const LocalDateConverter();
+  static TypeConverter<LocalDate?, String?> $converterapprovedEndn =
+      NullAwareTypeConverter.wrap($converterapprovedEnd);
 }
 
 class ImportJobPhotoRow extends DataClass
@@ -5990,6 +6087,10 @@ class ImportJobPhotoRow extends DataClass
   final LocalDate localDate;
   final int secondsOfDay;
   final int? offsetMinutes;
+
+  /// Server range the owner saw before approving this photo's expansion.
+  final LocalDate? approvedStart;
+  final LocalDate? approvedEnd;
 
   /// `PhotoDateSource.wire` (null for photos stored before v10).
   final String? dateSource;
@@ -6013,6 +6114,8 @@ class ImportJobPhotoRow extends DataClass
     required this.localDate,
     required this.secondsOfDay,
     this.offsetMinutes,
+    this.approvedStart,
+    this.approvedEnd,
     this.dateSource,
     this.dedupeKey,
     required this.state,
@@ -6044,6 +6147,16 @@ class ImportJobPhotoRow extends DataClass
     map['seconds_of_day'] = Variable<int>(secondsOfDay);
     if (!nullToAbsent || offsetMinutes != null) {
       map['offset_minutes'] = Variable<int>(offsetMinutes);
+    }
+    if (!nullToAbsent || approvedStart != null) {
+      map['approved_start'] = Variable<String>(
+        $ImportJobPhotosTable.$converterapprovedStartn.toSql(approvedStart),
+      );
+    }
+    if (!nullToAbsent || approvedEnd != null) {
+      map['approved_end'] = Variable<String>(
+        $ImportJobPhotosTable.$converterapprovedEndn.toSql(approvedEnd),
+      );
     }
     if (!nullToAbsent || dateSource != null) {
       map['date_source'] = Variable<String>(dateSource);
@@ -6080,6 +6193,12 @@ class ImportJobPhotoRow extends DataClass
       offsetMinutes: offsetMinutes == null && nullToAbsent
           ? const Value.absent()
           : Value(offsetMinutes),
+      approvedStart: approvedStart == null && nullToAbsent
+          ? const Value.absent()
+          : Value(approvedStart),
+      approvedEnd: approvedEnd == null && nullToAbsent
+          ? const Value.absent()
+          : Value(approvedEnd),
       dateSource: dateSource == null && nullToAbsent
           ? const Value.absent()
           : Value(dateSource),
@@ -6109,6 +6228,8 @@ class ImportJobPhotoRow extends DataClass
       localDate: serializer.fromJson<LocalDate>(json['localDate']),
       secondsOfDay: serializer.fromJson<int>(json['secondsOfDay']),
       offsetMinutes: serializer.fromJson<int?>(json['offsetMinutes']),
+      approvedStart: serializer.fromJson<LocalDate?>(json['approvedStart']),
+      approvedEnd: serializer.fromJson<LocalDate?>(json['approvedEnd']),
       dateSource: serializer.fromJson<String?>(json['dateSource']),
       dedupeKey: serializer.fromJson<String?>(json['dedupeKey']),
       state: serializer.fromJson<String>(json['state']),
@@ -6129,6 +6250,8 @@ class ImportJobPhotoRow extends DataClass
       'localDate': serializer.toJson<LocalDate>(localDate),
       'secondsOfDay': serializer.toJson<int>(secondsOfDay),
       'offsetMinutes': serializer.toJson<int?>(offsetMinutes),
+      'approvedStart': serializer.toJson<LocalDate?>(approvedStart),
+      'approvedEnd': serializer.toJson<LocalDate?>(approvedEnd),
       'dateSource': serializer.toJson<String?>(dateSource),
       'dedupeKey': serializer.toJson<String?>(dedupeKey),
       'state': serializer.toJson<String>(state),
@@ -6147,6 +6270,8 @@ class ImportJobPhotoRow extends DataClass
     LocalDate? localDate,
     int? secondsOfDay,
     Value<int?> offsetMinutes = const Value.absent(),
+    Value<LocalDate?> approvedStart = const Value.absent(),
+    Value<LocalDate?> approvedEnd = const Value.absent(),
     Value<String?> dateSource = const Value.absent(),
     Value<String?> dedupeKey = const Value.absent(),
     String? state,
@@ -6164,6 +6289,10 @@ class ImportJobPhotoRow extends DataClass
     offsetMinutes: offsetMinutes.present
         ? offsetMinutes.value
         : this.offsetMinutes,
+    approvedStart: approvedStart.present
+        ? approvedStart.value
+        : this.approvedStart,
+    approvedEnd: approvedEnd.present ? approvedEnd.value : this.approvedEnd,
     dateSource: dateSource.present ? dateSource.value : this.dateSource,
     dedupeKey: dedupeKey.present ? dedupeKey.value : this.dedupeKey,
     state: state ?? this.state,
@@ -6187,6 +6316,12 @@ class ImportJobPhotoRow extends DataClass
       offsetMinutes: data.offsetMinutes.present
           ? data.offsetMinutes.value
           : this.offsetMinutes,
+      approvedStart: data.approvedStart.present
+          ? data.approvedStart.value
+          : this.approvedStart,
+      approvedEnd: data.approvedEnd.present
+          ? data.approvedEnd.value
+          : this.approvedEnd,
       dateSource: data.dateSource.present
           ? data.dateSource.value
           : this.dateSource,
@@ -6209,6 +6344,8 @@ class ImportJobPhotoRow extends DataClass
           ..write('localDate: $localDate, ')
           ..write('secondsOfDay: $secondsOfDay, ')
           ..write('offsetMinutes: $offsetMinutes, ')
+          ..write('approvedStart: $approvedStart, ')
+          ..write('approvedEnd: $approvedEnd, ')
           ..write('dateSource: $dateSource, ')
           ..write('dedupeKey: $dedupeKey, ')
           ..write('state: $state, ')
@@ -6229,6 +6366,8 @@ class ImportJobPhotoRow extends DataClass
     localDate,
     secondsOfDay,
     offsetMinutes,
+    approvedStart,
+    approvedEnd,
     dateSource,
     dedupeKey,
     state,
@@ -6248,6 +6387,8 @@ class ImportJobPhotoRow extends DataClass
           other.localDate == this.localDate &&
           other.secondsOfDay == this.secondsOfDay &&
           other.offsetMinutes == this.offsetMinutes &&
+          other.approvedStart == this.approvedStart &&
+          other.approvedEnd == this.approvedEnd &&
           other.dateSource == this.dateSource &&
           other.dedupeKey == this.dedupeKey &&
           other.state == this.state &&
@@ -6265,6 +6406,8 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
   final Value<LocalDate> localDate;
   final Value<int> secondsOfDay;
   final Value<int?> offsetMinutes;
+  final Value<LocalDate?> approvedStart;
+  final Value<LocalDate?> approvedEnd;
   final Value<String?> dateSource;
   final Value<String?> dedupeKey;
   final Value<String> state;
@@ -6281,6 +6424,8 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
     this.localDate = const Value.absent(),
     this.secondsOfDay = const Value.absent(),
     this.offsetMinutes = const Value.absent(),
+    this.approvedStart = const Value.absent(),
+    this.approvedEnd = const Value.absent(),
     this.dateSource = const Value.absent(),
     this.dedupeKey = const Value.absent(),
     this.state = const Value.absent(),
@@ -6298,6 +6443,8 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
     required LocalDate localDate,
     required int secondsOfDay,
     this.offsetMinutes = const Value.absent(),
+    this.approvedStart = const Value.absent(),
+    this.approvedEnd = const Value.absent(),
     this.dateSource = const Value.absent(),
     this.dedupeKey = const Value.absent(),
     required String state,
@@ -6320,6 +6467,8 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
     Expression<String>? localDate,
     Expression<int>? secondsOfDay,
     Expression<int>? offsetMinutes,
+    Expression<String>? approvedStart,
+    Expression<String>? approvedEnd,
     Expression<String>? dateSource,
     Expression<String>? dedupeKey,
     Expression<String>? state,
@@ -6337,6 +6486,8 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
       if (localDate != null) 'local_date': localDate,
       if (secondsOfDay != null) 'seconds_of_day': secondsOfDay,
       if (offsetMinutes != null) 'offset_minutes': offsetMinutes,
+      if (approvedStart != null) 'approved_start': approvedStart,
+      if (approvedEnd != null) 'approved_end': approvedEnd,
       if (dateSource != null) 'date_source': dateSource,
       if (dedupeKey != null) 'dedupe_key': dedupeKey,
       if (state != null) 'state': state,
@@ -6356,6 +6507,8 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
     Value<LocalDate>? localDate,
     Value<int>? secondsOfDay,
     Value<int?>? offsetMinutes,
+    Value<LocalDate?>? approvedStart,
+    Value<LocalDate?>? approvedEnd,
     Value<String?>? dateSource,
     Value<String?>? dedupeKey,
     Value<String>? state,
@@ -6373,6 +6526,8 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
       localDate: localDate ?? this.localDate,
       secondsOfDay: secondsOfDay ?? this.secondsOfDay,
       offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+      approvedStart: approvedStart ?? this.approvedStart,
+      approvedEnd: approvedEnd ?? this.approvedEnd,
       dateSource: dateSource ?? this.dateSource,
       dedupeKey: dedupeKey ?? this.dedupeKey,
       state: state ?? this.state,
@@ -6416,6 +6571,18 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
     if (offsetMinutes.present) {
       map['offset_minutes'] = Variable<int>(offsetMinutes.value);
     }
+    if (approvedStart.present) {
+      map['approved_start'] = Variable<String>(
+        $ImportJobPhotosTable.$converterapprovedStartn.toSql(
+          approvedStart.value,
+        ),
+      );
+    }
+    if (approvedEnd.present) {
+      map['approved_end'] = Variable<String>(
+        $ImportJobPhotosTable.$converterapprovedEndn.toSql(approvedEnd.value),
+      );
+    }
     if (dateSource.present) {
       map['date_source'] = Variable<String>(dateSource.value);
     }
@@ -6447,6 +6614,8 @@ class ImportJobPhotosCompanion extends UpdateCompanion<ImportJobPhotoRow> {
           ..write('localDate: $localDate, ')
           ..write('secondsOfDay: $secondsOfDay, ')
           ..write('offsetMinutes: $offsetMinutes, ')
+          ..write('approvedStart: $approvedStart, ')
+          ..write('approvedEnd: $approvedEnd, ')
           ..write('dateSource: $dateSource, ')
           ..write('dedupeKey: $dedupeKey, ')
           ..write('state: $state, ')
@@ -7631,6 +7800,7 @@ typedef $$JourneysTableCreateCompanionBuilder = JourneysCompanion Function({
   Value<int> maxMembers,
   Value<String?> publicToken,
   Value<String> origin,
+  Value<LocalDate?> importEndDate,
   Value<String?> coupleSelfName,
   Value<String?> couplePartnerName,
   Value<String?> layout,
@@ -7661,6 +7831,7 @@ typedef $$JourneysTableUpdateCompanionBuilder = JourneysCompanion Function({
   Value<int> maxMembers,
   Value<String?> publicToken,
   Value<String> origin,
+  Value<LocalDate?> importEndDate,
   Value<String?> coupleSelfName,
   Value<String?> couplePartnerName,
   Value<String?> layout,
@@ -7797,6 +7968,12 @@ class $$JourneysTableFilterComposer
   ColumnFilters<String> get origin => $composableBuilder(
     column: $table.origin,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<LocalDate?, LocalDate, String>
+  get importEndDate => $composableBuilder(
+    column: $table.importEndDate,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<String> get coupleSelfName => $composableBuilder(
@@ -7969,6 +8146,11 @@ class $$JourneysTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get importEndDate => $composableBuilder(
+    column: $table.importEndDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get coupleSelfName => $composableBuilder(
     column: $table.coupleSelfName,
     builder: (column) => ColumnOrderings(column),
@@ -8096,6 +8278,12 @@ class $$JourneysTableAnnotationComposer
   GeneratedColumn<String> get origin =>
       $composableBuilder(column: $table.origin, builder: (column) => column);
 
+  GeneratedColumnWithTypeConverter<LocalDate?, String> get importEndDate =>
+      $composableBuilder(
+        column: $table.importEndDate,
+        builder: (column) => column,
+      );
+
   GeneratedColumn<String> get coupleSelfName => $composableBuilder(
     column: $table.coupleSelfName,
     builder: (column) => column,
@@ -8204,6 +8392,7 @@ class $$JourneysTableTableManager
                 Value<int> maxMembers = const Value.absent(),
                 Value<String?> publicToken = const Value.absent(),
                 Value<String> origin = const Value.absent(),
+                Value<LocalDate?> importEndDate = const Value.absent(),
                 Value<String?> coupleSelfName = const Value.absent(),
                 Value<String?> couplePartnerName = const Value.absent(),
                 Value<String?> layout = const Value.absent(),
@@ -8233,6 +8422,7 @@ class $$JourneysTableTableManager
                 maxMembers: maxMembers,
                 publicToken: publicToken,
                 origin: origin,
+                importEndDate: importEndDate,
                 coupleSelfName: coupleSelfName,
                 couplePartnerName: couplePartnerName,
                 layout: layout,
@@ -8264,6 +8454,7 @@ class $$JourneysTableTableManager
                 Value<int> maxMembers = const Value.absent(),
                 Value<String?> publicToken = const Value.absent(),
                 Value<String> origin = const Value.absent(),
+                Value<LocalDate?> importEndDate = const Value.absent(),
                 Value<String?> coupleSelfName = const Value.absent(),
                 Value<String?> couplePartnerName = const Value.absent(),
                 Value<String?> layout = const Value.absent(),
@@ -8293,6 +8484,7 @@ class $$JourneysTableTableManager
                 maxMembers: maxMembers,
                 publicToken: publicToken,
                 origin: origin,
+                importEndDate: importEndDate,
                 coupleSelfName: coupleSelfName,
                 couplePartnerName: couplePartnerName,
                 layout: layout,
@@ -10368,6 +10560,8 @@ typedef $$ImportJobPhotosTableCreateCompanionBuilder =
       required LocalDate localDate,
       required int secondsOfDay,
       Value<int?> offsetMinutes,
+      Value<LocalDate?> approvedStart,
+      Value<LocalDate?> approvedEnd,
       Value<String?> dateSource,
       Value<String?> dedupeKey,
       required String state,
@@ -10386,6 +10580,8 @@ typedef $$ImportJobPhotosTableUpdateCompanionBuilder =
       Value<LocalDate> localDate,
       Value<int> secondsOfDay,
       Value<int?> offsetMinutes,
+      Value<LocalDate?> approvedStart,
+      Value<LocalDate?> approvedEnd,
       Value<String?> dateSource,
       Value<String?> dedupeKey,
       Value<String> state,
@@ -10451,6 +10647,18 @@ class $$ImportJobPhotosTableFilterComposer
   ColumnFilters<int> get offsetMinutes => $composableBuilder(
     column: $table.offsetMinutes,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<LocalDate?, LocalDate, String>
+  get approvedStart => $composableBuilder(
+    column: $table.approvedStart,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<LocalDate?, LocalDate, String>
+  get approvedEnd => $composableBuilder(
+    column: $table.approvedEnd,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<String> get dateSource => $composableBuilder(
@@ -10533,6 +10741,16 @@ class $$ImportJobPhotosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get approvedStart => $composableBuilder(
+    column: $table.approvedStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get approvedEnd => $composableBuilder(
+    column: $table.approvedEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get dateSource => $composableBuilder(
     column: $table.dateSource,
     builder: (column) => ColumnOrderings(column),
@@ -10599,6 +10817,18 @@ class $$ImportJobPhotosTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumnWithTypeConverter<LocalDate?, String> get approvedStart =>
+      $composableBuilder(
+        column: $table.approvedStart,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<LocalDate?, String> get approvedEnd =>
+      $composableBuilder(
+        column: $table.approvedEnd,
+        builder: (column) => column,
+      );
+
   GeneratedColumn<String> get dateSource => $composableBuilder(
     column: $table.dateSource,
     builder: (column) => column,
@@ -10661,6 +10891,8 @@ class $$ImportJobPhotosTableTableManager
                 Value<LocalDate> localDate = const Value.absent(),
                 Value<int> secondsOfDay = const Value.absent(),
                 Value<int?> offsetMinutes = const Value.absent(),
+                Value<LocalDate?> approvedStart = const Value.absent(),
+                Value<LocalDate?> approvedEnd = const Value.absent(),
                 Value<String?> dateSource = const Value.absent(),
                 Value<String?> dedupeKey = const Value.absent(),
                 Value<String> state = const Value.absent(),
@@ -10677,6 +10909,8 @@ class $$ImportJobPhotosTableTableManager
                 localDate: localDate,
                 secondsOfDay: secondsOfDay,
                 offsetMinutes: offsetMinutes,
+                approvedStart: approvedStart,
+                approvedEnd: approvedEnd,
                 dateSource: dateSource,
                 dedupeKey: dedupeKey,
                 state: state,
@@ -10695,6 +10929,8 @@ class $$ImportJobPhotosTableTableManager
                 required LocalDate localDate,
                 required int secondsOfDay,
                 Value<int?> offsetMinutes = const Value.absent(),
+                Value<LocalDate?> approvedStart = const Value.absent(),
+                Value<LocalDate?> approvedEnd = const Value.absent(),
                 Value<String?> dateSource = const Value.absent(),
                 Value<String?> dedupeKey = const Value.absent(),
                 required String state,
@@ -10711,6 +10947,8 @@ class $$ImportJobPhotosTableTableManager
                 localDate: localDate,
                 secondsOfDay: secondsOfDay,
                 offsetMinutes: offsetMinutes,
+                approvedStart: approvedStart,
+                approvedEnd: approvedEnd,
                 dateSource: dateSource,
                 dedupeKey: dedupeKey,
                 state: state,

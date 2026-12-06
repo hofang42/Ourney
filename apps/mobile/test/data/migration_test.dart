@@ -19,6 +19,7 @@ void main() {
         "INSERT INTO check_ins(id,journey_id,user_id,local_date,captured_at,photo_path,thumb_path) VALUES ('p','j','me','2026-01-01',0,'source','thumb')",
       );
       await old.customStatement('DROP TABLE photo_pins');
+      await _dropRangeColumns(old, 11);
       await old.customStatement('PRAGMA user_version = 11');
       await old.close();
       final db = AppDatabase(NativeDatabase(file));
@@ -27,6 +28,40 @@ void main() {
       expect(await db.select(db.photoPins).get(), isEmpty);
     },
   );
+  test(
+    'v12 upgrade preserves a prepared bad-date row without granting consent',
+    () async {
+      final file = File('${tempDir().path}/legacy_import.sqlite');
+      final old = AppDatabase(NativeDatabase(file));
+      await old.customStatement(
+        "INSERT INTO import_jobs (id,title,emoji,template_id,start_date,end_date,timezone,phase,owner_id,created_at) VALUES ('j','Album','x','travel','2024-02-01','2024-02-05','UTC','done','u',0)",
+      );
+      await old.customStatement(
+        "INSERT INTO import_job_photos (id,job_id,position,local_date,seconds_of_day,state,failure,photo_file,thumb_file,caption) VALUES ('p','j',1,'2024-02-01',43200,'failed','bad_date','kept.jpg','thumb.jpg','Original')",
+      );
+      await _dropRangeColumns(old, 12);
+      await old.customStatement('PRAGMA user_version = 12');
+      await old.close();
+
+      final upgraded = AppDatabase(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final photo = await upgraded.select(upgraded.importJobPhotos).getSingle();
+      expect(
+        (photo.id, photo.failure, photo.localDate),
+        ('p', 'bad_date', const LocalDate(2024, 2, 1)),
+      );
+      expect(
+        (photo.photoFile, photo.thumbFile, photo.caption),
+        ('kept.jpg', 'thumb.jpg', 'Original'),
+      );
+      expect((photo.approvedStart, photo.approvedEnd), (null, null));
+      expect(
+        (await upgraded.select(upgraded.importJobs).getSingle()).phase,
+        'done',
+      );
+    },
+  );
+
   test('v1 → v5 adds journeys.origin (existing rows are live)', () async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final file = File('${tempDir().path}/ourney.sqlite');
@@ -396,7 +431,20 @@ Future<void> _setLegacyVersion(AppDatabase db, int version) async {
   await db.customStatement('DROP TABLE photo_pins');
   await db.customStatement('DROP TABLE milestone_photos');
   await db.customStatement('DROP TABLE journey_milestones');
+  await _dropRangeColumns(db, version);
   await db.customStatement('PRAGMA user_version = $version');
+}
+
+Future<void> _dropRangeColumns(AppDatabase db, int version) async {
+  await db.customStatement('ALTER TABLE journeys DROP COLUMN import_end_date');
+  if (version >= 7) {
+    await db.customStatement(
+      'ALTER TABLE import_job_photos DROP COLUMN approved_start',
+    );
+    await db.customStatement(
+      'ALTER TABLE import_job_photos DROP COLUMN approved_end',
+    );
+  }
 }
 
 /// Turns a current database back into the pre-0007 shape.

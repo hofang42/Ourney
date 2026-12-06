@@ -545,6 +545,76 @@ void main() {
       expect(rpcCount('create_imported_journey'), 1);
     });
 
+    test(
+      'range repair updates only the cached dates and ignores old sessions',
+      () async {
+        const id = 'eeeeeeee-0000-4000-8000-000000000009';
+        const first = LocalDate(2024, 2, 5);
+        const last = LocalDate(2024, 2, 6);
+        final earlier = first.addDays(-2);
+        await layer.ctx.store.applyJourney({
+          ...journeyRow(id, ownerId: me, status: 'ended'),
+          'origin': 'imported',
+          'start_date': first.toString(),
+          'duration_days': 2,
+          'title': 'Pending title',
+          'cover': 3,
+        });
+        await db.customStatement('UPDATE journeys SET local_archived = 1');
+        await db.customStatement(
+          "INSERT INTO memberships(journey_id,user_id,role,status,joined_at,pinned) VALUES (?,?,'owner','active',?,1)",
+          [id, me, DateTime.utc(2024, 2, 5).microsecondsSinceEpoch],
+        );
+        final repo = layer.sharing!;
+        final range = (first: first, last: last);
+        expect(await repo.importedPhotoRange(id, last), range);
+        expect(rpcCount('expand_imported_photo_range'), 0);
+        final response = {
+          'start_date': earlier.toString(),
+          'import_end_date': last.toString(),
+          'duration_days': 4,
+          'joined_at': '2024-02-03T00:00:00Z',
+        };
+        final gate = Completer<Object?>();
+        final reached = Completer<void>();
+        remote.rpcHandlers['expand_imported_photo_range'] = (params) {
+          reached.complete();
+          return gate.future;
+        };
+        final pending = repo.importedPhotoRange(id, earlier, approved: range);
+        await reached.future;
+        layer.ctx.sync!.invalidateSession();
+        gate.complete(response);
+        await expectLater(pending, throwsA(isA<OurneyException>()));
+        expect((await db.select(db.journeys).getSingle()).startDate, first);
+        remote.rpcHandlers['expand_imported_photo_range'] = (_) => response;
+        expect(
+          await repo.importedPhotoRange(id, earlier, approved: range),
+          range.including(earlier),
+        );
+        expect(lastArgs('expand_imported_photo_range'), {
+          'p_journey': id,
+          'p_photo_date': earlier.toString(),
+          'p_expected_start': first.toString(),
+          'p_expected_end': last.toString(),
+        });
+        final cached = await db.select(db.journeys).getSingle();
+        expect(
+          (cached.startDate, cached.importEndDate, cached.durationDays),
+          (earlier, last, 4),
+        );
+        expect(
+          (cached.title, cached.cover, cached.localArchived),
+          ('Pending title', 3, true),
+        );
+        final member = await db.select(db.memberships).getSingle();
+        expect(
+          (member.joinedAt, member.pinned),
+          (DateTime.utc(2024, 2, 3), true),
+        );
+      },
+    );
+
     test('createImported rejects bad drafts and needs the server', () async {
       await expectLater(
         layer.sharing!.createImported(

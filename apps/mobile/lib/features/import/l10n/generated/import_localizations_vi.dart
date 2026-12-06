@@ -578,6 +578,27 @@ class ImportL10nVi extends ImportL10n {
   String get import_replacePhoto => 'Chọn lại ảnh';
 
   @override
+  String get import_reviewDate => 'Xem lại ngày chụp';
+
+  @override
+  String get import_expandTitle => 'Mở rộng khoảng ngày của album?';
+
+  @override
+  String import_expandDates(
+    int number,
+    String photoDate,
+    String oldFirst,
+    String oldLast,
+    String newFirst,
+    String newLast,
+  ) {
+    return 'Ảnh $number có ngày chụp là $photoDate.\n\nKhoảng ngày hiện tại: $oldFirst – $oldLast\nKhoảng ngày đề xuất: $newFirst – $newLast';
+  }
+
+  @override
+  String get import_expandConfirm => 'Mở rộng khoảng ngày và lưu ảnh';
+
+  @override
   String get import_replacePreview => 'Xem trước ảnh thay thế';
 
   @override

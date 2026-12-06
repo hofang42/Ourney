@@ -545,6 +545,26 @@ abstract interface class SharingRepository {
   /// dates from the photos. Check-ins are then added with
   /// `CheckInRepository.submit` (the 3-day rule does not apply to it).
   Future<Journey> createImported(ImportedJourneyDraft draft);
+
+  /// Reads the current imported window for one retained photo. Passing the
+  /// exact window shown to the owner authorizes its expansion to [photoDate].
+  Future<ImportDateRange> importedPhotoRange(
+    String journeyId,
+    LocalDate photoDate, {
+    ImportDateRange? approved,
+  });
+}
+
+typedef ImportDateRange = ({LocalDate first, LocalDate last});
+
+extension ImportDateRangeBounds on ImportDateRange {
+  bool containsDate(LocalDate date) =>
+      !date.isBefore(first) && !date.isAfter(last);
+
+  ImportDateRange including(LocalDate date) => (
+        first: date.isBefore(first) ? date : first,
+        last: date.isAfter(last) ? date : last,
+      );
 }
 
 /// Retell a past journey (SCR-28).

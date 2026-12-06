@@ -218,6 +218,111 @@ class DataSharingRepository implements SharingRepository {
   }
 
   @override
+  Future<ImportDateRange> importedPhotoRange(
+    String journeyId,
+    LocalDate photoDate, {
+    ImportDateRange? approved,
+  }) async {
+    final data = social.data;
+    final me = data.requireUserId();
+    final generation = data.sync?.sessionGeneration;
+    void checkSession() {
+      if (data.sync?.isPaused == true) {
+        throw const OurneyException(OurneyErrorCode.clientOutdated);
+      }
+      if (data.requireUserId() != me ||
+          generation != data.sync?.sessionGeneration) {
+        throw const OurneyException(OurneyErrorCode.unauthenticated);
+      }
+    }
+
+    final query = _db.select(_db.journeys)
+      ..where(
+        (t) =>
+            t.id.equals(journeyId) &
+            t.ownerId.equals(me) &
+            t.origin.equals('imported'),
+      );
+    final cached = await query.getSingleOrNull();
+    checkSession();
+    if (cached == null) throw const OurneyException(OurneyErrorCode.notFound);
+    LocalDate? historicalEnd(JourneyRow row) {
+      final duration = row.durationDays;
+      return duration == null
+          ? row.importEndDate
+          : row.startDate.addDays(duration - 1);
+    }
+
+    final last = historicalEnd(cached);
+    if (approved == null && last != null) {
+      final range = (first: cached.startDate, last: last);
+      if (range.containsDate(photoDate)) return range;
+    }
+    final result = await social.call(
+      'expand_imported_photo_range',
+      {
+        'p_journey': journeyId,
+        'p_photo_date': photoDate.toString(),
+        if (approved != null) ...{
+          'p_expected_start': approved.first.toString(),
+          'p_expected_end': approved.last.toString(),
+        },
+      },
+      (json) {
+        final row = json as Map;
+        return (
+          range: (
+            first: LocalDate.parse(row['start_date'] as String),
+            last: LocalDate.parse(row['import_end_date'] as String),
+          ),
+          finite: row['duration_days'] != null,
+          joined: parseInstant(row['joined_at']),
+        );
+      },
+    );
+    checkSession();
+    if (approved == null && !result.range.containsDate(photoDate)) {
+      return result.range;
+    }
+    // Only patch date fields. A concurrent pull/repair may already have
+    // widened them further, or the owner may have unsynced edits locally.
+    await _db.transaction(() async {
+      checkSession();
+      final current = await query.getSingleOrNull();
+      if (current == null) {
+        throw const OurneyException(OurneyErrorCode.notFound);
+      }
+      final end = historicalEnd(current);
+      var range = result.range.including(current.startDate);
+      if (end != null) range = range.including(end);
+      await (_db.update(
+        _db.journeys,
+      )..where((t) => t.id.equals(journeyId))).write(
+        JourneysCompanion(
+          startDate: Value(range.first),
+          importEndDate: Value(range.last),
+          durationDays: Value(
+            result.finite ? range.first.daysUntil(range.last) + 1 : null,
+          ),
+        ),
+      );
+      await (_db.update(_db.memberships)..where(
+            (t) =>
+                t.journeyId.equals(journeyId) &
+                t.userId.equals(me) &
+                t.joinedAt.isBiggerThanValue(
+                  result.joined.microsecondsSinceEpoch,
+                ),
+          ))
+          .write(MembershipsCompanion(joinedAt: Value(result.joined)));
+      checkSession();
+    });
+    data.sync?.notifyChanged();
+    if (approved != null) social.changed();
+    return result.range;
+  }
+
+  @override
   Future<Journey> createImported(ImportedJourneyDraft draft) async {
     if (validateJourneyTitle(draft.title) != null ||
         draft.lastDate.compareTo(draft.firstDate) < 0) {

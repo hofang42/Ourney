@@ -66,11 +66,13 @@ class ImportJobRunner {
     required this.currentUserId,
     required this.compress,
     required this.createJourney,
+    required this.photoRange,
     required this.submit,
     required this.updateCover,
     required this.discardFiles,
     required this.now,
     this.policyPaused,
+    this.sessionToken,
     this.onJourneyCreated,
     this.onFinished,
   });
@@ -82,6 +84,12 @@ class ImportJobRunner {
   final String? Function() currentUserId;
   final Future<CompressedPhoto> Function(String sourcePath) compress;
   final Future<Journey> Function(ImportedJourneyDraft draft) createJourney;
+  final Future<ImportDateRange> Function(
+    String journeyId,
+    LocalDate photoDate, {
+    ImportDateRange? approved,
+  })
+  photoRange;
   final Future<void> Function(CheckInDraft draft) submit;
   final Future<void> Function(String journeyId, String checkInId) updateCover;
 
@@ -89,6 +97,7 @@ class ImportJobRunner {
   final Future<void> Function(Iterable<String> paths) discardFiles;
   final DateTime Function() now;
   final bool Function()? policyPaused;
+  final Object? Function()? sessionToken;
   final Future<void> Function(Journey journey)? onJourneyCreated;
   final Future<void> Function(ImportJob job)? onFinished;
 
@@ -230,6 +239,7 @@ class ImportJobRunner {
   }
 
   Future<ImportRunResult> _run(String id) async {
+    final session = sessionToken?.call();
     var job = await store.get(id);
     if (job == null) return const ImportRunResult(ImportRunEnd.finished);
     final owner = job.ownerId;
@@ -308,10 +318,20 @@ class ImportJobRunner {
         if (photo.state != ImportPhotoState.pending) continue;
         final current = await _own(id, owner);
         if (current == null) return _lost(id, owner);
-        await _upload(current, photo);
+        if (session != sessionToken?.call()) return _pausedResult;
+        await _upload(current, photo, session);
+        if (session != sessionToken?.call()) {
+          if (currentUserId() != owner) return _lost(id, owner);
+          return _pausedResult;
+        }
       }
       if (_policyPaused) return _pausedResult;
-      if (await _own(id, owner) == null) return _lost(id, owner);
+      final latest = await _own(id, owner);
+      if (latest == null) return _lost(id, owner);
+      if (_stop(id) && latest.pending > 0) {
+        await store.setPaused(id, paused: true);
+        return _pausedResult;
+      }
       await store.setPhase(id, ImportPhase.done);
       final done = await store.get(id);
       if (!_policyPaused && done != null) {
@@ -399,15 +419,29 @@ class ImportJobRunner {
     }
   }
 
-  Future<void> _upload(ImportJob job, ImportJobPhoto photo) async {
+  Future<void> _upload(
+    ImportJob job,
+    ImportJobPhoto photo,
+    Object? session,
+  ) async {
     var current = photo;
     if (!current.prepared) {
       if (_policyPaused) return;
       current = await _prepare(job.id, photo);
       if (!current.prepared) return;
     }
-    if (_policyPaused || currentUserId() != job.ownerId) return;
+    bool sessionChanged() =>
+        _policyPaused ||
+        currentUserId() != job.ownerId ||
+        session != sessionToken?.call();
+    if (sessionChanged()) return;
     try {
+      final approved = photo.approvedRange;
+      if (approved != null) {
+        if (_stop(job.id)) return;
+        await photoRange(job.id, photo.date, approved: approved);
+        if (sessionChanged() || _stop(job.id)) return;
+      }
       await submit(
         CheckInDraft(
           id: current.id,
@@ -426,6 +460,7 @@ class ImportJobRunner {
           fromLibrary: true,
         ),
       );
+      if (sessionChanged()) return;
       await store.updatePhoto(
         job.id,
         current.id,
@@ -435,7 +470,7 @@ class ImportJobRunner {
         clearSource: true,
       );
     } on Object catch (e, st) {
-      if (_policyPaused) return;
+      if (sessionChanged()) return;
       logImportError('photo ${current.id} failed', e, st);
       await store.updatePhoto(
         job.id,
@@ -502,27 +537,54 @@ class ImportJobRunner {
     _ => ImportFailure.unknown,
   };
 
-  /// Stage a new source under a fresh app-owned name. Until the transaction
-  /// commits, the old row and all the files it references remain usable.
-  Future<ImportRunResult> replacePhoto({
+  /// Recover one unreadable or date-refused row. Checkpoint its approved bounds
+  /// and any replacement file together before replaying the upload.
+  Future<ImportRunResult> recoverPhoto({
     required String jobId,
     required String ownerId,
     required String photoId,
-    required String pickedPath,
+    String? pickedPath,
     required bool Function() sameSession,
+    required Future<bool> Function(
+      ImportDateRange previous,
+      ImportDateRange proposed,
+    )
+    confirmExpansion,
   }) => _start(jobId, () async {
     const unchanged = ImportRunResult(ImportRunEnd.finished);
     final job = await _own(jobId, ownerId);
     final photo = job?.photos.where((p) => p.id == photoId).firstOrNull;
+    bool stopped() =>
+        _policyPaused ||
+        _stop(jobId) ||
+        !sameSession() ||
+        currentUserId() != ownerId;
     if (job == null ||
         job.paused ||
+        job.pending != 0 ||
         photo == null ||
-        !photo.needsReplacement ||
-        !sameSession() ||
-        currentUserId() != ownerId) {
+        (job.phase != ImportPhase.preparing && job.phase != ImportPhase.done) ||
+        (pickedPath == null
+            ? !job.reviewDate(photo)
+            : !photo.needsReplacement) ||
+        stopped()) {
       return unchanged;
     }
-    final source = await files.keep(jobId, const Uuid().v4(), pickedPath);
+    ImportDateRange? approved;
+    if (job.phase == ImportPhase.done && job.saved > 0) {
+      final previous = await photoRange(jobId, photo.date);
+      if (stopped()) return unchanged;
+      if (!previous.containsDate(photo.date)) {
+        if (!await confirmExpansion(previous, previous.including(photo.date)) ||
+            stopped()) {
+          return unchanged;
+        }
+        approved = previous;
+      }
+    }
+    final source = pickedPath == null
+        ? null
+        : await files.keep(jobId, const Uuid().v4(), pickedPath);
     final used = {
       for (final row in job.photos) ...[
         ?row.sourcePath,
@@ -532,31 +594,30 @@ class ImportJobRunner {
     };
     var committed = false;
     try {
-      if (_policyPaused ||
-          _stop(jobId) ||
-          !sameSession() ||
-          currentUserId() != ownerId) {
+      if (stopped()) {
         return unchanged;
       }
-      committed = await store.replaceUnreadable(
+      committed = await store.recoverPhoto(
         jobId: jobId,
         ownerId: ownerId,
         photoId: photoId,
         sourcePath: source,
+        approvedRange: approved,
       );
       if (!committed) return unchanged;
     } finally {
-      if (!committed && !used.contains(source)) await discardFiles([source]);
+      if (!committed && source != null && !used.contains(source)) {
+        await discardFiles([source]);
+      }
     }
     final stillUsed = {
-      source,
-      for (final row in job.photos.where((p) => p.id != photoId)) ...[
-        ?row.sourcePath,
-        ?row.photoFile,
-        ?row.thumbFile,
-      ],
+      ?source,
+      for (final row in job.photos.where(
+        (p) => source == null || p.id != photoId,
+      )) ...[?row.sourcePath, ?row.photoFile, ?row.thumbFile],
     };
     await discardFiles(used.difference(stillUsed));
+    if (stopped()) return _pausedResult;
     return _run(jobId);
   });
 
@@ -567,7 +628,10 @@ class ImportJobRunner {
       return const ImportRunResult(ImportRunEnd.finished);
     }
     final retryable = job.photos.where(
-      (p) => p.state == ImportPhotoState.failed && !p.needsReplacement,
+      (p) =>
+          p.state == ImportPhotoState.failed &&
+          !p.needsReplacement &&
+          !job.reviewDate(p),
     );
     if (retryable.isEmpty) return const ImportRunResult(ImportRunEnd.finished);
     for (final p in retryable) {

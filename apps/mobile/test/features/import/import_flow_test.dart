@@ -217,6 +217,106 @@ void main() {
     },
   );
 
+  for (final failure in [ImportFailure.unreadable, ImportFailure.badDate]) {
+    testWidgets(
+      'owner reviews and can cancel legacy range repair for ${failure.wire}',
+      (tester) async {
+        const day = LocalDate(2024, 2, 4);
+        const old = (first: day, last: day);
+        final sharing = FakeSharingRepository()..importedRange = old;
+        final store = InMemoryImportJobStore();
+        final job = buildImportJob(
+          id: 'legacy',
+          ownerId: 'u1',
+          title: 'Trip',
+          type: importTypes.first,
+          layout: 'memory',
+          continues: false,
+          timezone: testTz,
+          now: testNow,
+          photos: [
+            for (var i = 0; i < 3; i++)
+              DraftPhoto(
+                id: 'p$i',
+                path: 'original$i',
+                dedupeKey: 'key$i',
+                order: i,
+                date: day.addDays((i - 1) * 2),
+              )..caption = 'Photo caption $i',
+          ],
+        );
+        await store.create(job);
+        await store.setPhase(job.id, ImportPhase.done);
+        await store.updatePhoto(
+          job.id,
+          'p0',
+          state: ImportPhotoState.failed,
+          failure: failure,
+          photoFile: failure == ImportFailure.badDate ? 'prepared' : null,
+          thumbFile: failure == ImportFailure.badDate ? 'thumb' : null,
+        );
+        await store.updatePhoto(job.id, 'p1', state: ImportPhotoState.saved);
+        await store.updatePhoto(
+          job.id,
+          'p2',
+          state: ImportPhotoState.failed,
+          failure: ImportFailure.offline,
+        );
+        final picker = FakeImportPicker([
+          fakePhoto('replacement.jpg', taken: DateTime(2000)),
+        ]);
+        final checkIns = FlakyCheckIns();
+        await pumpSharing(
+          tester,
+          location: '/import',
+          importStore: store,
+          sharing: sharing,
+          picker: picker,
+          checkIns: checkIns,
+        );
+        Future<void> review() async {
+          if (failure == ImportFailure.unreadable) {
+            await _tap(tester, 'import-replace-p0');
+            await _tap(tester, 'import-replace-confirm');
+          } else {
+            await _tap(tester, 'import-review-date-p0');
+          }
+          expect(
+            find.textContaining(
+              'Current album dates: Feb 4, 2024 – Feb 4, 2024',
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.textContaining('Proposed dates: Feb 2, 2024 – Feb 4, 2024'),
+            findsOneWidget,
+          );
+        }
+
+        await review();
+        await _tap(tester, 'import-expand-cancel');
+        expect(sharing.importedRange, old);
+        expect(checkIns.attempts, 0);
+        expect((await store.get(job.id))!.photos.first.failure, failure);
+        await review();
+        await _tap(tester, 'import-expand-confirm');
+        expect(sharing.importedRange, (first: day.addDays(-2), last: day));
+        expect(sharing.calls.where((c) => c.startsWith('expand:')), [
+          'expand:legacy',
+        ]);
+        expect(checkIns.landed.keys, ['p0']);
+        expect(checkIns.landed['p0']!.caption, 'Photo caption 0');
+        final repaired = (await store.get(job.id))!;
+        expect(repaired.saved, 2);
+        expect(repaired.photos.last.failure, ImportFailure.offline);
+        expect(
+          picker.replacementPicks,
+          failure == ImportFailure.unreadable ? 2 : 0,
+        );
+      },
+    );
+  }
+
   testWidgets('cold start routes recovered multi-select to import only once', (
     tester,
   ) async {

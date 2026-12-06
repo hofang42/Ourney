@@ -618,6 +618,27 @@ class ImportL10nEn extends ImportL10n {
   String get import_replacePhoto => 'Choose another photo';
 
   @override
+  String get import_reviewDate => 'Review photo date';
+
+  @override
+  String get import_expandTitle => 'Extend this album’s dates?';
+
+  @override
+  String import_expandDates(
+    int number,
+    String photoDate,
+    String oldFirst,
+    String oldLast,
+    String newFirst,
+    String newLast,
+  ) {
+    return 'Photo $number was dated $photoDate.\n\nCurrent album dates: $oldFirst – $oldLast\nProposed dates: $newFirst – $newLast';
+  }
+
+  @override
+  String get import_expandConfirm => 'Extend dates and save photo';
+
+  @override
   String get import_replacePreview => 'Preview replacement photo';
 
   @override

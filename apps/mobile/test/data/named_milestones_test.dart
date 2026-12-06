@@ -252,6 +252,15 @@ void main() {
       await old.customStatement('DROP TABLE photo_pins');
       await old.customStatement('DROP TABLE milestone_photos');
       await old.customStatement('DROP TABLE journey_milestones');
+      await old.customStatement(
+        'ALTER TABLE journeys DROP COLUMN import_end_date',
+      );
+      await old.customStatement(
+        'ALTER TABLE import_job_photos DROP COLUMN approved_start',
+      );
+      await old.customStatement(
+        'ALTER TABLE import_job_photos DROP COLUMN approved_end',
+      );
       await old.customStatement('PRAGMA user_version = 10');
       await old.close();
 
