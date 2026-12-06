@@ -132,6 +132,20 @@ class JourneyRow extends ConsumerWidget {
 
     if (active) {
       final typeId = journeyTypeId(journey);
+      if (journeyLocalDate(
+        journey.timezone,
+        ref.watch(journeysNowProvider),
+      ).isBefore(journey.startDate)) {
+        final start = MaterialLocalizations.of(context)
+            .formatShortDate(displayDate(journey.startDate));
+        return UiRow(
+          key: ValueKey('journey-card-${journey.id}'),
+          title: journey.title,
+          leading: UiTypeBadge(type: typeId, size: 38),
+          subtitle: Text(l10n.journeys_scheduledFor(start)),
+          onPressed: open,
+        );
+      }
       final cover = ref.watch(
         journeyCoverPhotoProvider((journeyId: journey.id, useLatest: false)),
       );
@@ -183,6 +197,7 @@ class JourneyRow extends ConsumerWidget {
                   child: JourneyPhoto(
                     key: ValueKey('active-cover-${journey.id}'),
                     checkIn: cover.photo,
+                    cover: true,
                     alignment: cover.alignment,
                     cacheWidth: (38 * dpr).ceil(),
                     fallback: Center(

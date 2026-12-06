@@ -512,6 +512,14 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_openToday => 'Open today';
 
   @override
+  String get journeys_upcoming => 'Upcoming';
+
+  @override
+  String journeys_scheduledFor(String date) {
+    return 'Starts $date';
+  }
+
+  @override
   String get journeys_startsToday => 'Starts today';
 
   @override

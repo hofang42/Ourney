@@ -15,9 +15,16 @@ abstract final class JourneysPaths {
   static String get newCoupleRitual => '${AppRoutes.journeyNew}/couple';
 
   /// Full-screen photo of one day: `/journey/<id>/day/<YYYY-MM-DD>`.
-  static String day(String journeyId, LocalDate date, {String? photoId}) => Uri(
+  static String day(
+    String journeyId,
+    LocalDate date, {
+    String? photoId,
+    String? milestoneId,
+  }) => Uri(
     path: '${AppRoutes.journey(journeyId)}/day/$date',
-    queryParameters: photoId == null ? null : {'photo': photoId},
+    queryParameters: photoId == null && milestoneId == null
+        ? null
+        : {'photo': ?photoId, 'milestone': ?milestoneId},
   ).toString();
 
   /// Journey home (same as `AppRoutes.journey`).

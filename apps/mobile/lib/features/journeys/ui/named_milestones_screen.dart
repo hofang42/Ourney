@@ -481,6 +481,7 @@ class _MilestoneContentState extends ConsumerState<_MilestoneContent> {
                           widget.scope.journeyId,
                           p.localDate,
                           photoId: p.id,
+                          milestoneId: group.id,
                         ),
                       );
                     }

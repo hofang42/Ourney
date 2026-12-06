@@ -962,6 +962,18 @@ abstract class JourneysL10n {
   /// **'Hôm nay đang mở'**
   String get journeys_openToday;
 
+  /// No description provided for @journeys_upcoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp bắt đầu'**
+  String get journeys_upcoming;
+
+  /// Start date of an upcoming journey.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu {date}'**
+  String journeys_scheduledFor(String date);
+
   /// Today card status on day 1.
   ///
   /// In vi, this message translates to:

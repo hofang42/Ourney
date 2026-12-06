@@ -17,6 +17,7 @@ import '../../../ui/ui.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/ui/reaction_bar.dart';
 import '../data/journeys_providers.dart';
+import '../data/named_milestones.dart';
 import '../domain/day_neighbors.dart';
 import '../journeys_paths.dart';
 import '../l10n/generated/journeys_localizations.dart';
@@ -39,6 +40,7 @@ class DayViewerScreen extends ConsumerStatefulWidget {
     required this.date,
     this.editCaption = false,
     this.initialPhotoId,
+    this.milestoneId,
     super.key,
   });
 
@@ -46,6 +48,7 @@ class DayViewerScreen extends ConsumerStatefulWidget {
   final LocalDate? date;
   final bool editCaption;
   final String? initialPhotoId;
+  final String? milestoneId;
 
   static LocalDate? parseDate(String? raw) {
     if (raw == null) return null;
@@ -207,8 +210,9 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
           );
   }
 
-  void _selectDate(LocalDate date) {
-    if (date == _date) return;
+  void _selectNeighbor(CheckIn photo) {
+    final date = photo.localDate;
+    if (widget.milestoneId != null) _photoByDate[date] = photo.id;
     if (_scroll.hasClients) _scroll.jumpTo(0);
     setState(() {
       _date = date;
@@ -276,7 +280,8 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     final journey = journeyAsync.value;
     final journeyId = widget.journeyId;
     final target = widget.initialPhotoId;
-    final history = target == null
+    final milestoneId = widget.milestoneId;
+    final history = target == null && milestoneId == null
         ? null
         : ref.watch(visibleJourneyPhotosProvider(journeyId));
     final visible = history?.asData?.value;
@@ -288,13 +293,42 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
         onBack: _close,
       );
     }
+    final membershipState = ref.watch(myMembershipProvider(journeyId));
+    final membership = membershipState.value;
+    NamedMilestone? milestone;
+    if (milestoneId != null) {
+      final member = membershipState.asData?.value;
+      final scope = member == null
+          ? null
+          : (memberId: member.userId, journeyId: journeyId);
+      final groups = scope == null
+          ? null
+          : ref.watch(namedMilestonesProvider(scope));
+      milestone = groups?.asData?.value
+          .where((g) => g.id == milestoneId)
+          .firstOrNull;
+      if (milestone == null) {
+        _replacePages(null);
+        return _ExactPhotoStatus(
+          journeyId: journeyId,
+          state: groups ?? membershipState,
+          onBack: _close,
+          onRetry: () {
+            if (scope == null) {
+              ref.invalidate(myMembershipProvider(journeyId));
+            } else {
+              ref.invalidate(namedMilestonesProvider(scope));
+            }
+          },
+        );
+      }
+    }
     bool canShow(CheckIn photo) =>
-        target == null || visible?.containsKey(photo.id) == true;
+        (history == null || visible?.containsKey(photo.id) == true) &&
+        (milestone == null || milestone.photoIds.contains(photo.id));
     final checkIns = ref.watch(myCheckInsProvider(widget.journeyId));
     final date = _date;
     final me = ref.watch(currentUserIdProvider);
-    final membershipState = ref.watch(myMembershipProvider(widget.journeyId));
-    final membership = membershipState.value;
     final couple = journey == null
         ? GroupDailySnapshot.empty
         : ref.watch(groupDailySnapshotProvider(journey));
@@ -328,7 +362,15 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
           ),
     ];
     final selected = {for (final slot in slots) ?slot.checkIn?.id};
-    final dayCheckIns = paired && date != null
+    final scopedPhotos = milestone == null
+        ? null
+        : (visible!.values.where(canShow).toList()..sort((a, b) {
+            final day = a.localDate.compareTo(b.localDate);
+            return day == 0 ? compareCheckIns(a, b) : day;
+          }));
+    final dayCheckIns = scopedPhotos != null
+        ? scopedPhotos.where((p) => p.localDate == date).toList()
+        : paired && date != null
         ? [
             for (final slot in slots) ?slot.checkIn,
             ...([
@@ -399,6 +441,18 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     final neighbors = date == null
         ? (prev: null, next: null)
         : dayNeighbors(openable.keys, date);
+    final scopedIndex =
+        scopedPhotos?.indexWhere((p) => p.id == checkIn?.id) ?? -1;
+    final previous = scopedPhotos == null
+        ? openable[neighbors.prev]
+        : scopedIndex > 0
+        ? scopedPhotos[scopedIndex - 1]
+        : null;
+    final next = scopedPhotos == null
+        ? openable[neighbors.next]
+        : scopedIndex >= 0 && scopedIndex + 1 < scopedPhotos.length
+        ? scopedPhotos[scopedIndex + 1]
+        : null;
     final perms = journey == null
         ? null
         : JourneyPermissions(
@@ -784,6 +838,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DayViewerHeader(
+          milestoneName: milestone?.name,
           journey: journey,
           date: date,
           checkIn: checkIn,
@@ -919,13 +974,11 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                     bottom: UiSpace.md,
                   ),
                   child: SizedBox(
-                    height: neighbors.prev == null && neighbors.next == null
-                        ? 0
-                        : 56,
+                    height: previous == null && next == null ? 0 : 56,
                     child: DayNeighborNav(
-                      previous: openable[neighbors.prev],
-                      next: openable[neighbors.next],
-                      onSelect: _selectDate,
+                      previous: previous,
+                      next: next,
+                      onSelect: _selectNeighbor,
                     ),
                   ),
                 ),
@@ -943,10 +996,12 @@ class _ExactPhotoStatus extends ConsumerWidget {
     required this.journeyId,
     required this.state,
     required this.onBack,
+    this.onRetry,
   });
 
   final String journeyId;
   final AsyncValue<Object?> state;
+  final VoidCallback? onRetry;
   final VoidCallback onBack;
 
   @override
@@ -965,7 +1020,8 @@ class _ExactPhotoStatus extends ConsumerWidget {
             Text(app.common_errorGeneric),
             UiButton.secondary(
               label: app.common_retry,
-              onPressed: () => retryVisibleJourneyPhotos(ref, journeyId),
+              onPressed:
+                  onRetry ?? () => retryVisibleJourneyPhotos(ref, journeyId),
             ),
           ] else
             Text(
