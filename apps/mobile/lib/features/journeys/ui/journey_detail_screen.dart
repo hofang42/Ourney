@@ -373,7 +373,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
               ),
             if (progress != null) SizedBox(height: bigText ? 10 : UiSpace.lg),
             DeadUploadsBanner(journeyId: journey.id),
-            if (recap != null)
+            if (!long && recap != null)
               FirstWeekInvitation(journey: journey, memberId: recap.memberId),
             if (!photoLog)
               UiEyebrow(_dateRange(context, journey).toUpperCase()),
@@ -507,6 +507,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
                       journey: journey,
                       pal: pal,
                       padBottom: padBottom,
+                      recapMemberId: recap?.memberId,
                       top: topChildren,
                       bottom: bottomChildren,
                     )
@@ -640,6 +641,7 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
     required Journey journey,
     required JourneyPalette pal,
     required double padBottom,
+    required String? recapMemberId,
     required List<Widget> top,
     required List<Widget> bottom,
   }) {
@@ -686,6 +688,13 @@ class _JourneyDetailScreenState extends ConsumerState<JourneyDetailScreen>
             ),
           ),
         ),
+        if (recapMemberId != null)
+          SliverToBoxAdapter(
+            child: FirstWeekInvitation(
+              journey: journey,
+              memberId: recapMemberId,
+            ),
+          ),
         if (byMonth)
           ...buildArchiveSlivers(
             context: context,
