@@ -241,6 +241,7 @@ class _PhotoRow extends StatelessWidget {
     final date = MaterialLocalizations.of(context)
         .formatShortDate(displayDate(item.localDate));
     final title = l10n.journeys_deadPhoto(number, date);
+    final caption = item.caption?.trim();
     final reason = switch (item.reason) {
       OurneyErrorCode.contentPolicy when item.captionPolicy =>
         l10n.journeys_deadCaptionReason,
@@ -263,7 +264,11 @@ class _PhotoRow extends StatelessWidget {
     return UiPressable(
       selected: selected,
       onPressed: onPressed,
-      semanticLabel: '$title. $reason',
+      semanticLabel: [
+        title,
+        reason,
+        if (caption != null && caption.isNotEmpty) caption,
+      ].join('. '),
       excludeChildSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: UiSpace.sm),
@@ -294,6 +299,13 @@ class _PhotoRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: UiText.body(weight: FontWeight.w700, color: ui.ink),
                   ),
+                  if (caption != null && caption.isNotEmpty)
+                    Text(
+                      caption,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: UiText.body(color: ui.ink),
+                    ),
                   Text(
                     reason,
                     maxLines: 3,

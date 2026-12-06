@@ -20,6 +20,7 @@ class DeadUpload {
     required this.userId,
     required this.localDate,
     this.thumbnailFile,
+    this.caption,
     this.reason = OurneyErrorCode.unknown,
     this.captionPolicy = false,
   });
@@ -30,6 +31,7 @@ class DeadUpload {
   final String userId;
   final LocalDate localDate;
   final String? thumbnailFile;
+  final String? caption;
   final OurneyErrorCode reason;
   final bool captionPolicy;
 
@@ -105,6 +107,7 @@ class DeadUploads {
       journeyId: c.journeyId,
       localDate: c.localDate,
       thumbnailFile: _ctx.files.fileFor(c.thumbPath).path,
+      caption: c.caption,
       reason: reason,
       captionPolicy:
           reason == OurneyErrorCode.contentPolicy && _captionCanCausePolicy(c),

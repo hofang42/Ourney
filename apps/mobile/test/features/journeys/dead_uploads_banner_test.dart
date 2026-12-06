@@ -29,6 +29,7 @@ const dinner = DeadUpload(
   journeyId: 'j',
   queueId: 1,
   checkInId: 'dinner',
+  caption: 'Bữa tối',
   localDate: LocalDate(2026, 10, 15),
   reason: OurneyErrorCode.contentPolicy,
   captionPolicy: true,
@@ -104,6 +105,8 @@ void main() {
         RegExp(r'Photo 1 .*2026\. Caption rejected'),
       );
       expect(label, findsOneWidget);
+      expect(find.text('Bữa tối'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Bữa tối')), findsOneWidget);
       expect(
         find.bySemanticsLabel(
           RegExp(r'Photo 2 .*2026\. No permission to upload'),
