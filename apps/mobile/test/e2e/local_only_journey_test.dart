@@ -281,11 +281,33 @@ void main() {
       await tester.binding.handlePopRoute();
       await settle();
 
-      // Share card renders for the journey.
-      await tap('journey-share');
+      // Open Share without the fixed settle in tap(): the screen can render
+      // while the selected check-in's original photo is still decoding.
+      final share = key('journey-share');
+      await tester.ensureVisible(share);
+      await tester.pump();
+      await tester.tap(share);
+      final screen = key('share-card-screen');
+      await waitFor(screen);
       expect(path(), AppRoutes.share(journeyId));
-      expect(key('share-card-screen'), findsOneWidget);
-      expect(key('share-card-preview-story'), findsOneWidget);
+      expect(screen, findsOneWidget);
+      final preview = key('share-card-preview-story');
+      await waitFor(preview);
+      expect(preview, findsOneWidget);
+      expect(
+        find.descendant(of: preview, matching: key('share-card-photo')),
+        findsOneWidget,
+      );
+      // The picker reads the same file separately. Let its frame arrive
+      // before teardown removes the temporary media directory on Windows.
+      final thumbnail = find.descendant(
+        of: key('share-card-photo-${saved.single.id}'),
+        matching: find.byWidgetPredicate(
+          (w) => w is RawImage && w.image != null,
+        ),
+      );
+      await waitFor(thumbnail);
+      expect(thumbnail, findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );
