@@ -328,8 +328,32 @@ void main() {
         expect(pixels.width / pixels.height, wide ? 4 : 0.25);
         expect(tester.getSize(frame).aspectRatio, closeTo(3 / 4, 0.001));
         expect(_imageAlignment(tester, frame), Alignment.center);
+        Color glyphColor(Finder button) {
+          final icon = find.descendant(of: button, matching: find.byType(Icon));
+          return tester.widget<Icon>(icon).color ??
+              IconTheme.of(tester.element(icon)).color!;
+        }
+
+        final centerAtStart = glyphColor(center);
+        final arrowAtStart = glyphColor(start);
         await tap(tester, start);
-        expect(cropOffset(), lessThan(0));
+        final direction = wide ? 'trái' : 'trên';
+        expect(cropOffset(), -0.25);
+        expect(
+          find.bySemanticsLabel('Lệch $direction 25% so với tâm'),
+          findsOneWidget,
+        );
+        await tap(tester, start);
+        expect(cropOffset(), -0.5);
+        expect(
+          find.bySemanticsLabel('Lệch $direction 50% so với tâm'),
+          findsOneWidget,
+        );
+        await tap(tester, start);
+        await tap(tester, start);
+        expect(cropOffset(), -1.0);
+        expect(centerAtStart, isNot(arrowAtStart));
+        expect(glyphColor(start), isNot(glyphColor(end)));
         await tap(tester, center);
         expect(_imageAlignment(tester, frame), Alignment.center);
         await tap(tester, end);

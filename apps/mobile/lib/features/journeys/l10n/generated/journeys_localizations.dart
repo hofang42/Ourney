@@ -2480,6 +2480,36 @@ abstract class JourneysL10n {
   /// **'Căn giữa ảnh bìa'**
   String get journeys_coverCenter;
 
+  /// No description provided for @journeys_coverPositionCentered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung ảnh ở giữa'**
+  String get journeys_coverPositionCentered;
+
+  /// No description provided for @journeys_coverPositionLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lệch trái {percent}% so với tâm'**
+  String journeys_coverPositionLeft(int percent);
+
+  /// No description provided for @journeys_coverPositionRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lệch phải {percent}% so với tâm'**
+  String journeys_coverPositionRight(int percent);
+
+  /// No description provided for @journeys_coverPositionUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lệch trên {percent}% so với tâm'**
+  String journeys_coverPositionUp(int percent);
+
+  /// No description provided for @journeys_coverPositionDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lệch dưới {percent}% so với tâm'**
+  String journeys_coverPositionDown(int percent);
+
   /// No description provided for @journeys_albumCoverPreview.
   ///
   /// In vi, this message translates to:

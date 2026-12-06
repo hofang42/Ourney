@@ -210,6 +210,20 @@ class _CoverFraming extends StatelessWidget {
   final VoidCallback? onCenter;
   final Size? source;
 
+  String _positionLabel(JourneysL10n l, bool horizontal) {
+    final offset = horizontal ? alignment.x : alignment.y;
+    final percent = (offset.abs() * 100).round();
+    if (percent == 0) return l.journeys_coverPositionCentered;
+    if (horizontal) {
+      return offset < 0
+          ? l.journeys_coverPositionLeft(percent)
+          : l.journeys_coverPositionRight(percent);
+    }
+    return offset < 0
+        ? l.journeys_coverPositionUp(percent)
+        : l.journeys_coverPositionDown(percent);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = JourneysL10n.of(context);
@@ -264,16 +278,22 @@ class _CoverFraming extends StatelessWidget {
             ),
             if (horizontal || vertical) ...[
               const SizedBox(height: UiSpace.sm),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _positionLabel(l, horizontal),
+                  textAlign: TextAlign.center,
+                  style: UiText.body(size: 14, color: context.ui.ink),
+                ),
+              ),
               Wrap(
                 alignment: WrapAlignment.center,
                 children: [
-                  UiIconButton(
+                  _CropButton(
                     key: ValueKey(
                       horizontal ? 'album-cover-left' : 'album-cover-up',
                     ),
-                    glyph: Icon(
-                      horizontal ? Icons.arrow_back : Icons.arrow_upward,
-                    ),
+                    icon: horizontal ? Icons.arrow_back : Icons.arrow_upward,
                     label: horizontal
                         ? l.journeys_coverLeft
                         : l.journeys_coverUp,
@@ -286,22 +306,22 @@ class _CoverFraming extends StatelessWidget {
                             vertical ? -0.25 : 0,
                           ),
                   ),
-                  UiIconButton(
+                  _CropButton(
                     key: const ValueKey('album-cover-center'),
-                    glyph: const Icon(Icons.center_focus_strong_outlined),
+                    icon: Icons.center_focus_strong_outlined,
                     label: l.journeys_coverCenter,
                     onPressed:
                         onChanged == null || alignment == Alignment.center
                         ? null
                         : onCenter,
                   ),
-                  UiIconButton(
+                  _CropButton(
                     key: ValueKey(
                       horizontal ? 'album-cover-right' : 'album-cover-down',
                     ),
-                    glyph: Icon(
-                      horizontal ? Icons.arrow_forward : Icons.arrow_downward,
-                    ),
+                    icon: horizontal
+                        ? Icons.arrow_forward
+                        : Icons.arrow_downward,
                     label: horizontal
                         ? l.journeys_coverRight
                         : l.journeys_coverDown,
@@ -320,6 +340,31 @@ class _CoverFraming extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _CropButton extends StatelessWidget {
+  const _CropButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return UiIconButton(
+      glyph: Icon(
+        icon,
+        color: onPressed == null ? context.ui.inkMuted : context.ui.ink,
+      ),
+      label: label,
+      onPressed: onPressed,
     );
   }
 }
