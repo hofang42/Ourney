@@ -168,6 +168,21 @@ void main() {
       await tap('capture-shutter');
       expect(path(), AppRoutes.checkin);
       await tester.enterText(key('checkin-caption'), 'First training session');
+      void backgroundAndReturn() {
+        tester.binding
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      }
+
+      backgroundAndReturn();
+      expect(
+        c.read(checkinDraftStorageProvider)!.read(journeyId)?.caption,
+        'First training session',
+      );
       await tap('checkin-close');
       expect(key('capture-draft-cue'), findsOneWidget);
       final retained = c.read(checkinDraftsProvider).photoFor(journeyId)!;
@@ -198,6 +213,8 @@ void main() {
       await tester.tap(key('checkin-post'));
       await waitFor(key('checkin-success'));
       expect(key('checkin-success'), findsOneWidget);
+      backgroundAndReturn();
+      expect(c.read(checkinDraftStorageProvider)!.read(journeyId), isNull);
       await tap('checkin-done');
       expect(path(), AppRoutes.capture);
 
