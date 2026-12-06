@@ -282,13 +282,18 @@ void main() {
         if (missing.isNotEmpty) {
           await tester.enterText(_key('dna-reason'), missing);
         }
-        await tester.showKeyboard(_key('dna-habit'));
+        await tester.showKeyboard(
+          _key(missing.isEmpty ? 'dna-habit' : 'dna-reason'),
+        );
         tester.view.viewInsets = const FakeViewPadding(bottom: 280);
         await tester.pumpAndSettle();
         await tester.tap(_key('create-next'));
         await tester.pumpAndSettle();
         expect(find.text('vì sao (bắt buộc)'), findsOneWidget);
         const message = 'Nhập lý do để tiếp tục';
+        expect(tester.takeAnnouncements(), [
+          isAccessibilityAnnouncement(message),
+        ]);
         expect(find.text(message).hitTestable(), findsOneWidget);
         expect(
           tester.getSemantics(find.text(message)),
@@ -308,6 +313,7 @@ void main() {
         await tester.tap(_key('create-next'));
         await tester.pumpAndSettle();
         expect(_key('journey-title'), findsOneWidget);
+        expect(tester.takeAnnouncements(), isEmpty);
       },
     );
   }
