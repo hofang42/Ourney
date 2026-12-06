@@ -116,6 +116,7 @@
   "@reminders_deniedMessage": {
     "description": "Banner message when the OS notification permission is denied."
   },
+  "reminders_enableNotifications": "Bật thông báo",
   "reminders_openSettings": "Mở Cài đặt",
   "@reminders_openSettings": {
     "description": "Button that opens the system notification settings."

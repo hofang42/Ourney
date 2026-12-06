@@ -105,6 +105,9 @@ class OnboardingL10nVi extends OnboardingL10n {
       'Ourney sẽ dùng phong cách Hai đứa mình';
 
   @override
+  String get onboarding_noReminder => 'Chưa đặt giờ nhắc';
+
+  @override
   String get onboarding_remMorning => 'Sáng sớm';
 
   @override

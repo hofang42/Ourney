@@ -33,6 +33,7 @@ class RemindersScreen extends ConsumerStatefulWidget {
 
 class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   late final AppLifecycleListener _lifecycle;
+  Future<bool>? _permissionFlow;
 
   @override
   void initState() {
@@ -65,7 +66,12 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
 
   /// In-context permission flow. Returns false when the user backs out of
   /// the rationale dialog (the switch then stays off).
-  Future<bool> _ensurePermissionAsked() async {
+  Future<bool> _ensurePermissionAsked() =>
+      _permissionFlow ??= _askPermission().whenComplete(() {
+        _permissionFlow = null;
+      });
+
+  Future<bool> _askPermission() async {
     final permission = await ref.read(reminderPermissionProvider.future);
     if (permission != NotificationPermission.notDetermined) return true;
     if (!mounted) return false;
@@ -81,9 +87,17 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
       primaryLabel: l10n.reminders_permissionContinue,
       secondaryLabel: l10n.reminders_permissionNotNow,
     );
-    if (!proceed) return false;
-    await requestReminderPermission(ref);
+    if (!proceed || !mounted) return false;
+    final result = await requestReminderPermission(ref);
+    if (result == NotificationPermission.notDetermined && mounted) {
+      showUiToast(context, AppLocalizations.of(context).common_errorGeneric);
+    }
     return true;
+  }
+
+  Future<void> _enableNotifications() async {
+    final scheduler = ref.read(reminderSchedulerProvider);
+    if (await _ensurePermissionAsked()) await scheduler.reschedule();
   }
 
   Future<void> _toggle(Journey journey, {required bool on}) async {
@@ -147,8 +161,10 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
 
   Future<void> _setStreakAlerts(bool enabled) async {
     if (enabled && !await _ensurePermissionAsked()) return;
+    if (!mounted) return;
+    final scheduler = ref.read(reminderSchedulerProvider);
     await ref.read(streakAlertsEnabledProvider.notifier).set(enabled: enabled);
-    await _reschedule();
+    await scheduler.reschedule();
   }
 
   @override
@@ -226,7 +242,13 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                                       .read(notificationGatewayProvider)
                                       .openSettings();
                                 } on Object {
-                                  // Nothing else to offer on unsupported platforms.
+                                  if (context.mounted) {
+                                    showUiToast(
+                                      context,
+                                      AppLocalizations.of(context)
+                                          .common_errorGeneric,
+                                    );
+                                  }
                                 }
                               },
                             ),
@@ -263,6 +285,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                                       permission: permission,
                                       onToggle: (on) => _toggle(j, on: on),
                                       onPickTime: () => _pickTime(j),
+                                      onEnableNotifications:
+                                          _enableNotifications,
                                     ),
                                 if (list.any((j) => !j.whenProgress))
                                   UiSwitchRow(
@@ -304,6 +328,7 @@ class _JourneyReminderTile extends StatelessWidget {
     required this.permission,
     required this.onToggle,
     required this.onPickTime,
+    required this.onEnableNotifications,
   });
 
   final Journey journey;
@@ -312,6 +337,7 @@ class _JourneyReminderTile extends StatelessWidget {
   final NotificationPermission? permission;
   final ValueChanged<bool> onToggle;
   final VoidCallback onPickTime;
+  final VoidCallback onEnableNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -368,7 +394,19 @@ class _JourneyReminderTile extends StatelessWidget {
             ),
           ],
           if (setting.enabled || streakAlerts)
-            _NextReminderPreview(journeyId: journey.id, permission: permission),
+            if (permission == NotificationPermission.notDetermined)
+              UiButton.secondary(
+                key: ValueKey('reminders-enable-${journey.id}'),
+                label: l10n.reminders_enableNotifications,
+                glyph: const OurneyIcon(name: 'bell', flat: true),
+                expand: false,
+                onPressed: onEnableNotifications,
+              )
+            else
+              _NextReminderPreview(
+                journeyId: journey.id,
+                permission: permission,
+              ),
         ],
       ),
     );

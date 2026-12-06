@@ -106,6 +106,9 @@ class OnboardingL10nEn extends OnboardingL10n {
       'Ourney will use the Two of us style';
 
   @override
+  String get onboarding_noReminder => 'Leave reminder time unset';
+
+  @override
   String get onboarding_remMorning => 'Early morning';
 
   @override
