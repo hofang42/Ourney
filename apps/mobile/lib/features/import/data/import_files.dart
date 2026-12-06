@@ -50,7 +50,8 @@ class LocalImportFiles implements ImportFiles {
     final root = await _rootOf();
     final dir = Directory(p.join(root.path, jobId));
     final target = p.join(dir.path, '$photoId${p.extension(sourcePath)}');
-    if (p.equals(target, sourcePath)) return target;
+    // A confirmed replacement has a fresh name in this same job directory.
+    if (p.equals(dir.path, p.dirname(sourcePath))) return sourcePath;
     await dir.create(recursive: true);
     final source = File(sourcePath);
     if (!source.existsSync()) {

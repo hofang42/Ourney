@@ -42,6 +42,15 @@ abstract interface class ImportJobStore {
     String? sourcePath,
   });
 
+  /// Checkpoints a confirmed replacement together with the phase that resumes
+  /// it. Returns false if the job or failed row changed while picking.
+  Future<bool> replaceUnreadable({
+    required String jobId,
+    required String ownerId,
+    required String photoId,
+    required String sourcePath,
+  });
+
   /// Removes the job and its photo rows.
   Future<void> delete(String id);
 }
@@ -237,6 +246,48 @@ class DriftImportJobStore implements ImportJobStore {
               : Value(sourcePath),
         ),
       );
+
+  @override
+  Future<bool> replaceUnreadable({
+    required String jobId,
+    required String ownerId,
+    required String photoId,
+    required String sourcePath,
+  }) => _db.transaction(() async {
+    final job =
+        await (_db.select(_db.importJobs)
+              ..where((j) => j.id.equals(jobId) & j.ownerId.equals(ownerId)))
+            .getSingleOrNull();
+    if (job == null ||
+        job.paused ||
+        (job.phase != ImportPhase.done.wire &&
+            job.phase != ImportPhase.preparing.wire)) {
+      return false;
+    }
+    final changed =
+        await (_db.update(_db.importJobPhotos)..where(
+              (p) =>
+                  p.jobId.equals(jobId) &
+                  p.id.equals(photoId) &
+                  p.state.equals(ImportPhotoState.failed.wire) &
+                  p.failure.equals(ImportFailure.unreadable.wire),
+            ))
+            .write(
+              ImportJobPhotosCompanion(
+                sourcePath: Value(sourcePath),
+                photoFile: const Value(null),
+                thumbFile: const Value(null),
+                dedupeKey: const Value(null),
+                state: Value(ImportPhotoState.pending.wire),
+                failure: const Value(null),
+              ),
+            );
+    if (changed == 0) return false;
+    if (job.phase == ImportPhase.done.wire) {
+      await setPhase(jobId, ImportPhase.uploading);
+    }
+    return true;
+  });
 
   @override
   Future<void> delete(String id) => _db.transaction(() async {

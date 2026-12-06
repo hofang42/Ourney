@@ -66,6 +66,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   String? _jobId;
   bool _saving = false;
   bool _cancelling = false;
+  ({ImportJob job, ImportJobPhoto photo, String path})? _replacement;
 
   /// Set by "Edit details" after a failed create: the next Save reuses this
   /// id, so a create that did reach the server is deduplicated, not doubled.
@@ -86,7 +87,10 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     _openedBy = ref.read(galleryRecoveryProvider).session;
     ref.listenManual(currentUserIdProvider, (previous, next) {
       // An interrupted job has its own signed-out status and Sign in action.
-      if (next == null && _stage == _Stage.job) return;
+      if (next == null && _stage == _Stage.job) {
+        if (_replacement != null) _cancelReplacement();
+        return;
+      }
       if (previous != next && mounted) context.go(AppRoutes.journeys);
     });
     final runner = ref.read(importJobRunnerProvider);
@@ -102,6 +106,8 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   @override
   void dispose() {
     _runner?.active.removeListener(_onActive);
+    final preview = _replacement;
+    if (preview != null) _discardPicked(preview.job, preview.path);
     _title.dispose();
     _tidyOnClose();
     super.dispose();
@@ -211,18 +217,20 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       }
       // A recovered selection starts its own editable import. Existing jobs
       // keep their stored files and are resumed by the usual job runner.
-      final jobs = selection == null
+      final replacing = selection?.purpose == GalleryPurpose.importReplacement;
+      final jobs = selection == null || replacing
           ? await ref.read(importJobStoreProvider).unfinished()
           : const <ImportJob>[];
-      for (final job in jobs) {
+      // A recovered replacement belongs to one exact row, even if an older
+      // partial job is also waiting.
+      final target = jobs
+          .where((j) => j.id == selection?.journeyId)
+          .firstOrNull;
+      for (final job in [?target, ...jobs.where((j) => j != target)]) {
         if (!mounted || session != recovery.session) return;
-        // Another account's leftover, a finished job, or one whose photos all
-        // failed before a journey existed: nothing to show.
+        if (me == null) continue;
         final foreign = job.ownerId != me;
-        final dead = job.phase == ImportPhase.preparing && job.pending == 0;
-        if (foreign ||
-            dead ||
-            (job.phase == ImportPhase.done && job.complete)) {
+        if (foreign || (job.phase == ImportPhase.done && job.complete)) {
           await _runner!.discard(job.id);
           continue;
         }
@@ -231,12 +239,22 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           _jobId = job.id;
           _stage = _Stage.job;
           _loading = false;
+          if (replacing && job.id == selection!.journeyId) {
+            final photo = job.photos
+                .where((p) => p.id == selection.photoId)
+                .firstOrNull;
+            if (photo != null && _canReplace(job, photo)) {
+              _replacement = (
+                job: job,
+                photo: photo,
+                path: selection.files.single.path,
+              );
+            }
+          }
         });
         // A paused job waits for the person; a failed create shows its
         // reason first (Try again / Edit details), it is not hammered again.
-        if (!job.paused &&
-            job.createFailure == null &&
-            (job.pending > 0 || job.phase == ImportPhase.creating)) {
+        if (job.needsRun && job.createFailure == null) {
           unawaited(_run(job.id));
         }
         return;
@@ -251,10 +269,10 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     }
     List<ImportPhoto> lost = const [];
     try {
-      if (selection != null) {
+      if (selection?.purpose == GalleryPurpose.importAlbum) {
         lost = await ref
             .read(importPhotoPickerProvider)
-            .describePhotos(selection.files);
+            .describePhotos(selection!.files);
       }
     } on Object catch (e) {
       debugPrint('import: reading recovered photos failed: $e');
@@ -493,6 +511,82 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     }
   }
 
+  bool _canReplace(ImportJob job, ImportJobPhoto photo) =>
+      photo.needsReplacement &&
+      !_running &&
+      !job.paused &&
+      job.pending == 0 &&
+      (job.phase == ImportPhase.done || job.phase == ImportPhase.preparing) &&
+      _openedBy.owner == job.ownerId &&
+      ref.read(galleryRecoveryProvider).session == _openedBy;
+
+  void _discardPicked(ImportJob job, String path) {
+    // The picker can return an existing path. Never tidy a job's working file.
+    if (!job.photos.any(
+      (p) => p.sourcePath == path || p.photoFile == path || p.thumbFile == path,
+    )) {
+      unawaited(_drafts!.discard([path]));
+    }
+  }
+
+  Future<void> _pickReplacement(ImportJob job, ImportJobPhoto photo) async {
+    if (_picking || !_canReplace(job, photo)) return;
+    setState(() => _picking = true);
+    final recovery = ref.read(galleryRecoveryProvider);
+    final picker = ref.read(importPhotoPickerProvider);
+    String? candidate;
+    try {
+      final path = await recovery.pick(
+        GalleryPurpose.importReplacement,
+        () async {
+          if (!mounted) return null;
+          candidate = (await picker.pickReplacement())?.path;
+          return candidate;
+        },
+        journeyId: job.id,
+        photoId: photo.id,
+      );
+      if (path == null || !mounted || !_canReplace(job, photo)) return;
+      setState(() => _replacement = (job: job, photo: photo, path: path));
+      candidate = null; // the preview owns this pick
+    } on Object {
+      if (mounted && recovery.session == _openedBy) {
+        showUiToast(context, ImportL10n.of(context).import_pickFailed);
+      }
+    } finally {
+      if (candidate != null) _discardPicked(job, candidate!);
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  void _cancelReplacement() {
+    final preview = _replacement!;
+    setState(() => _replacement = null);
+    _discardPicked(preview.job, preview.path);
+  }
+
+  Future<void> _confirmReplacement() async {
+    final preview = _replacement;
+    if (preview == null || !_canReplace(preview.job, preview.photo)) return;
+    final recovery = ref.read(galleryRecoveryProvider);
+    setState(() => _replacement = null);
+    try {
+      await _runner!.replacePhoto(
+        jobId: preview.job.id,
+        ownerId: preview.job.ownerId,
+        photoId: preview.photo.id,
+        pickedPath: preview.path,
+        sameSession: () => recovery.session == _openedBy,
+      );
+    } on Object {
+      if (mounted && recovery.session == _openedBy) {
+        showUiToast(context, ImportL10n.of(context).import_pickFailed);
+      }
+    } finally {
+      _discardPicked(preview.job, preview.path);
+    }
+  }
+
   /// A readable message for what the server or the network answered.
   String _errorMessage(Object e) {
     final l10n = ImportL10n.of(context);
@@ -634,7 +728,11 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
         setState(() => _stage = _Stage.timeline);
       case _Stage.job:
         // While it runs, Cancel is the way out; a stored job stays for later.
-        if (!_running) _leave();
+        if (_replacement != null) {
+          _cancelReplacement();
+        } else if (!_running) {
+          _leave();
+        }
     }
   }
 
@@ -708,8 +806,54 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
             onPressed: _canSave && !_saving ? _save : null,
           );
         case _Stage.job:
-          slivers = _jobSlivers(l10n, job);
-          action = _jobAction(l10n, job);
+          final preview = _replacement;
+          if (preview != null &&
+              ref.watch(galleryRecoveryProvider).session == _openedBy) {
+            slivers = [
+              SliverToBoxAdapter(
+                child: ImportHeading(title: l10n.import_replacePreview),
+              ),
+              SliverToBoxAdapter(
+                child: ImportThumb(path: preview.path, height: 180),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: UiSpace.md),
+                  child: Text(
+                    l10n.import_replaceItem(
+                      preview.photo.position + 1,
+                      _fmt(preview.photo.date),
+                    ),
+                    style: UiText.body(weight: FontWeight.w700, height: 1.4),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Text(
+                  preview.photo.caption ?? l10n.import_noCaption,
+                  style: UiText.body(height: 1.4),
+                ),
+              ),
+            ];
+            action = Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                UiButton(
+                  key: const ValueKey('import-replace-confirm'),
+                  label: l10n.import_useReplacement,
+                  onPressed: _confirmReplacement,
+                ),
+                UiButton.ghost(
+                  key: const ValueKey('import-replace-cancel'),
+                  label: AppLocalizations.of(context).common_cancel,
+                  onPressed: _cancelReplacement,
+                ),
+              ],
+            );
+          } else {
+            slivers = _jobSlivers(l10n, job);
+            action = _jobAction(l10n, job);
+          }
       }
     }
 
@@ -1433,7 +1577,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
     } else {
       title = unsaved == 0 ? l10n.import_doneTitle : l10n.import_partialTitle;
       status = unsaved == 0
-          ? l10n.import_savedSummary(job.saved)
+          ? l10n.import_allSaved(total)
           : '${l10n.import_savedSummary(job.saved)} · '
                 '${l10n.import_notSaved(unsaved)}';
     }
@@ -1495,6 +1639,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
             key: ValueKey('import-job-photo-${p.id}'),
             photo: p,
             dateLabel: _fmt(p.date),
+            onReplace: !_picking && _canReplace(job, p)
+                ? () => _pickReplacement(job, p)
+                : null,
             thumbPath: _thumbOf(p),
             savedCheckIn: p.state == ImportPhotoState.saved
                 ? savedCheckIns[p.id]
@@ -1600,11 +1747,15 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        UiButton(
-          key: ValueKey(paused ? 'import-resume' : 'import-retry-failed'),
-          label: paused ? l10n.import_resume : l10n.import_retryFailed,
-          onPressed: () => _run(job.id, retry: !paused),
-        ),
+        if (paused ||
+            job.photos.any(
+              (p) => p.state == ImportPhotoState.failed && !p.needsReplacement,
+            ))
+          UiButton(
+            key: ValueKey(paused ? 'import-resume' : 'import-retry-failed'),
+            label: paused ? l10n.import_resume : l10n.import_retryFailed,
+            onPressed: () => _run(job.id, retry: !paused),
+          ),
         if (exists && job.saved > 0)
           UiButton.secondary(
             key: const ValueKey('import-open'),

@@ -102,6 +102,9 @@ class ImportJobPhoto {
   final ImportPhotoState state;
   final ImportFailure? failure;
 
+  bool get needsReplacement =>
+      state == ImportPhotoState.failed && failure == ImportFailure.unreadable;
+
   bool get prepared => photoFile != null && thumbFile != null;
 }
 
@@ -159,30 +162,28 @@ class ImportJob {
   int get pending =>
       photos.where((p) => p.state == ImportPhotoState.pending).length;
 
+  /// Even after the last row is checkpointed, an interrupted upload still
+  /// needs to record completion (or present the remaining failures).
+  bool get needsRun =>
+      !paused &&
+      (pending > 0 ||
+          phase == ImportPhase.creating ||
+          phase == ImportPhase.uploading);
+
   /// Every photo is saved: nothing is kept for a later retry.
   bool get complete => photos.every((p) => p.state == ImportPhotoState.saved);
 
-  /// The journey to create. Its dates span the photos that can still be
-  /// saved (a photo that could not be read must not widen the range).
-  ImportedJourneyDraft get draft {
-    final usable = photos.where((p) => p.state != ImportPhotoState.failed);
-    final source = usable.isEmpty ? photos : usable;
-    var first = firstDate;
-    var last = lastDate;
-    if (source.isNotEmpty) {
-      first = source.map((p) => p.date).reduce((a, b) => a.isBefore(b) ? a : b);
-      last = source.map((p) => p.date).reduce((a, b) => a.isAfter(b) ? a : b);
-    }
-    return ImportedJourneyDraft(
-      id: id,
-      title: title,
-      emoji: emoji,
-      templateId: templateId,
-      firstDate: first,
-      lastDate: last,
-      timezone: timezone,
-      layout: layout,
-      continues: continues,
-    );
-  }
+  /// An unreadable photo can be replaced later, including at either end of
+  /// the timeline. Its retained date must be inside the created journey.
+  ImportedJourneyDraft get draft => ImportedJourneyDraft(
+    id: id,
+    title: title,
+    emoji: emoji,
+    templateId: templateId,
+    firstDate: firstDate,
+    lastDate: lastDate,
+    timezone: timezone,
+    layout: layout,
+    continues: continues,
+  );
 }

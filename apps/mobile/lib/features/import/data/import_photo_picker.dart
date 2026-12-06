@@ -61,6 +61,9 @@ abstract interface class ImportPhotoPicker {
   /// Completes as soon as the system picker returns, before reading metadata.
   Future<List<XFile>> pickFiles({required int limit});
 
+  /// One replacement file. Its capture metadata does not change the row.
+  Future<XFile?> pickReplacement();
+
   Future<List<ImportPhoto>> describePhotos(
     List<XFile> files, {
     void Function(int done, int total)? onProgress,
@@ -142,6 +145,12 @@ class ImagePickerImportPicker implements ImportPhotoPicker {
       requestFullMetadata: true,
     );
   }
+
+  @override
+  Future<XFile?> pickReplacement() => _picker.pickImage(
+    source: ImageSource.gallery,
+    requestFullMetadata: false,
+  );
 
   @override
   Future<List<ImportPhoto>> describePhotos(

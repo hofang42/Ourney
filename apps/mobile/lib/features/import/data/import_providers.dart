@@ -36,7 +36,8 @@ final importJobRunnerProvider = Provider<ImportJobRunner>((ref) {
       final repo = ref.read(sharingRepositoryProvider);
       // The story could have been edited while a failed cover awaited retry.
       final state = await repo.watchShareState(id).first;
-      if (ref.read(currentUserIdProvider) != owner ||
+      if (!ref.mounted ||
+          ref.read(currentUserIdProvider) != owner ||
           ref.read(appUpdateWorkPausedProvider)) {
         return;
       }
@@ -52,7 +53,7 @@ final importJobRunnerProvider = Provider<ImportJobRunner>((ref) {
     },
     discardFiles: (paths) => ref.read(draftFilesProvider).discard(paths),
     now: () => ref.read(journeysClockProvider).now(),
-    policyPaused: () => ref.read(appUpdateWorkPausedProvider),
+    policyPaused: () => !ref.mounted || ref.read(appUpdateWorkPausedProvider),
     onJourneyCreated: (journey) async {
       // The Settings share-privacy switches apply to the new membership.
       unawaited(applySharePrivacyToJourney(ref.read, journey.id));

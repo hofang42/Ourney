@@ -8,12 +8,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'providers.dart';
 
-enum GalleryPurpose { checkin, importAlbum }
+enum GalleryPurpose { checkin, importAlbum, importReplacement }
+
+extension GalleryPurposeRouting on GalleryPurpose? {
+  bool get forImport =>
+      this == GalleryPurpose.importAlbum ||
+      this == GalleryPurpose.importReplacement;
+}
 
 typedef GallerySession = ({String? owner, Object generation});
 typedef RecoveredGallery = ({
   GalleryPurpose? purpose,
   String? journeyId,
+  String? photoId,
   List<XFile> files,
   GallerySession session,
 });
@@ -95,19 +102,29 @@ class GalleryRecovery {
           when owner != started.owner) {
         return;
       }
-      final (purpose, journeyId) = switch (intent) {
+      final (purpose, journeyId, photoId) = switch (intent) {
         {'owner': String _, 'flow': 'checkin', 'journey': final String id}
             when id.isNotEmpty && files.length == 1 =>
-          (GalleryPurpose.checkin, id),
+          (GalleryPurpose.checkin, id, null),
+        {
+          'owner': String _,
+          'flow': 'importReplacement',
+          'journey': final String job,
+          'photo': final String photo,
+        }
+            when job.isNotEmpty && photo.isNotEmpty && files.length == 1 =>
+          (GalleryPurpose.importReplacement, job, photo),
         {'owner': String _, 'flow': 'importAlbum'} => (
           GalleryPurpose.importAlbum,
           null,
+          null,
         ),
-        _ => (null, null),
+        _ => (null, null, null),
       };
       _pending = (
         purpose: purpose,
         journeyId: journeyId,
+        photoId: photoId,
         files: purpose == null ? const [] : files,
         session: started,
       );
@@ -119,8 +136,7 @@ class GalleryRecovery {
   /// Unknown origins are handled by the camera's choose-again prompt.
   RecoveredGallery? take({required bool forImport}) {
     final result = pending;
-    if (result == null ||
-        (result.purpose == GalleryPurpose.importAlbum) != forImport) {
+    if (result == null || result.purpose.forImport != forImport) {
       return null;
     }
     _pending = null;
@@ -131,6 +147,7 @@ class GalleryRecovery {
     GalleryPurpose purpose,
     Future<T?> Function() launch, {
     String? journeyId,
+    String? photoId,
   }) async {
     final started = session;
     await ready;
@@ -148,6 +165,7 @@ class GalleryRecovery {
           'owner': started.owner,
           'flow': purpose.name,
           'journey': ?journeyId,
+          'photo': ?photoId,
         }),
       );
       if (started != session) return null;

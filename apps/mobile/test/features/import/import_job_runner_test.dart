@@ -542,6 +542,126 @@ void main() {
     expect(env.checkIns, hasLength(4));
   });
 
+  test('replacement touches only its unreadable row, then network retry remains available', () async {
+    final job = env.job('j1', dateSources: [null, PhotoDateSource.manual]);
+    File(job.photos[1].sourcePath!).deleteSync();
+    final runner = env.runner(store);
+    env.failPhotos.add('j1-ph2');
+    await runner.enqueue(job);
+    await runner.run(job.id);
+    final before = (await store.get(job.id))!;
+    final attempts = env.submitCalls;
+    final offline = before.photos[2];
+    final replacement = env.original('private-gallery-file');
+    Future<void> replace(String owner, String photo) async {
+      await runner.replacePhoto(
+        jobId: job.id,
+        ownerId: owner,
+        photoId: photo,
+        pickedPath: replacement,
+        sameSession: () => true,
+      );
+    }
+
+    env.signedIn = 'u2';
+    await replace('u1', 'j1-ph1');
+    await replace('u2', 'j1-ph1');
+    env.signedIn = 'u1';
+    await replace('u1', 'j1-ph0');
+    await replace('u1', 'j1-ph2');
+    expect(env.submitCalls, attempts);
+    expect((await store.get(job.id))!.photos[1].needsReplacement, isTrue);
+    env.failPhotos.clear();
+    await replace('u1', 'j1-ph1');
+    final after = (await store.get(job.id))!;
+    expect(env.submitCalls, attempts + 1);
+    expect(after.saved, 3);
+    expect(after.photos[1].source, PhotoDateSource.manual);
+    expect(after.photos[1].sourcePath, isNull);
+    expect(env.exists(replacement), isTrue);
+    expect(after.photos[2].failure, ImportFailure.offline);
+    expect(after.photos[2].photoFile, offline.photoFile);
+    expect(env.exists(offline.photoFile!), isTrue);
+    expect(env.checkIns['j1-ph1']!.caption, job.photos[1].caption);
+    expect(env.checkIns['j1-ph1']!.fromLibrary, isTrue);
+    await runner.retryFailed(job.id);
+    expect((await store.get(job.id))!.complete, isTrue);
+    expect(env.createCalls, 1);
+    expect(env.submitCalls, attempts + 2);
+  });
+
+  test('a confirmed replacement resumes from disk with its kept date, time and caption', () async {
+    final disk = File('${env.tmp.path}/restart.sqlite');
+    var database = AppDatabase(NativeDatabase(disk));
+    var jobs = DriftImportJobStore(database);
+    final job = env.job('j1', photos: 3);
+    final original = job.photos[1];
+    File(original.sourcePath!).deleteSync();
+    final runner = env.runner(jobs);
+    await runner.enqueue(job);
+    await runner.run(job.id);
+    final picked = env.original('new-pick');
+    final source = await env.movingFiles.keep(job.id, 'new-source', picked);
+    Future<bool> checkpoint(String owner) => jobs.replaceUnreadable(
+      jobId: job.id,
+      ownerId: owner,
+      photoId: original.id,
+      sourcePath: source,
+    );
+    expect(await checkpoint('u2'), isFalse);
+    expect(await checkpoint('u1'), isTrue);
+    expect(await checkpoint('u1'), isFalse);
+    await database.close();
+
+    database = AppDatabase(NativeDatabase(disk));
+    addTearDown(database.close);
+    jobs = DriftImportJobStore(database);
+    final pending = (await jobs.get(job.id))!;
+    expect(pending.phase, ImportPhase.uploading);
+    expect(pending.pending, 1);
+    final restored = pending.photos[1];
+    expect(restored.sourcePath, source);
+    expect(restored.prepared, isFalse);
+    expect(restored.failure, isNull);
+    expect(restored.date, original.date);
+    expect(restored.secondsOfDay, original.secondsOfDay);
+    expect(restored.offsetMinutes, original.offsetMinutes);
+    expect(restored.position, original.position);
+    expect(restored.caption, original.caption);
+    expect(env.exists(picked), isFalse);
+    final attempts = env.submitCalls;
+    await env.runner(jobs).resumeAll();
+    expect(env.submitCalls, attempts + 1);
+    expect(env.createCalls, 1);
+    expect(env.checkIns.keys, ['j1-ph0', 'j1-ph2', 'j1-ph1']);
+    expect((await jobs.get(job.id))!.complete, isTrue);
+    expect(env.exists(source), isFalse);
+  });
+
+  test(
+    'resume after the last row fails leaves it available for replacement',
+    () async {
+      final job = env.job('j1', photos: 3);
+      final runner = env.runner(store);
+      File(job.photos[1].sourcePath!).deleteSync();
+      await runner.enqueue(job);
+      env.failPhotos.add('j1-ph2');
+      await runner.run(job.id);
+      // Process death after the last row was updated, before the phase was.
+      await store.setPhase(job.id, ImportPhase.uploading);
+      final resumed = env.runner(store);
+      await resumed.resumeAll();
+      expect((await store.get(job.id))!.phase, ImportPhase.done);
+      env.failPhotos.clear();
+      await resumed.retryFailed(job.id);
+      final partial = (await store.get(job.id))!;
+      expect(partial.photos[1].needsReplacement, isTrue);
+      expect(partial.saved, 2);
+      expect(env.checkIns.keys, ['j1-ph0', 'j1-ph2']);
+      expect(env.submitCalls, 3);
+    },
+  );
+
   test('a refused date is reported as such', () async {
     await env.runner(store).enqueue(env.job('j1', photos: 1));
     env
@@ -694,7 +814,7 @@ void main() {
     },
   );
 
-  test('the journey dates span the photos that can still be saved', () async {
+  test('the journey keeps the date of a replaceable boundary photo', () async {
     final job = env.job('j1', photos: 3);
     final base = job.draft;
     expect(base.firstDate, const LocalDate(2024, 2, 1));
@@ -721,7 +841,7 @@ void main() {
           ),
       ],
     );
-    expect(failedFirst.draft.firstDate, const LocalDate(2024, 2, 2));
+    expect(failedFirst.draft.firstDate, const LocalDate(2024, 2, 1));
     expect(failedFirst.draft.lastDate, const LocalDate(2024, 2, 3));
   });
 
@@ -742,31 +862,42 @@ void main() {
       },
     );
 
-    test('a job whose photos all failed before a journey is dropped', () async {
-      final job = env.job('j1', photos: 2);
-      await env.runner(store).enqueue(job);
-      final good = env.runner(store);
-      final broken = ImportJobRunner(
-        store: store,
-        files: env.files,
-        currentUserId: () => 'u1',
-        now: () => testNow,
-        compress: (_) async => throw const PhotoCompressException('x'),
-        createJourney: good.createJourney,
-        submit: good.submit,
-        updateCover: good.updateCover,
-        discardFiles: good.discardFiles,
-      );
-      await broken.run('j1');
-      final j = (await store.get('j1'))!;
-      expect(j.phase, ImportPhase.preparing);
-      expect(j.failed, 2);
-      expect(env.journeys, isEmpty);
+    test(
+      'a job whose photos all failed waits for replacement before creation',
+      () async {
+        final job = env.job('j1', photos: 2);
+        await env.runner(store).enqueue(job);
+        final good = env.runner(store);
+        final broken = ImportJobRunner(
+          store: store,
+          files: env.files,
+          currentUserId: () => 'u1',
+          now: () => testNow,
+          compress: (_) async => throw const PhotoCompressException('x'),
+          createJourney: good.createJourney,
+          submit: good.submit,
+          updateCover: good.updateCover,
+          discardFiles: good.discardFiles,
+        );
+        await broken.run('j1');
+        final j = (await store.get('j1'))!;
+        expect(j.phase, ImportPhase.preparing);
+        expect(j.failed, 2);
+        expect(env.journeys, isEmpty);
 
-      await env.runner(store).resumeAll();
-      expect(await store.get('j1'), isNull);
-      expect(env.jobDir('j1').existsSync(), isFalse);
-    });
+        await env.runner(store).resumeAll();
+        expect((await store.get('j1'))!.failed, 2);
+        await good.replacePhoto(
+          jobId: 'j1',
+          ownerId: 'u1',
+          photoId: 'j1-ph1',
+          pickedPath: env.original('replacement'),
+          sameSession: () => true,
+        );
+        expect(env.checkIns.keys, ['j1-ph1']);
+        expect((await store.get('j1'))!.photos.first.needsReplacement, isTrue);
+      },
+    );
 
     test('another account\'s job is deleted, never run', () async {
       await env.runner(store).enqueue(env.job('theirs', owner: 'u2'));

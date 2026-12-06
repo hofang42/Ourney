@@ -44,6 +44,13 @@ class FakeImportPicker implements ImportPhotoPicker {
   bool fail;
   int picks = 0;
   int? lastLimit;
+  int replacementPicks = 0;
+
+  @override
+  Future<XFile?> pickReplacement() async {
+    replacementPicks++;
+    return photos.isEmpty ? null : XFile(photos.first.path);
+  }
 
   @override
   Future<List<XFile>> pickFiles({required int limit}) async {
@@ -186,6 +193,45 @@ class InMemoryImportJobStore implements ImportJobStore {
       ],
     );
     _changes.add(jobId);
+  }
+
+  @override
+  Future<bool> replaceUnreadable({
+    required String jobId,
+    required String ownerId,
+    required String photoId,
+    required String sourcePath,
+  }) async {
+    final job = jobs[jobId];
+    if (job == null ||
+        job.ownerId != ownerId ||
+        job.paused ||
+        (job.phase != ImportPhase.done && job.phase != ImportPhase.preparing) ||
+        !job.photos.any((p) => p.id == photoId && p.needsReplacement)) {
+      return false;
+    }
+    jobs[jobId] = _with(
+      job,
+      phase: job.phase == ImportPhase.done ? ImportPhase.uploading : job.phase,
+      photos: [
+        for (final p in job.photos)
+          if (p.id != photoId)
+            p
+          else
+            ImportJobPhoto(
+              id: p.id,
+              position: p.position,
+              date: p.date,
+              secondsOfDay: p.secondsOfDay,
+              offsetMinutes: p.offsetMinutes,
+              source: p.source,
+              caption: p.caption,
+              sourcePath: sourcePath,
+            ),
+      ],
+    );
+    _changes.add(jobId);
+    return true;
   }
 
   @override

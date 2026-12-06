@@ -677,5 +677,26 @@
   "import_coverLabel": "Ảnh bìa",
   "@import_coverLabel": {
     "description": "Retell dates and cover."
+  },
+  "import_allSaved": "Đã lưu {total}/{total} ảnh",
+  "@import_allSaved": {
+    "placeholders": {
+      "total": { "type": "int" }
+    }
+  },
+  "import_replacePhoto": "Chọn lại ảnh",
+  "import_replacePreview": "Xem trước ảnh thay thế",
+  "import_useReplacement": "Dùng ảnh này",
+  "import_noCaption": "Không có chú thích",
+  "import_replaceItem": "Ảnh {number} · {date}",
+  "@import_replaceItem": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }
