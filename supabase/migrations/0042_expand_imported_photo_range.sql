@@ -26,11 +26,11 @@ create function public.expand_imported_photo_range(
   p_expected_start date default null, p_expected_end date default null
 ) returns jsonb
 language plpgsql security definer set search_path = ''
-set ourney.import_range_repair = 'on'
 as $$
 declare
   uid uuid := public._uid();
   j public.journeys%rowtype;
+  previous_repair text := coalesce(current_setting('ourney.import_range_repair', true), '');
   joined timestamptz;
   last_day date;
   new_first date;
@@ -70,9 +70,11 @@ begin
          set joined_at = least(joined, new_first::timestamp at time zone j.timezone)
        where journey_id = j.id and user_id = uid returning joined_at into joined;
     end if;
+    perform set_config('ourney.import_range_repair', 'on', true);
     update public.journeys set start_date = new_first, import_end_date = new_last,
       duration_days = case when j.duration_days is not null then new_last - new_first + 1 end
      where id = j.id returning * into j;
+    perform set_config('ourney.import_range_repair', previous_repair, true);
     last_day := new_last;
   end if;
   return jsonb_build_object('start_date', j.start_date, 'import_end_date', last_day,
