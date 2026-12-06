@@ -10,6 +10,18 @@ class JourneysL10nEn extends JourneysL10n {
   JourneysL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get journeys_firstWeek => 'Your first week in photos';
+
+  @override
+  String get journeys_firstWeekPreview => 'Private preview';
+
+  @override
+  String get journeys_firstWeekSkip => 'Skip';
+
+  @override
+  String get journeys_firstWeekSave => 'Save to device photos';
+
+  @override
   String get journeys_photoPin => 'Pin a photo detail';
 
   @override

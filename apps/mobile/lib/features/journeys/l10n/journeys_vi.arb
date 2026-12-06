@@ -1,4 +1,8 @@
 {
+  "journeys_firstWeek": "Tuần đầu qua ảnh",
+  "journeys_firstWeekPreview": "Xem trước riêng tư",
+  "journeys_firstWeekSkip": "Bỏ qua",
+  "journeys_firstWeekSave": "Lưu vào thư viện ảnh",
   "journeys_photoPin": "Ghim chi tiết ảnh",
   "journeys_pinHint": "Chạm vào chi tiết trong ảnh hoặc chỉnh vị trí bên dưới. Ghim chỉ lưu trên thiết bị này.",
   "journeys_pinLabel": "Tên chi tiết",

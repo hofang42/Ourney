@@ -10,6 +10,19 @@ class OnboardingL10nEn extends OnboardingL10n {
   OnboardingL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get onboarding_inviteTitle => 'You’re invited to a journey';
+
+  @override
+  String get onboarding_inviteBody =>
+      'You can review the invitation before deciding whether to join. The setup questions can wait.';
+
+  @override
+  String get onboarding_inviteContinue => 'Continue to invitation';
+
+  @override
+  String get onboarding_leaveInvite => 'Continue without the invitation';
+
+  @override
   String get onboarding_title => 'Welcome to Ourney';
 
   @override
