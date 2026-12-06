@@ -961,6 +961,10 @@ html[lang="en"] .home .footer-group ul a { text-transform: capitalize; }
   text-decoration: underline;
   text-underline-offset: .2em;
 }
+:root[data-platform="ios"] #sample-return,
+:root:not([data-platform="ios"]) #sample-return-ios {
+  display: none;
+}
 .home #sample-day {
   margin: 0 0 .5em;
   font-size: 1rem;
