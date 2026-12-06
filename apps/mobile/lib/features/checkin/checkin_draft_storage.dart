@@ -3,9 +3,10 @@ part of 'checkin_drafts.dart';
 /// A small manifest per journey beside the original camera photo. Store only
 /// a relative filename so a changed application-support path is harmless.
 class CheckinDraftStorage {
-  CheckinDraftStorage(Directory root, String userId)
+  CheckinDraftStorage(Directory root, this.userId)
     : _dir = Directory(p.join(root.path, _key(userId)));
 
+  final String userId;
   final Directory _dir;
   static String _key(String id) => base64Url.encode(utf8.encode(id));
   File _manifest(String journey) =>
@@ -25,8 +26,35 @@ class CheckinDraftStorage {
     }
   }
 
+  // Withdrawals may arrive while another photo occupies the camera editor.
+  // Give each its own manifest and offer them after the main draft.
+  File _withdrawnManifest(String journeyId, String path) =>
+      File(p.join(_dir.path, '${_key(journeyId)}.${p.basename(path)}.json'));
+
+  bool isWithdrawn({required String journeyId, required String path}) =>
+      owns(path) && _withdrawnManifest(journeyId, path).existsSync();
+
   CheckinDraft? read(String journey) {
-    final file = _manifest(journey);
+    final main = _read(_manifest(journey), journey);
+    if (main != null || !_dir.existsSync()) return main;
+    try {
+      final prefix = '${_key(journey)}.';
+      final files = _dir.listSync().whereType<File>().where(
+        (f) =>
+            p.basename(f.path).startsWith(prefix) &&
+            f.path.endsWith('.jpg.json'),
+      );
+      for (final f in files) {
+        final draft = _read(f, journey);
+        if (draft != null) return draft;
+      }
+    } on FileSystemException {
+      // A temporarily inaccessible directory must not prevent camera launch.
+    }
+    return null;
+  }
+
+  CheckinDraft? _read(File file, String journey) {
     if (!file.existsSync()) return null;
     try {
       final row = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -37,6 +65,8 @@ class CheckinDraftStorage {
         photo: CapturedPhoto(
           journeyId: journey,
           path: p.join(_dir.path, name),
+          fromLibrary: row['fromLibrary'] == true,
+          libraryOwner: row['fromLibrary'] == true ? userId : null,
           frontCamera: row['frontCamera'] == true,
           capturedAt: DateTime.parse(row['capturedAt'] as String),
           initialMetricValue: (row['initialMetricValue'] as num?)?.toDouble(),
@@ -61,13 +91,17 @@ class CheckinDraftStorage {
     }
   }
 
-  void save(CheckinDraft draft) {
+  void save(CheckinDraft draft, {bool withdrawn = false}) {
     if (!owns(draft.photo.path)) return;
-    final file = _manifest(draft.photo.journeyId);
+    final extra = _withdrawnManifest(draft.photo.journeyId, draft.photo.path);
+    final file = withdrawn || extra.existsSync()
+        ? extra
+        : _manifest(draft.photo.journeyId);
     final temporary = File('${file.path}.tmp');
     final e = draft.extras;
     final json = jsonEncode({
       'photo': p.basename(draft.photo.path),
+      'fromLibrary': draft.photo.fromLibrary,
       'frontCamera': draft.photo.frontCamera,
       'capturedAt': draft.photo.capturedAt.toUtc().toIso8601String(),
       'initialMetricValue': draft.photo.initialMetricValue,
@@ -89,10 +123,13 @@ class CheckinDraftStorage {
     temporary.renameSync(file.path);
   }
 
-  void remove(CapturedPhoto photo) {
-    if (owns(photo.path) && read(photo.journeyId)?.photo.path == photo.path) {
-      _manifest(photo.journeyId).deleteSync();
-    }
+  bool remove(CapturedPhoto photo) {
+    if (!owns(photo.path)) return false;
+    final extra = _withdrawnManifest(photo.journeyId, photo.path);
+    final file = extra.existsSync() ? extra : _manifest(photo.journeyId);
+    if (_read(file, photo.journeyId)?.photo.path != photo.path) return false;
+    file.deleteSync();
+    return true;
   }
 
   void clear() {

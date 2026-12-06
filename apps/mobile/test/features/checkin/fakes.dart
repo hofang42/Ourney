@@ -341,11 +341,12 @@ List<Override> baseOverrides({
   JourneyRepository? journeys,
   CheckInRepository? checkIns,
   AppConfig config = const AppConfig.localOnly(),
+  DraftFiles? draftFiles,
 }) => [
   appConfigProvider.overrideWithValue(config),
   sharedPreferencesProvider.overrideWithValue(prefs),
   supabaseClientProvider.overrideWithValue(null),
-  draftFilesProvider.overrideWithValue(FakeDraftFiles()),
+  draftFilesProvider.overrideWithValue(draftFiles ?? FakeDraftFiles()),
   // Fixed-term fixtures are in their window on this day.
   journeysClockProvider.overrideWithValue(Clock.fixed(testNowUtc)),
   if (journeys != null) journeyRepositoryProvider.overrideWithValue(journeys),

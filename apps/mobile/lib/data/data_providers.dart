@@ -21,6 +21,7 @@ import 'data_context.dart' show checkinDraftDirName;
 import 'data_layer.dart';
 import 'db/app_database.dart';
 import 'dead_uploads.dart';
+import 'pending_group_uploads.dart';
 import 'remote/remote_api.dart';
 import 'remote/supabase_remote_api.dart';
 import 'repositories/account_insights_repository.dart';
@@ -127,6 +128,14 @@ final deadUploadsProvider = Provider<DeadUploads?>((ref) {
   }
 });
 
+final pendingGroupUploadsProvider = Provider<PendingGroupUploads?>((_) => null);
+final pendingGroupPhotoProvider = StreamProvider.autoDispose
+    .family<bool, String>((ref, id) {
+      ref.watch(currentUserIdProvider);
+      return ref.watch(pendingGroupUploadsProvider)?.watch(id) ??
+          Stream.value(false);
+    });
+
 /// Check-in uploads of a journey that need an explicit retry.
 final deadJourneyUploadsProvider = StreamProvider.autoDispose
     .family<List<DeadUpload>, String>((ref, journeyId) {
@@ -205,6 +214,10 @@ List<Override> socialOverrides() => [
 /// transport is set"; createDataOverrides passes `config.hasBackend`).
 List<Override> dataOverrides(DataEnvironment env, {bool? social}) => [
   dataEnvironmentProvider.overrideWithValue(env),
+  pendingGroupUploadsProvider.overrideWith((ref) {
+    final layer = ref.watch(dataLayerProvider);
+    return layer.isLocalOnly ? null : PendingGroupUploads(layer.ctx);
+  }),
   checkinDraftStorageProvider.overrideWith((ref) {
     ref.watch(currentUserIdProvider);
     final me = ref.watch(dataLayerProvider).ctx.userId;

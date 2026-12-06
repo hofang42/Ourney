@@ -101,6 +101,42 @@
     }
   },
   "checkin_draftCue": "Bản nháp · chạm để mở lại",
+  "checkin_withdraw": "Hủy gửi",
+  "@checkin_withdraw": {
+    "description": "Hủy gửi ảnh nhóm: Hủy gửi"
+  },
+  "checkin_withdrawPrivate": "Giữ bản nháp riêng",
+  "@checkin_withdrawPrivate": {
+    "description": "Hủy gửi ảnh nhóm: Giữ bản nháp riêng"
+  },
+  "checkin_withdrawKept": "Đã hủy gửi. Mở lại bản nháp riêng từ máy ảnh của nhóm này.",
+  "@checkin_withdrawKept": {
+    "description": "Hủy gửi ảnh nhóm: Đã hủy gửi. Mở lại bản nháp riêng từ máy ảnh của nhóm này."
+  },
+  "checkin_withdrawDone": "Đã hủy gửi.",
+  "@checkin_withdrawDone": {
+    "description": "Hủy gửi ảnh nhóm: Đã hủy gửi."
+  },
+  "checkin_withdrawSent": "Ảnh này đã được gửi vào nhóm.",
+  "@checkin_withdrawSent": {
+    "description": "Hủy gửi ảnh nhóm: Ảnh này đã được gửi vào nhóm."
+  },
+  "checkin_withdrawUnavailable": "Ảnh này không còn trong hàng chờ gửi.",
+  "@checkin_withdrawUnavailable": {
+    "description": "Hủy gửi ảnh nhóm: Ảnh này không còn trong hàng chờ gửi."
+  },
+  "checkin_withdrawUnconfirmed": "Chưa xác nhận được trạng thái gửi. Ảnh vẫn có thể được gửi khi có mạng lại.",
+  "@checkin_withdrawUnconfirmed": {
+    "description": "Hủy gửi ảnh nhóm: Chưa xác nhận được trạng thái gửi. Hãy kết nối mạng rồi kiểm tra lại."
+  },
+  "checkin_keepDraft": "Giữ bản nháp",
+  "checkin_discardContents": "Bỏ ảnh này cùng chú thích, số đo và các chi tiết đã nhập trong bản nháp?",
+  "@checkin_keepDraft": {
+    "description": "Giữ bản nháp trên thiết bị"
+  },
+  "@checkin_discardContents": {
+    "description": "Xác nhận bỏ ảnh nháp trên máy ảnh"
+  },
   "checkin_discardDraft": "Bỏ bản nháp",
   "checkin_chooseAnother": "Chọn ảnh khác",
   "checkin_done_stampChecked": "ĐÃ CHECK-IN",

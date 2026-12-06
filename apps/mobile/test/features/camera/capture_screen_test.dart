@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +18,7 @@ import 'package:ourney/features/checkin/checkin_controller.dart'
     show checkinJourneyProvider;
 import 'package:ourney/features/checkin/checkin_drafts.dart';
 import 'package:ourney/features/checkin/photo_compressor.dart';
+import 'package:ourney/features/checkin/post_extras.dart';
 import 'package:ourney/features/checkin/routes.dart';
 import 'package:ourney/features/reminders/data/notification_gateway.dart';
 import 'package:ourney/ui/ui.dart';
@@ -24,6 +26,7 @@ import 'package:ourney_core/ourney_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/test_helpers.dart';
+import '../../data/data_test_helpers.dart' show tempDir;
 import '../checkin/fakes.dart';
 import '../reminders/reminders_fakes.dart' show FakeNotificationGateway;
 
@@ -53,6 +56,7 @@ void main() {
     Map<String, Object> prefsValues = const {CameraPrefs.permissionAsked: true},
     String location = '/capture',
     bool compose = false,
+    DraftFiles? draftFiles,
     List<Override> overrides = const [],
   }) async {
     prefs = await testPrefs(prefsValues);
@@ -60,6 +64,7 @@ void main() {
       overrides: [
         ...baseOverrides(
           prefs: prefs,
+          draftFiles: draftFiles,
           journeys: journeys,
           checkIns: compose ? FakeCheckInRepository() : null,
         ),
@@ -144,6 +149,71 @@ void main() {
       expect(find.text('Chọn nơi dùng ảnh'), findsNothing);
     });
   }
+
+  testWidgets(
+    'camera discard after restart touches only the confirmed journey draft',
+    (t) async {
+      final root = tempDir();
+      final storage = CheckinDraftStorage(root, 'local');
+      final other = CheckinDraftStorage(root, 'other');
+      final files = LocalDraftFiles(rootsOf: () async => [root.path]);
+      final extras = PostExtrasController();
+      addTearDown(extras.dispose);
+      Future<String> seed(CheckinDraftStorage target, String id) async {
+        final source = File('${root.path}/source.jpg')
+          ..writeAsBytesSync([1, 2, 3]);
+        final path = await target.copyPhoto(source.path);
+        target.save((
+          photo: CapturedPhoto(
+            journeyId: id,
+            path: path,
+            capturedAt: testNowUtc,
+          ),
+          caption: 'Keep this',
+          metric: '15',
+          extras: extras.draft,
+        ));
+        return path;
+      }
+
+      late String saved;
+      late String sibling;
+      late String foreign;
+      await t.runAsync(() async {
+        saved = await seed(storage, 'j1');
+        sibling = await seed(storage, 'j2');
+        foreign = await seed(other, 'j1');
+      });
+      camera.failure = CameraFailure.permissionDenied;
+      await pump(
+        t,
+        draftFiles: files,
+        overrides: [checkinDraftStorageProvider.overrideWithValue(storage)],
+      );
+      final discard = find.byKey(const ValueKey('capture-draft-discard'));
+      await t.tap(discard);
+      await t.pumpAndSettle();
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(storage.read('j1')?.photo.path, saved);
+      await t.tap(discard);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('capture-draft-confirm')));
+      await t.pumpAndSettle();
+      expect(CheckinDraftStorage(root, 'local').read('j1'), isNull);
+      expect(find.byKey(const ValueKey('capture-draft-cue')), findsNothing);
+      await t.runAsync(() async {
+        // File deletion is scheduled after the manifest commit.
+        for (var i = 0; i < 100 && File(saved).existsSync(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      expect(File(saved).existsSync(), isFalse);
+      expect(storage.read('j2')?.photo.path, sibling);
+      expect(other.read('j1')?.photo.path, foreign);
+      expect(File(sibling).existsSync() && File(foreign).existsSync(), isTrue);
+    },
+  );
 
   testWidgets('opens the camera at once and shows the preview (FR-C1)', (
     tester,
@@ -306,6 +376,18 @@ void main() {
 
       final drafts = container.read(checkinDraftsProvider);
       final cameraPhoto = drafts.photoFor('j1')!;
+      final discard = find.byKey(const ValueKey('capture-draft-discard'));
+      await tester.tap(discard);
+      await tester.pumpAndSettle();
+      expect(find.text('Giữ bản nháp'), findsOneWidget);
+      expect(files.discarded, isEmpty);
+      await tester.tap(find.text('Giữ bản nháp'));
+      await tester.pumpAndSettle();
+      await tester.tap(discard);
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(drafts.photoFor('j1'), same(cameraPhoto));
       gallery.error = StateError('picker unavailable');
       await tester.tap(find.byKey(const ValueKey('capture-gallery')));
       await tester.pumpAndSettle();
@@ -354,6 +436,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('checkin-close')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('capture-draft-discard')));
+      await tester.pumpAndSettle();
+      expect(files.discarded, ['/tmp/library.jpg']);
+      await tester.tap(find.byKey(const ValueKey('capture-draft-confirm')));
       await tester.pumpAndSettle();
       expect(files.discarded, ['/tmp/library.jpg', cameraPhoto.path]);
       expect(find.byKey(const ValueKey('capture-draft-cue')), findsNothing);

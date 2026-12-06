@@ -12,7 +12,10 @@ import 'package:ourney/app/config.dart';
 import 'package:ourney/app/localization.dart';
 import 'package:ourney/app/providers.dart';
 import 'package:ourney/app/theme/app_theme.dart';
+import 'package:ourney/data/data_providers.dart'
+    show pendingGroupUploadsProvider;
 import 'package:ourney/data/group_daily_checkins_provider.dart';
+import 'package:ourney/data/pending_group_uploads.dart';
 import 'package:ourney/features/groups/data/groups_providers.dart';
 import 'package:ourney/features/groups/ui/reaction_bar.dart';
 import 'package:ourney/features/journeys/data/journeys_providers.dart';
@@ -91,12 +94,14 @@ Future<ProviderContainer> pumpDayViewer(
   bool use24h = true,
   CheckInRepository? repository,
   bool editCaption = false,
+  PendingGroupUploads? pending,
 }) async {
   final j = journey ?? testJourney(durationDays: 30);
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   final overrides = [
+    if (pending != null) pendingGroupUploadsProvider.overrideWithValue(pending),
     if (repository != null)
       checkInRepositoryProvider.overrideWithValue(repository),
     appConfigProvider.overrideWithValue(
@@ -195,6 +200,21 @@ Future<ProviderContainer> pumpDayViewer(
   );
 }
 
+class _Pending extends Fake implements PendingGroupUploads {
+  final requests = <String>[];
+  WithdrawResult outcome = WithdrawResult.withdrawn;
+  @override
+  Stream<bool> watch(String id) => Stream.value(true);
+  @override
+  Future<WithdrawResult> withdraw(
+    CheckIn selection, {
+    KeepPrivatePhoto? keep,
+  }) async {
+    requests.add(selection.id);
+    return outcome;
+  }
+}
+
 void main() {
   String current(WidgetTester t) =>
       t.widget<JourneyPhoto>(dayKey('journey-day-photo')).checkIn.id;
@@ -203,6 +223,38 @@ void main() {
     await t.tap(dayKey(key));
     await t.pumpAndSettle();
   }
+
+  testWidgets('queued group photo offers cancel sending from the day viewer', (
+    t,
+  ) async {
+    final j = testJourney(kind: JourneyKind.group, title: 'Evening walk');
+    final pending = _Pending();
+    await pumpDayViewer(
+      t,
+      journey: j,
+      localOnly: false,
+      locale: const Locale('en'),
+      pending: pending,
+      photos: [viewerPhoto(uploaded: false)],
+    );
+    await visit(t, 'pending-photo-cancel');
+    expect(find.text('Evening walk'), findsWidgets);
+    expect(dayKey('pending-photo-preview'), findsOneWidget);
+    expect(find.text('Keep a private draft'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(dayKey('pending-photo-preview'), findsNothing);
+    expect(dayKey('pending-photo-cancel'), findsOneWidget);
+    expect(pending.requests, isEmpty);
+    await visit(t, 'pending-photo-cancel');
+    pending.outcome = WithdrawResult.sent;
+    await visit(t, 'pending-photo-confirm');
+    expect(pending.requests, ['photo']);
+    expect(
+      find.text('This photo has already been sent to the squad.'),
+      findsOneWidget,
+    );
+  });
 
   testWidgets(
     'inserting an earlier photo preserves the selected photo and caption',

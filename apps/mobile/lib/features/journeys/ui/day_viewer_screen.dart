@@ -14,6 +14,7 @@ import '../../../app/providers.dart';
 import '../../../data/group_daily_checkins_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
+import '../../checkin/pending_photo_action.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/ui/reaction_bar.dart';
 import '../data/journeys_providers.dart';
@@ -764,6 +765,10 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (ownMetadata) ...[
+          if (journey?.kind == JourneyKind.group &&
+              me == checkIn.userId &&
+              !checkIn.uploaded)
+            PendingPhotoAction(photo: checkIn, journey: journey!),
           DayFacts(checkIn: checkIn, journey: journey),
           DayCaptionSlot(
             caption: checkIn.caption,

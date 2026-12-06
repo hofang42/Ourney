@@ -11,7 +11,8 @@ import 'package:intl/intl.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/providers.dart' show appConfigProvider;
-import '../../data/data_providers.dart' show deadJourneyUploadsProvider;
+import '../../data/data_providers.dart'
+    show deadJourneyUploadsProvider, pendingGroupPhotoProvider;
 import '../../data/group_daily_checkins_provider.dart' show isCoupleGroup;
 import '../../l10n/generated/app_localizations.dart';
 import '../../personas/persona_contract.dart' show personaSkinOf;
@@ -21,6 +22,7 @@ import 'checkin_audience.dart';
 import 'checkin_controller.dart' show myCheckInsProvider;
 import 'checkin_progress.dart';
 import 'l10n/generated/checkin_localizations.dart';
+import 'pending_photo_action.dart';
 
 /// Success state after posting (FR-C8, App.tsx `Posted`): per-skin V2
 /// celebration hero (Rank #1 Phase 2a), rolling streak counter + flame
@@ -247,6 +249,11 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
     }
   }
 
+  bool get _pendingGroup =>
+      widget.journey?.kind == JourneyKind.group &&
+      !widget.outcome.checkIn.uploaded &&
+      !ref.read(appConfigProvider).localOnly;
+
   Future<void> _armAutoClose() async {
     _waitingToArmAutoClose = true;
     final hold = widget.holdAutoClose;
@@ -259,7 +266,17 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
     }
     _waitingToArmAutoClose = false;
     if (!mounted || MediaQuery.accessibleNavigationOf(context)) return;
-    _autoClose = Timer(CheckinSuccessView.autoCloseDelay, widget.onDone);
+    _autoClose = Timer(CheckinSuccessView.autoCloseDelay, () {
+      // Leave a pending receipt on screen so the person can review or withdraw it.
+      if (_pendingGroup) {
+        final pending = ref.read(
+          pendingGroupPhotoProvider(widget.outcome.checkIn.id),
+        );
+        if (pending.value != false) return;
+      }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      widget.onDone();
+    });
   }
 
   @override
@@ -425,6 +442,12 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
     final ctaColumn = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (_pendingGroup && journey != null)
+          PendingPhotoAction(
+            photo: outcome.checkIn,
+            journey: journey,
+            onWithdrawn: widget.onDone,
+          ),
         if (shareButton != null) ...[
           shareButton,
           const SizedBox(height: UiSpace.sm),
