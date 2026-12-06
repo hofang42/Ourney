@@ -979,7 +979,7 @@ void main() {
     await tester.tap(_key('import-apply-bulk-date'));
     await tester.pumpAndSettle();
     // b and c now share the sheet's default (their own first date).
-    expect(find.textContaining('Set by you'), findsNWidgets(3));
+    expect(find.textContaining('Set by you'), findsNWidgets(2));
     await _tap(tester, 'import-to-details');
     await tester.enterText(_key('import-title'), 'Trip');
     await tester.pumpAndSettle();
@@ -1037,6 +1037,7 @@ void main() {
       await selectBoth();
       await _tap(tester, 'import-apply-bulk-date');
       expect(photo(0).date, photo(1).date);
+      expect(photo(0).dateState, original[0]);
       await _tap(tester, 'import-undo-dates');
       expect([photo(0).dateState, photo(1).dateState], original);
     },
@@ -1052,19 +1053,30 @@ void main() {
         picker: FakeImportPicker([
           fakePhoto('before.jpg', taken: DateTime(2025, 2, 28)),
           fakePhoto('missing.jpg', modified: DateTime(1970)),
+          fakePhoto('other.jpg', modified: DateTime(1970)),
         ]),
       );
       await _tap(tester, 'import-next');
+      final missing = find.descendant(
+        of: _key('import-row-1'),
+        matching: find.textContaining('missing.jpg'),
+      );
+      expect(missing, findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('missing[.]jpg')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('other[.]jpg')), findsOneWidget);
       await _tap(tester, 'import-select-mode');
       await _tap(tester, 'import-row-0');
       await _tap(tester, 'import-row-1');
       await _tap(tester, 'import-bulk-date');
       await _tap(tester, 'import-shift-mode');
-      expect(find.textContaining('missing.jpg'), findsOneWidget);
+      expect(find.text('Set a date for missing.jpg first.'), findsOneWidget);
       expect(_off(tester, 'import-apply-bulk-date'), isTrue);
       await _tap(tester, 'import-assign-mode');
       await _tap(tester, 'import-apply-bulk-date');
-      expect(_key('import-undated'), findsNothing);
+      DraftPhoto photo(int i) =>
+          tester.widget<ImportTimelineTile>(_key('import-row-$i')).photo;
+      expect(photo(1).date, const LocalDate(2025, 2, 28));
+      expect(photo(2).date, isNull);
       await _tap(tester, 'import-undo-dates');
       expect(_key('import-undated'), findsOneWidget);
     },

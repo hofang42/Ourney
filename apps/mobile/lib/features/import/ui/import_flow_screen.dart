@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:ourney_core/ourney_core.dart';
+import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 
 import '../../../app/app_routes.dart';
@@ -1444,7 +1445,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
         return ImportTimelineTile(
           key: ValueKey('import-row-${photo.order}'),
           photo: photo,
-          dateLabel: l10n.import_noDate,
+          dateLabel: '${l10n.import_noDate} · ${path.basename(photo.path)}',
           undated: true,
           selecting: _selecting,
           selected: _bulk.contains(photo.id),
