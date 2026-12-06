@@ -2195,7 +2195,7 @@ abstract class JourneysL10n {
   /// No description provided for @journeys_dna_habit_label.
   ///
   /// In vi, this message translates to:
-  /// **'Thói quen'**
+  /// **'Thói quen (bắt buộc)'**
   String get journeys_dna_habit_label;
 
   /// No description provided for @journeys_dna_habit_hint.
@@ -2204,10 +2204,22 @@ abstract class JourneysL10n {
   /// **'Đọc 10 trang'**
   String get journeys_dna_habit_hint;
 
+  /// No description provided for @journeys_dna_habit_required.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập thói quen để tiếp tục'**
+  String get journeys_dna_habit_required;
+
+  /// No description provided for @journeys_dna_reason_required.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập lý do để tiếp tục'**
+  String get journeys_dna_reason_required;
+
   /// No description provided for @journeys_dna_reason_label.
   ///
   /// In vi, this message translates to:
-  /// **'vì sao.'**
+  /// **'vì sao (bắt buộc)'**
   String get journeys_dna_reason_label;
 
   /// No description provided for @journeys_dna_reason_hint.

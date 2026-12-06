@@ -102,6 +102,9 @@ class RemindersL10nVi extends RemindersL10n {
       'Giờ nhắc vẫn được lưu, nhưng cần bật thông báo cho Ourney trong Cài đặt thì nhắc nhở mới hiện.';
 
   @override
+  String get reminders_enableNotifications => 'Bật thông báo';
+
+  @override
   String get reminders_openSettings => 'Mở Cài đặt';
 
   @override

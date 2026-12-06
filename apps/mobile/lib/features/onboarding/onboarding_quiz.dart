@@ -9,7 +9,8 @@ import 'l10n/generated/onboarding_localizations.dart';
 
 /// The 3-question onboarding quiz (V2 `OnboardingFlow`): goal, company,
 /// reminder time. A question needs an answer before "Continue" enables;
-/// "Skip" leaves at any time. [onDone] gets the answers (null when skipped).
+/// "Skip" leaves at any time. [onDone] gets the answers so far, or null
+/// when none were chosen.
 class OnboardingQuizStage extends StatefulWidget {
   const OnboardingQuizStage({
     required this.onDone,
@@ -63,12 +64,19 @@ class _OnboardingQuizStageState extends State<OnboardingQuizStage> {
 
   bool get _isLast => _step == OnboardingQuizStage.questionCount - 1;
 
+  void _finish({String? reminder}) {
+    final quiz = OnboardingQuiz(
+      goal: _goal,
+      company: _company,
+      reminder: reminder,
+    );
+    widget.onDone(quiz.isEmpty ? null : quiz);
+  }
+
   void _next() {
     if (!_answered) return;
     if (_isLast) {
-      widget.onDone(
-        OnboardingQuiz(goal: _goal, company: _company, reminder: _reminder),
-      );
+      _finish(reminder: _reminder);
     } else {
       unawaited(UiHaptics.selection());
       setState(() {
@@ -103,7 +111,7 @@ class _OnboardingQuizStageState extends State<OnboardingQuizStage> {
           step: _step,
           gutter: widget.gutter,
           onBack: _back,
-          onSkip: () => widget.onDone(null),
+          onSkip: () => _finish(reminder: _reminder),
         ),
         Expanded(
           child: UiDirectionalSwitcher(
@@ -172,6 +180,11 @@ class _OnboardingQuizStageState extends State<OnboardingQuizStage> {
                       : l10n.onboarding_quizContinue,
                   onPressed: _answered ? _next : null,
                 ),
+                if (_isLast)
+                  UiTextAction(
+                    label: l10n.onboarding_noReminder,
+                    onPressed: () => _finish(),
+                  ),
                 // Returning users skip the quiz and go straight to sign-in.
                 if (_step == 0 && widget.showSignIn)
                   UiTextAction(

@@ -27,21 +27,20 @@ final reminderPermissionProvider =
           : NotificationPermission.notDetermined;
     }, retry: (_, _) => null);
 
-/// Shows the OS prompt once and remembers that it was shown. Returns
-/// whether notifications are allowed afterwards.
-Future<bool> requestReminderPermission(WidgetRef ref) async {
+/// Distinguishes a refusal from a failed request that can still be retried.
+Future<NotificationPermission> requestReminderPermission(WidgetRef ref) async {
   final gateway = ref.read(notificationGatewayProvider);
-  await ref
-      .read(sharedPreferencesProvider)
-      .setBool(ReminderPrefs.permissionAsked, true);
-  bool granted;
+  final prefs = ref.read(sharedPreferencesProvider);
   try {
-    granted = await gateway.requestPermission();
+    final granted = await gateway.requestPermission();
+    await prefs.setBool(ReminderPrefs.permissionAsked, true);
+    return granted
+        ? NotificationPermission.granted
+        : NotificationPermission.denied;
   } on Object {
-    granted = false;
+    return NotificationPermission.notDetermined;
+  } finally {
+    // The OS dialog can outlive the calling screen.
+    if (ref.context.mounted) ref.invalidate(reminderPermissionProvider);
   }
-  // The OS dialog can outlive the calling screen: `ref` is then unusable,
-  // and the auto-disposed permission provider has no listener to refresh.
-  if (ref.context.mounted) ref.invalidate(reminderPermissionProvider);
-  return granted;
 }

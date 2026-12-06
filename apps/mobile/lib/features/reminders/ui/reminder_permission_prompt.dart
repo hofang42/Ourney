@@ -55,11 +55,11 @@ Future<bool> offerReminderPermission(
     timeLabel: (time ?? kStreakAlertTime).toString(),
   );
   if (!allow || !context.mounted) return false;
-  final ok = await requestReminderPermission(ref);
+  final permission = await requestReminderPermission(ref);
   // Not awaited: callers wait for the answer (the check-in success screen
   // holds its auto-close on it), not for the schedule to be rebuilt.
   unawaited(scheduler.reschedule());
-  return ok;
+  return permission == NotificationPermission.granted;
 }
 
 /// The time to show in the offer for [journeyId]: its own reminder when on,

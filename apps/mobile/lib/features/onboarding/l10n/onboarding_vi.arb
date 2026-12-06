@@ -113,6 +113,7 @@
   "@onboarding_coupleStyleHint": {
     "description": "Shown when the couple option is chosen."
   },
+  "onboarding_noReminder": "Chưa đặt giờ nhắc",
   "onboarding_remMorning": "Sáng sớm",
   "@onboarding_remMorning": {
     "description": "Reminder option."

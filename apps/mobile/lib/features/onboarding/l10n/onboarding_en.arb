@@ -30,6 +30,7 @@
   "onboarding_whoCouple": "Just the two of us",
   "onboarding_whoCoupleHint": "paired, two people only",
   "onboarding_coupleStyleHint": "Ourney will use the Two of us style",
+  "onboarding_noReminder": "Leave reminder time unset",
   "onboarding_remMorning": "Early morning",
   "onboarding_remNoon": "Midday",
   "onboarding_remNight": "Late evening",
