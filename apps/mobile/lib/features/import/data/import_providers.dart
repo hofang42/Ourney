@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ourney_core/ourney_core.dart' show JourneyStory;
 
+import '../../../app/gallery_recovery.dart';
 import '../../../app/providers.dart';
 import '../../checkin/photo_compressor.dart';
 import '../../journeys/data/journeys_providers.dart';
@@ -97,8 +98,19 @@ final importResumeProvider = Provider<void>((ref) {
     // The store is not wired (tests without a data layer).
     return;
   }
+  final recovery = ref.read(galleryRecoveryProvider);
+  final session = recovery.session;
+  Future<void> resume() async {
+    await recovery.ready;
+    if (!ref.mounted || session != recovery.session) return;
+    if (recovery.pending?.albumDraft?['job'] case final String id) {
+      runner.protectEditorFiles(id);
+    }
+    await runner.resumeAll();
+  }
+
   unawaited(
-    runner.resumeAll().catchError((Object e) {
+    resume().catchError((Object e) {
       debugPrint('import: resume failed: $e');
     }),
   );

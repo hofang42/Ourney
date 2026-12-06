@@ -1257,7 +1257,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                           onResume: _busy ? null : () => _openCheckin(draft),
                           onDiscard: _busy
                               ? null
-                              : () => drafts.discard(journey.id),
+                              : () => _confirmDiscard(drafts, draft),
                         ),
                       ),
                     );
@@ -1278,6 +1278,33 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDiscard(
+    CheckinDrafts drafts,
+    CapturedPhoto photo,
+  ) async {
+    final l10n = CheckinL10n.of(context);
+    final confirmed = await showUiConfirmSheet(
+      context: context,
+      title: l10n.checkin_discardDraft,
+      message: l10n.checkin_discardContents,
+      confirmLabel: l10n.checkin_discardDraft,
+      cancelLabel: l10n.checkin_keepDraft,
+      destructive: true,
+      confirmKey: const ValueKey('capture-draft-confirm'),
+    );
+    if (!mounted ||
+        !confirmed ||
+        !identical(drafts, ref.read(checkinDraftsProvider)) ||
+        drafts.photoFor(photo.journeyId) != photo) {
+      return;
+    }
+    try {
+      drafts.discard(photo.journeyId);
+    } on FileSystemException {
+      showUiToast(context, AppLocalizations.of(context).common_errorGeneric);
+    }
   }
 }
 

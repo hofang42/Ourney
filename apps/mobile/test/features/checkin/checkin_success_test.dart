@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/providers.dart';
+import 'package:ourney/data/data_providers.dart' show pendingGroupPhotoProvider;
+import 'package:ourney/features/checkin/checkin_controller.dart'
+    show myCheckInsProvider;
 import 'package:ourney/features/checkin/checkin_progress.dart';
 import 'package:ourney/features/checkin/checkin_success.dart';
 import 'package:ourney/ui/ui.dart' show UiPolaroid, UiStamp;
@@ -190,6 +193,51 @@ void main() {
       });
     }
   }
+
+  testWidgets('pending group receipt stays available for accessible review', (
+    tester,
+  ) async {
+    final j = testJourney(kind: JourneyKind.group, title: 'Walkers');
+    final photo = testCheckIn(j.startDate, journeyId: j.id);
+    var closed = false;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appConfigProvider.overrideWithValue(testBackendConfig),
+          currentUserIdProvider.overrideWithValue(photo.userId),
+          pendingGroupPhotoProvider(photo.id)
+              .overrideWith((_) => Stream.value(true)),
+          myCheckInsProvider(j.id).overrideWith((_) => Stream.value([photo])),
+        ],
+        child: testApp(
+          CheckinSuccessView(
+            outcome: CheckInOutcome(
+              checkIn: photo,
+              streakBefore: 0,
+              streakAfter: 1,
+            ),
+            journey: j,
+            haptics: false,
+            onDone: () => closed = true,
+            onShare: () {},
+          ),
+          locale: const Locale('en'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(CheckinSuccessView.autoCloseDelay);
+    expect(closed, isFalse);
+    final action = find.bySemanticsLabel('Cancel sending');
+    expect(action, findsOneWidget);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.text('Walkers'), findsOneWidget);
+    expect(find.bySemanticsLabel('Keep a private draft'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(closed, isFalse);
+  });
 
   testWidgets('UX-03: completion copy reflects actual journey audience', (
     tester,

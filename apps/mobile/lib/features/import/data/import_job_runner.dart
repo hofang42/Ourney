@@ -128,6 +128,8 @@ class ImportJobRunner {
   /// for a moment: a job being stored, or one reopened by "Edit details".
   final Set<String> _protected = {};
 
+  void protectEditorFiles(String jobId) => _protected.add(jobId);
+
   /// Stores [job]. Its photos are moved into the job's folder one by one when
   /// the job runs (so progress shows and Pause works).
   Future<ImportJob> enqueue(ImportJob job) async {

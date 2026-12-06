@@ -398,6 +398,60 @@ abstract class CheckinL10n {
   /// **'Bản nháp · chạm để mở lại'**
   String get checkin_draftCue;
 
+  /// Hủy gửi ảnh nhóm: Hủy gửi
+  ///
+  /// In vi, this message translates to:
+  /// **'Hủy gửi'**
+  String get checkin_withdraw;
+
+  /// Hủy gửi ảnh nhóm: Giữ bản nháp riêng
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ bản nháp riêng'**
+  String get checkin_withdrawPrivate;
+
+  /// Hủy gửi ảnh nhóm: Đã hủy gửi. Mở lại bản nháp riêng từ máy ảnh của nhóm này.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hủy gửi. Mở lại bản nháp riêng từ máy ảnh của nhóm này.'**
+  String get checkin_withdrawKept;
+
+  /// Hủy gửi ảnh nhóm: Đã hủy gửi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hủy gửi.'**
+  String get checkin_withdrawDone;
+
+  /// Hủy gửi ảnh nhóm: Ảnh này đã được gửi vào nhóm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh này đã được gửi vào nhóm.'**
+  String get checkin_withdrawSent;
+
+  /// Hủy gửi ảnh nhóm: Ảnh này không còn trong hàng chờ gửi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh này không còn trong hàng chờ gửi.'**
+  String get checkin_withdrawUnavailable;
+
+  /// Hủy gửi ảnh nhóm: Chưa xác nhận được trạng thái gửi. Hãy kết nối mạng rồi kiểm tra lại.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xác nhận được trạng thái gửi. Ảnh vẫn có thể được gửi khi có mạng lại.'**
+  String get checkin_withdrawUnconfirmed;
+
+  /// Giữ bản nháp trên thiết bị
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ bản nháp'**
+  String get checkin_keepDraft;
+
+  /// Xác nhận bỏ ảnh nháp trên máy ảnh
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ ảnh này cùng chú thích, số đo và các chi tiết đã nhập trong bản nháp?'**
+  String get checkin_discardContents;
+
   /// No description provided for @checkin_discardDraft.
   ///
   /// In vi, this message translates to:

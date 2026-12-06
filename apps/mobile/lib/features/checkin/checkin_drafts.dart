@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ourney_core/ourney_core.dart' show CheckIn;
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
@@ -47,7 +48,7 @@ class CheckinDrafts extends ChangeNotifier {
   bool sessionOnly(String journeyId) => _sessionOnly.contains(journeyId);
 
   CapturedPhoto? photoFor(String journeyId) {
-    if (_loaded.add(journeyId)) {
+    if (_loaded.add(journeyId) && !_drafts.containsKey(journeyId)) {
       final saved = _storage?.read(journeyId);
       if (saved != null) _drafts[journeyId] = saved;
     }
@@ -67,14 +68,86 @@ class CheckinDrafts extends ChangeNotifier {
   bool photoIsMissing(CapturedPhoto photo) =>
       _storage?.owns(photo.path) == true && !File(photo.path).existsSync();
 
-  void finish(CapturedPhoto photo) => _storage?.remove(photo);
+  bool ownsPhoto(CapturedPhoto photo) => _storage?.owns(photo.path) == true;
+
+  void finish(CapturedPhoto photo) {
+    if (_storage?.remove(photo) == true) _loaded.remove(photo.journeyId);
+  }
+
+  Future<void Function()> keepWithdrawnPhoto(CheckIn row) async {
+    final storage = _storage;
+    final original = row.localPhotoFile;
+    if (_disposed ||
+        storage == null ||
+        storage.userId != row.userId ||
+        original == null) {
+      throw StateError('Private draft storage unavailable');
+    }
+    final path = await storage.copyPhoto(original);
+    final photo = CapturedPhoto(
+      journeyId: row.journeyId,
+      path: path,
+      capturedAt: row.capturedAt,
+      fromLibrary: row.fromLibrary,
+      libraryOwner: row.fromLibrary ? row.userId : null,
+    );
+    void remove() {
+      storage.remove(photo);
+      if (_drafts[row.journeyId]?.photo.path == path) {
+        _drafts.remove(row.journeyId);
+      }
+      _loaded.remove(row.journeyId);
+      unawaited(_files.discard([path]));
+      _notifyAfterLifecycle();
+    }
+
+    try {
+      if (_disposed) throw StateError('Draft session changed');
+      final e = row.extras;
+      storage.save((
+        photo: photo,
+        caption: row.caption ?? '',
+        metric: row.metricValue?.toString() ?? '',
+        extras: (
+          mood: e.mood,
+          minutes: e.minutes,
+          customMinutes:
+              e.minutes != null && !postMinuteChoices.contains(e.minutes),
+          hearts: e.hearts,
+          cook: e.cook,
+          paceDigits: e.pace ?? '',
+          place: e.place ?? '',
+          dish: e.dish ?? '',
+          km: e.km?.toString() ?? '',
+        ),
+      ), withdrawn: true);
+      if (!_drafts.containsKey(row.journeyId)) _loaded.remove(row.journeyId);
+      _notifyAfterLifecycle();
+      return remove;
+    } on Object {
+      remove();
+      rethrow;
+    }
+  }
 
   /// Persist the open editor without offering its draft to another capture.
-  void checkpoint(CheckinDraft draft) => _storage?.save(draft);
+  void checkpoint(CheckinDraft draft, {CapturedPhoto? replacing}) {
+    final storage = _storage;
+    if (storage == null) return;
+    final withdrawn =
+        replacing != null &&
+        storage.isWithdrawn(
+          journeyId: replacing.journeyId,
+          path: replacing.path,
+        );
+    storage.save(draft, withdrawn: withdrawn);
+    if (withdrawn) storage.remove(replacing);
+  }
 
   /// Only reopening the saved camera photo transfers its draft to the editor.
   CheckinDraft? takeFor(CapturedPhoto photo) {
-    if (photo.fromLibrary || photoFor(photo.journeyId)?.path != photo.path) {
+    if ((photo.fromLibrary && !ownsPhoto(photo)) ||
+        photoFor(photo.journeyId)?.path != photo.path) {
       return null;
     }
     final draft = _drafts.remove(photo.journeyId);
@@ -83,9 +156,10 @@ class CheckinDrafts extends ChangeNotifier {
   }
 
   void discard(String journeyId) {
-    final draft = _drafts.remove(journeyId);
+    final draft = _drafts[journeyId];
     if (draft == null) return;
     finish(draft.photo);
+    _drafts.remove(journeyId);
     unawaited(_files.discard([draft.photo.path]));
     _notifyAfterLifecycle();
   }
@@ -107,6 +181,9 @@ class CheckinDrafts extends ChangeNotifier {
       return;
     }
     final previous = photoFor(photo.journeyId)?.path;
+    final separateManifest =
+        _storage?.isWithdrawn(journeyId: photo.journeyId, path: photo.path) ==
+        true;
     _drafts[photo.journeyId] = draft;
     try {
       _storage?.save(draft);
@@ -115,7 +192,11 @@ class CheckinDrafts extends ChangeNotifier {
       // Keep the editable session copy even when storage is full.
       _sessionOnly.add(photo.journeyId);
     }
-    if (previous != null && previous != photo.path) {
+    if (!separateManifest &&
+        previous != null &&
+        previous != photo.path &&
+        _storage?.isWithdrawn(journeyId: photo.journeyId, path: previous) !=
+            true) {
       unawaited(_files.discard([previous]));
     }
     _notifyAfterLifecycle();

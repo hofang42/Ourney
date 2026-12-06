@@ -181,6 +181,37 @@ class CheckinL10nVi extends CheckinL10n {
   String get checkin_draftCue => 'Bản nháp · chạm để mở lại';
 
   @override
+  String get checkin_withdraw => 'Hủy gửi';
+
+  @override
+  String get checkin_withdrawPrivate => 'Giữ bản nháp riêng';
+
+  @override
+  String get checkin_withdrawKept =>
+      'Đã hủy gửi. Mở lại bản nháp riêng từ máy ảnh của nhóm này.';
+
+  @override
+  String get checkin_withdrawDone => 'Đã hủy gửi.';
+
+  @override
+  String get checkin_withdrawSent => 'Ảnh này đã được gửi vào nhóm.';
+
+  @override
+  String get checkin_withdrawUnavailable =>
+      'Ảnh này không còn trong hàng chờ gửi.';
+
+  @override
+  String get checkin_withdrawUnconfirmed =>
+      'Chưa xác nhận được trạng thái gửi. Ảnh vẫn có thể được gửi khi có mạng lại.';
+
+  @override
+  String get checkin_keepDraft => 'Giữ bản nháp';
+
+  @override
+  String get checkin_discardContents =>
+      'Bỏ ảnh này cùng chú thích, số đo và các chi tiết đã nhập trong bản nháp?';
+
+  @override
   String get checkin_discardDraft => 'Bỏ bản nháp';
 
   @override

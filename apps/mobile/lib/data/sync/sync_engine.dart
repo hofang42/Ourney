@@ -706,6 +706,22 @@ class SyncEngine {
       check();
       await remote.uploadFile(row.thumbPath, thumb);
       check();
+      // Persist the publication boundary before sending the visible row.
+      // A lost response (or a later metrics failure) can leave uploaded=false
+      // on a photo the group can already see.
+      await (db.update(db.uploadQueue)..where(
+            (q) =>
+                q.entityKey.equals(checkInKey(id)) &
+                q.kind.equals(OutboxKind.upsertCheckIn.wire),
+          ))
+          .write(
+            UploadQueueCompanion(
+              payload: Value(
+                jsonEncode({'id': id, 'publicationStarted': true}),
+              ),
+            ),
+          );
+      check();
       final body = checkInToRemote(row);
       if (legacyPath == null) {
         await remote.upsert('check_ins', body, onConflict: 'id');
@@ -805,7 +821,7 @@ class SyncEngine {
   /// Own check-ins that were never uploaded and have no queue item at all
   /// (not even a dead one): a crash or an old bug lost their outbox row.
   /// Enqueues them again so they are not stuck local forever.
-  Future<int> enqueueOrphanUploads(String me) async {
+  Future<int> enqueueOrphanUploads(String me) => db.transaction(() async {
     final rows = await (db.select(
       db.checkIns,
     )..where((t) => t.userId.equals(me) & t.uploaded.equals(false))).get();
@@ -822,7 +838,7 @@ class SyncEngine {
     }
     if (n > 0) debugPrint('sync: re-queued $n orphan check-in upload(s)');
     return n;
-  }
+  });
 
   // --- pull -------------------------------------------------------------------
 

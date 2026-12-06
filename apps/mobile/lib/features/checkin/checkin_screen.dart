@@ -193,7 +193,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
       if (_discardDraftOnExit ||
           _workPaused ||
           !_canSaveDraft ||
-          photo.fromLibrary) {
+          (photo.fromLibrary && !_savedDrafts.ownsPhoto(photo))) {
         _savedDrafts.finish(photo);
         unawaited(_drafts.discard([photo.path]));
       } else {
@@ -306,7 +306,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
         initialMetricValue: original.initialMetricValue,
       );
       // A cold resume must see the new manifest before the old file is released.
-      _savedDrafts.checkpoint(_draftFor(replacement));
+      _savedDrafts.checkpoint(_draftFor(replacement), replacing: original);
       _overridePhoto = replacement;
       retained = null;
       unawaited(_drafts.discard([original.path]));
@@ -421,6 +421,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
       return;
     }
     final path = picked;
+    _savedDrafts.finish(current);
     unawaited(_drafts.discard([current.path]));
     setState(() {
       _overridePhoto = CapturedPhoto(

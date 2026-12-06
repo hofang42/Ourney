@@ -162,6 +162,7 @@ class DataCheckInRepository implements CheckInRepository {
         // One upload per check-in, upserted on its id.
         await ctx.outbox?.enqueue(OutboxKind.upsertCheckIn, checkInKey(id), {
           'id': id,
+          'publicationStarted': false,
         });
       });
     } on Object catch (e) {

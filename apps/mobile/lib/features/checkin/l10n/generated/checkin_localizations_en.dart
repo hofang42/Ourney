@@ -182,6 +182,38 @@ class CheckinL10nEn extends CheckinL10n {
   String get checkin_draftCue => 'Draft · tap to reopen';
 
   @override
+  String get checkin_withdraw => 'Cancel sending';
+
+  @override
+  String get checkin_withdrawPrivate => 'Keep a private draft';
+
+  @override
+  String get checkin_withdrawKept =>
+      'Sending canceled. Reopen the private draft from the camera for this squad.';
+
+  @override
+  String get checkin_withdrawDone => 'Sending canceled.';
+
+  @override
+  String get checkin_withdrawSent =>
+      'This photo has already been sent to the squad.';
+
+  @override
+  String get checkin_withdrawUnavailable =>
+      'This photo is no longer waiting to send.';
+
+  @override
+  String get checkin_withdrawUnconfirmed =>
+      'Delivery could not be confirmed. The photo may still send when you reconnect.';
+
+  @override
+  String get checkin_keepDraft => 'Keep draft';
+
+  @override
+  String get checkin_discardContents =>
+      'Discard this photo, its caption, measurements and other draft details?';
+
+  @override
   String get checkin_discardDraft => 'Discard draft';
 
   @override
