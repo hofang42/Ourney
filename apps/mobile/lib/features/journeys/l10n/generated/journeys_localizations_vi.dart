@@ -1347,6 +1347,29 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_coverCenter => 'Căn giữa ảnh bìa';
 
   @override
+  String get journeys_coverPositionCentered => 'Khung ảnh ở giữa';
+
+  @override
+  String journeys_coverPositionLeft(int percent) {
+    return 'Lệch trái $percent% so với tâm';
+  }
+
+  @override
+  String journeys_coverPositionRight(int percent) {
+    return 'Lệch phải $percent% so với tâm';
+  }
+
+  @override
+  String journeys_coverPositionUp(int percent) {
+    return 'Lệch trên $percent% so với tâm';
+  }
+
+  @override
+  String journeys_coverPositionDown(int percent) {
+    return 'Lệch dưới $percent% so với tâm';
+  }
+
+  @override
   String get journeys_albumCoverPreview => 'Bìa album trên máy này';
 
   @override

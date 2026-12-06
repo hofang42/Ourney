@@ -1363,6 +1363,29 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_coverCenter => 'Center the cover photo';
 
   @override
+  String get journeys_coverPositionCentered => 'Crop centered';
+
+  @override
+  String journeys_coverPositionLeft(int percent) {
+    return '$percent% left of center';
+  }
+
+  @override
+  String journeys_coverPositionRight(int percent) {
+    return '$percent% right of center';
+  }
+
+  @override
+  String journeys_coverPositionUp(int percent) {
+    return '$percent% above center';
+  }
+
+  @override
+  String journeys_coverPositionDown(int percent) {
+    return '$percent% below center';
+  }
+
+  @override
   String get journeys_albumCoverPreview => 'Album cover on this device';
 
   @override
