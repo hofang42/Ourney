@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ourney/app/gallery_recovery.dart';
 import 'package:ourney/app/providers.dart' show checkInRepositoryProvider;
@@ -57,6 +58,7 @@ void main() {
     String location = '/capture',
     bool compose = false,
     DraftFiles? draftFiles,
+    Locale locale = const Locale('vi'),
     List<Override> overrides = const [],
   }) async {
     prefs = await testPrefs(prefsValues);
@@ -81,6 +83,7 @@ void main() {
         container: container,
         routes: [...cameraRoutes, if (compose) ...checkinRoutes],
         initialLocation: location,
+        locale: locale,
         log: log,
       ),
     );
@@ -89,6 +92,189 @@ void main() {
   }
 
   CapturedPhoto lastPhoto() => log.extras.last! as CapturedPhoto;
+
+  group('pending capture', () {
+    final shutter = find.byKey(const ValueKey('capture-shutter'));
+    final library = find.byKey(const ValueKey('capture-gallery'));
+    final retry = find.byKey(const ValueKey('capture-retry'));
+    late _PendingCamera pending;
+    late FakeDraftFiles files;
+
+    setUp(() {
+      camera = pending = _PendingCamera();
+      files = FakeDraftFiles();
+    });
+
+    testWidgets('timeout releases gallery while native stop is pending', (
+      tester,
+    ) async {
+      await pump(tester, location: '/capture?journeyId=j2', draftFiles: files);
+      pending.stopGate = Completer<void>();
+      await tester.tap(shutter);
+      await tester.pump(const Duration(milliseconds: 9999));
+      expect(pending.shots, hasLength(1));
+      expect(tester.widget<UiLibraryThumb>(library).onPressed, isNull);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.text('Chụp ảnh mất quá nhiều thời gian.'), findsOneWidget);
+      expect(retry, findsOneWidget);
+      await tester.tap(library);
+      await tester.pumpAndSettle();
+      expect(lastPhoto().journeyId, 'j2');
+      expect(lastPhoto().fromLibrary, isTrue);
+      expect(lastPhoto().path, '/tmp/library.jpg');
+
+      pending.shots.single.complete('/tmp/late.jpg');
+      pending.stopGate!.complete();
+      await tester.pumpAndSettle();
+      expect(log.extras.whereType<CapturedPhoto>(), hasLength(1));
+      expect(files.discarded, ['/tmp/late.jpg']);
+    });
+
+    testWidgets('late native error leaves a retried shutter in flight', (
+      tester,
+    ) async {
+      await pump(tester, draftFiles: files, locale: const Locale('en'));
+      await tester.tap(shutter);
+      await tester.pump(const Duration(seconds: 10));
+      expect(camera.stops, 1);
+      expect(
+        find.text('Try again or choose a photo from your library.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(camera.starts, 2);
+      await tester.tap(shutter);
+      await tester.pump();
+      expect(pending.shots, hasLength(2));
+      pending.shots.first.completeError(StateError('old controller closed'));
+      await tester.pump();
+      expect(tester.widget<UiShutter>(shutter).onPressed, isNull);
+      expect(tester.widget<UiLibraryThumb>(library).onPressed, isNull);
+      pending.shots.last.complete('/tmp/retry.jpg');
+      await tester.pumpAndSettle();
+      expect(log.extras.whereType<CapturedPhoto>(), hasLength(1));
+      expect(lastPhoto().path, '/tmp/retry.jpg');
+      expect(lastPhoto().fromLibrary, isFalse);
+      expect(files.discarded, isEmpty);
+    });
+
+    testWidgets('native result during navigation leaves destination on top', (
+      tester,
+    ) async {
+      await pump(tester, draftFiles: files);
+      final router = GoRouter.of(tester.element(shutter));
+      await tester.tap(shutter);
+      await tester.pump();
+      unawaited(router.push<void>('/journeys/new'));
+      await tester.pump();
+      pending.shots.single.complete('/tmp/left.jpg');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('stub-journeys-new')), findsOneWidget);
+      expect(log.extras.whereType<CapturedPhoto>(), isEmpty);
+      expect(files.discarded, ['/tmp/left.jpg']);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(tester.widget<UiShutter>(shutter).onPressed, isNotNull);
+    });
+
+    testWidgets(
+      'late result after leaving and returning preserves a lens switch',
+      (tester) async {
+        await pump(tester, draftFiles: files);
+        final router = GoRouter.of(tester.element(shutter));
+        await tester.tap(shutter);
+        await tester.pump();
+        unawaited(router.push<void>('/journeys/new'));
+        await tester.pumpAndSettle();
+        router.pop();
+        await tester.pumpAndSettle();
+        camera.startGate = Completer<void>();
+        await tester.tap(find.byKey(const ValueKey('capture-switch')));
+        await tester.pump();
+        expect(camera.starts, 3);
+        pending.shots.single.complete('/tmp/old-lens.jpg');
+        await tester.pump(const Duration(seconds: 11));
+        expect(tester.widget<UiLibraryThumb>(library).onPressed, isNull);
+        expect(files.discarded, ['/tmp/old-lens.jpg']);
+        expect(log.extras.whereType<CapturedPhoto>(), isEmpty);
+        camera.startGate!.complete();
+        await tester.pumpAndSettle();
+        expect(camera.isFront, isTrue);
+        expect(tester.widget<UiShutter>(shutter).onPressed, isNotNull);
+      },
+    );
+
+    testWidgets(
+      'switching journeys abandons a shot and preserves a busy picker',
+      (tester) async {
+        final picker = _PendingPicker();
+        gallery = picker;
+        await pump(tester, draftFiles: files);
+        await tester.tap(shutter);
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('journey-chip-j2')));
+        await tester.pumpAndSettle();
+        await tester.tap(library);
+        await tester.pump();
+        expect(picker.calls, 1);
+        tester.binding
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        pending.shots.single.complete('/tmp/other-journey.jpg');
+        await tester.pump(const Duration(seconds: 11));
+        expect(tester.widget<UiLibraryThumb>(library).onPressed, isNull);
+        expect(log.extras.whereType<CapturedPhoto>(), isEmpty);
+        expect(files.discarded, ['/tmp/other-journey.jpg']);
+        picker.resultGate.complete('/tmp/chosen.jpg');
+        await tester.pumpAndSettle();
+        expect(lastPhoto().journeyId, 'j2');
+        expect(lastPhoto().path, '/tmp/chosen.jpg');
+      },
+    );
+
+    testWidgets('late flash setup cannot take a picture after timeout', (
+      tester,
+    ) async {
+      await pump(tester);
+      pending.flashGate = Completer<void>();
+      await tester.tap(shutter);
+      await tester.pump(const Duration(seconds: 10));
+      pending.flashGate!.complete();
+      await tester.pump();
+      expect(pending.shots, isEmpty);
+      expect(tester.widget<UiLibraryThumb>(library).onPressed, isNotNull);
+    });
+
+    testWidgets(
+      'changing the requested journey during draft copy discards both files',
+      (tester) async {
+        final storage = _PendingStorage();
+        await pump(
+          tester,
+          location: '/capture?journeyId=j1',
+          draftFiles: files,
+          overrides: [checkinDraftStorageProvider.overrideWithValue(storage)],
+        );
+        final router = GoRouter.of(tester.element(shutter));
+        await tester.tap(shutter);
+        await tester.pump();
+        pending.shots.single.complete('/tmp/raw.jpg');
+        await tester.pump();
+        expect(storage.copied, '/tmp/raw.jpg');
+        router.go('/capture?journeyId=j2');
+        await tester.pumpAndSettle();
+        storage.result.complete('/drafts/retained.jpg');
+        await tester.pumpAndSettle();
+        expect(log.extras.whereType<CapturedPhoto>(), isEmpty);
+        expect(files.discarded, ['/tmp/raw.jpg', '/drafts/retained.jpg']);
+        expect(prefs.getString(CameraPrefs.lastJourneyId), 'j2');
+      },
+    );
+  });
 
   testWidgets(
     'restored gallery photo opens the original journey once even with camera access denied',
@@ -934,4 +1120,53 @@ void main() {
     expect(pickInitialJourney(list, 'gone')?.id, 'j1');
     expect(pickInitialJourney(const [], 'j1'), isNull);
   });
+}
+
+class _PendingCamera extends FakeCameraSession {
+  final shots = <Completer<String>>[];
+  Completer<void>? flashGate;
+  Completer<void>? stopGate;
+
+  @override
+  Future<void> setFlash(FlashSetting flash) async {
+    await flashGate?.future;
+    await super.setFlash(flash);
+  }
+
+  @override
+  Future<String> takePicture() {
+    final shot = Completer<String>();
+    shots.add(shot);
+    return shot.future;
+  }
+
+  @override
+  Future<void> stop() async {
+    await super.stop();
+    await stopGate?.future;
+  }
+}
+
+class _PendingPicker extends FakeGalleryPicker {
+  final resultGate = Completer<String?>();
+
+  @override
+  Future<String?> pickPhoto() {
+    calls++;
+    return resultGate.future;
+  }
+}
+
+class _PendingStorage extends Fake implements CheckinDraftStorage {
+  final result = Completer<String>();
+  String? copied;
+
+  @override
+  CheckinDraft? read(String journey) => null;
+
+  @override
+  Future<String> copyPhoto(String path) {
+    copied = path;
+    return result.future;
+  }
 }

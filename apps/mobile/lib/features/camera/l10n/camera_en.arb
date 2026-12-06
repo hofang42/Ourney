@@ -32,6 +32,8 @@
   "camera_failedTitle": "Couldn't open the camera",
   "camera_starting": "Opening camera…",
   "camera_captureFailed": "Couldn't take the photo. Please try again.",
+  "camera_timeoutTitle": "Taking the photo took too long.",
+  "camera_timeoutMessage": "Try again or choose a photo from your library.",
   "camera_grid": "Framing grid",
   "camera_streakChip": "{days} day streak",
   "@camera_streakChip": {

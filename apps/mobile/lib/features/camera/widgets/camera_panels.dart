@@ -186,6 +186,8 @@ class CameraFailurePanel extends StatelessWidget {
           actions: const [],
         );
       case CameraFailure.failed:
+      case CameraFailure.captureTimedOut:
+        final timedOut = failure == CameraFailure.captureTimedOut;
         return _Panel(
           panelKey: const ValueKey('capture-failed'),
           icon: OurneyIcon(
@@ -194,8 +196,10 @@ class CameraFailurePanel extends StatelessWidget {
             size: 28,
             color: context.ui.ink,
           ),
-          title: l10n.camera_failedTitle,
-          message: common.common_errorGeneric,
+          title: timedOut ? l10n.camera_timeoutTitle : l10n.camera_failedTitle,
+          message: timedOut
+              ? l10n.camera_timeoutMessage
+              : common.common_errorGeneric,
           actions: [retry],
         );
     }

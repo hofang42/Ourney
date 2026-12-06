@@ -57,7 +57,7 @@ enum _Phase { idle, prePrompt, starting, ready, failure }
 /// first build, in parallel with the journey stream; nothing else heavy runs
 /// on the first frame. It is released whenever the screen is not visible
 /// (other tab, `/checkin` on top: `TickerMode` off) or the app is hidden.
-/// Switching journey only changes chrome; the session is never restarted.
+/// Switching journeys keeps the session unless a shot must be abandoned.
 class CaptureScreen extends ConsumerStatefulWidget {
   const CaptureScreen({this.initialJourneyId, this.onCancel, super.key});
 
@@ -86,9 +86,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   CameraFailure? _failure;
   FlashSetting _flash = FlashSetting.off;
   bool _front = false;
-  bool _busy = false;
+  bool _pickingPhoto = false;
+  ({String journeyId, Timer deadline})? _pendingCapture;
   bool _galleryFailed = false;
   bool _switchingLens = false;
+  bool get _busy => _pendingCapture != null || _pickingPhoto || _switchingLens;
   bool _grid = false;
 
   /// Quiet persona: the day-1 ghost silhouette guide.
@@ -187,6 +189,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         _noJourneys = empty;
         _sync();
       }
+      if (next.hasValue) {
+        _abandonOtherJourneyCapture(_selectedJourney(next.requireValue)?.id);
+      }
     }, fireImmediately: true);
   }
 
@@ -196,7 +201,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     final id = widget.initialJourneyId;
     if (id != null &&
         (id != oldWidget.initialJourneyId || id != _selectedJourneyId)) {
-      _selectedJourneyId = id;
+      _setSelectedJourney(id);
       _rememberJourney(id);
     }
   }
@@ -246,6 +251,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _statusTimer?.cancel();
+    _endCapture();
     _flashCtrl.dispose();
     _lensFlipCtrl.removeStatusListener(_onLensFlipStatus);
     _lensFlipCurved.dispose();
@@ -274,11 +280,13 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     if (mounted && _wantCamera && _phase == _Phase.idle) unawaited(_start());
   }
 
-  void _stop() {
+  void _stop({CameraFailure? failure}) {
     _generation++;
+    _endCapture();
     final s = _session;
     if (s != null) unawaited(s.stop());
-    _phase = _Phase.idle;
+    _failure = failure;
+    _phase = failure == null ? _Phase.idle : _Phase.failure;
     // May run from didChangeDependencies (tab hidden): rebuild afterwards.
     scheduleMicrotask(() {
       if (mounted) setState(() {});
@@ -455,7 +463,6 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     final reduced = UiMotion.reduced(context);
     final gen = ++_generation;
     setState(() {
-      _busy = true;
       _switchingLens = true;
       _phase = _Phase.starting;
     });
@@ -485,14 +492,25 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         });
       }
     } finally {
-      _switchingLens = false;
       if (mounted) {
         if (_lensFlipCtrl.status == AnimationStatus.completed) {
           _lensFlipCtrl.reverse();
         }
-        setState(() => _busy = false);
+        setState(() => _switchingLens = false);
       }
     }
+  }
+
+  void _setSelectedJourney(String id) {
+    _selectedJourneyId = id;
+    _abandonOtherJourneyCapture(id);
+  }
+
+  void _abandonOtherJourneyCapture(String? id) {
+    final shot = _pendingCapture;
+    if (shot == null || shot.journeyId == id) return;
+    _stop();
+    _sync();
   }
 
   void _selectJourney(String id, {List<Journey>? list, int? direction}) {
@@ -506,7 +524,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     }
     setState(() {
       if (nextDir != null) _journeyDirection = nextDir;
-      _selectedJourneyId = id;
+      _setSelectedJourney(id);
     });
     _rememberJourney(id);
     if (widget.initialJourneyId != null && id != widget.initialJourneyId) {
@@ -520,7 +538,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   }
 
   /// Swipe on the viewfinder: moves to the next/previous journey in the chip
-  /// order while keeping the camera hardware session 100% un-reset.
+  /// order.
   void _nextJourney(
     List<Journey> list,
     Journey? selected, {
@@ -563,13 +581,39 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         .getDouble(journeyStartingWeightPrefKey(journeyId));
   }
 
+  void _endCapture() {
+    _pendingCapture?.deadline.cancel();
+    _pendingCapture = null;
+  }
+
   Future<void> _capture(Journey journey) async {
     final s = _session;
     if (_busy || s == null || _phase != _Phase.ready) return;
-    final reduced = UiMotion.reduced(context);
-    setState(() {
-      _busy = true;
+    final gen = _generation;
+    final route = ModalRoute.of(context);
+    final router = GoRouter.maybeOf(context);
+    final origin = router?.state.uri;
+    final drafts = ref.read(checkinDraftsProvider);
+    final files = ref.read(draftFilesProvider);
+    bool ownsCapture() =>
+        mounted &&
+        gen == _generation &&
+        _wantCamera &&
+        route?.isCurrent != false &&
+        router?.state.uri == origin &&
+        identical(drafts, ref.read(checkinDraftsProvider));
+
+    // A native future cannot be cancelled. Stop its controller on timeout,
+    // but keep observing the result so a late photo can be discarded.
+    final deadline = Timer(const Duration(seconds: 10), () {
+      final report = ownsCapture();
+      _stop(failure: report ? CameraFailure.captureTimedOut : null);
+      if (!report) _sync();
     });
+    final reduced = UiMotion.reduced(context);
+    setState(
+      () => _pendingCapture = (journeyId: journey.id, deadline: deadline),
+    );
     unawaited(UiHaptics.shutterMedium());
     if (!reduced) {
       _flashCtrl.forward(from: 0.0);
@@ -578,9 +622,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     }
     final capturedAt = clock.now().toUtc();
     final frontCamera = s.isFront;
-    final drafts = ref.read(checkinDraftsProvider);
-    final files = ref.read(draftFilesProvider);
-    String? capturedPath;
+    final String capturedPath;
     try {
       // Some devices drop the flash mode after a lens or lifecycle restart:
       // apply the chosen one again right before the shot.
@@ -590,36 +632,36 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         } on Object {
           // Best effort; the photo is still taken.
         }
+        if (!ownsCapture()) return;
       }
       final raw = await s.takePicture();
+      if (!ownsCapture()) {
+        unawaited(files.discard([raw]));
+        return;
+      }
       capturedPath = await drafts.retainCameraPhoto(raw);
-    } on Exception catch (error) {
+      if (!ownsCapture()) {
+        unawaited(files.discard([capturedPath]));
+        return;
+      }
+    } on Object catch (error) {
+      if (!mounted || !ownsCapture()) return;
       if (error is! CameraStartException && error is! FileSystemException) {
         rethrow;
       }
-      if (mounted) {
-        _showStatus(
-          CameraL10n.of(context).camera_captureFailed,
-          glyph: 'error',
-          danger: true,
-        );
-      }
+      _showStatus(
+        CameraL10n.of(context).camera_captureFailed,
+        glyph: 'error',
+        danger: true,
+      );
       return;
     } finally {
       // Never held across the navigation below: /checkin may leave through
       // pop-then-push or `go`, and the shutter must work when we are back.
       // The flash overlay fades out on its own controller.
-      if (mounted) {
-        setState(() {
-          if (capturedPath != null) _lastCaptureHeroKey = capturedPath;
-          _busy = false;
-        });
-      }
+      if (mounted && gen == _generation) setState(_endCapture);
     }
-    if (!mounted || !identical(drafts, ref.read(checkinDraftsProvider))) {
-      unawaited(files.discard([capturedPath]));
-      return;
-    }
+    _lastCaptureHeroKey = capturedPath;
     unawaited(
       _openCheckin(
         CapturedPhoto(
@@ -636,7 +678,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   Future<void> _pickFromLibrary(Journey journey) async {
     if (_busy) return;
     setState(() {
-      _busy = true;
+      _pickingPhoto = true;
       _galleryFailed = false;
     });
     final String? path;
@@ -652,7 +694,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     } on Object {
       if (mounted) {
         setState(() {
-          _busy = false;
+          _pickingPhoto = false;
           _galleryFailed = true;
         });
       }
@@ -660,13 +702,13 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     }
     if (!mounted) return;
     if (path == null || recovery.session != session) {
-      setState(() => _busy = false);
+      setState(() => _pickingPhoto = false);
       return;
     }
     try {
       await _continueLibraryPick(session, journey.id, path);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _pickingPhoto = false);
     }
   }
 
@@ -681,7 +723,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     }
     final recovered = recovery.take(forImport: false);
     if (recovered == null) return;
-    setState(() => _busy = true);
+    setState(() => _pickingPhoto = true);
     try {
       await _continueLibraryPick(
         recovered.session,
@@ -689,7 +731,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         recovered.files.firstOrNull?.path,
       );
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _pickingPhoto = false);
     }
   }
 
@@ -783,6 +825,15 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     if (id != null && active.any((j) => j.id == id)) _selectJourney(id);
   }
 
+  Journey? _selectedJourney(List<Journey> list) {
+    final requested = widget.initialJourneyId;
+    // A stale link can outlive its journey. Keep capture disabled until
+    // that journey is available or the user chooses another one.
+    return requested != null && requested == _selectedJourneyId
+        ? list.where((journey) => journey.id == requested).firstOrNull
+        : pickInitialJourney(list, _selectedJourneyId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final journeys = ref.watch(captureJourneysProvider);
@@ -790,16 +841,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     // touching the camera.
     ref.listen<String?>(activeJourneyIdProvider, (_, next) {
       if (next != null && next != _selectedJourneyId) {
-        setState(() => _selectedJourneyId = next);
+        setState(() => _setSelectedJourney(next));
       }
     });
     final list = journeys.value ?? const <Journey>[];
-    final requested = widget.initialJourneyId;
-    // A stale link can outlive its journey. Keep capture disabled until
-    // that journey is available or the user chooses another one.
-    final selected = requested != null && requested == _selectedJourneyId
-        ? list.where((journey) => journey.id == requested).firstOrNull
-        : pickInitialJourney(list, _selectedJourneyId);
+    final selected = _selectedJourney(list);
     if (selected != null) {
       // Keep the selected journey provider warm so pushing /checkin mounts
       // CheckinScreen with AsyncData on frame 0 (no 1-frame spinner flash and
