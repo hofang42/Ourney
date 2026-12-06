@@ -149,6 +149,23 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final photo = _activePhoto;
+    if (state == AppLifecycleState.paused &&
+        photo != null &&
+        !_posting &&
+        _outcome == null &&
+        !_discardDraftOnExit &&
+        !_workPaused &&
+        _canSaveDraft &&
+        _ownsEditor &&
+        _savedDrafts.ownsPhoto(photo)) {
+      // Android may reclaim the process without disposing the open editor.
+      try {
+        _savedDrafts.checkpoint(_draftFor(photo));
+      } on FileSystemException {
+        // The live editor keeps its fields. Closing it retries the disk save.
+      }
+    }
     if ((state == AppLifecycleState.inactive ||
             state == AppLifecycleState.paused) &&
         _metricHintShown) {

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +22,7 @@ import 'package:ourney/features/checkin/checkin_controller.dart'
 import 'package:ourney/features/checkin/checkin_drafts.dart';
 import 'package:ourney/features/checkin/checkin_success.dart';
 import 'package:ourney/features/checkin/photo_compressor.dart';
+import 'package:ourney/features/checkin/post_extras.dart';
 import 'package:ourney/features/checkin/routes.dart';
 import 'package:ourney/features/journeys/ui/home/journey_home_intro.dart';
 import 'package:ourney/features/reminders/data/notification_gateway.dart';
@@ -29,6 +32,7 @@ import 'package:ourney/ui/ui.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/test_helpers.dart';
+import '../../data/data_test_helpers.dart' show tempDir;
 import '../reminders/reminders_fakes.dart';
 import '../share_card/share_card_fakes.dart' show FakeSaver;
 import '../sharing/sharing_fakes.dart' show FakeSharingRepository, person;
@@ -111,6 +115,122 @@ void main() {
     await tester.pump(CheckinSuccessView.autoCloseDelay);
     await tester.pumpAndSettle();
   }
+
+  Future<CapturedPhoto> seedCameraDraft(
+    WidgetTester tester,
+    File source,
+    CheckinDraftStorage storage,
+  ) async {
+    final bytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    );
+    source.writeAsBytesSync(bytes);
+    final retained = await tester.runAsync(
+      () => storage.copyPhoto(source.path),
+    );
+    final cameraPhoto = CapturedPhoto(
+      journeyId: 'j1',
+      path: retained!,
+      capturedAt: testNowUtc,
+    );
+    final controller = PostExtrasController();
+    addTearDown(controller.dispose);
+    storage.save((
+      photo: cameraPhoto,
+      caption: 'Earlier caption',
+      metric: '60',
+      extras: controller.draft,
+    ));
+    return cameraPhoto;
+  }
+
+  void backgroundAndReturn(WidgetTester tester) {
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  }
+
+  testWidgets(
+    'backgrounding the editor preserves current camera draft edits on disk',
+    (tester) async {
+      journeys = FakeJourneyRepository(
+        journeys: [
+          testJourney(
+            templateId: TemplateId.weightLoss,
+            metricName: 'Weight',
+            metricUnit: 'kg',
+          ),
+        ],
+      );
+      final root = tempDir();
+      final source = File('${root.path}/source.png');
+      final storage = CheckinDraftStorage(root, 'owner');
+      final cameraPhoto = await seedCameraDraft(tester, source, storage);
+      await pump(
+        tester,
+        extra: cameraPhoto,
+        overrides: [checkinDraftStorageProvider.overrideWithValue(storage)],
+      );
+      final caption = find.byKey(const ValueKey('checkin-caption'));
+      final metric = find.byKey(const ValueKey('checkin-metric'));
+      await tester.enterText(caption, 'Tường bếp tầng hai');
+      await tester.enterText(metric, '64,5');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final mood = find.byKey(const ValueKey('checkin-mood-light'));
+      await tester.ensureVisible(mood);
+      await tester.tap(mood);
+      await tester.pumpAndSettle();
+      backgroundAndReturn(tester);
+
+      // A killed process cannot run the editor's dispose callback. Read the
+      // manifest from a fresh store while the original editor is still mounted.
+      final recovered = CheckinDraftStorage(root, 'owner').read('j1');
+      expect(recovered?.caption, 'Tường bếp tầng hai');
+      expect(recovered?.metric, '64,5');
+      expect(recovered?.extras.mood, 'light');
+      expect(
+        File(recovered!.photo.path).readAsBytesSync(),
+        orderedEquals(source.readAsBytesSync()),
+      );
+      expect(checkIns.submitted, isEmpty);
+      expect(CheckinDraftStorage(root, 'other').read('j1'), isNull);
+    },
+  );
+
+  testWidgets(
+    'backgrounding a library preview preserves the saved camera draft',
+    (tester) async {
+      final root = tempDir();
+      final source = File('${root.path}/source.png');
+      final storage = CheckinDraftStorage(root, 'owner');
+      final cameraPhoto = await seedCameraDraft(tester, source, storage);
+      final preview = CapturedPhoto(
+        journeyId: 'j1',
+        path: source.path,
+        capturedAt: testNowUtc,
+        fromLibrary: true,
+      );
+      await pump(
+        tester,
+        extra: preview,
+        overrides: [checkinDraftStorageProvider.overrideWithValue(storage)],
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('checkin-caption')),
+        'Gallery preview',
+      );
+      backgroundAndReturn(tester);
+      final recovered = CheckinDraftStorage(root, 'owner').read('j1');
+      expect(recovered?.photo.path, cameraPhoto.path);
+      expect(recovered?.caption, 'Earlier caption');
+      expect(checkIns.submitted, isEmpty);
+    },
+  );
 
   testWidgets('squad post waits for its own upload after reconnecting', (
     tester,
