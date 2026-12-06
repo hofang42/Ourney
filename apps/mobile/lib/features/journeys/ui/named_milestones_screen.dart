@@ -10,6 +10,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../data/journeys_providers.dart';
 import '../data/named_milestones.dart';
+import '../domain/journey_search_text.dart';
 import '../domain/journey_time.dart';
 import '../journeys_paths.dart';
 import '../l10n/generated/journeys_localizations.dart';
@@ -340,9 +341,9 @@ class _MilestoneContentState extends ConsumerState<_MilestoneContent> {
 
   List<Widget> _groups() {
     final l = JourneysL10n.of(context);
-    final query = foldVietnameseDiacritics(_search.text).trim();
+    final words = journeySearchWords(_search.text);
     final groups = widget.all
-        .where((g) => foldVietnameseDiacritics(g.name).contains(query))
+        .where((g) => words.every(foldJourneySearchText(g.name).contains))
         .toList();
     return [
       SliverList.list(
@@ -364,7 +365,7 @@ class _MilestoneContentState extends ConsumerState<_MilestoneContent> {
             ),
           if (groups.isEmpty)
             Text(
-              query.isEmpty
+              words.isEmpty
                   ? l.journeys_milestoneNone
                   : l.journeys_milestoneNoMatch,
             ),

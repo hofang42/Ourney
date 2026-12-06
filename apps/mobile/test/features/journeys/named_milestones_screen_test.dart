@@ -203,11 +203,21 @@ void main() {
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       await _tap(t, find.text('Đổi tên mốc'));
-      await t.enterText(find.byType(TextField), 'Điện nước tầng trệt');
+      await t.enterText(
+        find.byType(TextField),
+        'Điện nước ta\u0302\u0300ng trệt',
+      );
       await _tap(t, find.text('Lưu'));
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField), 'dien nuoc');
+      // A keyboard or pasted name can use combining Vietnamese marks.
+      await t.enterText(
+        find.byType(TextField),
+        'đie\u0323\u0302n nu\u031bo\u031b\u0301c',
+      );
+      await t.pumpAndSettle();
+      expect(_key('milestone-m0'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'tang  dien');
       await t.pumpAndSettle();
       await _tap(t, _key('milestone-m0'));
       await _tap(t, find.text('Chọn ảnh'));

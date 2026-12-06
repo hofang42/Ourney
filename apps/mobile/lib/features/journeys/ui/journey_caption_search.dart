@@ -7,19 +7,12 @@ import '../../../data/group_daily_checkins_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../data/journeys_providers.dart';
+import '../domain/journey_search_text.dart';
 import '../domain/journey_time.dart';
 import '../journeys_paths.dart';
 import '../l10n/generated/journeys_localizations.dart';
 import 'journey_photo.dart';
 import 'journey_style.dart';
-
-// Fold both composed letters and combining marks from Vietnamese keyboards.
-String _fold(String text) => foldVietnameseDiacritics(text)
-    .replaceAll(
-      RegExp(r'[\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323]'),
-      '',
-    )
-    .trim();
 
 typedef _Caption = ({CheckIn photo, String folded});
 
@@ -38,7 +31,7 @@ final _captions = Provider.autoDispose.family<List<_Caption>, String>((
       if (!photo.localDate.isBefore(progress.journey.startDate) &&
           !photo.localDate.isAfter(progress.lastDay) &&
           (photo.caption?.trim().isNotEmpty ?? false))
-        (photo: photo, folded: _fold(photo.caption!)),
+        (photo: photo, folded: foldJourneySearchText(photo.caption!)),
   ];
   return captions..sort((a, b) {
     final date = b.photo.localDate.compareTo(a.photo.localDate);
@@ -87,11 +80,12 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
     final app = AppLocalizations.of(context);
     final history = ref.watch(visibleJourneyPhotosProvider(id));
     final captions = ref.watch(_captions(id));
-    final query = _fold(_query.text);
+    final query = _query.text;
+    final words = journeySearchWords(query);
     final results = [
-      if (query.isNotEmpty)
+      if (words.isNotEmpty)
         for (final entry in captions)
-          if (entry.folded.contains(query)) entry.photo,
+          if (words.every(entry.folded.contains)) entry.photo,
     ];
     // Withholding rows during an access check shrinks the scroll extent.
     // Restore the position only if the same query still has visible results.
@@ -105,9 +99,7 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
           results.isNotEmpty &&
           position.offset > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted &&
-              _scroll.hasClients &&
-              _fold(_query.text) == position.query) {
+          if (mounted && _scroll.hasClients && _query.text == position.query) {
             _scroll.jumpTo(
               position.offset.clamp(0, _scroll.position.maxScrollExtent),
             );
@@ -124,7 +116,7 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
       status = l10n.journeys_captionNoAccess;
     } else if (captions.isEmpty) {
       status = l10n.journeys_captionNone;
-    } else if (query.isEmpty) {
+    } else if (words.isEmpty) {
       status = null;
     } else {
       status = results.isEmpty

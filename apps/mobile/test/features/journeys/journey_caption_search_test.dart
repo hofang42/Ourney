@@ -213,6 +213,58 @@ void main() {
     },
   );
 
+  testWidgets('room and pipe keywords find one visit across a sparse journal', (
+    t,
+  ) async {
+    final journey = testJourney(
+      startDate: testToday.addDays(-230),
+      durationDays: 231,
+    );
+    final pipe = testCheckIn(
+      journey.id,
+      journey.startDate,
+      caption: 'Đường ống nước trước khi lát gạch · WC tầng hai',
+    );
+    final wrongFloor = testCheckIn(
+      journey.id,
+      journey.startDate,
+      hour: 18,
+      caption: 'Đường ống nước trước khi lát gạch · WC tầng một',
+    );
+    final later = testCheckIn(
+      journey.id,
+      testToday,
+      caption: 'Lát gạch xong · WC tầng hai',
+    );
+    final h = await pumpJourneys(
+      t,
+      journeys: FakeJourneyRepository(
+        journeys: [journey],
+        memberships: {journey.id: testMembership(journey)},
+      ),
+      checkIns: FakeCheckInRepository([pipe, wrongFloor, later]),
+      location: JourneysPaths.search(journey.id),
+    );
+    await _search(t, 'WC tang hai');
+    expect(_result(pipe), findsOneWidget);
+    expect(_result(later), findsOneWidget);
+    expect(_result(wrongFloor), findsNothing);
+
+    await _search(t, '  WC   tang hai  ong nuoc  ');
+    expect(_result(pipe), findsOneWidget);
+    expect(_result(wrongFloor), findsNothing);
+    expect(_result(later), findsNothing);
+    await t.tap(_result(pipe));
+    await t.pumpAndSettle();
+    expect(
+      h.location,
+      JourneysPaths.day(journey.id, pipe.localDate, photoId: pipe.id),
+    );
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(_result(pipe), findsOneWidget);
+  });
+
   testWidgets(
     'local-only scope, hidden and moderated photos, and empty states',
     (t) async {
