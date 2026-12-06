@@ -104,6 +104,7 @@ void main() {
 
   testWidgets('study skin posts the picked minutes', (tester) async {
     await pump(tester, testJourney(templateId: TemplateId.englishDaily));
+    expect(find.text('Hôm nay học bao lâu?'), findsOneWidget);
     await tapKey(tester, 'checkin-minutes-other');
     expect(
       find.descendant(
@@ -519,6 +520,18 @@ void main() {
     },
   );
 
+  testWidgets('workout keeps its duration prompt with the study layout', (
+    tester,
+  ) async {
+    final workout = testJourney(templateId: TemplateId.workout30)
+        .copyWith(layout: PersonaSkinId.accountabilitySquad);
+    await pump(tester, workout);
+    expect(find.text('Hôm nay bạn tập bao lâu?'), findsOneWidget);
+    await tapKey(tester, 'checkin-minutes-45');
+    await post(tester);
+    expect(checkIns.submitted.single.extras, const CheckInExtras(minutes: 45));
+  });
+
   testWidgets(
     'non-running workout shows duration minutes instead of km (UX-24)',
     (tester) async {
@@ -526,6 +539,7 @@ void main() {
         templateId: TemplateId.workout30,
       ).copyWith(dna: const {'sport': 'gym', 'measure': 'min'});
       await pump(tester, gymJourney);
+      expect(find.text('Hôm nay bạn tập bao lâu?'), findsOneWidget);
       expect(find.byKey(const ValueKey('checkin-km')), findsNothing);
       expect(find.byKey(const ValueKey('checkin-minutes-45')), findsOneWidget);
     },

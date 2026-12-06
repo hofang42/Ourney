@@ -351,6 +351,9 @@ class CheckinL10nEn extends CheckinL10n {
   String get checkin_extraMinutesLabel => 'How long did you study today?';
 
   @override
+  String get checkin_workoutMinutesLabel => 'How long did you work out today?';
+
+  @override
   String checkin_extraMinutesValue(int minutes) {
     return '$minutes min';
   }

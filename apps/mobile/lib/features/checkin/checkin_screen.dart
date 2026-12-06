@@ -1116,6 +1116,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
               partnerName: journey.couplePartnerName,
               ritual: journey.dna?['ritual'] as String?,
               isRunning: isRun,
+              minutesLabel: journey.templateId == TemplateId.workout30
+                  ? l10n.checkin_workoutMinutesLabel
+                  : null,
               destination: journey.dna?['place'] as String?,
               recentPlaces: recentPlaces,
             ),
