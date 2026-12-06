@@ -740,7 +740,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     unawaited(
       ref.read(activeJourneyIdProvider.notifier).select(photo.journeyId),
     );
-    return context.push<void>(AppRoutes.checkin, extra: photo);
+    print("QA241 pushing captured photo"); return context.push<void>(AppRoutes.checkin, extra: photo);
   }
 
   void _goTab(int index) {

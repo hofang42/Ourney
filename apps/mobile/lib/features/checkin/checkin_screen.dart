@@ -581,7 +581,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
         ? _activePhoto
         : null;
 
-    if (photo == null) {
+    if (photo == null) { print("QA241 empty widget=${widget.photo != null} sameDrafts=${identical(_savedDrafts, ref.read(checkinDraftsProvider))}");
       _canSaveDraft = false;
       return _frame(
         body: UiEmptyState(

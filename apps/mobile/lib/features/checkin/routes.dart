@@ -31,7 +31,7 @@ final List<RouteBase> checkinRoutes = [
                 ? extra
                 : null;
             // Keep this editor bound to the draft session that opened it.
-            return CheckinScreen(key: ValueKey(extra), photo: photo);
+            print("QA241 route extra=${extra.runtimeType} ownerOK=${extra is CapturedPhoto && extra.libraryOwner == owner} ready=${photo != null}"); return CheckinScreen(key: ValueKey(extra), photo: photo);
           },
         ),
       );
