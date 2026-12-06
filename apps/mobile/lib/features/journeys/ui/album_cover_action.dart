@@ -122,6 +122,9 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
             checkIns: photos,
             now: ref.watch(journeysNowProvider),
           );
+    final image = allowed && photo != null
+        ? JourneyPhoto.watchCover(photo, ref, cacheWidth: 400)
+        : null;
     return SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -140,6 +143,7 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
               photo: photo,
               journey: journey,
               band: shelfCoverBand(l, journey, progress),
+              source: image?.size.value,
               alignment: alignment,
               onChanged: _saving
                   ? null
@@ -155,6 +159,10 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
                   : () => setState(() => _draft = Alignment.center),
             ),
             const SizedBox(height: UiSpace.md),
+            if (image != null &&
+                !image.size.isLoading &&
+                image.size.value == null)
+              Text(l.journeys_photoUnavailable),
             UiButton(
               key: const ValueKey('album-cover-save'),
               label:
@@ -162,7 +170,9 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
                       current?.alignment == alignment
                   ? l.journeys_albumCoverSelected
                   : app.common_save,
-              onPressed: _saving ? null : () => _save(key, photo.id, alignment),
+              onPressed: _saving || image?.size.value == null
+                  ? null
+                  : () => _save(key, photo.id, alignment),
             ),
           ] else
             Text(l.journeys_photoUnavailable),
@@ -182,7 +192,7 @@ class _CoverPreviewState extends ConsumerState<_CoverPreview> {
   }
 }
 
-class _CoverFraming extends ConsumerWidget {
+class _CoverFraming extends StatelessWidget {
   const _CoverFraming({
     required this.photo,
     required this.journey,
@@ -190,6 +200,7 @@ class _CoverFraming extends ConsumerWidget {
     required this.alignment,
     required this.onChanged,
     required this.onCenter,
+    required this.source,
   });
   final CheckIn photo;
   final Journey journey;
@@ -197,14 +208,12 @@ class _CoverFraming extends ConsumerWidget {
   final Alignment alignment;
   final void Function(double dx, double dy)? onChanged;
   final VoidCallback? onCenter;
+  final Size? source;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = JourneysL10n.of(context);
-    final image = JourneyPhoto.watchThumbnail(photo, ref, cacheWidth: 400);
-    final source = image == null
-        ? null
-        : ref.watch(journeyImageSizeProvider(image)).asData?.value;
+    final source = this.source;
     final width = MediaQuery.sizeOf(context).width;
     final safeWidth = width - MediaQuery.viewPaddingOf(context).horizontal;
     final shelfWidth =

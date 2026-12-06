@@ -242,6 +242,12 @@ abstract class RemindersL10n {
   /// **'Giờ nhắc vẫn được lưu, nhưng cần bật thông báo cho Ourney trong Cài đặt thì nhắc nhở mới hiện.'**
   String get reminders_deniedMessage;
 
+  /// No description provided for @reminders_enableNotifications.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật thông báo'**
+  String get reminders_enableNotifications;
+
   /// Button that opens the system notification settings.
   ///
   /// In vi, this message translates to:

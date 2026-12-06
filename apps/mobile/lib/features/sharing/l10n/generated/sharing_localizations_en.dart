@@ -296,6 +296,17 @@ class SharingL10nEn extends SharingL10n {
       'Tap a photo to hide it from every share';
 
   @override
+  String get sharing_showPhotoTitle => 'Show this photo again?';
+
+  @override
+  String sharing_showPhotoMessage(String date) {
+    return 'People who can view this journey will see the photo from $date immediately, even if you discard other story edits.';
+  }
+
+  @override
+  String get sharing_showPhotoConfirm => 'Show in shares';
+
+  @override
   String sharing_photoHidden(String date) {
     return 'Photo of $date, hidden in shares';
   }

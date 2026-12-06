@@ -15,6 +15,7 @@ class JourneyPhoto extends ConsumerWidget {
     required this.checkIn,
     this.thumbnail = true,
     this.attachment = false,
+    this.cover = false,
     this.fit = BoxFit.cover,
     this.alignment = Alignment.center,
     this.cacheWidth,
@@ -24,6 +25,7 @@ class JourneyPhoto extends ConsumerWidget {
 
   final CheckIn checkIn;
   final bool thumbnail;
+  final bool cover;
 
   /// Shows the historical attachment submitted by this check-in's author.
   final bool attachment;
@@ -47,6 +49,36 @@ class JourneyPhoto extends ConsumerWidget {
   static ImageProvider? watchOriginal(CheckIn photo, WidgetRef ref) {
     final path = _watchPath(photo, ref, thumbnail: false, attachment: false);
     return path == null ? null : FileImage(File(path));
+  }
+
+  /// Use the original only after the thumbnail fails to load or decode.
+  /// The shelf and framing controls must agree on the image being saved.
+  static ({ImageProvider? image, AsyncValue<Size?> size}) watchCover(
+    CheckIn photo,
+    WidgetRef ref, {
+    required int cacheWidth,
+  }) {
+    final thumb = watchThumbnail(photo, ref, cacheWidth: cacheWidth);
+    if (thumb != null) {
+      final size = ref.watch(journeyImageSizeProvider(thumb));
+      if (size.isLoading || size.value != null) {
+        return (image: thumb, size: size);
+      }
+    } else if (ref.watch(mediaFileProvider(photo.thumbPath)).isLoading) {
+      return (image: null, size: const AsyncLoading<Size?>());
+    }
+    final full = watchOriginal(photo, ref);
+    if (full == null) {
+      final pending = ref.watch(mediaFileProvider(photo.photoPath)).isLoading;
+      return (
+        image: null,
+        size: pending
+            ? const AsyncLoading<Size?>()
+            : const AsyncData<Size?>(null),
+      );
+    }
+    final image = ResizeImage.resizeIfNeeded(cacheWidth, null, full);
+    return (image: image, size: ref.watch(journeyImageSizeProvider(image)));
   }
 
   static String? _watchPath(
@@ -79,6 +111,17 @@ class JourneyPhoto extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final placeholder = fallback ?? const _PhotoFallback();
+    if (cover) {
+      final art = watchCover(checkIn, ref, cacheWidth: cacheWidth ?? 400);
+      if (art.image == null || art.size.value == null) return placeholder;
+      return Image(
+        image: art.image!,
+        fit: fit,
+        alignment: alignment,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => placeholder,
+      );
+    }
     final path = _watchPath(
       checkIn,
       ref,

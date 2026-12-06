@@ -276,6 +276,8 @@
   "@social_groupInviteFrom": {"description": "Activity row: pending group invitation.", "placeholders": {"name": {"type": "String"}, "group": {"type": "String"}}},
   "social_groupInviteMembers": "{count}/{max} thành viên",
   "@social_groupInviteMembers": {"description": "Group invitation subtitle.", "placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
+  "social_joinedGroup": "Bạn đã tham gia {group}.",
+  "@social_joinedGroup": {"placeholders": {"group": {"type": "String"}}},
   "social_groupInviteJoin": "Tham gia",
   "social_groupInviteSkip": "Bỏ qua",
   "social_groupInviteUnavailable": "Lời mời vào nhóm này không còn hiệu lực.",

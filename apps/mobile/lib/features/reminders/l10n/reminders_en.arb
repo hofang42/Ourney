@@ -24,6 +24,7 @@
   "reminders_retry": "Try again",
   "reminders_deniedTitle": "Notifications are off",
   "reminders_deniedMessage": "Your reminder times are saved, but notifications for Ourney need to be on in Settings for them to show up.",
+  "reminders_enableNotifications": "Turn on notifications",
   "reminders_openSettings": "Open Settings",
   "reminders_permissionTitle": "Turn on notifications?",
   "reminders_permissionMessage": "Ourney can send reminders at the time you choose on this device and evening photo reminders in journey time. No ads.",

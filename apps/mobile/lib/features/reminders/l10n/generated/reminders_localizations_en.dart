@@ -100,6 +100,9 @@ class RemindersL10nEn extends RemindersL10n {
       'Your reminder times are saved, but notifications for Ourney need to be on in Settings for them to show up.';
 
   @override
+  String get reminders_enableNotifications => 'Turn on notifications';
+
+  @override
   String get reminders_openSettings => 'Open Settings';
 
   @override

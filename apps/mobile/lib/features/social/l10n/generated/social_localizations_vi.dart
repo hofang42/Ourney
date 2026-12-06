@@ -432,6 +432,11 @@ class SocialL10nVi extends SocialL10n {
   }
 
   @override
+  String social_joinedGroup(String group) {
+    return 'Bạn đã tham gia $group.';
+  }
+
+  @override
   String get social_groupInviteJoin => 'Tham gia';
 
   @override

@@ -509,6 +509,14 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_openToday => 'Hôm nay đang mở';
 
   @override
+  String get journeys_upcoming => 'Sắp bắt đầu';
+
+  @override
+  String journeys_scheduledFor(String date) {
+    return 'Bắt đầu $date';
+  }
+
+  @override
   String get journeys_startsToday => 'Bắt đầu hôm nay';
 
   @override
@@ -1186,13 +1194,19 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_dna_name_right => 'Tên người ấy';
 
   @override
-  String get journeys_dna_habit_label => 'Thói quen';
+  String get journeys_dna_habit_label => 'Thói quen (bắt buộc)';
 
   @override
   String get journeys_dna_habit_hint => 'Đọc 10 trang';
 
   @override
-  String get journeys_dna_reason_label => 'vì sao.';
+  String get journeys_dna_habit_required => 'Nhập thói quen để tiếp tục';
+
+  @override
+  String get journeys_dna_reason_required => 'Nhập lý do để tiếp tục';
+
+  @override
+  String get journeys_dna_reason_label => 'vì sao (bắt buộc)';
 
   @override
   String get journeys_dna_reason_hint => 'để ngủ ngon hơn';

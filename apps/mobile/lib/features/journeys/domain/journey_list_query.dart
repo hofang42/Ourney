@@ -24,6 +24,7 @@ class JourneyListEntry {
     required this.typeLabel,
     required this.lastActivity,
     this.todayDone,
+    this.upcoming = false,
     this.daysLeft,
   });
 
@@ -40,6 +41,7 @@ class JourneyListEntry {
 
   /// Null while today's check-ins are still loading.
   final bool? todayDone;
+  final bool upcoming;
 
   /// Days after today until the last day; null for open-ended journeys.
   final int? daysLeft;
@@ -82,6 +84,7 @@ class JourneyListSections {
     required this.pending,
     required this.done,
     this.occasional = const [],
+    this.upcoming = const [],
   });
 
   /// No photo today yet (or not known yet). Shown first.
@@ -91,9 +94,11 @@ class JourneyListSections {
   final List<JourneyListEntry> done;
 
   final List<JourneyListEntry> occasional;
+  final List<JourneyListEntry> upcoming;
 
   bool get isEmpty => length == 0;
-  int get length => pending.length + done.length + occasional.length;
+  int get length =>
+      pending.length + done.length + occasional.length + upcoming.length;
 }
 
 /// Whether [entry] matches the search [text]: every word of it appears in
@@ -145,10 +150,13 @@ JourneyListSections applyJourneyListQuery(
   final pending = <JourneyListEntry>[];
   final done = <JourneyListEntry>[];
   final occasional = <JourneyListEntry>[];
+  final upcoming = <JourneyListEntry>[];
   for (final e in entries) {
     if (query.typeId != null && e.typeId != query.typeId) continue;
     if (!journeyMatchesText(e, query.text)) continue;
-    if (e.journey.whenProgress) {
+    if (e.upcoming) {
+      upcoming.add(e);
+    } else if (e.journey.whenProgress) {
       occasional.add(e);
     } else {
       (e.todayDone == true ? done : pending).add(e);
@@ -158,10 +166,12 @@ JourneyListSections applyJourneyListQuery(
   pending.sort(cmp);
   done.sort(cmp);
   occasional.sort(cmp);
+  upcoming.sort(cmp);
   return JourneyListSections(
     pending: pending,
     done: done,
     occasional: occasional,
+    upcoming: upcoming,
   );
 }
 

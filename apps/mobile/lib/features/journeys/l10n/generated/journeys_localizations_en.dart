@@ -512,6 +512,14 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_openToday => 'Open today';
 
   @override
+  String get journeys_upcoming => 'Upcoming';
+
+  @override
+  String journeys_scheduledFor(String date) {
+    return 'Starts $date';
+  }
+
+  @override
   String get journeys_startsToday => 'Starts today';
 
   @override
@@ -1200,13 +1208,19 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_dna_name_right => 'Their name';
 
   @override
-  String get journeys_dna_habit_label => 'Habit';
+  String get journeys_dna_habit_label => 'Habit (required)';
 
   @override
   String get journeys_dna_habit_hint => 'Read 10 pages';
 
   @override
-  String get journeys_dna_reason_label => 'why.';
+  String get journeys_dna_habit_required => 'Enter a habit to continue';
+
+  @override
+  String get journeys_dna_reason_required => 'Enter a reason to continue';
+
+  @override
+  String get journeys_dna_reason_label => 'why (required)';
 
   @override
   String get journeys_dna_reason_hint => 'to sleep better';
