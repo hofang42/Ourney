@@ -1,6 +1,9 @@
 # Cloudflare Pages custom headers for ourney-landing (ourney.tech)
 # Docs: https://developers.cloudflare.com/pages/configuration/headers/
 
+https://ourney.tech/*
+  Strict-Transport-Security: max-age=86400
+
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-CYjNU8xeVcvl6rqk4RFb4G0r1J14V9xt7wGJmUu0boU=' 'sha256-FD/ApBv157+wp2LTgYhg4PPXk551qeipQjyeyfMr6FE=' 'sha256-ZyXGMBV73CbKCly1WavXJffMHtGRI5ons4SpyM/eDAg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co https://cloudflareinsights.com; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
