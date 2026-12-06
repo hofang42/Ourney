@@ -290,6 +290,14 @@ void main() {
       await choose('Hiện ghim');
       expect(key('photo-pin-marker'), findsOneWidget);
       await choose('Bỏ ghim');
+      expect(find.text('Bỏ ghim này?'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await settle();
+      expect(key('photo-pin-marker'), findsOneWidget);
+      expect(find.text('Van bếp tầng hai'), findsOneWidget);
+      await choose('Bỏ ghim');
+      await tester.tap(find.byKey(const ValueKey('confirm-remove-photo-pin')));
+      await settle();
       expect(find.text('Van bếp tầng hai'), findsNothing);
       expect(key('photo-pin-marker'), findsNothing);
       expect(original.readAsBytesSync(), orderedEquals(originalBytes));

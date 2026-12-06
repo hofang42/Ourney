@@ -170,6 +170,18 @@ abstract class JourneysL10n {
   /// **'Bỏ ghim'**
   String get journeys_pinRemove;
 
+  /// No description provided for @journeys_pinRemoveTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ ghim này?'**
+  String get journeys_pinRemoveTitle;
+
+  /// No description provided for @journeys_pinRemoveMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên “{label}” và vị trí ghim sẽ bị xóa khỏi ảnh.'**
+  String journeys_pinRemoveMessage(String label);
+
   /// No description provided for @journeys_pinPosition.
   ///
   /// In vi, this message translates to:

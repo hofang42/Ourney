@@ -11,6 +11,8 @@
   "journeys_pinHide": "Hide pin",
   "journeys_pinShow": "Show pin",
   "journeys_pinRemove": "Remove pin",
+  "journeys_pinRemoveTitle": "Remove this pin?",
+  "journeys_pinRemoveMessage": "The label “{label}” and its pinned location will be removed from this photo.",
   "journeys_pinPosition": "{x}% from the left, {y}% from the top",
   "@journeys_pinPosition": {"placeholders": {"x": {"type": "int"}, "y": {"type": "int"}}},
   "journeys_milestoneAddTo": "Add to milestone",
