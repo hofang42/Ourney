@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/camera/capture_screen.dart' show CaptureScreen;
+import '../features/onboarding/onboarding_providers.dart';
 import '../features/profile/profile_providers.dart'
     show profileGateStatusProvider;
 import 'app_routes.dart';
@@ -98,12 +99,14 @@ final routerProvider = Provider<GoRouter>((ref) {
   void bump(Object? _, Object? _) => refresh.value++;
   ref
     ..listen(onboardingCompleteProvider, bump)
+    ..listen(inviteQuizDeferralProvider, bump)
     ..listen(authStatusProvider, bump)
     ..listen(profileGateStatusProvider, bump);
 
   String? redirectFor(Uri uri) => resolveRedirect(
     uri: uri,
     onboarded: ref.read(onboardingCompleteProvider),
+    quizDeferred: ref.read(inviteQuizDeferralProvider),
     auth: ref.read(authStatusProvider),
     profileGate: ref.read(profileGateStatusProvider),
   );
@@ -156,6 +159,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       });
     },
   );
+  ref.listen(currentUserIdProvider, (previous, next) {
+    if (previous == null || previous == next) return;
+    // A signed-out recipient may sign in to claim their link. Once signed
+    // in, leaving that account also leaves its pending invitation.
+    bool hasInvite(Uri uri) =>
+        isJourneyInvite(uri.toString()) ||
+        ((uri.path == AppRoutes.auth ||
+                uri.path == AppRoutes.onboarding ||
+                uri.path == kProfileSetupPath) &&
+            isJourneyInvite(safeFrom(uri)));
+    final stack = router.routerDelegate.currentConfiguration;
+    if (hasInvite(stack.uri) ||
+        (stack.isNotEmpty && hasInvite(router.state.uri))) {
+      router.go(AppRoutes.capture);
+    }
+    ref.invalidate(inviteQuizDeferralProvider);
+  });
   ref.onDispose(() {
     router.dispose();
     refresh.dispose();

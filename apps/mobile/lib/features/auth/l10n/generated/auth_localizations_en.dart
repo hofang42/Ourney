@@ -10,6 +10,13 @@ class AuthL10nEn extends AuthL10n {
   AuthL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get auth_inviteContext =>
+      'Sign in to review your invitation and choose whether to join the journey.';
+
+  @override
+  String get auth_leaveInvite => 'Continue without the invitation';
+
+  @override
   String get auth_codeTitle => 'enter the code.';
 
   @override
