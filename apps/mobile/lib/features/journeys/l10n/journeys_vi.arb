@@ -1106,6 +1106,7 @@
   "journeys_coverPositionDown": "Lệch dưới {percent}% so với tâm",
   "@journeys_coverPositionDown": {"placeholders": {"percent": {"type": "int"}}},
   "journeys_albumCoverPreview": "Bìa album trên máy này",
+  "journeys_albumCoverAccountReset": "Bìa sẽ trở về chế độ tự động khi bạn đăng xuất hoặc đổi tài khoản.",
   "journeys_captureCadence": "Nhịp chụp",
   "journeys_dailyCadence": "Hằng ngày",
   "journeys_whenProgress": "Khi có tiến triển",

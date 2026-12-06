@@ -14,6 +14,7 @@ import 'package:ourney_core/ourney_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 
+import '../../app/test_helpers.dart' show testBackendConfig;
 import 'journeys_fakes.dart';
 
 // 8 × 2 and 2 × 8 PNGs with different colors along each axis.
@@ -84,6 +85,51 @@ Alignment _imageAlignment(WidgetTester tester, Finder parent) {
 }
 
 void main() {
+  for (final (language, notice) in [
+    (
+      'vi',
+      'Bìa sẽ trở về chế độ tự động khi bạn đăng xuất hoặc đổi tài khoản.',
+    ),
+    (
+      'en',
+      'This cover resets to automatic when you sign out or switch accounts.',
+    ),
+  ]) {
+    testWidgets('shows the account reset notice before saving ($language)', (
+      tester,
+    ) async {
+      final journey = testJourney();
+      final photo = testCheckIn(journey.id, testToday);
+      final path = await _cachePng(tester, _widePng);
+      final h = await pumpJourneys(
+        tester,
+        config: testBackendConfig,
+        userId: photo.userId,
+        locale: Locale(language),
+        journeys: FakeJourneyRepository(
+          journeys: [journey],
+          memberships: {journey.id: testMembership(journey)},
+        ),
+        checkIns: FakeCheckInRepository([photo]),
+        extraOverrides: [mediaFileProvider.overrideWith((ref, _) => path)],
+      );
+      await _openCover(tester, h, photo);
+      final save = key('album-cover-save');
+      expect(find.text(notice), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text(notice)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(save).dy),
+      );
+      await tap(tester, save);
+      expect(
+        h.container.read(
+          shelfCoverIdProvider((memberId: photo.userId, journeyId: journey.id)),
+        ),
+        photo.id,
+      );
+    });
+  }
+
   testWidgets('an unreadable photo keeps the current cover', (tester) async {
     final j = testJourney(status: JourneyStatus.ended);
     final existing = testCheckIn(j.id, testToday.addDays(-1));
@@ -155,6 +201,12 @@ void main() {
       Future<void> openPreview() async {
         await _openCover(tester, h, first);
         expect(find.text('Bìa album trên máy này'), findsOneWidget);
+        expect(
+          find.text(
+            'Bìa sẽ trở về chế độ tự động khi bạn đăng xuất hoặc đổi tài khoản.',
+          ),
+          findsNothing,
+        );
       }
 
       String shelfPhoto() =>

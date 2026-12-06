@@ -10,7 +10,10 @@ import 'package:ourney/features/auth/auth_providers.dart';
 import 'package:ourney/features/feedback/data/feedback_providers.dart';
 import 'package:ourney/features/journeys/data/create_progress.dart';
 import 'package:ourney/features/journeys/data/journeys_providers.dart'
-    show journeyGhostGuidePrefKey, journeyStartingWeightPrefKey;
+    show
+        journeyGhostGuidePrefKey,
+        journeyStartingWeightPrefKey,
+        shelfCoverPrefKey;
 import 'package:ourney/features/onboarding/onboarding_providers.dart';
 import 'package:ourney/features/profile/settings_providers.dart';
 import 'package:ourney/features/reminders/data/notification_gateway.dart';
@@ -44,6 +47,11 @@ class _SignedOutUser extends CurrentUserId {
 void main() {
   const journeyId = 'aaaaaaaa-0000-4000-8000-000000000001';
 
+  final coverKey = shelfCoverPrefKey((
+    memberId: 'user-a',
+    journeyId: journeyId,
+  ));
+
   test('ending the session resets per-account state and reminders', () async {
     final prefs = await testPrefs({
       OnboardingQuizNotifier.prefsKey: jsonEncode(
@@ -66,6 +74,7 @@ void main() {
       ReminderPrefs.journey(journeyId): '{"on":true,"time":"20:00"}',
       journeyStartingWeightPrefKey(journeyId): 68.4,
       journeyGhostGuidePrefKey(journeyId): true,
+      coverKey: <String>['check-in', '-0.5', '0.0'],
       ReminderPrefs.streakAlerts: false,
       ReminderPrefs.promptOffered: true,
       WidgetPrefs.defaultJourneyId: journeyId,
@@ -184,6 +193,7 @@ void main() {
       prefs.containsKey(journeyGhostGuidePrefKey(journeyId)),
       isFalse,
     );
+    expect(prefs.containsKey(coverKey), isFalse);
     expect(gateway.scheduled, isEmpty, reason: 'old reminders cancelled');
 
     expect(prefs.getString(ThemeModeController.prefsKey), 'dark');
@@ -232,7 +242,8 @@ void main() {
         accountOwnerPrefsKey: 'user-a',
         SafetyPrefs.eulaAccepted: true,
         SafetyPrefs.termsVersionFor('user-a'): kTermsVersion,
-        FeedbackPrefs.draftFor('user-a'): '{"title":"Expired draft","body":"x"}',
+        FeedbackPrefs.draftFor('user-a'):
+            '{"title":"Expired draft","body":"x"}',
         FeedbackPrefs.cacheFor('user-a', mineOnly: false): '[{"id":"req-1"}]',
         FeedbackPrefs.cacheFor('user-a', mineOnly: true): '[{"id":"req-2"}]',
         SharePrivacyPrefs.hideWeight: true,
@@ -247,9 +258,9 @@ void main() {
         isFalse,
       );
       expect(
-        prefs.containsKey(FeedbackPrefs.draftFor('user-a')),
-        isFalse,
-      );
+      prefs.containsKey(FeedbackPrefs.draftFor('user-a')),
+      isFalse,
+    );
       expect(
         prefs.containsKey(FeedbackPrefs.cacheFor('user-a', mineOnly: false)),
         isFalse,
@@ -272,6 +283,7 @@ void main() {
         FeedbackPrefs.cacheFor('user-a', mineOnly: false): '[{"id":"req-1"}]',
         FeedbackPrefs.cacheFor('user-a', mineOnly: true): '[{"id":"req-2"}]',
         SharePrivacyPrefs.blurPhotos: true,
+        coverKey: 'check-in',
       });
       final auth = FakeAuthRepository(
         userId: 'user-a',
@@ -283,6 +295,8 @@ void main() {
       // Same user: nothing is dropped.
       expect(container.read(eulaAcceptedProvider), isTrue);
       expect(auth.recordedTerms, isEmpty);
+
+      expect(prefs.getString(coverKey), 'check-in');
 
       // Direct switch to user-b (new account, termsVersion == null).
       auth
@@ -297,6 +311,7 @@ void main() {
       expect(container.read(blurPhotosOnShareProvider), isFalse);
       expect(prefs.containsKey(SafetyPrefs.eulaAccepted), isFalse);
       expect(prefs.containsKey(SharePrivacyPrefs.blurPhotos), isFalse);
+      expect(prefs.containsKey(coverKey), isFalse);
       expect(auth.recordedTerms, isEmpty);
 
       await pumpEventQueue();
@@ -307,9 +322,9 @@ void main() {
         isFalse,
       );
       expect(
-        prefs.containsKey(FeedbackPrefs.draftFor('user-a')),
-        isFalse,
-      );
+      prefs.containsKey(FeedbackPrefs.draftFor('user-a')),
+      isFalse,
+    );
       expect(
         prefs.containsKey(FeedbackPrefs.cacheFor('user-a', mineOnly: false)),
         isFalse,

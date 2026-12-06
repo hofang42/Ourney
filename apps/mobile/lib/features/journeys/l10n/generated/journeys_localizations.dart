@@ -2516,6 +2516,12 @@ abstract class JourneysL10n {
   /// **'Bìa album trên máy này'**
   String get journeys_albumCoverPreview;
 
+  /// No description provided for @journeys_albumCoverAccountReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bìa sẽ trở về chế độ tự động khi bạn đăng xuất hoặc đổi tài khoản.'**
+  String get journeys_albumCoverAccountReset;
+
   /// No description provided for @journeys_captureCadence.
   ///
   /// In vi, this message translates to:
