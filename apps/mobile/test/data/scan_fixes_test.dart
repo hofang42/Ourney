@@ -6,6 +6,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/data/data_layer.dart';
 import 'package:ourney/data/db/app_database.dart';
+import 'package:ourney/data/dead_uploads.dart';
 import 'package:ourney/data/local_store.dart';
 import 'package:ourney/data/media_store.dart';
 import 'package:ourney/data/sync/outbox.dart';
@@ -167,6 +168,7 @@ void main() {
     Future<CheckIn> deadCheckIn() async {
       remote.failure = offline;
       final c = await checkIn('a');
+      await layer.ctx.outbox!.flush();
       await db
           .update(db.uploadQueue)
           .write(
@@ -190,7 +192,7 @@ void main() {
     test('retry revives and uploads them', () async {
       await deadCheckIn();
       final dead = layer.deadUploads!;
-      await dead.retry(await dead.watch().first);
+      await dead.apply(DeadUploadAction.retry, jid, await dead.watch().first);
       await layer.ctx.outbox!.flush(force: true);
       expect(remote.uploaded, isNotEmpty);
       expect(await dead.watch().first, isEmpty);
@@ -221,7 +223,7 @@ void main() {
         final item = (await dead.watch().first).single;
         expect(item.isContentPolicy, isTrue);
         expect(item.captionPolicy, isTrue);
-        await dead.keepPhotoOnly(item);
+        await dead.apply(DeadUploadAction.keepPhotoOnly, jid, [item]);
         expect((await db.select(db.checkIns).getSingle()).caption, isNull);
         expect((await queue()).every((r) => !r.dead), isTrue);
         await layer.ctx.outbox!.flush(force: true);
@@ -250,14 +252,14 @@ void main() {
         expect(item.checkInId, c.id);
         expect(item.isContentPolicy, isTrue);
         expect(item.captionPolicy, isFalse);
-        await dead.keepPhotoOnly(item);
+        await dead.apply(DeadUploadAction.keepPhotoOnly, jid, [item]);
         expect(
           (await db.select(db.checkIns).getSingle()).caption,
           'clean caption',
         );
         expect((await queue()).single.dead, isTrue);
         remote.failure = offline;
-        await dead.retry([item]);
+        await dead.apply(DeadUploadAction.retry, jid, [item]);
         expect((await queue()).single.dead, isFalse);
       }, timeout: const Timeout(Duration(seconds: 30)));
     }
@@ -265,10 +267,237 @@ void main() {
     test('discard removes the queue item and the local check-in', () async {
       await deadCheckIn();
       final dead = layer.deadUploads!;
-      await dead.discard(await dead.watch().first);
+      await dead.apply(DeadUploadAction.discard, jid, await dead.watch().first);
       expect(await queue(), isEmpty);
       expect(await db.select(db.checkIns).get(), isEmpty);
     });
+
+    test(
+      'discarding the mistaken photo preserves both other rows and their media',
+      () async {
+        remote.failure = offline;
+        final dinner = await checkIn('dinner');
+        final mistake = await checkIn('mistake');
+        final picnic = await checkIn('picnic');
+        await layer.ctx.outbox!.flush();
+        await db
+            .update(db.uploadQueue)
+            .write(
+              const UploadQueueCompanion(
+                dead: Value(true),
+                lastError: Value('forbidden'),
+              ),
+            );
+        await (db.update(db.checkIns)..where((t) => t.id.equals(dinner.id)))
+            .write(const CheckInsCompanion(caption: Value('Dinner')));
+        await (db.update(
+          db.uploadQueue,
+        )..where((t) => t.entityKey.equals(checkInKey(dinner.id)))).write(
+          const UploadQueueCompanion(lastError: Value('content_policy')),
+        );
+
+        final dead = layer.deadUploads!;
+        final items = await dead.watch(journeyId: jid).first;
+        expect(items, hasLength(3));
+        expect(items.first.captionPolicy, isTrue);
+        expect(items.first.localDate, dinner.localDate);
+        expect(
+          items.first.thumbnailFile,
+          layer.ctx.files.fileFor(dinner.thumbPath).path,
+        );
+        await dead.apply(DeadUploadAction.discard, jid, [
+          items.singleWhere((i) => i.checkInId == mistake.id),
+        ]);
+
+        final remaining = await db.select(db.checkIns).get();
+        expect(
+          remaining.map((c) => c.id),
+          unorderedEquals([dinner.id, picnic.id]),
+        );
+        expect(
+          (await queue()).map((q) => q.entityKey),
+          unorderedEquals([checkInKey(dinner.id), checkInKey(picnic.id)]),
+        );
+        for (final c in remaining) {
+          expect(await layer.ctx.files.fileFor(c.photoPath).readAsBytes(), [
+            1,
+            2,
+            3,
+          ]);
+          expect(await layer.ctx.files.fileFor(c.thumbPath).readAsBytes(), [
+            4,
+            5,
+          ]);
+        }
+        expect(
+          await layer.ctx.files.fileFor(mistake.photoPath).exists(),
+          isFalse,
+        );
+        expect(
+          await layer.ctx.files.fileFor(mistake.thumbPath).exists(),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'a pull marking a photo uploaded updates an already-open watch',
+      () async {
+        final c = await deadCheckIn();
+        final dead = layer.deadUploads!;
+        final stream = StreamIterator(dead.watch(journeyId: jid));
+        addTearDown(stream.cancel);
+        expect(await stream.moveNext(), isTrue);
+        final selection = stream.current;
+        expect(selection.single.checkInId, c.id);
+        await db
+            .update(db.checkIns)
+            .write(const CheckInsCompanion(uploaded: Value(true)));
+        expect(await stream.moveNext(), isTrue);
+        expect(stream.current, isEmpty);
+        final queueBefore = await queue();
+        await dead.apply(DeadUploadAction.discard, jid, selection);
+        expect(await queue(), queueBefore);
+        expect(await layer.ctx.files.fileFor(c.photoPath).exists(), isTrue);
+      },
+    );
+
+    for (final action in DeadUploadAction.values) {
+      test(
+        '${action.name} checks owner, journey and live queue state after waiting for the lock',
+        () async {
+          final c = await deadCheckIn();
+          await db
+              .update(db.checkIns)
+              .write(const CheckInsCompanion(caption: Value('Dinner')));
+          if (action == DeadUploadAction.keepPhotoOnly) {
+            await db
+                .update(db.uploadQueue)
+                .write(
+                  const UploadQueueCompanion(
+                    lastError: Value('content_policy'),
+                  ),
+                );
+          }
+          final dead = layer.deadUploads!;
+          final items = await dead.watch(journeyId: jid).first;
+          final before = await queue();
+          // Wrong journey and switched account, even with the original snapshot.
+          await dead.apply(action, 'other', items);
+          remote.userId = 'other';
+          expect(await dead.watch(journeyId: jid).first, isEmpty);
+          await dead.apply(action, jid, items);
+          remote.userId = me;
+          expect(await queue(), before);
+
+          // Another worker revives the selected row while holding the lock.
+          final entered = Completer<void>(), release = Completer<void>();
+          final previous = layer.ctx.outbox!.exclusive(() async {
+            entered.complete();
+            await release.future;
+            await db
+                .update(db.uploadQueue)
+                .write(
+                  const UploadQueueCompanion(
+                    dead: Value(false),
+                    attempts: Value(4),
+                    nextAttemptAt: Value(123),
+                  ),
+                );
+          });
+          await entered.future;
+          final operation = dead.apply(action, jid, items);
+          release.complete();
+          await previous;
+          await operation;
+          final live = (await queue()).single;
+          expect(live.dead, isFalse);
+          expect(live.attempts, 4);
+          expect(live.nextAttemptAt, 123);
+          expect((await db.select(db.checkIns).getSingle()).caption, 'Dinner');
+          expect(await layer.ctx.files.fileFor(c.photoPath).exists(), isTrue);
+        },
+      );
+    }
+
+    test(
+      'keep-photo rechecks the current reason before clearing any caption',
+      () async {
+        await deadCheckIn();
+        await db
+            .update(db.checkIns)
+            .write(const CheckInsCompanion(caption: Value('Dinner')));
+        await db
+            .update(db.uploadQueue)
+            .write(
+              const UploadQueueCompanion(lastError: Value('content_policy')),
+            );
+        final dead = layer.deadUploads!;
+        final items = await dead.watch(journeyId: jid).first;
+        await db
+            .update(db.uploadQueue)
+            .write(const UploadQueueCompanion(lastError: Value('forbidden')));
+        await dead.apply(DeadUploadAction.keepPhotoOnly, jid, items);
+        expect((await queue()).single.dead, isTrue);
+        expect((await db.select(db.checkIns).getSingle()).caption, 'Dinner');
+      },
+    );
+
+    test('discard verifies the stored owner, journey and payload', () async {
+      final c = await deadCheckIn();
+      final dead = layer.deadUploads!;
+      final items = await dead.watch(journeyId: jid).first;
+      final before = await queue();
+      await db.update(db.checkIns).write(
+        const CheckInsCompanion(userId: Value('other')),
+      );
+      await dead.apply(DeadUploadAction.discard, jid, items);
+      expect(await queue(), before);
+
+      await db.update(db.checkIns).write(
+        const CheckInsCompanion(userId: Value(me), journeyId: Value('other')),
+      );
+      await dead.apply(DeadUploadAction.discard, jid, items);
+      expect(await queue(), before);
+
+      await db.update(db.checkIns).write(
+        const CheckInsCompanion(journeyId: Value(jid)),
+      );
+      await db.update(db.uploadQueue).write(
+        const UploadQueueCompanion(payload: Value('{"id":"other"}')),
+      );
+      await dead.apply(DeadUploadAction.discard, jid, items);
+      expect((await queue()).single.id, before.single.id);
+      expect(await layer.ctx.files.fileFor(c.photoPath).exists(), isTrue);
+    });
+
+    test(
+      'a second upload for the same photo invalidates the first selection',
+      () async {
+        final c = await deadCheckIn();
+        final dead = layer.deadUploads!;
+        final first = await dead.watch(journeyId: jid).first;
+        final newer = await layer.ctx.outbox!.enqueue(
+          OutboxKind.upsertCheckIn,
+          checkInKey(c.id),
+          {'id': c.id},
+        );
+        expect(await dead.watch(journeyId: jid).first, isEmpty);
+        await dead.apply(DeadUploadAction.discard, jid, first);
+        expect(await queue(), hasLength(2));
+        await (db.update(db.uploadQueue)..where((q) => q.id.equals(newer)))
+            .write(const UploadQueueCompanion(dead: Value(true)));
+        final current = await dead.watch(journeyId: jid).first;
+        expect(current.single.queueId, newer);
+        await dead.apply(DeadUploadAction.discard, jid, first);
+        expect(await queue(), hasLength(2));
+        expect(await layer.ctx.files.fileFor(c.photoPath).exists(), isTrue);
+        await dead.apply(DeadUploadAction.discard, jid, current);
+        expect(await queue(), isEmpty);
+      },
+    );
+
+
   });
 
   group('round 2', () {
@@ -316,6 +545,7 @@ void main() {
     test('discarding a dead upload re-pulls its journey', () async {
       remote.failure = offline;
       await checkIn('a');
+      await layer.ctx.outbox!.flush();
       await db
           .update(db.uploadQueue)
           .write(const UploadQueueCompanion(dead: Value(true)));
@@ -328,7 +558,7 @@ void main() {
         )..['title'] = 'Server v2',
       ];
       final dead = layer.deadUploads!;
-      await dead.discard(await dead.watch().first);
+      await dead.apply(DeadUploadAction.discard, jid, await dead.watch().first);
 
       final j = await db.select(db.journeys).getSingle();
       expect(j.title, 'Server v2');
@@ -418,7 +648,11 @@ void main() {
       test('discarding its dead check-in', () async {
         final (j, _) = await localOnly();
         final dead = layer.deadUploads!;
-        await dead.discard(await dead.watch().first);
+        await dead.apply(
+          DeadUploadAction.discard,
+          j.id,
+          await dead.watch().first,
+        );
         final ids = [for (final r in await db.select(db.journeys).get()) r.id];
         expect(ids, contains(j.id));
         expect(await db.select(db.checkIns).get(), isEmpty);
@@ -447,7 +681,7 @@ void main() {
       });
       remote.failure = null;
       final dead = layer.deadUploads!;
-      await dead.discard(await dead.watch().first);
+      await dead.apply(DeadUploadAction.discard, jid, await dead.watch().first);
       expect(await queue(), isEmpty);
     });
 

@@ -1879,6 +1879,31 @@
   "@journeys_deadRetry": {
     "description": "Retry the failed uploads."
   },
+  "journeys_deadReview": "Xem ảnh chưa gửi",
+  "journeys_deadReviewEmpty": "Không còn ảnh nào cần xem lại.",
+  "journeys_deadPhoto": "Ảnh {number} · {date}",
+  "@journeys_deadPhoto": {
+    "placeholders": {"number": {"type": "int"}, "date": {"type": "String"}}
+  },
+  "journeys_deadCaptionReason": "Chú thích không được chấp nhận",
+  "journeys_deadContentReason": "Thông tin ảnh không được chấp nhận",
+  "journeys_deadDateReason": "Ngày chụp không được chấp nhận",
+  "journeys_deadLinkReason": "Lần ghi lại này không cho phép chèn liên kết",
+  "journeys_deadPermissionReason": "Không có quyền gửi ảnh",
+  "journeys_deadUploadFailed": "Gửi ảnh thất bại",
+  "journeys_deadRetrySelected": "Gửi lại ảnh đã chọn ({count})",
+  "@journeys_deadRetrySelected": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "journeys_deadKeepSelected": "Gửi ảnh đã chọn không kèm chú thích ({count})",
+  "@journeys_deadKeepSelected": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "journeys_deadDiscardSelected": "Bỏ ảnh đã chọn ({count})",
+  "@journeys_deadDiscardSelected": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "journeys_deadNoneSelected": "Không còn ảnh đã chọn nào để bỏ.",
   "journeys_deadDiscard": "Bỏ ảnh",
   "@journeys_deadDiscard": {
     "description": "Discard the failed uploads and their local photos."

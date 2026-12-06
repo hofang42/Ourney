@@ -270,7 +270,13 @@ void main() {
 
       // Outbox gives up on this check-in ('new-1').
       dead.add(const [
-        DeadUpload(queueId: 1, checkInId: 'new-1', journeyId: 'j1'),
+        DeadUpload(
+          queueId: 1,
+          checkInId: 'new-1',
+          journeyId: 'j1',
+          userId: 'u1',
+          localDate: LocalDate(2026, 10, 16),
+        ),
       ]);
       await tester.pump();
       expect(find.text(pending), findsNothing);

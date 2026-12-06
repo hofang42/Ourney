@@ -2055,6 +2055,54 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_deadRetry => 'Gửi lại';
 
   @override
+  String get journeys_deadReview => 'Xem ảnh chưa gửi';
+
+  @override
+  String get journeys_deadReviewEmpty => 'Không còn ảnh nào cần xem lại.';
+
+  @override
+  String journeys_deadPhoto(int number, String date) {
+    return 'Ảnh $number · $date';
+  }
+
+  @override
+  String get journeys_deadCaptionReason => 'Chú thích không được chấp nhận';
+
+  @override
+  String get journeys_deadContentReason => 'Thông tin ảnh không được chấp nhận';
+
+  @override
+  String get journeys_deadDateReason => 'Ngày chụp không được chấp nhận';
+
+  @override
+  String get journeys_deadLinkReason =>
+      'Lần ghi lại này không cho phép chèn liên kết';
+
+  @override
+  String get journeys_deadPermissionReason => 'Không có quyền gửi ảnh';
+
+  @override
+  String get journeys_deadUploadFailed => 'Gửi ảnh thất bại';
+
+  @override
+  String journeys_deadRetrySelected(int count) {
+    return 'Gửi lại ảnh đã chọn ($count)';
+  }
+
+  @override
+  String journeys_deadKeepSelected(int count) {
+    return 'Gửi ảnh đã chọn không kèm chú thích ($count)';
+  }
+
+  @override
+  String journeys_deadDiscardSelected(int count) {
+    return 'Bỏ ảnh đã chọn ($count)';
+  }
+
+  @override
+  String get journeys_deadNoneSelected => 'Không còn ảnh đã chọn nào để bỏ.';
+
+  @override
   String get journeys_deadDiscard => 'Bỏ ảnh';
 
   @override

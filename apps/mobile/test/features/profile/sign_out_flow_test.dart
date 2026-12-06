@@ -7,7 +7,7 @@ import 'package:ourney/app/providers.dart';
 import 'package:ourney/data/data_providers.dart' show deadUploadsProvider;
 import 'package:ourney/data/dead_uploads.dart';
 import 'package:ourney/features/profile/widgets/sign_out_flow.dart';
-import 'package:ourney_core/ourney_core.dart' show CheckInRepository;
+import 'package:ourney_core/ourney_core.dart' show CheckInRepository, LocalDate;
 
 import '../../app/test_helpers.dart' show testApp;
 import 'fakes.dart' show RecordingAuthRepository, byKey;
@@ -28,7 +28,13 @@ class _DeadQueue extends Fake implements DeadUploads {
   Stream<List<DeadUpload>> watch({String? journeyId}) => read();
 }
 
-const _photo = DeadUpload(queueId: 1, checkInId: 'c1', journeyId: 'j1');
+const _photo = DeadUpload(
+  queueId: 1,
+  checkInId: 'c1',
+  journeyId: 'j1',
+  userId: 'u1',
+  localDate: LocalDate(2026, 10, 16),
+);
 
 Future<RecordingAuthRepository> _open(
   WidgetTester tester, {

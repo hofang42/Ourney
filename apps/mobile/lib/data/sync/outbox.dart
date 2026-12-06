@@ -254,17 +254,18 @@ class Outbox {
             ..orderBy([(t) => OrderingTerm.asc(t.id)]))
           .watch();
 
-  /// Revives dead items [ids] (attempts reset) and flushes.
-  Future<void> retryDead(Iterable<int> ids) async {
-    await (_db.update(_db.uploadQueue)..where((t) => t.id.isIn(ids))).write(
-      const UploadQueueCompanion(
-        dead: Value(false),
-        attempts: Value(0),
-        nextAttemptAt: Value(0),
-      ),
-    );
-    unawaited(flush(force: true));
-  }
+  /// Resets the selected dead rows in the caller's transaction. The caller
+  /// flushes after committing and releasing [exclusive].
+  Future<void> reviveDead(Iterable<int> ids) =>
+      (_db.update(
+        _db.uploadQueue,
+      )..where((t) => t.id.isIn(ids) & t.dead.equals(true))).write(
+        const UploadQueueCompanion(
+          dead: Value(false),
+          attempts: Value(0),
+          nextAttemptAt: Value(0),
+        ),
+      );
 
   /// Removes queue items [ids] (the caller drops what they were for).
   Future<void> deleteItems(Iterable<int> ids) =>

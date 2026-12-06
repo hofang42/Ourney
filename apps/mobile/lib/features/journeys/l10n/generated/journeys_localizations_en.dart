@@ -2219,6 +2219,55 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_deadRetry => 'Retry';
 
   @override
+  String get journeys_deadReview => 'Review unsent photos';
+
+  @override
+  String get journeys_deadReviewEmpty => 'No photos need review.';
+
+  @override
+  String journeys_deadPhoto(int number, String date) {
+    return 'Photo $number · $date';
+  }
+
+  @override
+  String get journeys_deadCaptionReason => 'Caption rejected';
+
+  @override
+  String get journeys_deadContentReason => 'Photo details rejected';
+
+  @override
+  String get journeys_deadDateReason => 'Photo date rejected';
+
+  @override
+  String get journeys_deadLinkReason =>
+      'Links aren\'t allowed in this check-in';
+
+  @override
+  String get journeys_deadPermissionReason => 'No permission to upload';
+
+  @override
+  String get journeys_deadUploadFailed => 'Upload failed';
+
+  @override
+  String journeys_deadRetrySelected(int count) {
+    return 'Retry selected ($count)';
+  }
+
+  @override
+  String journeys_deadKeepSelected(int count) {
+    return 'Send without captions ($count)';
+  }
+
+  @override
+  String journeys_deadDiscardSelected(int count) {
+    return 'Discard selected ($count)';
+  }
+
+  @override
+  String get journeys_deadNoneSelected =>
+      'No selected photos remain to discard.';
+
+  @override
   String get journeys_deadDiscard => 'Discard';
 
   @override
