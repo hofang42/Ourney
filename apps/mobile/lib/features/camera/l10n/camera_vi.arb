@@ -71,6 +71,8 @@
   "camera_failedTitle": "Camera chưa mở được",
   "camera_starting": "Đang mở camera…",
   "camera_captureFailed": "Chụp chưa được. Thử lại nhé.",
+  "camera_timeoutTitle": "Chụp ảnh mất quá nhiều thời gian.",
+  "camera_timeoutMessage": "Bạn có thể thử lại hoặc chọn ảnh từ thư viện.",
   "camera_grid": "Lưới căn khung",
   "@camera_grid": {
     "description": "Tooltip of the button that toggles the 3x3 framing grid over the viewfinder."

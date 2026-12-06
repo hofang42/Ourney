@@ -118,6 +118,13 @@ class CameraL10nVi extends CameraL10n {
   String get camera_captureFailed => 'Chụp chưa được. Thử lại nhé.';
 
   @override
+  String get camera_timeoutTitle => 'Chụp ảnh mất quá nhiều thời gian.';
+
+  @override
+  String get camera_timeoutMessage =>
+      'Bạn có thể thử lại hoặc chọn ảnh từ thư viện.';
+
+  @override
   String get camera_grid => 'Lưới căn khung';
 
   @override

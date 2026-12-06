@@ -119,6 +119,13 @@ class CameraL10nEn extends CameraL10n {
       'Couldn\'t take the photo. Please try again.';
 
   @override
+  String get camera_timeoutTitle => 'Taking the photo took too long.';
+
+  @override
+  String get camera_timeoutMessage =>
+      'Try again or choose a photo from your library.';
+
+  @override
   String get camera_grid => 'Framing grid';
 
   @override

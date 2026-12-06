@@ -290,6 +290,18 @@ abstract class CameraL10n {
   /// **'Chụp chưa được. Thử lại nhé.'**
   String get camera_captureFailed;
 
+  /// No description provided for @camera_timeoutTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp ảnh mất quá nhiều thời gian.'**
+  String get camera_timeoutTitle;
+
+  /// No description provided for @camera_timeoutMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có thể thử lại hoặc chọn ảnh từ thư viện.'**
+  String get camera_timeoutMessage;
+
   /// Tooltip of the button that toggles the 3x3 framing grid over the viewfinder.
   ///
   /// In vi, this message translates to:

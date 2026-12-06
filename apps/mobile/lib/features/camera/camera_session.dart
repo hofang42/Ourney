@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Why the camera could not start.
+/// Why the camera is unavailable for capture.
 enum CameraFailure {
   /// The user denied access; the OS may still show the prompt again
   /// (Android before "don't ask again").
@@ -18,6 +18,9 @@ enum CameraFailure {
 
   /// No camera hardware or no camera plugin (emulator, tests, desktop).
   unavailable,
+
+  /// The shutter did not finish before its deadline.
+  captureTimedOut,
 
   /// Anything else reported by the plugin.
   failed,
