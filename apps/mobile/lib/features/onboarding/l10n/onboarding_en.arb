@@ -1,5 +1,9 @@
 {
   "@@locale": "en",
+  "onboarding_inviteTitle": "You’re invited to a journey",
+  "onboarding_inviteBody": "You can review the invitation before deciding whether to join. The setup questions can wait.",
+  "onboarding_inviteContinue": "Continue to invitation",
+  "onboarding_leaveInvite": "Continue without the invitation",
   "onboarding_title": "Welcome to Ourney",
   "onboarding_skip": "Skip",
   "onboarding_cameraTitle": "let ourney use the camera.",

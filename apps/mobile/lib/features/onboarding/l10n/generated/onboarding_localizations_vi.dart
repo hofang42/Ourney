@@ -10,6 +10,19 @@ class OnboardingL10nVi extends OnboardingL10n {
   OnboardingL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get onboarding_inviteTitle => 'Bạn được mời vào một hành trình';
+
+  @override
+  String get onboarding_inviteBody =>
+      'Bạn có thể xem lời mời rồi quyết định có tham gia hay không. Các câu hỏi ban đầu có thể để sau.';
+
+  @override
+  String get onboarding_inviteContinue => 'Tiếp tục tham gia';
+
+  @override
+  String get onboarding_leaveInvite => 'Tiếp tục mà không dùng lời mời';
+
+  @override
   String get onboarding_title => 'Chào mừng đến Ourney';
 
   @override

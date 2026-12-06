@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_routes.dart';
+import '../../app/redirect.dart';
 import '../../ui/ui.dart';
 import 'onboarding_screen.dart';
 
@@ -11,10 +12,8 @@ import 'onboarding_screen.dart';
 /// `/onboarding`. Full-screen (outside the tab shell).
 ///
 /// The router sends every location here until onboarding is complete.
-/// [OnboardingScreen] calls `onboardingCompleteProvider.notifier.complete()`
-/// and the router redirect then moves on by itself (to `/auth` when a backend
-/// is configured and nobody is signed in, else to the `?from=` target or
-/// `/capture`).
+/// The quiz records completion. Continuing a journey invitation defers it
+/// for this session. In either case the router owns the next gate and target.
 final List<RouteBase> onboardingRoutes = [
   GoRoute(
     path: AppRoutes.onboarding,
@@ -22,7 +21,7 @@ final List<RouteBase> onboardingRoutes = [
       state: state,
       context: context,
       kind: UiPageTransition.fadeThrough,
-      child: const OnboardingScreen(),
+      child: OnboardingScreen(invited: isJourneyInvite(safeFrom(state.uri))),
     ),
   ),
 ];

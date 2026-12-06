@@ -97,6 +97,18 @@ abstract class AuthL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @auth_inviteContext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng nhập để xem lời mời và quyết định có tham gia hành trình hay không.'**
+  String get auth_inviteContext;
+
+  /// No description provided for @auth_leaveInvite.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục mà không dùng lời mời'**
+  String get auth_leaveInvite;
+
   /// Title of the code step.
   ///
   /// In vi, this message translates to:

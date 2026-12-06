@@ -1,3 +1,5 @@
+import 'package:ourney_core/ourney_core.dart' show validateInviteCode;
+
 import 'app_routes.dart';
 
 /// Custom URL scheme registered by the platform projects (`ourney://`).
@@ -156,6 +158,7 @@ const String kProfileSetupPath = '${AppRoutes.profile}/setup';
 String? resolveRedirect({
   required Uri uri,
   required bool onboarded,
+  bool quizDeferred = false,
   required AuthStatus auth,
   ProfileGateStatus profileGate = ProfileGateStatus.ready,
 }) {
@@ -180,8 +183,13 @@ String? resolveRedirect({
   bool under(List<String> prefixes) =>
       prefixes.any((p) => pathHasPrefix(path, p));
 
-  if (!onboarded) {
-    if (pathHasPrefix(path, kProfileSetupPath)) {
+  // A first-run invite can postpone the quiz for this session. Opening the
+  // ordinary onboarding or create-journey entry offers it again.
+  final resumeQuiz =
+      path == AppRoutes.journeyNew ||
+      (path == AppRoutes.onboarding && !isJourneyInvite(safeFrom(inAppUri)));
+  if (!onboarded && (!quizDeferred || resumeQuiz)) {
+    if (pathHasPrefix(path, kProfileSetupPath) || path == AppRoutes.auth) {
       return _carryFrom(AppRoutes.onboarding, inAppUri);
     }
     if (under(_preOnboardingPrefixes)) return null;
@@ -256,6 +264,20 @@ String? safeFrom(Uri uri) {
     return null;
   }
   return from;
+}
+
+/// Only the canonical join route with a well-formed code describes a journey
+/// invitation. Query parameters are never used as evidence of an invitation.
+bool isJourneyInvite(String? destination) {
+  if (destination == null) return false;
+  final uri = Uri.tryParse(destination);
+  if (uri == null || uri.hasScheme || uri.hasAuthority) {
+    return false;
+  }
+  const prefix = '/join/';
+  if (!uri.path.startsWith(prefix)) return false;
+  final code = uri.path.substring(prefix.length);
+  return validateInviteCode(code.toUpperCase()) == null;
 }
 
 /// The in-app part (`path?query`) of [uri]. A universal link such as
