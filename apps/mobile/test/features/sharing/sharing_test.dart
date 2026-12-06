@@ -500,17 +500,28 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      String photoLabel(String status) =>
+          tester.getSemantics(find.bySemanticsLabel(RegExp(status))).label;
+      final shownLabel = photoLabel('shown in shares');
       await activate('shown in shares');
+      expect(tester.takeAnnouncements(), [
+        isAccessibilityAnnouncement(photoLabel('hidden in shares')),
+      ]);
       expect(sharing.state.hiddenCheckInIds, contains(photo.id));
       await activate('hidden in shares');
       expect(sharing.calls, ['hide:${photo.id}:true']);
+      expect(tester.takeAnnouncements(), isEmpty);
       sharing.hideError = Exception('unavailable');
       await _tap(tester, _key('sharing-confirm'));
       expect(sharing.state.hiddenCheckInIds, contains(photo.id));
+      expect(tester.takeAnnouncements(), isEmpty);
       sharing.hideError = null;
       await activate('hidden in shares');
       await _tap(tester, _key('sharing-confirm'));
       expect(sharing.state.hiddenCheckInIds, isEmpty);
+      expect(tester.takeAnnouncements(), [
+        isAccessibilityAnnouncement(shownLabel),
+      ]);
     });
 
     testWidgets('saves the story and hides a photo', (tester) async {

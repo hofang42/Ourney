@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ourney_core/ourney_core.dart';
@@ -203,6 +206,19 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
     try {
       await repo.setHiddenInShare(checkIn.id, hidden: hide);
       if (!hide && mounted) setState(() => _hidden!.remove(checkIn.id));
+      if (mounted && ModalRoute.isCurrentOf(context) == true) {
+        final l10n = SharingL10n.of(context);
+        final date = formatLocalDate(context, checkIn.localDate);
+        unawaited(
+          SemanticsService.sendAnnouncement(
+            View.of(context),
+            hide
+                ? l10n.sharing_photoHidden(date)
+                : l10n.sharing_photoShown(date),
+            Directionality.of(context),
+          ),
+        );
+      }
       // Once a save started its story write already carries the cleared
       // cover: a late write of the older saved fields could revert it.
       if (!_saving && dropsCover && _saved.coverCheckInId == checkIn.id) {
