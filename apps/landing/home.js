@@ -52,14 +52,6 @@
   root.dataset.platform = platform;
 
   const heroAndroidDl = $('hero-android-dl');
-  function updateSampleReturn(ios, dict) {
-    const link = $('sample-return');
-    if (!link) return;
-    const key = ios ? 'sample_return_ios' : 'sample_return';
-    link.href = ios ? '#hero-ios-beta' : '#hero-android-dl';
-    link.dataset.i18n = key;
-    link.textContent = dict[key];
-  }
   const heroIosBeta = $('hero-ios-beta');
   const heroApkNote = $('hero-apk-note') || document.querySelector('.hero-apk-note');
   const heroTicket = $('hero-ticket') || document.querySelector('.hero-ticket');
@@ -79,7 +71,6 @@
     const dict = COPY[curLang];
     if (platform === 'ios') {
       if (heroAndroidDl) heroAndroidDl.hidden = true;
-      updateSampleReturn(true, dict);
       if (betaApkBox) betaApkBox.hidden = false;
       if (heroIosBeta) {
         heroIosBeta.hidden = false;
@@ -142,7 +133,6 @@
       if (betaStubCode) betaStubCode.textContent = 'IOS · BETA';
     } else if (platform === 'android') {
       if (heroAndroidDl) heroAndroidDl.hidden = false;
-      updateSampleReturn(false, dict);
       if (betaApkBox) betaApkBox.hidden = false;
       if (heroIosBeta) heroIosBeta.hidden = false;
       if (heroTicket) {
@@ -201,7 +191,6 @@
       if (betaStubCode) betaStubCode.textContent = 'ANDROID · APK';
     } else {
       if (heroAndroidDl) heroAndroidDl.hidden = false;
-      updateSampleReturn(false, dict);
       if (betaApkBox) betaApkBox.hidden = false;
       if (heroIosBeta) {
         heroIosBeta.hidden = false;
