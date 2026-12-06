@@ -271,6 +271,8 @@ void main() {
           DeadUpload(
             queueId: 1,
             checkInId: unuploaded.id,
+            userId: unuploaded.userId,
+            localDate: unuploaded.localDate,
             journeyId: j.id,
           ),
         ]);

@@ -3584,6 +3584,84 @@ abstract class JourneysL10n {
   /// **'Gửi lại'**
   String get journeys_deadRetry;
 
+  /// No description provided for @journeys_deadReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem ảnh chưa gửi'**
+  String get journeys_deadReview;
+
+  /// No description provided for @journeys_deadReviewEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không còn ảnh nào cần xem lại.'**
+  String get journeys_deadReviewEmpty;
+
+  /// No description provided for @journeys_deadPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {number} · {date}'**
+  String journeys_deadPhoto(int number, String date);
+
+  /// No description provided for @journeys_deadCaptionReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chú thích không được chấp nhận'**
+  String get journeys_deadCaptionReason;
+
+  /// No description provided for @journeys_deadContentReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin ảnh không được chấp nhận'**
+  String get journeys_deadContentReason;
+
+  /// No description provided for @journeys_deadDateReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày chụp không được chấp nhận'**
+  String get journeys_deadDateReason;
+
+  /// No description provided for @journeys_deadLinkReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần ghi lại này không cho phép chèn liên kết'**
+  String get journeys_deadLinkReason;
+
+  /// No description provided for @journeys_deadPermissionReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có quyền gửi ảnh'**
+  String get journeys_deadPermissionReason;
+
+  /// No description provided for @journeys_deadUploadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi ảnh thất bại'**
+  String get journeys_deadUploadFailed;
+
+  /// No description provided for @journeys_deadRetrySelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi lại ảnh đã chọn ({count})'**
+  String journeys_deadRetrySelected(int count);
+
+  /// No description provided for @journeys_deadKeepSelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi ảnh đã chọn không kèm chú thích ({count})'**
+  String journeys_deadKeepSelected(int count);
+
+  /// No description provided for @journeys_deadDiscardSelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ ảnh đã chọn ({count})'**
+  String journeys_deadDiscardSelected(int count);
+
+  /// No description provided for @journeys_deadNoneSelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không còn ảnh đã chọn nào để bỏ.'**
+  String get journeys_deadNoneSelected;
+
   /// Discard the failed uploads and their local photos.
   ///
   /// In vi, this message translates to:

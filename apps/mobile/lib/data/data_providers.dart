@@ -130,6 +130,7 @@ final deadUploadsProvider = Provider<DeadUploads?>((ref) {
 /// Check-in uploads of a journey that need an explicit retry.
 final deadJourneyUploadsProvider = StreamProvider.autoDispose
     .family<List<DeadUpload>, String>((ref, journeyId) {
+      ref.watch(currentUserIdProvider);
       final dead = ref.watch(deadUploadsProvider);
       return dead?.watch(journeyId: journeyId) ?? Stream.value(const []);
     });
