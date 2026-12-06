@@ -1,4 +1,8 @@
 {
+  "journeys_firstWeek": "Your first week in photos",
+  "journeys_firstWeekPreview": "Private preview",
+  "journeys_firstWeekSkip": "Skip",
+  "journeys_firstWeekSave": "Save to device photos",
   "journeys_photoPin": "Pin a photo detail",
   "journeys_pinHint": "Tap a detail in the photo or adjust its position below. Your pin stays on this device.",
   "journeys_pinLabel": "Detail name",

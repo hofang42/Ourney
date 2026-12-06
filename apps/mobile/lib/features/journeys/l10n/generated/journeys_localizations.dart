@@ -98,6 +98,30 @@ abstract class JourneysL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @journeys_firstWeek.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuần đầu qua ảnh'**
+  String get journeys_firstWeek;
+
+  /// No description provided for @journeys_firstWeekPreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trước riêng tư'**
+  String get journeys_firstWeekPreview;
+
+  /// No description provided for @journeys_firstWeekSkip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua'**
+  String get journeys_firstWeekSkip;
+
+  /// No description provided for @journeys_firstWeekSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu vào thư viện ảnh'**
+  String get journeys_firstWeekSave;
+
   /// No description provided for @journeys_photoPin.
   ///
   /// In vi, this message translates to:

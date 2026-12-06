@@ -129,9 +129,13 @@ final journeyCoverPhotoProvider = Provider.autoDispose
           : (photo: latest, alignment: Alignment.center);
     });
 
-/// True when [key] is a per-journey local preference (starting weight or
-/// ghost alignment guide) that must be wiped on sign-out / account reset.
+const _firstWeekSkipPrefix = 'journeys.firstWeekSkipped.';
+String firstWeekSkipKey(String memberId, String journeyId) =>
+    '$_firstWeekSkipPrefix${Uri.encodeComponent(memberId)}/${Uri.encodeComponent(journeyId)}';
+
+/// Per-journey local preferences wiped on sign-out / account reset.
 bool isPerJourneyAccountPrefKey(String key) =>
+    key.startsWith(_firstWeekSkipPrefix) ||
     key.startsWith(_shelfCoverPrefix) ||
     key.startsWith(journeyStartingWeightPrefPrefix) ||
     key.startsWith(journeyGhostGuidePrefPrefix);
