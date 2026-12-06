@@ -97,6 +97,9 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
   final _place = TextEditingController();
   final _habit = TextEditingController();
   final _reason = TextEditingController();
+  final _habitFocus = FocusNode();
+  final _reasonFocus = FocusNode();
+  bool _habitAttempted = false;
 
   int _step = 0;
   int _direction = 1;
@@ -142,6 +145,8 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
     ]) {
       c.dispose();
     }
+    _habitFocus.dispose();
+    _reasonFocus.dispose();
     super.dispose();
   }
 
@@ -222,6 +227,7 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
       _place.clear();
       _habit.clear();
       _reason.clear();
+      _habitAttempted = false;
       _attempted.clear();
     }
   }
@@ -313,7 +319,21 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
       return;
     }
     if (_inDna) {
-      if (!dnaAnswered(_questions[_dnaPage], _dna)) return;
+      final question = _questions[_dnaPage];
+      if (!dnaAnswered(question, _dna)) {
+        if (question.kind == DnaKind.habit) {
+          setState(() => _habitAttempted = true);
+          final focus = _habit.text.trim().isEmpty ? _habitFocus : _reasonFocus;
+          focus.requestFocus();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final field = focus.context;
+            if (field != null && field.mounted && focus.hasFocus) {
+              unawaited(Scrollable.ensureVisible(field, alignment: 0.4));
+            }
+          });
+        }
+        return;
+      }
       _advanceDna();
       return;
     }
@@ -752,6 +772,9 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
                                       nameRightController: _nameRight,
                                       habitController: _habit,
                                       reasonController: _reason,
+                                      habitFocus: _habitFocus,
+                                      reasonFocus: _reasonFocus,
+                                      showHabitErrors: _habitAttempted,
                                       onSetDna: _setDna,
                                       // The toggle is the journey's hide-number
                                       // default (bug B-B12).
