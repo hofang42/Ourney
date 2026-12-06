@@ -117,7 +117,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ref.read(profileGateStatusProvider) != ProfileGateStatus.ready) {
       return null;
     }
-    final target = pending.purpose == GalleryPurpose.importAlbum
+    final target = pending.purpose.forImport
         ? AppRoutes.importJourney
         : AppRoutes.capture;
     return target == uri.path ? null : target;

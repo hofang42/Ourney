@@ -602,4 +602,32 @@ class ImportL10nEn extends ImportL10n {
 
   @override
   String get import_coverLabel => 'Cover';
+
+  @override
+  String import_allSaved(int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'photos',
+      one: 'photo',
+    );
+    return '$total/$total $_temp0 saved';
+  }
+
+  @override
+  String get import_replacePhoto => 'Choose another photo';
+
+  @override
+  String get import_replacePreview => 'Preview replacement photo';
+
+  @override
+  String get import_useReplacement => 'Use this photo';
+
+  @override
+  String get import_noCaption => 'No caption';
+
+  @override
+  String import_replaceItem(int number, String date) {
+    return 'Photo $number · $date';
+  }
 }

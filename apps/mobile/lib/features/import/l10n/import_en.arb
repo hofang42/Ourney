@@ -666,5 +666,26 @@
   "import_coverLabel": "Cover",
   "@import_coverLabel": {
     "description": "Retell dates and cover."
+  },
+  "import_allSaved": "{total}/{total} {total, plural, =1{photo} other{photos}} saved",
+  "@import_allSaved": {
+    "placeholders": {
+      "total": { "type": "int" }
+    }
+  },
+  "import_replacePhoto": "Choose another photo",
+  "import_replacePreview": "Preview replacement photo",
+  "import_useReplacement": "Use this photo",
+  "import_noCaption": "No caption",
+  "import_replaceItem": "Photo {number} · {date}",
+  "@import_replaceItem": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

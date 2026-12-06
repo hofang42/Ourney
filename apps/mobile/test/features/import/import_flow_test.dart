@@ -167,6 +167,56 @@ void main() {
     },
   );
 
+  testWidgets(
+    'restored replacement previews only its original row and clears on sign-out',
+    (tester) async {
+      final store = InMemoryImportJobStore();
+      for (final id in ['older', 'target']) {
+        await _seedJob(store, id, phase: ImportPhase.done);
+        await store.updatePhoto(
+          id,
+          '$id-ph0',
+          state: ImportPhotoState.failed,
+          failure: ImportFailure.unreadable,
+        );
+      }
+      final checkIns = FlakyCheckIns();
+      final picker = FakeImportPicker([]);
+      final h = await pumpSharing(
+        tester,
+        location: null,
+        importStore: store,
+        picker: picker,
+        checkIns: checkIns,
+        initialPrefs: {
+          GalleryRecovery.prefsKey: '{"flow":"importReplacement","owner":"u1","journey":"target","photo":"target-ph0"}',
+        },
+        extraOverrides: [
+          lostGalleryFilesProvider.overrideWithValue(
+            () async => [XFile('replacement.jpg')],
+          ),
+        ],
+      );
+      expect(h.location, '/import');
+      expect(find.text('Preview replacement photo'), findsOneWidget);
+      expect(checkIns.attempts, 0);
+      expect(picker.picks, 0);
+      await _tap(tester, 'import-replace-cancel');
+      expect(_key('import-replace-target-ph0'), findsOneWidget);
+      expect(_key('import-replace-older-ph0'), findsNothing);
+      picker.photos = [fakePhoto('another.jpg')];
+      await _tap(tester, 'import-replace-target-ph0');
+      expect(_key('import-replace-confirm'), findsOneWidget);
+      (h.container.read(authRepositoryProvider) as FakeAuthRepository).emit(
+        null,
+      );
+      await tester.pumpAndSettle();
+      expect(_key('import-replace-confirm'), findsNothing);
+      expect(_key('import-replace-target-ph0'), findsNothing);
+      expect(checkIns.attempts, 0);
+    },
+  );
+
   testWidgets('cold start routes recovered multi-select to import only once', (
     tester,
   ) async {
@@ -622,7 +672,7 @@ void main() {
     expect(ordered[0].isBefore(ordered[1]), isTrue);
     expect(checkIns.submitted.every((d) => d.fromLibrary), isTrue);
     expect(_key('import-open'), findsOneWidget);
-    expect(find.text('3 photos saved'), findsOneWidget);
+    expect(find.text('3/3 photos saved'), findsOneWidget);
     await _tap(tester, 'import-open');
     expect(h.location, '/journey/${sharing.importedDraft!.id}');
   });
@@ -974,7 +1024,7 @@ void main() {
     await _tap(tester, 'import-retry-failed');
     expect(checkIns.attempts, before + 1);
     expect(checkIns.landed, hasLength(3));
-    expect(find.text('3 photos saved'), findsOneWidget);
+    expect(find.text('3/3 photos saved'), findsOneWidget);
     expect(_key('import-open'), findsOneWidget);
   });
 
@@ -1088,7 +1138,7 @@ void main() {
     expect(find.text('No connection'), findsOneWidget);
     await _tap(tester, 'import-retry-failed');
     expect(checkIns.landed.keys, ['ph1']);
-    expect(find.text('2 photos saved'), findsOneWidget);
+    expect(find.text('2/2 photos saved'), findsOneWidget);
   });
 
   testWidgets('a job killed before the journey exists creates it once', (

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart'
     show ValueNotifier, debugPrint, debugPrintStack;
 import 'package:ourney_core/ourney_core.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../shared/time_zones.dart';
 import '../../checkin/photo_compressor.dart';
@@ -164,15 +165,9 @@ class ImportJobRunner {
         await discard(job.id);
         continue;
       }
-      if (job.phase == ImportPhase.preparing && job.pending == 0) {
-        // Every photo failed before a journey existed: nothing to resume.
-        await discard(job.id);
-        continue;
-      }
       if (job.phase == ImportPhase.done && job.complete) {
         await _remove(job);
-      } else if (!job.paused &&
-          (job.pending > 0 || job.phase == ImportPhase.creating)) {
+      } else if (job.needsRun) {
         await run(job.id);
       }
     }
@@ -193,14 +188,19 @@ class ImportJobRunner {
   }
 
   /// Runs [jobId] from wherever it stopped (also clears a pause).
-  Future<ImportRunResult> run(String jobId) {
+  Future<ImportRunResult> run(String jobId) => _start(jobId, () => _run(jobId));
+
+  Future<ImportRunResult> _start(
+    String jobId,
+    Future<ImportRunResult> Function() operation,
+  ) {
     if (_policyPaused) return Future.value(_pausedResult);
     if (isRunning(jobId)) {
       return Future.value(const ImportRunResult(ImportRunEnd.finished));
     }
     _cancelled.remove(jobId);
     _setActive(jobId, on: true);
-    final run = _run(jobId).whenComplete(() {
+    final run = operation().whenComplete(() {
       _running.remove(jobId);
       _cancelled.remove(jobId);
       _setActive(jobId, on: false);
@@ -237,16 +237,18 @@ class ImportJobRunner {
     if (await _own(id, owner) == null) return _lost(id, owner);
     if (job.paused) await store.setPaused(id, paused: false);
 
+    // Older bulk retries could stop between requeuing a photo and updating
+    // the phase. The journey already exists, so resume its pending uploads.
+    if (job.phase == ImportPhase.done && job.pending > 0) {
+      await store.setPhase(id, ImportPhase.uploading);
+      job = await store.get(id) ?? job;
+    }
+
     if (job.phase == ImportPhase.preparing) {
       for (final photo in job.photos) {
         if (_stop(id)) return _pausePreparing(id);
         if (_policyPaused) return _pausePreparing(id, userPaused: false);
-        if (photo.state == ImportPhotoState.saved || photo.prepared) continue;
-        if (photo.state == ImportPhotoState.failed &&
-            photo.failure == ImportFailure.unreadable &&
-            photo.sourcePath == null) {
-          continue; // nothing to read
-        }
+        if (photo.state != ImportPhotoState.pending || photo.prepared) continue;
         if (await _own(id, owner) == null) return _lost(id, owner);
         if (_policyPaused) return _pausePreparing(id, userPaused: false);
         await _prepare(id, photo);
@@ -333,7 +335,7 @@ class ImportJobRunner {
     if (job != null) {
       for (final photo in job.photos) {
         final picked = photo.sourcePath;
-        if (picked == null || photo.state == ImportPhotoState.saved) continue;
+        if (picked == null || photo.state != ImportPhotoState.pending) continue;
         try {
           final kept = await files.keep(id, photo.id, picked);
           if (kept != picked) {
@@ -404,7 +406,7 @@ class ImportJobRunner {
       current = await _prepare(job.id, photo);
       if (!current.prepared) return;
     }
-    if (_policyPaused) return;
+    if (_policyPaused || currentUserId() != job.ownerId) return;
     try {
       await submit(
         CheckInDraft(
@@ -500,26 +502,88 @@ class ImportJobRunner {
     _ => ImportFailure.unknown,
   };
 
-  /// Marks the failed photos pending again and runs the job.
-  Future<ImportRunResult> retryFailed(String jobId) async {
-    final job = await store.get(jobId);
-    if (job == null) return const ImportRunResult(ImportRunEnd.finished);
-    for (final p in job.photos) {
-      if (p.state == ImportPhotoState.failed) {
-        await store.updatePhoto(
-          jobId,
-          p.id,
-          state: ImportPhotoState.pending,
-          clearFailure: true,
-        );
+  /// Stage a new source under a fresh app-owned name. Until the transaction
+  /// commits, the old row and all the files it references remain usable.
+  Future<ImportRunResult> replacePhoto({
+    required String jobId,
+    required String ownerId,
+    required String photoId,
+    required String pickedPath,
+    required bool Function() sameSession,
+  }) => _start(jobId, () async {
+    const unchanged = ImportRunResult(ImportRunEnd.finished);
+    final job = await _own(jobId, ownerId);
+    final photo = job?.photos.where((p) => p.id == photoId).firstOrNull;
+    if (job == null ||
+        job.paused ||
+        photo == null ||
+        !photo.needsReplacement ||
+        !sameSession() ||
+        currentUserId() != ownerId) {
+      return unchanged;
+    }
+    final source = await files.keep(jobId, const Uuid().v4(), pickedPath);
+    final used = {
+      for (final row in job.photos) ...[
+        ?row.sourcePath,
+        ?row.photoFile,
+        ?row.thumbFile,
+      ],
+    };
+    var committed = false;
+    try {
+      if (_policyPaused ||
+          _stop(jobId) ||
+          !sameSession() ||
+          currentUserId() != ownerId) {
+        return unchanged;
       }
+      committed = await store.replaceUnreadable(
+        jobId: jobId,
+        ownerId: ownerId,
+        photoId: photoId,
+        sourcePath: source,
+      );
+      if (!committed) return unchanged;
+    } finally {
+      if (!committed && !used.contains(source)) await discardFiles([source]);
+    }
+    final stillUsed = {
+      source,
+      for (final row in job.photos.where((p) => p.id != photoId)) ...[
+        ?row.sourcePath,
+        ?row.photoFile,
+        ?row.thumbFile,
+      ],
+    };
+    await discardFiles(used.difference(stillUsed));
+    return _run(jobId);
+  });
+
+  /// A transient failure can be retried with its existing files.
+  Future<ImportRunResult> retryFailed(String jobId) => _start(jobId, () async {
+    final job = await store.get(jobId);
+    if (job == null || currentUserId() != job.ownerId) {
+      return const ImportRunResult(ImportRunEnd.finished);
+    }
+    final retryable = job.photos.where(
+      (p) => p.state == ImportPhotoState.failed && !p.needsReplacement,
+    );
+    if (retryable.isEmpty) return const ImportRunResult(ImportRunEnd.finished);
+    for (final p in retryable) {
+      await store.updatePhoto(
+        jobId,
+        p.id,
+        state: ImportPhotoState.pending,
+        clearFailure: true,
+      );
     }
     // A journey that already exists goes straight back to the uploads.
     if (job.phase == ImportPhase.done) {
       await store.setPhase(jobId, ImportPhase.uploading);
     }
-    return run(jobId);
-  }
+    return _run(jobId);
+  });
 
   /// Drops the job's rows and every file it owns (photos already saved stay
   /// in the journey). The picker's own files are never touched.

@@ -27,6 +27,22 @@ class _TestImagePicker extends ImagePicker {
   double? requestedHeight;
   int? requestedQuality;
 
+  ImageSource? singleSource;
+
+  @override
+  Future<XFile?> pickImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    bool requestFullMetadata = true,
+  }) async {
+    singleSource = source;
+    requestedFullMetadata = requestFullMetadata;
+    return files.firstOrNull;
+  }
+
   @override
   Future<List<XFile>> pickMultiImage({
     double? maxWidth,
@@ -97,6 +113,19 @@ Uint8List _png(int red, int padding) {
 }
 
 void main() {
+  test(
+    'replacement opens a single gallery pick without requesting full metadata',
+    () async {
+      final platform = _TestImagePicker([]);
+      final picker = ImagePickerImportPicker(platform);
+      expect(await picker.pickReplacement(), isNull);
+      platform.files.add(XFile('new.jpg'));
+      expect((await picker.pickReplacement())!.path, 'new.jpg');
+      expect(platform.singleSource, ImageSource.gallery);
+      expect(platform.requestedFullMetadata, isFalse);
+    },
+  );
+
   final today = const LocalDate(2026, 10, 16);
 
   test(
@@ -488,7 +517,11 @@ void main() {
             if (a.length > 1024 * 1024) ...a.skip(a.length - 65536),
             ...a.length.toString().codeUnits,
           ]);
-          for (final key in [draft.first.dedupeKey, 'h:$sampled', 'p:old-path']) {
+          for (final key in [
+            draft.first.dedupeKey,
+            'h:$sampled',
+            'p:old-path',
+          ]) {
             final saved = DraftPhoto(
               id: 'first',
               path: fileA.path,

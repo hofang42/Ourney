@@ -568,4 +568,26 @@ class ImportL10nVi extends ImportL10n {
 
   @override
   String get import_coverLabel => 'Ảnh bìa';
+
+  @override
+  String import_allSaved(int total) {
+    return 'Đã lưu $total/$total ảnh';
+  }
+
+  @override
+  String get import_replacePhoto => 'Chọn lại ảnh';
+
+  @override
+  String get import_replacePreview => 'Xem trước ảnh thay thế';
+
+  @override
+  String get import_useReplacement => 'Dùng ảnh này';
+
+  @override
+  String get import_noCaption => 'Không có chú thích';
+
+  @override
+  String import_replaceItem(int number, String date) {
+    return 'Ảnh $number · $date';
+  }
 }

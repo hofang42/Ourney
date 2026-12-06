@@ -62,6 +62,7 @@ class _SavedPhotos extends FakeCheckInRepository implements MediaStore {
       userId: 'u1',
       localDate: const LocalDate(2024, 2, 3),
       capturedAt: draft.capturedAt,
+      caption: draft.caption,
       photoPath: photo,
       thumbPath: thumb,
       uploaded: true,
@@ -111,6 +112,23 @@ void main() {
       await tester.runAsync(
         () => File('assets/samples/workout_30/01.webp').copy(source),
       );
+      const caption = 'Morning by the river';
+      final third = '${dir.path}/third.webp';
+      if (partial) {
+        await tester.runAsync(
+          () => File('assets/samples/weight_loss/02.webp').copy(third),
+        );
+      }
+      final picker = FakeImportPicker([
+        fakePhoto(source, taken: DateTime(2024, 2, 3, 9)),
+        if (partial) ...[
+          fakePhoto(
+            '${dir.path}/missing.webp',
+            taken: DateTime(2024, 2, 4, 10),
+          ),
+          fakePhoto(third, taken: DateTime(2024, 2, 5)),
+        ],
+      ]);
       final store = InMemoryImportJobStore();
       final h = await pumpSharing(
         tester,
@@ -125,15 +143,7 @@ void main() {
           rootOf: () async => Directory('${dir.path}/jobs'),
           tempOf: () async => dir,
         ),
-        picker: FakeImportPicker([
-          fakePhoto(source, taken: DateTime(2024, 2, 3, 9)),
-          // A failed row keeps the job available when it is reopened.
-          if (partial)
-            fakePhoto(
-              '${dir.path}/missing.webp',
-              taken: DateTime(2024, 2, 3, 10),
-            ),
-        ]),
+        picker: picker,
         extraOverrides: [
           journeyByIdProvider.overrideWith(
             (ref, id) => Stream.value(
@@ -156,13 +166,21 @@ void main() {
       );
       await _until(tester, () => _key('import-photo-0').evaluate().isNotEmpty);
       await _tap(tester, 'import-next');
+      if (partial) {
+        await _tap(tester, 'import-row-1');
+        await tester.enterText(_key('import-caption-field'), caption);
+        await _tap(tester, 'import-caption-done');
+      }
       await _tap(tester, 'import-to-details');
       await tester.enterText(_key('import-title'), 'Old photos');
       await _tap(tester, 'import-save');
       await _until(tester, () => _key('import-open').evaluate().isNotEmpty);
-      expect(find.textContaining('1 photo saved'), findsOneWidget);
+      expect(
+        find.textContaining(partial ? '2 photos saved' : '1 photo saved'),
+        findsOneWidget,
+      );
       final job = store.jobs.values.single;
-      final saved = job.photos.singleWhere(
+      final saved = job.photos.firstWhere(
         (p) => p.state == ImportPhotoState.saved,
       );
       expect(saved.sourcePath, isNull);
@@ -176,7 +194,7 @@ void main() {
         File(source).existsSync(),
         isFalse,
       ); // picker copy was moved, then discarded
-      expect(File(repo.photos.single.thumbPath).existsSync(), isTrue);
+      expect(File(repo.photos.first.thumbPath).existsSync(), isTrue);
 
       Future<void> expectRealPhoto() async {
         final row = find.byKey(ValueKey('import-job-photo-${saved.id}'));
@@ -198,6 +216,46 @@ void main() {
       // A cold image cache and a new flow must also work: no decoded picker
       // image or in-memory draft path can hide deletion bugs.
       if (partial) {
+        final failed = job.photos.singleWhere((p) => p.needsReplacement);
+        final replace = 'import-replace-${failed.id}';
+        expect(_key('import-retry-failed'), findsNothing);
+        expect(
+          find.bySemanticsLabel(
+            RegExp(
+              r'Photo 2.*The file cannot be read any more.*Choose another photo',
+            ),
+          ),
+          findsOneWidget,
+        );
+        picker.photos = [];
+        await _tap(tester, replace);
+        expect(store.jobs[job.id]!.failed, 1);
+        expect(repo.photos, hasLength(2));
+        final replacement = '${dir.path}/replacement.webp';
+        Future<void> choose() async {
+          await tester.runAsync(
+            () => File('assets/samples/travel_dalat/02.webp').copy(replacement),
+          );
+          picker.photos = [fakePhoto(replacement, taken: DateTime(2020))];
+          await _tap(tester, replace);
+          await _until(
+            tester,
+            () => _key('import-replace-confirm').evaluate().isNotEmpty,
+          );
+          expect(find.text('Photo 2 · Feb 4, 2024'), findsOneWidget);
+          expect(find.text(caption), findsOneWidget);
+          await _until(
+            tester,
+            () => tester
+                .widgetList<RawImage>(find.byType(RawImage))
+                .any((image) => image.image != null),
+          );
+        }
+
+        await choose();
+        await _tap(tester, 'import-replace-cancel');
+        await _until(tester, () => !File(replacement).existsSync());
+        expect(store.jobs[job.id]!.photos[1].sourcePath, failed.sourcePath);
         await h.go(tester, '/journeys');
         PaintingBinding.instance.imageCache
           ..clear()
@@ -208,6 +266,30 @@ void main() {
           () => find.byType(ImportJobPhotoRow).evaluate().isNotEmpty,
         );
         await expectRealPhoto();
+        await choose();
+        await _tap(tester, 'import-replace-confirm');
+        await _until(
+          tester,
+          () => find.text('3/3 photos saved').evaluate().isNotEmpty,
+        );
+        expect(repo.photos.map((c) => c.id), [
+          job.photos.first.id,
+          job.photos.last.id,
+          failed.id,
+        ]);
+        expect(repo.photos.last.caption, caption);
+        expect(
+          repo.photos.last.capturedAt,
+          DateTime.utc(2024, 2, 4, 3, 0, 0, 1),
+        );
+        expect(
+          File(repo.photos.last.photoPath).readAsBytesSync(),
+          File('assets/samples/travel_dalat/02.webp').readAsBytesSync(),
+        );
+        expect(picker.replacementPicks, 3);
+        expect(picker.picks, 1);
+        expect(store.jobs[job.id]!.photos[1].caption, caption);
+        expect(store.jobs[job.id]!.photos[1].date, failed.date);
       } else {
         expect(find.text('Done.'), findsOneWidget);
       }

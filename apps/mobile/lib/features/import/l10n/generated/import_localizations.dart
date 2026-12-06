@@ -967,6 +967,42 @@ abstract class ImportL10n {
   /// In vi, this message translates to:
   /// **'Ảnh bìa'**
   String get import_coverLabel;
+
+  /// No description provided for @import_allSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu {total}/{total} ảnh'**
+  String import_allSaved(int total);
+
+  /// No description provided for @import_replacePhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn lại ảnh'**
+  String get import_replacePhoto;
+
+  /// No description provided for @import_replacePreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trước ảnh thay thế'**
+  String get import_replacePreview;
+
+  /// No description provided for @import_useReplacement.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng ảnh này'**
+  String get import_useReplacement;
+
+  /// No description provided for @import_noCaption.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có chú thích'**
+  String get import_noCaption;
+
+  /// No description provided for @import_replaceItem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {number} · {date}'**
+  String import_replaceItem(int number, String date);
 }
 
 class _ImportL10nDelegate extends LocalizationsDelegate<ImportL10n> {

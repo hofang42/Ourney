@@ -718,6 +718,7 @@ class ImportJobPhotoRow extends StatelessWidget {
     required this.dateLabel,
     required this.thumbPath,
     this.savedCheckIn,
+    this.onReplace,
     super.key,
   });
 
@@ -725,6 +726,7 @@ class ImportJobPhotoRow extends StatelessWidget {
   final String dateLabel;
   final String? thumbPath;
   final CheckIn? savedCheckIn;
+  final VoidCallback? onReplace;
 
   @override
   Widget build(BuildContext context) {
@@ -761,72 +763,95 @@ class ImportJobPhotoRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(UiRadius.input),
           border: Border.all(color: ui.border, width: UiBorder.standard),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: 48,
-              height: 48,
-              child: savedCheckIn == null
-                  ? ImportThumb(path: thumbPath, height: 48)
-                  : ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: JourneyPhoto(
-                        checkIn: savedCheckIn!,
-                        cacheWidth: 200,
-                        fallback: const ImportThumb(path: null, height: 48),
+            Row(
+              children: [
+                SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: savedCheckIn == null
+                      ? ImportThumb(path: thumbPath, height: 48)
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: JourneyPhoto(
+                            checkIn: savedCheckIn!,
+                            cacheWidth: 200,
+                            fallback: const ImportThumb(path: null, height: 48),
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        onReplace == null
+                            ? dateLabel
+                            : l10n.import_replaceItem(
+                                photo.position + 1,
+                                dateLabel,
+                              ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: UiText.body(
+                          size: 13,
+                          weight: FontWeight.w700,
+                          height: 1.35,
+                          color: ui.ink,
+                        ),
                       ),
-                    ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    dateLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: UiText.body(
-                      size: 13,
-                      weight: FontWeight.w700,
-                      height: 1.35,
-                      color: ui.ink,
-                    ),
+                      if (reason != null)
+                        Text(
+                          reason,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: UiText.body(
+                            size: 11,
+                            height: 1.4,
+                            color: ui.danger,
+                          ),
+                        ),
+                    ],
                   ),
-                  if (reason != null)
-                    Text(
-                      reason,
+                ),
+                const SizedBox(width: 6),
+                OurneyIcon(name: icon, size: 16, flat: true, color: color),
+                const SizedBox(width: 4),
+                Flexible(
+                  flex: 0,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 84),
+                    child: Text(
+                      label,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: UiText.body(
                         size: 11,
-                        height: 1.4,
-                        color: ui.danger,
+                        weight: FontWeight.w700,
+                        height: 1.3,
+                        color: color,
                       ),
                     ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 6),
-            OurneyIcon(name: icon, size: 16, flat: true, color: color),
-            const SizedBox(width: 4),
-            Flexible(
-              flex: 0,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 84),
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: UiText.body(
-                    size: 11,
-                    weight: FontWeight.w700,
-                    height: 1.3,
-                    color: color,
                   ),
                 ),
-              ),
+              ],
             ),
+            if (onReplace != null)
+              Semantics(
+                button: true,
+                excludeSemantics: true,
+                label:
+                    '${l10n.import_replaceItem(photo.position + 1, dateLabel)}. $reason. ${l10n.import_replacePhoto}',
+                onTap: onReplace,
+                child: UiButton.secondary(
+                  key: ValueKey('import-replace-${photo.id}'),
+                  label: l10n.import_replacePhoto,
+                  onPressed: onReplace,
+                ),
+              ),
           ],
         ),
       ),
