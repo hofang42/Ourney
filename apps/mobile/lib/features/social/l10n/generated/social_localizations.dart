@@ -770,6 +770,12 @@ abstract class SocialL10n {
   /// **'{count}/{max} thành viên'**
   String social_groupInviteMembers(int count, int max);
 
+  /// No description provided for @social_joinedGroup.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã tham gia {group}.'**
+  String social_joinedGroup(String group);
+
   /// No description provided for @social_groupInviteJoin.
   ///
   /// In vi, this message translates to:

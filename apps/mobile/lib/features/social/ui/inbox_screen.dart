@@ -13,6 +13,7 @@ import '../../../ui/ui.dart';
 import '../../feedback/data/feedback_providers.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/groups_paths.dart';
+import '../../groups/l10n/generated/groups_localizations.dart';
 import '../../safety/data/safety_providers.dart';
 import '../../safety/ui/block_dialogs.dart';
 import '../../safety/ui/report_form.dart';
@@ -91,6 +92,11 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final key = 'g:${inv.id}';
     if (_busy.contains(key) || _resolvedGroupInvites.contains(inv.id)) return;
     final container = ProviderScope.containerOf(context, listen: false);
+    final router = GoRouter.of(context);
+    final origin = router.state.uri;
+    // The root navigator can still present the result after Activity is gone.
+    final display = Navigator.of(context, rootNavigator: true).context;
+    final userId = container.read(currentUserIdProvider);
     await _act(key, () async {
       String? journeyId;
       try {
@@ -99,21 +105,38 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         } else {
           await container.read(groupInviteRepositoryProvider).decline(inv.id);
         }
-      } on OurneyException catch (error) {
-        if (error.error != OurneyErrorCode.notFound) rethrow;
-        if (mounted) {
+      } on Object catch (error) {
+        final unavailable =
+            error is OurneyException && error.error == OurneyErrorCode.notFound;
+        if (display.mounted &&
+            container.read(currentUserIdProvider) == userId) {
           showSocialSnack(
-            context,
-            SocialL10n.of(context).social_groupInviteUnavailable,
+            display,
+            unavailable
+                ? SocialL10n.of(display).social_groupInviteUnavailable
+                : socialErrorMessage(display, error),
           );
         }
+        if (!unavailable) return;
       }
       _resolvedGroupInvites.add(inv.id);
       // A successful accept already refreshes the pending invitations.
       if (journeyId == null) container.invalidate(groupInvitationsProvider);
       container.invalidate(rawInboxCountsProvider);
-      if (mounted && journeyId != null) {
-        context.go(GroupsPaths.today(journeyId));
+      if (journeyId == null || !display.mounted) return;
+      final destination = GroupsPaths.today(journeyId);
+      if (mounted &&
+          _active &&
+          router.state.uri == origin &&
+          _filter != InboxFilter.replies) {
+        router.go(destination);
+      } else {
+        showUiToast(
+          display,
+          SocialL10n.of(display).social_joinedGroup(inv.title),
+          actionLabel: GroupsL10n.of(display).groups_previewOpenGroup,
+          onAction: () => router.go(destination),
+        );
       }
     });
   }
