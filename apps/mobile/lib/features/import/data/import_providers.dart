@@ -18,6 +18,10 @@ import 'import_job_store.dart';
 /// The one runner of import jobs (the screen and the launch resume share it,
 /// so a job is never run twice at once).
 final importJobRunnerProvider = Provider<ImportJobRunner>((ref) {
+  var session = Object();
+  ref.listen(currentUserIdProvider, (previous, next) {
+    if (previous != next) session = Object();
+  });
   final runner = ImportJobRunner(
     store: ref.watch(importJobStoreProvider),
     files: ref.watch(importFilesProvider),
@@ -27,6 +31,9 @@ final importJobRunnerProvider = Provider<ImportJobRunner>((ref) {
     compress: (path) => ref.read(photoCompressorProvider).compress(path),
     createJourney: (draft) =>
         ref.read(sharingRepositoryProvider).createImported(draft),
+    photoRange: (id, date, {approved}) => ref
+        .read(sharingRepositoryProvider)
+        .importedPhotoRange(id, date, approved: approved),
     submit: (draft) async {
       await ref.read(checkInRepositoryProvider).submit(draft);
     },
@@ -53,6 +60,7 @@ final importJobRunnerProvider = Provider<ImportJobRunner>((ref) {
     },
     discardFiles: (paths) => ref.read(draftFilesProvider).discard(paths),
     now: () => ref.read(journeysClockProvider).now(),
+    sessionToken: () => session,
     policyPaused: () => !ref.mounted || ref.read(appUpdateWorkPausedProvider),
     onJourneyCreated: (journey) async {
       // The Settings share-privacy switches apply to the new membership.

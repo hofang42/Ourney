@@ -685,6 +685,42 @@
     }
   },
   "import_replacePhoto": "Chọn lại ảnh",
+  "import_reviewDate": "Xem lại ngày chụp",
+  "@import_reviewDate": {
+    "description": "Action for one failed imported photo"
+  },
+  "import_expandTitle": "Mở rộng khoảng ngày của album?",
+  "@import_expandTitle": {
+    "description": "Confirmation before changing the imported album dates"
+  },
+  "import_expandDates": "Ảnh {number} có ngày chụp là {photoDate}.\n\nKhoảng ngày hiện tại: {oldFirst} – {oldLast}\nKhoảng ngày đề xuất: {newFirst} – {newLast}",
+  "@import_expandDates": {
+    "description": "Previous and proposed inclusive date ranges for a retained photo",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "photoDate": {
+        "type": "String"
+      },
+      "oldFirst": {
+        "type": "String"
+      },
+      "oldLast": {
+        "type": "String"
+      },
+      "newFirst": {
+        "type": "String"
+      },
+      "newLast": {
+        "type": "String"
+      }
+    }
+  },
+  "import_expandConfirm": "Mở rộng khoảng ngày và lưu ảnh",
+  "@import_expandConfirm": {
+    "description": "Approve the displayed range and retry this photo"
+  },
   "import_replacePreview": "Xem trước ảnh thay thế",
   "import_useReplacement": "Dùng ảnh này",
   "import_noCaption": "Không có chú thích",

@@ -75,6 +75,7 @@ class ImportJobPhoto {
     this.offsetMinutes,
     this.source,
     this.dedupeKey,
+    this.approvedRange,
     this.state = ImportPhotoState.pending,
     this.failure,
   });
@@ -99,6 +100,9 @@ class ImportJobPhoto {
 
   /// Content key of the picked photo, to spot a re-pick of the same one.
   final String? dedupeKey;
+
+  /// Bounds explicitly approved for this photo, replayed before submission.
+  final ImportDateRange? approvedRange;
   final ImportPhotoState state;
   final ImportFailure? failure;
 
@@ -161,6 +165,12 @@ class ImportJob {
       photos.where((p) => p.state == ImportPhotoState.failed).length;
   int get pending =>
       photos.where((p) => p.state == ImportPhotoState.pending).length;
+
+  bool reviewDate(ImportJobPhoto photo) =>
+      phase == ImportPhase.done &&
+      saved > 0 &&
+      photo.state == ImportPhotoState.failed &&
+      photo.failure == ImportFailure.badDate;
 
   /// Even after the last row is checkpointed, an interrupted upload still
   /// needs to record completion (or present the remaining failures).

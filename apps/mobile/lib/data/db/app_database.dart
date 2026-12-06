@@ -70,6 +70,10 @@ class Journeys extends Table {
   /// `journeys.origin` wire value (v1.3, schema version 2).
   TextColumn get origin => text().withDefault(const Constant('live'))();
 
+  /// Historical library window of an open-ended import (0019).
+  TextColumn get importEndDate =>
+      text().map(const LocalDateConverter()).nullable()();
+
   /// Couple names (`journeys.couple_*_name`, 0007; schema version 3).
   TextColumn get coupleSelfName => text().nullable()();
   TextColumn get couplePartnerName => text().nullable()();
@@ -253,6 +257,12 @@ class ImportJobPhotos extends Table {
   IntColumn get secondsOfDay => integer()();
   IntColumn get offsetMinutes => integer().nullable()();
 
+  /// Server range the owner saw before approving this photo's expansion.
+  TextColumn get approvedStart =>
+      text().map(const LocalDateConverter()).nullable()();
+  TextColumn get approvedEnd =>
+      text().map(const LocalDateConverter()).nullable()();
+
   /// `PhotoDateSource.wire` (null for photos stored before v10).
   TextColumn get dateSource => text().nullable()();
 
@@ -330,7 +340,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -447,6 +457,14 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(milestonePhotosPhoto);
       }
       if (from < 12) await m.createTable(photoPins);
+      if (from < 13) {
+        await m.addColumn(journeys, journeys.importEndDate);
+        // Earlier upgrades already create the current photo table above.
+        if (from >= 7) {
+          await m.addColumn(importJobPhotos, importJobPhotos.approvedStart);
+          await m.addColumn(importJobPhotos, importJobPhotos.approvedEnd);
+        }
+      }
     },
   );
 

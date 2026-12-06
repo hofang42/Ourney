@@ -81,6 +81,21 @@ class FakeSharingRepository implements SharingRepository {
   Object? viewError;
   JourneyStory? savedStory;
   ImportedJourneyDraft? importedDraft;
+  ImportDateRange? importedRange;
+
+  @override
+  Future<ImportDateRange> importedPhotoRange(
+    String journeyId,
+    LocalDate photoDate, {
+    ImportDateRange? approved,
+  }) async {
+    final range =
+        importedRange ??
+        (first: importedDraft!.firstDate, last: importedDraft!.lastDate);
+    if (approved == null) return range;
+    calls.add('expand:$journeyId');
+    return importedRange = range.including(photoDate);
+  }
 
   JourneyShareState get state => _state.value;
 

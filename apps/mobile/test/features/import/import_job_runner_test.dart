@@ -39,6 +39,8 @@ class Env {
   final Map<String, CheckInDraft> checkIns = {};
   final coverUpdates =
       <({String journeyId, String? coverCheckInId, bool checkInSaved})>[];
+  ImportDateRange? serverRange;
+  int expansions = 0;
   int createCalls = 0;
   int submitCalls = 0;
   final Set<String> failPhotos = {};
@@ -95,6 +97,15 @@ class Env {
           final thumb = File('${compressed.path}/$name.t')
             ..writeAsBytesSync([8]);
           return CompressedPhoto(photoFile: photo.path, thumbFile: thumb.path);
+        },
+        photoRange: (id, date, {approved}) async {
+          final draft = journeys[id]!;
+          final current =
+              serverRange ?? (first: draft.firstDate, last: draft.lastDate);
+          if (approved == null) return current;
+          expansions++;
+          expect(approved == current || current.containsDate(date), isTrue);
+          return serverRange = current.including(date);
         },
         createJourney: (draft) async {
           createCalls++;
@@ -554,7 +565,8 @@ void main() {
     final offline = before.photos[2];
     final replacement = env.original('private-gallery-file');
     Future<void> replace(String owner, String photo) async {
-      await runner.replacePhoto(
+      await runner.recoverPhoto(
+        confirmExpansion: (_, _) => fail('unexpected expansion'),
         jobId: job.id,
         ownerId: owner,
         photoId: photo,
@@ -602,7 +614,7 @@ void main() {
     await runner.run(job.id);
     final picked = env.original('new-pick');
     final source = await env.movingFiles.keep(job.id, 'new-source', picked);
-    Future<bool> checkpoint(String owner) => jobs.replaceUnreadable(
+    Future<bool> checkpoint(String owner) => jobs.recoverPhoto(
       jobId: job.id,
       ownerId: owner,
       photoId: original.id,
@@ -659,6 +671,67 @@ void main() {
       expect(partial.saved, 2);
       expect(env.checkIns.keys, ['j1-ph0', 'j1-ph2']);
       expect(env.submitCalls, 3);
+    },
+  );
+
+  test(
+    'restart replays only the approved date for a prepared legacy row',
+    () async {
+      final file = File('${env.tmp.path}/legacy.sqlite');
+      var db = AppDatabase(NativeDatabase(file));
+      var jobs = DriftImportJobStore(db);
+      final job = env.job('legacy', photos: 3);
+      final target = job.photos.last;
+      final runner = env.runner(jobs);
+      env.failPhotos.add(target.id);
+      env.failure = const OurneyException(OurneyErrorCode.invalidCapturedAt);
+      await runner.enqueue(job);
+      await runner.run(job.id);
+      final previous = (first: job.photos.first.date, last: job.photos[1].date);
+      env.serverRange = previous;
+      final before = (await jobs.get(job.id))!.photos.last;
+      expect(before.prepared, isTrue);
+      await runner.retryFailed(job.id);
+      expect(env.submitCalls, 3);
+      await runner.recoverPhoto(
+        jobId: job.id,
+        ownerId: 'u1',
+        photoId: target.id,
+        sameSession: () => false,
+        confirmExpansion: (_, _) => fail('expired session'),
+      );
+      expect(
+        (await jobs.get(job.id))!.photos.last.failure,
+        ImportFailure.badDate,
+      );
+
+      // Approval and the server write landed, but the process died before submission.
+      expect(
+        await jobs.recoverPhoto(
+          jobId: job.id,
+          ownerId: job.ownerId,
+          photoId: target.id,
+          approvedRange: previous,
+        ),
+        isTrue,
+      );
+      env.serverRange = previous.including(target.date);
+      await db.close();
+      db = AppDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      jobs = DriftImportJobStore(db);
+      final pending = (await jobs.get(job.id))!.photos.last;
+      expect(pending.approvedRange, previous);
+      expect(pending.photoFile, before.photoFile);
+      expect(pending.thumbFile, before.thumbFile);
+      env.failPhotos.clear();
+      await env.runner(jobs).resumeAll();
+      expect(env.expansions, 1);
+      expect(env.createCalls, 1);
+      expect(env.submitCalls, 4);
+      expect(env.checkIns[target.id]!.caption, before.caption);
+      expect(env.checkIns[target.id]!.photoFile, before.photoFile);
+      expect((await jobs.get(job.id))!.complete, isTrue);
     },
   );
 
@@ -803,6 +876,7 @@ void main() {
           return good.compress(s);
         },
         createJourney: good.createJourney,
+        photoRange: good.photoRange,
         submit: good.submit,
         updateCover: good.updateCover,
         discardFiles: good.discardFiles,
@@ -875,6 +949,7 @@ void main() {
           now: () => testNow,
           compress: (_) async => throw const PhotoCompressException('x'),
           createJourney: good.createJourney,
+          photoRange: good.photoRange,
           submit: good.submit,
           updateCover: good.updateCover,
           discardFiles: good.discardFiles,
@@ -887,7 +962,8 @@ void main() {
 
         await env.runner(store).resumeAll();
         expect((await store.get('j1'))!.failed, 2);
-        await good.replacePhoto(
+        await good.recoverPhoto(
+          confirmExpansion: (_, _) => fail('unexpected expansion'),
           jobId: 'j1',
           ownerId: 'u1',
           photoId: 'j1-ph1',

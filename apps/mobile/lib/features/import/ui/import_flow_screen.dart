@@ -72,6 +72,14 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   /// id, so a create that did reach the server is deduplicated, not doubled.
   String? _reuseJobId;
 
+  ({
+    ImportJobPhoto photo,
+    ImportDateRange previous,
+    ImportDateRange proposed,
+    Completer<bool> answer,
+  })?
+  _rangeReview;
+
   /// Kept copies of the originals that "Edit details" put back in the list.
   /// They belong to the job folder, not to the picker.
   final Set<String> _keptPaths = {};
@@ -89,6 +97,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       // An interrupted job has its own signed-out status and Sign in action.
       if (next == null && _stage == _Stage.job) {
         if (_replacement != null) _cancelReplacement();
+        if (_rangeReview != null) _answerRange(false);
         return;
       }
       if (previous != next && mounted) context.go(AppRoutes.journeys);
@@ -106,6 +115,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   @override
   void dispose() {
     _runner?.active.removeListener(_onActive);
+    _rangeReview?.answer.complete(false);
     final preview = _replacement;
     if (preview != null) _discardPicked(preview.job, preview.path);
     _title.dispose();
@@ -512,7 +522,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   }
 
   bool _canReplace(ImportJob job, ImportJobPhoto photo) =>
-      photo.needsReplacement &&
+      photo.needsReplacement && _canRecover(job);
+
+  bool _canRecover(ImportJob job) =>
       !_running &&
       !job.paused &&
       job.pending == 0 &&
@@ -568,23 +580,53 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   Future<void> _confirmReplacement() async {
     final preview = _replacement;
     if (preview == null || !_canReplace(preview.job, preview.photo)) return;
-    final recovery = ref.read(galleryRecoveryProvider);
     setState(() => _replacement = null);
     try {
-      await _runner!.replacePhoto(
-        jobId: preview.job.id,
-        ownerId: preview.job.ownerId,
-        photoId: preview.photo.id,
-        pickedPath: preview.path,
-        sameSession: () => recovery.session == _openedBy,
-      );
-    } on Object {
-      if (mounted && recovery.session == _openedBy) {
-        showUiToast(context, ImportL10n.of(context).import_pickFailed);
-      }
+      await _recoverPhoto(preview.job, preview.photo, pickedPath: preview.path);
     } finally {
       _discardPicked(preview.job, preview.path);
     }
+  }
+
+  Future<void> _recoverPhoto(
+    ImportJob job,
+    ImportJobPhoto photo, {
+    String? pickedPath,
+  }) async {
+    if (!_canRecover(job)) return;
+    final recovery = ref.read(galleryRecoveryProvider);
+    bool sameSession() => mounted && recovery.session == _openedBy;
+    try {
+      await _runner!.recoverPhoto(
+        jobId: job.id,
+        ownerId: job.ownerId,
+        photoId: photo.id,
+        pickedPath: pickedPath,
+        sameSession: sameSession,
+        confirmExpansion: (previous, proposed) async {
+          if (!sameSession()) return false;
+          final answer = Completer<bool>();
+          setState(
+            () => _rangeReview = (
+              photo: photo,
+              previous: previous,
+              proposed: proposed,
+              answer: answer,
+            ),
+          );
+          return answer.future;
+        },
+      );
+    } on Object catch (e) {
+      if (mounted && sameSession()) showUiToast(context, _errorMessage(e));
+    }
+  }
+
+  void _answerRange(bool approved) {
+    final review = _rangeReview;
+    if (review == null) return;
+    setState(() => _rangeReview = null);
+    review.answer.complete(approved);
   }
 
   /// A readable message for what the server or the network answered.
@@ -728,7 +770,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
         setState(() => _stage = _Stage.timeline);
       case _Stage.job:
         // While it runs, Cancel is the way out; a stored job stays for later.
-        if (_replacement != null) {
+        if (_rangeReview != null) {
+          _answerRange(false);
+        } else if (_replacement != null) {
           _cancelReplacement();
         } else if (!_running) {
           _leave();
@@ -807,8 +851,44 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
           );
         case _Stage.job:
           final preview = _replacement;
-          if (preview != null &&
-              ref.watch(galleryRecoveryProvider).session == _openedBy) {
+          final review = _rangeReview;
+          final sameSession =
+              ref.watch(galleryRecoveryProvider).session == _openedBy;
+          if (review != null && sameSession) {
+            slivers = [
+              SliverToBoxAdapter(
+                child: ImportHeading(title: l10n.import_expandTitle),
+              ),
+              SliverToBoxAdapter(
+                child: Text(
+                  l10n.import_expandDates(
+                    review.photo.position + 1,
+                    _fmt(review.photo.date),
+                    _fmt(review.previous.first),
+                    _fmt(review.previous.last),
+                    _fmt(review.proposed.first),
+                    _fmt(review.proposed.last),
+                  ),
+                  style: UiText.body(height: 1.4),
+                ),
+              ),
+            ];
+            action = Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                UiButton(
+                  key: const ValueKey('import-expand-confirm'),
+                  label: l10n.import_expandConfirm,
+                  onPressed: () => _answerRange(true),
+                ),
+                UiButton.ghost(
+                  key: const ValueKey('import-expand-cancel'),
+                  label: AppLocalizations.of(context).common_cancel,
+                  onPressed: () => _answerRange(false),
+                ),
+              ],
+            );
+          } else if (preview != null && sameSession) {
             slivers = [
               SliverToBoxAdapter(
                 child: ImportHeading(title: l10n.import_replacePreview),
@@ -1642,6 +1722,9 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
             onReplace: !_picking && _canReplace(job, p)
                 ? () => _pickReplacement(job, p)
                 : null,
+            onReviewDate: job.reviewDate(p) && _canRecover(job)
+                ? () => _recoverPhoto(job, p)
+                : null,
             thumbPath: _thumbOf(p),
             savedCheckIn: p.state == ImportPhotoState.saved
                 ? savedCheckIns[p.id]
@@ -1749,7 +1832,10 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       children: [
         if (paused ||
             job.photos.any(
-              (p) => p.state == ImportPhotoState.failed && !p.needsReplacement,
+              (p) =>
+                  p.state == ImportPhotoState.failed &&
+                  !p.needsReplacement &&
+                  !job.reviewDate(p),
             ))
           UiButton(
             key: ValueKey(paused ? 'import-resume' : 'import-retry-failed'),

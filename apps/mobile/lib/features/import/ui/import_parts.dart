@@ -719,6 +719,7 @@ class ImportJobPhotoRow extends StatelessWidget {
     required this.thumbPath,
     this.savedCheckIn,
     this.onReplace,
+    this.onReviewDate,
     super.key,
   });
 
@@ -727,6 +728,7 @@ class ImportJobPhotoRow extends StatelessWidget {
   final String? thumbPath;
   final CheckIn? savedCheckIn;
   final VoidCallback? onReplace;
+  final VoidCallback? onReviewDate;
 
   @override
   Widget build(BuildContext context) {
@@ -839,6 +841,12 @@ class ImportJobPhotoRow extends StatelessWidget {
                 ),
               ],
             ),
+            if (onReviewDate != null)
+              UiButton.secondary(
+                key: ValueKey('import-review-date-${photo.id}'),
+                label: l10n.import_reviewDate,
+                onPressed: onReviewDate,
+              ),
             if (onReplace != null)
               Semantics(
                 button: true,

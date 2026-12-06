@@ -70,6 +70,7 @@ class SyncEngine {
   /// stops before its next local write instead of refilling the wiped cache
   /// with the previous account's rows and cursors.
   int _epoch = 0;
+  int get sessionGeneration => _epoch;
 
   /// Generation and user of the running [_pullOnce] (pulls are serialized).
   int _runEpoch = 0;
@@ -1357,6 +1358,7 @@ Map<String, dynamic> _journeyRowToMap(JourneyRow r) => {
   'hideMetricDefault': r.hideMetricDefault,
   'startDate': r.startDate.toString(),
   'durationDays': r.durationDays,
+  'importEndDate': r.importEndDate?.toString(),
   'timezone': r.timezone,
   'visibility': r.visibility,
   'status': r.status,
@@ -1388,6 +1390,11 @@ JourneysCompanion _journeyRowFromMap(Map<String, dynamic> m) =>
       hideMetricDefault: Value(m['hideMetricDefault'] as bool? ?? false),
       startDate: LocalDate.parse(m['startDate'] as String),
       durationDays: Value((m['durationDays'] as num?)?.toInt()),
+      importEndDate: Value(
+        m['importEndDate'] == null
+            ? null
+            : LocalDate.parse(m['importEndDate'] as String),
+      ),
       timezone: m['timezone'] as String,
       visibility: m['visibility'] as String,
       status: m['status'] as String,

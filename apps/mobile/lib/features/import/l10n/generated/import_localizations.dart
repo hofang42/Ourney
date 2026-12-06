@@ -980,6 +980,37 @@ abstract class ImportL10n {
   /// **'Chọn lại ảnh'**
   String get import_replacePhoto;
 
+  /// Action for one failed imported photo
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lại ngày chụp'**
+  String get import_reviewDate;
+
+  /// Confirmation before changing the imported album dates
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở rộng khoảng ngày của album?'**
+  String get import_expandTitle;
+
+  /// Previous and proposed inclusive date ranges for a retained photo
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {number} có ngày chụp là {photoDate}.\n\nKhoảng ngày hiện tại: {oldFirst} – {oldLast}\nKhoảng ngày đề xuất: {newFirst} – {newLast}'**
+  String import_expandDates(
+    int number,
+    String photoDate,
+    String oldFirst,
+    String oldLast,
+    String newFirst,
+    String newLast,
+  );
+
+  /// Approve the displayed range and retry this photo
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở rộng khoảng ngày và lưu ảnh'**
+  String get import_expandConfirm;
+
   /// No description provided for @import_replacePreview.
   ///
   /// In vi, this message translates to:

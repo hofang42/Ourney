@@ -184,6 +184,7 @@ class InMemoryImportJobStore implements ImportJobStore {
               offsetMinutes: p.offsetMinutes,
               source: p.source,
               dedupeKey: p.dedupeKey,
+              approvedRange: p.approvedRange,
               sourcePath: clearSource ? null : sourcePath ?? p.sourcePath,
               photoFile: clearFiles ? null : photoFile ?? p.photoFile,
               thumbFile: clearFiles ? null : thumbFile ?? p.thumbFile,
@@ -196,18 +197,23 @@ class InMemoryImportJobStore implements ImportJobStore {
   }
 
   @override
-  Future<bool> replaceUnreadable({
+  Future<bool> recoverPhoto({
     required String jobId,
     required String ownerId,
     required String photoId,
-    required String sourcePath,
+    String? sourcePath,
+    ImportDateRange? approvedRange,
   }) async {
     final job = jobs[jobId];
     if (job == null ||
         job.ownerId != ownerId ||
         job.paused ||
         (job.phase != ImportPhase.done && job.phase != ImportPhase.preparing) ||
-        !job.photos.any((p) => p.id == photoId && p.needsReplacement)) {
+        !job.photos.any(
+          (p) =>
+              p.id == photoId &&
+              (sourcePath == null ? job.reviewDate(p) : p.needsReplacement),
+        )) {
       return false;
     }
     jobs[jobId] = _with(
@@ -226,7 +232,11 @@ class InMemoryImportJobStore implements ImportJobStore {
               offsetMinutes: p.offsetMinutes,
               source: p.source,
               caption: p.caption,
-              sourcePath: sourcePath,
+              sourcePath: sourcePath ?? p.sourcePath,
+              approvedRange: approvedRange,
+              photoFile: sourcePath == null ? p.photoFile : null,
+              thumbFile: sourcePath == null ? p.thumbFile : null,
+              dedupeKey: sourcePath == null ? p.dedupeKey : null,
             ),
       ],
     );

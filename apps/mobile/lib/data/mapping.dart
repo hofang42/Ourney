@@ -34,6 +34,11 @@ JourneysCompanion journeyFromRemote(RemoteRow r) => JourneysCompanion(
   hideMetricDefault: Value(r['hide_metric_default'] as bool? ?? false),
   startDate: Value(LocalDate.parse(r['start_date'] as String)),
   durationDays: Value((r['duration_days'] as num?)?.toInt()),
+  importEndDate: Value(
+    r['import_end_date'] == null
+        ? null
+        : LocalDate.parse(r['import_end_date'] as String),
+  ),
   timezone: Value(r['timezone'] as String),
   visibility: Value(
     JourneyVisibility.fromWire(r['visibility'] as String).wireName,
