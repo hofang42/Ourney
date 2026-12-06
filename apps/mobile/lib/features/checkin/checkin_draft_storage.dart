@@ -37,6 +37,7 @@ class CheckinDraftStorage {
         photo: CapturedPhoto(
           journeyId: journey,
           path: p.join(_dir.path, name),
+          frontCamera: row['frontCamera'] == true,
           capturedAt: DateTime.parse(row['capturedAt'] as String),
           initialMetricValue: (row['initialMetricValue'] as num?)?.toDouble(),
         ),
@@ -67,6 +68,7 @@ class CheckinDraftStorage {
     final e = draft.extras;
     final json = jsonEncode({
       'photo': p.basename(draft.photo.path),
+      'frontCamera': draft.photo.frontCamera,
       'capturedAt': draft.photo.capturedAt.toUtc().toIso8601String(),
       'initialMetricValue': draft.photo.initialMetricValue,
       'caption': draft.caption,

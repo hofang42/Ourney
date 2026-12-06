@@ -264,6 +264,12 @@ class CheckinL10nEn extends CheckinL10n {
   String get checkin_retake => 'Retake';
 
   @override
+  String get checkin_usePhoto => 'Use this photo';
+
+  @override
+  String get checkin_photoReplaced => 'Photo replaced';
+
+  @override
   String get checkin_privacyPrivate => 'Only you';
 
   @override

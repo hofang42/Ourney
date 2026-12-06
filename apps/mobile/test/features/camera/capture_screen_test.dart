@@ -195,6 +195,8 @@ void main() {
     final shutter = find.byKey(const ValueKey('capture-shutter'));
     final caption = find.byKey(const ValueKey('checkin-caption'));
 
+    await tester.tap(find.byKey(const ValueKey('capture-switch')));
+    await tester.pumpAndSettle();
     await tester.tap(shutter);
     await tester.pumpAndSettle();
     await tester.enterText(caption, 'Bản nháp của mình');
@@ -232,12 +234,35 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('checkin-retake')));
     await tester.pumpAndSettle();
-    expect(files.discarded, ['/tmp/shot1.jpg']);
-    expect(find.byKey(const ValueKey('capture-draft-cue')), findsNothing);
-    await tester.tap(shutter);
+    expect(camera.isFront, isTrue);
+    await tester.tap(find.byKey(const ValueKey('retake-switch')));
+    await tester.pumpAndSettle();
+    expect(camera.isFront, isFalse);
+    expect(files.discarded, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('retake-shutter')));
+    await tester.pumpAndSettle();
+    expect(files.discarded, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('retake-accept')));
     await tester.pumpAndSettle();
     expect(camera.pictures, 3);
-    expect(tester.widget<TextField>(caption).controller!.text, isEmpty);
+    expect(files.discarded, ['/tmp/shot1.jpg']);
+    expect(
+      tester.widget<TextField>(caption).controller!.text,
+      'Bản nháp của mình',
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(
+      container.read(checkinDraftsProvider).photoFor('j1')?.path,
+      '/tmp/shot3.jpg',
+    );
+    await tester.tap(shutter);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(caption).controller!.text,
+      'Bản nháp của mình',
+    );
+    expect(camera.pictures, 3);
   });
 
   testWidgets(

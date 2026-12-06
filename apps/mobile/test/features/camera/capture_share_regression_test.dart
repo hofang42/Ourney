@@ -95,9 +95,7 @@ void main() {
     });
   });
 
-  testWidgets('closing the check-in without posting discards the photo', (
-    tester,
-  ) async {
+  testWidgets('Back from retake returns to the same check-in', (tester) async {
     final drafts = FakeDraftFiles();
     final c = await pumpOurneyApp(
       tester,
@@ -124,11 +122,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('checkin-retake')));
     await tester.pumpAndSettle();
-    expect(c.read(routerProvider).state.uri.path, AppRoutes.capture);
-    expect(drafts.discarded, ['/tmp/shot1.jpg']);
-    // And the shutter is enabled again.
-    await tester.tap(find.byKey(const ValueKey('capture-shutter')));
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(c.read(routerProvider).state.uri.path, AppRoutes.checkin);
+    expect(find.byKey(const ValueKey('checkin-post')), findsOneWidget);
+    expect(drafts.discarded, isEmpty);
   });
 }

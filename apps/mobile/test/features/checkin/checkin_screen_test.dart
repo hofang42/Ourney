@@ -10,6 +10,7 @@ import 'package:ourney/app/providers.dart';
 import 'package:ourney/data/data_providers.dart'
     show deadJourneyUploadsProvider;
 import 'package:ourney/data/dead_uploads.dart' show DeadUpload;
+import 'package:ourney/features/camera/camera_session.dart';
 import 'package:ourney/features/camera/capture_services.dart'
     show galleryPickerProvider;
 import 'package:ourney/features/checkin/captured_photo.dart';
@@ -504,6 +505,7 @@ void main() {
         path: '/tmp/lib.jpg',
         capturedAt: testNowUtc,
         fromLibrary: true,
+        libraryOwner: 'local',
       ),
       overrides: [galleryPickerProvider.overrideWithValue(gallery)],
     );
@@ -514,6 +516,7 @@ void main() {
     expect(gallery.calls, 1);
     await tapPost(tester);
     expect(checkIns.submitted.single.fromLibrary, isTrue);
+    expect(compressor.sources.single, '/tmp/lib-repicked.jpg');
     expect(checkIns.submitted.single.capturedAt, testNowUtc);
     await finishSuccess(tester);
   });
@@ -1231,12 +1234,145 @@ void main() {
       });
     }
 
-    testWidgets('Retake closes back to the camera', (tester) async {
-      await pump(tester);
+    testWidgets('an account switch during capture discards the late shot', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository(userId: 'owner');
+      final camera = _PendingShot();
+      late ProviderContainer container;
+      await pump(
+        tester,
+        config: testBackendConfig,
+        before: (c) => container = c,
+        overrides: [
+          authRepositoryProvider.overrideWithValue(auth),
+          cameraSessionFactoryProvider.overrideWithValue(() => camera),
+        ],
+      );
       await tester.tap(find.byKey(const ValueKey('checkin-retake')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('stub-capture')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('retake-shutter')));
+      await tester.pump();
+      auth.emit('other');
+      await tester.pumpAndSettle();
+      camera.result.complete('/tmp/late.jpg');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('checkin-missing-photo')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('retake-accept')), findsNothing);
+      expect(find.text('Đã thay ảnh'), findsNothing);
+      expect(
+        (container.read(draftFilesProvider) as FakeDraftFiles).discarded,
+        contains('/tmp/late.jpg'),
+      );
+      expect(container.read(checkinDraftsProvider).photoFor('j1'), isNull);
+      expect(checkIns.submitted, isEmpty);
     });
+
+    for (final result in [
+      'cancel',
+      'back',
+      'start failure',
+      'shutter failure',
+      'accept',
+    ]) {
+      testWidgets('retake $result preserves all fields for a single post', (
+        tester,
+      ) async {
+        final camera = result == 'shutter failure'
+            ? _FailingShot()
+            : FakeCameraSession(picturePath: '/tmp/replacement.jpg');
+        journeys = FakeJourneyRepository(
+          journeys: [
+            testJourney(
+              templateId: TemplateId.weightLoss,
+              metricName: 'Cân nặng',
+              metricUnit: 'kg',
+            ),
+          ],
+        );
+        late FakeDraftFiles files;
+        await pump(
+          tester,
+          overrides: [
+            cameraSessionFactoryProvider.overrideWithValue(() => camera),
+          ],
+          before: (c) => files = c.read(draftFilesProvider) as FakeDraftFiles,
+        );
+        final caption = find.byKey(const ValueKey('checkin-caption'));
+        final metric = find.byKey(const ValueKey('checkin-metric'));
+        final mood = find.byKey(const ValueKey('checkin-mood-light'));
+        await tester.enterText(caption, 'Vẫn đi bộ mỗi sáng');
+        await tester.ensureVisible(metric);
+        await tester.enterText(metric, '64,5');
+        await tester.ensureVisible(mood);
+        await tester.tap(mood);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        final retake = find.byKey(const ValueKey('checkin-retake'));
+        await tester.ensureVisible(retake);
+        if (result == 'start failure') {
+          camera.failure = CameraFailure.unavailable;
+        }
+        await tester.tap(retake);
+        await tester.pumpAndSettle();
+        if (result != 'start failure') {
+          expect(find.byKey(const ValueKey('checkin-post')), findsNothing);
+          await tester.tap(find.byKey(const ValueKey('retake-shutter')));
+          await tester.pumpAndSettle();
+          expect(files.discarded, isEmpty);
+          if (result == 'back') {
+            await tester.binding.handlePopRoute();
+          } else if (result == 'accept' || result == 'cancel') {
+            await tester.tap(find.byKey(ValueKey('retake-$result')));
+          }
+          await tester.pumpAndSettle();
+        }
+        final accepted = result == 'accept';
+        expect(
+          find.text('Đã thay ảnh'),
+          accepted ? findsOneWidget : findsNothing,
+        );
+        if (result == 'start failure') {
+          expect(find.text('Camera chưa mở được'), findsOneWidget);
+        }
+        if (result == 'shutter failure') {
+          expect(find.text('Chụp chưa được. Thử lại nhé.'), findsOneWidget);
+        }
+        expect(
+          FocusManager.instance.primaryFocus?.debugLabel,
+          'Check-in photo preview',
+        );
+        expect(
+          files.discarded,
+          accepted
+              ? [photo.path]
+              : result.endsWith('failure')
+              ? isEmpty
+              : ['/tmp/replacement.jpg'],
+        );
+        expect(
+          tester.widget<TextField>(caption).controller!.text,
+          'Vẫn đi bộ mỗi sáng',
+        );
+        expect(tester.widget<UiChip>(mood).selected, isTrue);
+        expect(checkIns.submitted, isEmpty);
+        await tapPost(tester);
+        final submitted = checkIns.submitted.single;
+        expect(
+          compressor.sources.single,
+          accepted ? '/tmp/replacement.jpg' : photo.path,
+        );
+        expect(submitted.caption, 'Vẫn đi bộ mỗi sáng');
+        expect(submitted.metricValue, 64.5);
+        expect(submitted.extras.mood, 'light');
+        expect(submitted.fromLibrary, isFalse);
+        await finishSuccess(tester);
+      });
+    }
   });
 }
 
@@ -1276,4 +1412,17 @@ class _ThrowingGalleryPicker extends FakeGalleryPicker {
   @override
   Future<String?> pickPhoto() async =>
       throw const OurneyException(OurneyErrorCode.unknown);
+}
+
+class _PendingShot extends FakeCameraSession {
+  final result = Completer<String>();
+
+  @override
+  Future<String> takePicture() => result.future;
+}
+
+class _FailingShot extends FakeCameraSession {
+  @override
+  Future<String> takePicture() async =>
+      throw const CameraStartException(CameraFailure.failed);
 }
