@@ -448,7 +448,7 @@ class _MilestoneContentState extends ConsumerState<_MilestoneContent> {
               caption,
           ].join(' · ');
           final included = _changes[p.id] ?? group.photoIds.contains(p.id);
-          return UiRow(
+          final row = UiRow(
             key: ValueKey('milestone-photo-${p.id}'),
             title: date,
             subtitle: details.isEmpty ? null : Text(details),
@@ -487,6 +487,30 @@ class _MilestoneContentState extends ConsumerState<_MilestoneContent> {
                       );
                     }
                   },
+          );
+          if (!picking) return row;
+          return Row(
+            children: [
+              Expanded(child: row),
+              UiIconButton(
+                key: ValueKey('milestone-preview-${p.id}'),
+                icon: Icons.zoom_in,
+                label: [
+                  l.journeys_weekViewPhoto,
+                  date,
+                  if (details.isNotEmpty) details,
+                ].join(' · '),
+                onPressed: _saving
+                    ? null
+                    : () => context.push(
+                        JourneysPaths.day(
+                          widget.scope.journeyId,
+                          p.localDate,
+                          photoId: p.id,
+                        ),
+                      ),
+              ),
+            ],
           );
         },
       ),

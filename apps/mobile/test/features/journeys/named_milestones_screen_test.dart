@@ -237,6 +237,71 @@ void main() {
   );
 
   testWidgets(
+    'inspect an unselected milestone photo without changing pending choices',
+    (t) async {
+      final j = testJourney();
+      final photos = [
+        for (var n = 0; n < 12; n++) testCheckIn(j.id, testToday, hour: n),
+      ];
+      final store = _MemoryStore();
+      addTearDown(store.changes.close);
+      final group = await store.create((
+        journeyId: j.id,
+        memberId: j.ownerId,
+      ), 'WC tầng hai');
+      final picker = '${JourneysPaths.milestones(j.id, group)}/photos';
+      final h = await pumpJourneys(
+        t,
+        journeys: FakeJourneyRepository(
+          journeys: [j],
+          memberships: {j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository(photos),
+        extraOverrides: [milestoneStoreProvider.overrideWithValue(store)],
+        location: picker,
+      );
+      t.view.physicalSize = const Size(320, 780);
+      t.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pumpAndSettle();
+      final selected = photos.last;
+      final inspected = photos.first;
+      await _tap(t, _key('milestone-photo-${selected.id}'));
+      final row = _key('milestone-photo-${inspected.id}');
+      await t.scrollUntilVisible(
+        row,
+        250,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.ensureVisible(row);
+      await t.pumpAndSettle();
+      final preview = _key('milestone-preview-${inspected.id}');
+      expect(preview, findsOneWidget);
+      expect(t.getSemantics(preview).label, contains('Xem ảnh'));
+      expect(t.getSemantics(preview).label, contains('Ảnh 1 trong số 12'));
+      final position = t
+          .state<ScrollableState>(find.byType(Scrollable).last)
+          .position;
+      await t.ensureVisible(preview);
+      await t.pumpAndSettle();
+      final offset = position.pixels;
+      await t.tap(preview);
+      await t.pumpAndSettle();
+      expect(
+        t.widget<JourneyPhoto>(_key('journey-day-photo')).checkIn.id,
+        inspected.id,
+      );
+      expect(store.groups[group]!.photoIds, isEmpty);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(h.location, picker);
+      expect(position.pixels, closeTo(offset, 1));
+      await _tap(t, find.text('Lưu'));
+      expect(store.groups[group]!.photoIds, {selected.id});
+    },
+  );
+
+  testWidgets(
     'newly saved photo opens exact milestone assignment; revoke hides names and rows',
     (t) async {
       final j = testJourney();
