@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../../app/providers.dart';
+import '../../../data/media_store.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
+import '../l10n/generated/journeys_localizations.dart';
 
 /// Photo of a check-in: thumbnail in grid cells, full photo in the viewer.
 /// Shows [fallback] while loading or when the file cannot be read.
@@ -16,6 +19,7 @@ class JourneyPhoto extends ConsumerWidget {
     this.thumbnail = true,
     this.attachment = false,
     this.cover = false,
+    this.dayOriginal = false,
     this.fit = BoxFit.cover,
     this.alignment = Alignment.center,
     this.cacheWidth,
@@ -26,6 +30,7 @@ class JourneyPhoto extends ConsumerWidget {
   final CheckIn checkIn;
   final bool thumbnail;
   final bool cover;
+  final bool dayOriginal;
 
   /// Shows the historical attachment submitted by this check-in's author.
   final bool attachment;
@@ -49,6 +54,55 @@ class JourneyPhoto extends ConsumerWidget {
   static ImageProvider? watchOriginal(CheckIn photo, WidgetRef ref) {
     final path = _watchPath(photo, ref, thumbnail: false, attachment: false);
     return path == null ? null : FileImage(File(path));
+  }
+
+  static DayPhotoSource daySource(CheckIn photo) => (
+    local: photo.localPhotoFile,
+    path: photo.photoPath,
+    uploaded: photo.uploaded,
+  );
+
+  Widget _buildDayOriginal(BuildContext context, WidgetRef ref) {
+    final source = daySource(checkIn);
+    final state = ref.watch(dayOriginalProvider(source));
+    final art = state.asData?.value;
+    if (art != null && !state.isLoading) {
+      return Image(image: art.image, fit: fit, excludeFromSemantics: true);
+    }
+    final app = AppLocalizations.of(context);
+    if (state.isLoading) {
+      final loading = Center(
+        child: UiSpinner(semanticsLabel: app.common_loading),
+      );
+      if (source.local != null) return loading;
+      final preview = watchThumbnail(checkIn, ref);
+      if (preview == null) return loading;
+      return Image(
+        image: preview,
+        fit: fit,
+        excludeFromSemantics: true,
+        frameBuilder: (_, child, frame, _) => frame == null ? loading : child,
+        errorBuilder: (_, _, _) => loading,
+      );
+    }
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            JourneysL10n.of(context).journeys_photoUnavailable,
+            textAlign: TextAlign.center,
+          ),
+          UiTextAction(
+            label: app.common_retry,
+            onPressed: () {
+              ref.invalidate(mediaFileProvider(checkIn.photoPath));
+              ref.invalidate(dayOriginalProvider(source));
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   /// Use the original only after the thumbnail fails to load or decode.
@@ -110,6 +164,7 @@ class JourneyPhoto extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (dayOriginal) return _buildDayOriginal(context, ref);
     final placeholder = fallback ?? const _PhotoFallback();
     if (cover) {
       final art = watchCover(checkIn, ref, cacheWidth: cacheWidth ?? 400);
@@ -142,27 +197,60 @@ class JourneyPhoto extends ConsumerWidget {
   }
 }
 
+typedef DayPhotoSource = ({String? local, String path, bool uploaded});
+typedef DecodedDayPhoto = ({FileImage image, Size size});
+
+/// Resolve just the authorized selection and keep its zoom and framing in sync.
+final dayOriginalProvider = FutureProvider.autoDispose
+    .family<DecodedDayPhoto?, DayPhotoSource>((ref, source) async {
+      Future<DecodedDayPhoto?> decode(String path) async {
+        final image = FileImage(File(path));
+        final size = await _imageSize(ref, image);
+        return size == null ? null : (image: image, size: size);
+      }
+
+      final local = source.local;
+      if (local != null) {
+        final art = await decode(local);
+        if (art != null || !source.uploaded || !ref.mounted) return art;
+      }
+      final path = await ref.watch(mediaFileProvider(source.path).future);
+      if (!ref.mounted) return null;
+      if (path != local) {
+        final art = await decode(path);
+        if (art != null || !ref.mounted) return art;
+      }
+      // Re-reading a corrupt disk cache entry would give Retry the same bytes.
+      if (ref.read(appConfigProvider).localOnly) return null;
+      final store = ref.read(mediaStoreProvider);
+      if (store is! CachedMediaStore || store.remote == null) return null;
+      final fresh = await store.reloadFromServer(source.path);
+      return ref.mounted ? decode(fresh) : null;
+    }, retry: (_, _) => null);
+
 final journeyImageSizeProvider = FutureProvider.autoDispose
-    .family<Size?, ImageProvider>((ref, image) {
-      final result = Completer<Size?>();
-      final stream = image.resolve(ImageConfiguration.empty);
-      final listener = ImageStreamListener(
-        (info, _) {
-          if (!result.isCompleted) {
-            result.complete(
-              Size(info.image.width.toDouble(), info.image.height.toDouble()),
-            );
-          }
-          info.dispose();
-        },
-        onError: (Object _, StackTrace? _) {
-          if (!result.isCompleted) result.complete(null);
-        },
-      );
-      stream.addListener(listener);
-      ref.onDispose(() => stream.removeListener(listener));
-      return result.future;
-    });
+    .family<Size?, ImageProvider>(_imageSize);
+
+Future<Size?> _imageSize(Ref ref, ImageProvider image) {
+  final result = Completer<Size?>();
+  final stream = image.resolve(ImageConfiguration.empty);
+  final listener = ImageStreamListener(
+    (info, _) {
+      if (!result.isCompleted) {
+        result.complete(
+          Size(info.image.width.toDouble(), info.image.height.toDouble()),
+        );
+      }
+      info.dispose();
+    },
+    onError: (Object _, StackTrace? _) {
+      if (!result.isCompleted) result.complete(null);
+    },
+  );
+  stream.addListener(listener);
+  ref.onDispose(() => stream.removeListener(listener));
+  return result.future;
+}
 
 class _PhotoFallback extends StatelessWidget {
   const _PhotoFallback();

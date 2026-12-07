@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -72,10 +71,6 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
   int _page = 0;
   final _photoByDate = <LocalDate, String>{};
   late LocalDate? _date = widget.date;
-  final _ratios = <String, double>{};
-  final _decoded = <String>{};
-  final _imagePaths = <String, String>{};
-  final _imageListeners = <String, (ImageStream, ImageStreamListener)>{};
   bool _openedCaption = false;
   bool _openedInitialPhoto = false;
 
@@ -134,9 +129,6 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     _chromeFade?.dispose();
     _pages?.dispose();
     _scroll.dispose();
-    for (final entry in _imageListeners.values) {
-      entry.$1.removeListener(entry.$2);
-    }
     super.dispose();
   }
 
@@ -201,7 +193,9 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
   @override
   Widget build(BuildContext context) {
     final journey = ref.watch(journeyByIdProvider(widget.journeyId)).value;
-    final child = Builder(builder: _buildDetail);
+    final child = Consumer(
+      builder: (context, ref, _) => _buildDetail(context, ref),
+    );
     return journey == null
         ? child
         : UiSkinScope(
@@ -231,49 +225,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     }
   }
 
-  void _resolvePhoto(CheckIn checkIn) {
-    final resolved = ref.watch(mediaFileProvider(checkIn.photoPath));
-    final path = checkIn.localPhotoFile ?? resolved.value;
-    if (path == null || _imagePaths[checkIn.id] == path) return;
-    _imagePaths[checkIn.id] = path;
-    final stream = FileImage(File(path)).resolve(const ImageConfiguration());
-    late ImageStreamListener listener;
-    listener = ImageStreamListener(
-      (info, _) {
-        _ratios.putIfAbsent(
-          checkIn.id,
-          () => (info.image.width / info.image.height).clamp(3 / 4, 4 / 3),
-        );
-        _decoded.add(checkIn.id);
-        info.dispose();
-        stream.removeListener(listener);
-        _imageListeners.remove(checkIn.id);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) setState(() {});
-        });
-      },
-      onError: (Object error, StackTrace? stack) {
-        final hadRatio = _ratios.remove(checkIn.id) != null;
-        final wasDecoded = _decoded.remove(checkIn.id);
-        _imagePaths.remove(checkIn.id);
-        stream.removeListener(listener);
-        _imageListeners.remove(checkIn.id);
-        // Rebuild only if visible decode state changed; an unreadable file
-        // must not trigger an endless rebuild/retry loop. Later builds retry.
-        if (hadRatio || wasDecoded) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) setState(() {});
-          });
-        }
-      },
-    );
-    final old = _imageListeners.remove(checkIn.id);
-    if (old != null) old.$1.removeListener(old.$2);
-    _imageListeners[checkIn.id] = (stream, listener);
-    stream.addListener(listener);
-  }
-
-  Widget _buildDetail(BuildContext context) {
+  Widget _buildDetail(BuildContext context, WidgetRef ref) {
     final ui = context.ui;
     final l10n = JourneysL10n.of(context);
     final reduced = UiMotion.reduced(context);
@@ -420,7 +372,25 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     }
     final index = count == 0 ? 0 : _page;
     final checkIn = count == 0 ? null : dayCheckIns[index];
-    if (checkIn != null) _resolvePhoto(checkIn);
+    if (checkIn != null) {
+      final source = dayOriginalProvider(JourneyPhoto.daySource(checkIn));
+      ref.listen(myCheckInsProvider(journeyId), (previous, next) {
+        final original = ref.read(source);
+        if (previous?.isLoading == true &&
+            next.hasValue &&
+            !original.isLoading &&
+            original.value == null) {
+          ref.invalidate(source);
+        }
+      });
+    }
+    final imageSize = checkIn == null
+        ? null
+        : ref
+              .watch(dayOriginalProvider(JourneyPhoto.daySource(checkIn)))
+              .asData
+              ?.value
+              ?.size;
     final ownMetadata = checkIn != null && (!paired || checkIn.userId == me);
     final openable = <LocalDate, CheckIn>{};
     void addOpenable(CheckIn c) {
@@ -561,7 +531,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
     Widget? photoFrame;
     if (checkIn != null) {
       void expand(CheckIn photo) {
-        if (!_decoded.contains(photo.id)) return;
+        if (imageSize == null || photo.id != checkIn.id) return;
         unawaited(
           Navigator.of(context, rootNavigator: true).push<void>(
             PageRouteBuilder<void>(
@@ -598,7 +568,9 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
         );
       }
 
-      final ratio = checkIn.fromLibrary ? _ratios[checkIn.id] ?? 3 / 4 : 3 / 4;
+      final ratio = checkIn.fromLibrary && imageSize != null
+          ? (imageSize.width / imageSize.height).clamp(3 / 4, 4 / 3)
+          : 3 / 4;
       final safeHeight =
           MediaQuery.sizeOf(context).height -
           MediaQuery.paddingOf(context).vertical;
@@ -644,7 +616,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                         itemBuilder: (_, i) {
                           final c = dayCheckIns[i];
                           return GestureDetector(
-                            onTap: _decoded.contains(c.id)
+                            onTap: imageSize != null && c.id == checkIn.id
                                 ? () => expand(c)
                                 : null,
                             child: Semantics(
@@ -656,17 +628,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                                     : null,
                                 checkIn: c,
                                 thumbnail: false,
-                                fallback: Center(
-                                  child: Text(
-                                    l10n.journeys_photoUnavailable,
-                                    textAlign: TextAlign.center,
-                                    style: UiText.body(
-                                      size: 14,
-                                      height: 1.3,
-                                      color: ui.inkMuted,
-                                    ),
-                                  ),
-                                ),
+                                dayOriginal: true,
                               ),
                             ),
                           );
@@ -734,7 +696,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                                 flat: true,
                               ),
                               label: l10n.journeys_photoPin,
-                              onPressed: _decoded.contains(checkIn.id)
+                              onPressed: imageSize != null
                                   ? () => Navigator.of(context).push<void>(
                                       MaterialPageRoute(
                                         builder: (_) => PhotoPinScreen(
@@ -763,7 +725,7 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
                             flat: true,
                           ),
                           label: l10n.journeys_dayViewFull,
-                          onPressed: _decoded.contains(checkIn.id)
+                          onPressed: imageSize != null
                               ? () => expand(checkIn)
                               : null,
                         ),

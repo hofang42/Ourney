@@ -33,12 +33,11 @@ class PhotoPinScreen extends ConsumerWidget {
         ? (journeyId: journeyId, photoId: photoId, memberId: member.userId)
         : null;
     final pin = scope == null ? null : ref.watch(photoPinProvider(scope));
-    final original = scope == null
+    final art = scope == null
         ? null
-        : JourneyPhoto.watchOriginal(photo!, ref);
-    final size = original == null
-        ? null
-        : ref.watch(journeyImageSizeProvider(original));
+        : ref.watch(dayOriginalProvider(JourneyPhoto.daySource(photo!)));
+    final original = art?.asData?.value?.image;
+    final size = art?.asData?.value?.size;
 
     Widget body;
     if (history.hasError || pin?.hasError == true) {
@@ -51,11 +50,11 @@ class PhotoPinScreen extends ConsumerWidget {
       );
     } else if (history.isLoading ||
         pin?.isLoading == true ||
-        size?.isLoading == true) {
+        art?.isLoading == true) {
       body = UiSpinner(semanticsLabel: app.common_loading);
     } else if (scope == null ||
         original == null ||
-        size?.asData?.value == null ||
+        size == null ||
         pin == null) {
       body = Text(l.journeys_photoUnavailable);
     } else {
@@ -63,7 +62,7 @@ class PhotoPinScreen extends ConsumerWidget {
         key: ValueKey((scope, original)),
         scope: scope,
         original: original,
-        imageSize: size!.requireValue!,
+        imageSize: size,
         pin: pin.requireValue,
       );
     }

@@ -90,6 +90,7 @@ Future<ProviderContainer> pumpDayViewer(
   Stream<List<Reaction>> Function(String)? reactionStream,
   Set<String> blocked = const {},
   String? imagePath,
+  Future<String> Function(String)? resolveFile,
   bool reduced = true,
   bool use24h = true,
   CheckInRepository? repository,
@@ -141,8 +142,10 @@ Future<ProviderContainer> pumpDayViewer(
       (ref, id) => reactionStream?.call(id) ?? Stream.value(reactions),
     ),
     mediaFileProvider.overrideWith(
-      (ref, path) async =>
-          imagePath ?? '${Directory.systemTemp.path}/unavailable-day-photo.jpg',
+      (ref, path) async => resolveFile != null
+          ? resolveFile(path)
+          : imagePath ??
+                '${Directory.systemTemp.path}/unavailable-day-photo.jpg',
     ),
   ];
   final router = GoRouter(
@@ -481,6 +484,175 @@ void main() {
     expect(tester.takeException(), isNull);
   }, timeout: viewerTimeout);
 
+  Future<void> warmDayImage(WidgetTester t, File file) async {
+    await t.pumpWidget(
+      const Directionality(textDirection: TextDirection.ltr, child: SizedBox()),
+    );
+    await t.runAsync(
+      () => precacheImage(FileImage(file), t.element(find.byType(SizedBox))),
+    );
+  }
+
+  testWidgets(
+    'day one displays its thumbnail while waiting and retries the original in place',
+    (t) async {
+      final dir = Directory.systemTemp.createTempSync('day-one-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/cached.png')
+        ..writeAsBytesSync(base64Decode(viewerPixelPng));
+      final gate = Completer<String>();
+      var requests = 0;
+      await warmDayImage(t, file);
+      await pumpDayViewer(
+        t,
+        photos: [viewerPhoto()],
+        resolveFile: (path) async {
+          if (path.startsWith('thumbs/')) return file.path;
+          return ++requests == 1 ? gate.future : file.path;
+        },
+      );
+      await t.pump(const Duration(seconds: 3));
+      final photo = dayKey('journey-day-photo');
+      final preview = find.descendant(
+        of: photo,
+        matching: find.byType(RawImage),
+      );
+      expect(t.widget<RawImage>(preview).image, isNotNull);
+      expect(find.text('Ảnh chưa tải được'), findsNothing);
+      expect(t.widget<UiIconButton>(dayKey('day-photo-pin')).onPressed, isNull);
+      gate.completeError(StateError('offline'));
+      await t.pump();
+      await t.pump();
+      expect(find.text('Ảnh chưa tải được'), findsOneWidget);
+      await t.tap(find.text('Thử lại'));
+      await t.pump();
+      await t.pump();
+      expect(requests, 2);
+      expect(
+        t.widget<UiIconButton>(dayKey('day-photo-pin')).onPressed,
+        isNotNull,
+      );
+      expect(t.widget<RawImage>(preview).image, isNotNull);
+    },
+    timeout: viewerTimeout,
+  );
+
+  testWidgets('decoded local photo needs zero storage requests', (t) async {
+    final dir = Directory.systemTemp.createTempSync('day-local-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/local.png')
+      ..writeAsBytesSync(base64Decode(viewerPixelPng));
+    final requests = <String>[];
+    await warmDayImage(t, file);
+    await pumpDayViewer(
+      t,
+      photos: [viewerPhoto(path: file.path)],
+      resolveFile: (path) async {
+        requests.add(path);
+        throw StateError('offline');
+      },
+    );
+    await t.pump();
+    await t.pump();
+    expect(
+      t.widget<UiIconButton>(dayKey('day-photo-pin')).onPressed,
+      isNotNull,
+    );
+    expect(requests.where((path) => path == 'photos/photo'), isEmpty);
+  }, timeout: viewerTimeout);
+
+  testWidgets('a late original cannot replace the selected day', (t) async {
+    final dir = Directory.systemTemp.createTempSync('day-change-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File photo(String name) =>
+        File('${dir.path}/$name.png')
+          ..writeAsBytesSync(base64Decode(viewerPixelPng));
+    final early = photo('earlier');
+    final late = photo('later');
+    await warmDayImage(t, early);
+    await warmDayImage(t, late);
+    final pending = Completer<String>();
+    await pumpDayViewer(
+      t,
+      photos: [
+        viewerPhoto(
+          id: 'yesterday',
+          date: testToday.addDays(-1),
+          path: early.path,
+        ),
+        viewerPhoto(id: 'today'),
+      ],
+      resolveFile: (path) async =>
+          path == 'photos/today' ? pending.future : late.path,
+    );
+    await visit(t, 'day-previous');
+    expect(current(t), 'yesterday');
+    pending.complete(late.path);
+    await t.pump();
+    await t.pump();
+    final shown = t.widget<Image>(
+      find.descendant(
+        of: dayKey('journey-day-photo'),
+        matching: find.byType(Image),
+      ),
+    );
+    expect(shown.image, FileImage(early));
+    expect(
+      t.widget<UiIconButton>(dayKey('day-photo-pin')).onPressed,
+      isNotNull,
+    );
+  }, timeout: viewerTimeout);
+
+  for (final corrupt in [false, true]) {
+    testWidgets(
+      'uploaded photo recovers from ${corrupt ? "corrupt" : "missing"} local original',
+      (t) async {
+        final dir = Directory.systemTemp.createTempSync('day-recover-');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final broken = File('${dir.path}/local.png');
+        if (corrupt) broken.writeAsBytesSync([1, 2, 3]);
+        final good = File('${dir.path}/downloaded.png')
+          ..writeAsBytesSync(base64Decode(viewerPixelPng));
+        await warmDayImage(t, good);
+        final requests = <String>[];
+        await pumpDayViewer(
+          t,
+          photos: [viewerPhoto(path: broken.path)],
+          resolveFile: (path) async {
+            requests.add(path);
+            return good.path;
+          },
+        );
+        for (
+          var i = 0;
+          i < 30 &&
+              t.widget<UiIconButton>(dayKey('day-photo-pin')).onPressed == null;
+          i++
+        ) {
+          await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await t.pump();
+        }
+        expect(requests.where((p) => p == 'photos/photo'), hasLength(1));
+        expect(
+          t.widget<UiIconButton>(dayKey('day-photo-pin')).onPressed,
+          isNotNull,
+        );
+        await t.tap(dayKey('journey-day-photo'));
+        await t.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(DayPhotoFullscreen),
+            matching: find.byType(RawImage),
+          ),
+          findsOneWidget,
+        );
+      },
+      timeout: viewerTimeout,
+    );
+  }
+
   testWidgets('system back closes fullscreen and retains the day viewer', (
     tester,
   ) async {
@@ -632,9 +804,14 @@ void main() {
       final container = await pumpDayViewer(
         tester,
         photos: [viewerPhoto(library: true, path: missing)],
+        resolveFile: (_) async => throw StateError('no stored copy'),
       );
       // Flush file I/O and image callbacks with a bounded number of event turns.
-      for (var i = 0; i < 5; i++) {
+      for (
+        var i = 0;
+        i < 30 && find.text('Ảnh chưa tải được').evaluate().isEmpty;
+        i++
+      ) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
@@ -717,6 +894,8 @@ void main() {
           .widget<PageView>(dayKey('journey-day-pages'))
           .controller!;
       controller.jumpToPage(0);
+      await tester.pump();
+      // First decoded frame updates the layout before measuring the transition.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
       final middleHeight = tester
