@@ -23,7 +23,7 @@ void main() {
       ('e', '{"id":"different","publicationStarted":true}', refusal),
     ]) {
       await old.customStatement(
-        "INSERT INTO upload_queue(kind,entity_key,payload,dead,last_error,created_at) "
+        'INSERT INTO upload_queue(kind,entity_key,payload,dead,last_error,created_at) '
         "VALUES ('upsert_check_in',?,?,1,?,0)",
         ['checkin:$id', payload, error],
       );
