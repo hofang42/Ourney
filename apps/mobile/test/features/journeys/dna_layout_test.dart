@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -133,6 +134,60 @@ void main() {
       }
     },
   );
+
+  for (final mode in Brightness.values) {
+    testWidgets(
+      'trip destination markers paint in the field and results in ${mode.name}',
+      (tester) async {
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _host(
+            DnaPlacePicker(controller: controller, onChanged: (_) {}),
+            brightness: mode,
+            scale: 1,
+            locale: const Locale('vi'),
+          ),
+        );
+        final markers = find.byWidgetPredicate(
+          (w) => w is OurneyIcon && w.name == 'map-pin',
+        );
+        final paintedSizes = <double>{};
+        for (final element in markers.evaluate()) {
+          final box = element.renderObject! as RenderBox;
+          final size = box.size;
+          if (!paintedSizes.add(size.width)) continue;
+          final painting = find.descendant(
+            of: find.byElementPredicate((e) => e == element),
+            matching: find.byWidgetPredicate(
+              (w) => w is CustomPaint && w.painter is OurneyIconPainter,
+            ),
+          );
+          final painter = tester.widget<CustomPaint>(painting).painter!;
+          await tester.runAsync(() async {
+            final recorder = ui.PictureRecorder();
+            painter.paint(Canvas(recorder), size);
+            final picture = recorder.endRecording();
+            final frame = await picture.toImage(
+              size.width.ceil(),
+              size.height.ceil(),
+            );
+            final bytes = (await frame.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            ))!;
+            final pixels = [
+              for (var i = 3; i < bytes.lengthInBytes; i += 4)
+                bytes.getUint8(i),
+            ].where((a) => a > 0);
+            expect(pixels.length, greaterThan(20));
+            frame.dispose();
+            picture.dispose();
+          });
+        }
+        expect(paintedSizes, containsAll([18.0, 20.0]));
+      },
+    );
+  }
 
   test('weight setup has no ghost guide question', () {
     expect(dnaQuestionsFor(TemplateId.weightLoss).map((q) => q.key), [
