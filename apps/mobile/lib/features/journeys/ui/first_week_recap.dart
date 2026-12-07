@@ -155,15 +155,13 @@ class _PreviewState extends ConsumerState<_Preview> {
     final app = AppLocalizations.of(context);
     final recap = ref.watch(firstWeekRecapProvider(widget.journeyId));
     final allowed = recap != null && recap.memberId == widget.memberId;
-    final frames = [
+    final sources = [
       if (allowed)
         for (final photo in recap.photos)
-          ref.watch(
-            shareCardOriginalProvider((
-              storagePath: photo.photoPath,
-              localFile: photo.localPhotoFile,
-            )),
-          ),
+          (storagePath: photo.photoPath, localFile: photo.localPhotoFile),
+    ];
+    final frames = [
+      for (final source in sources) ref.watch(recapFrameProvider(source)),
     ];
     final ready =
         allowed &&
@@ -179,21 +177,32 @@ class _PreviewState extends ConsumerState<_Preview> {
           style: UiText.h2(color: context.ui.ink),
         ),
         const SizedBox(height: UiSpace.md),
-        if (ready)
+        if (allowed)
           FittedBox(
             child: RepaintBoundary(
               key: _card,
               child: _PhotoCard(
                 photos: recap.photos,
-                frames: [for (final frame in frames) frame.requireValue],
+                frames: frames,
                 blur: recap.blur,
               ),
             ),
           )
-        else if (!allowed || frames.any((f) => f.hasError))
-          Text(l.journeys_photoUnavailable)
         else
-          UiSpinner(semanticsLabel: app.common_loading),
+          Text(l.journeys_photoUnavailable),
+        if (allowed &&
+            frames.any((frame) => frame.hasError && !frame.isLoading))
+          UiTextAction(
+            label: app.common_retry,
+            onPressed: () {
+              for (var i = 0; i < frames.length; i++) {
+                if (frames[i].hasError && !frames[i].isLoading) {
+                  ref.invalidate(shareCardPhotoFileProvider(sources[i]));
+                  ref.invalidate(recapFrameProvider(sources[i]));
+                }
+              }
+            },
+          ),
         if (ready) ...[
           const SizedBox(height: UiSpace.md),
           UiButton.secondary(
@@ -220,34 +229,52 @@ class _PhotoCard extends StatelessWidget {
     required this.blur,
   });
   final List<CheckIn> photos;
-  final List<ui.Image> frames;
+  final List<AsyncValue<ui.Image>> frames;
   final bool blur;
+
+  Widget _photo(CheckIn photo, ui.Image frame) {
+    final image = RawImage(
+      key: ValueKey('recap-photo-${photo.id}'),
+      image: frame,
+      fit: BoxFit.cover,
+    );
+    if (!blur) return image;
+    return ImageFiltered(
+      imageFilter: ui.ImageFilter.blur(
+        sigmaX: shareCardBlurSigma,
+        sigmaY: shareCardBlurSigma,
+        tileMode: ui.TileMode.clamp,
+      ),
+      child: image,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.ui;
     final dates = MaterialLocalizations.of(context);
     Widget tile(int index) {
-      final image = RawImage(
-        key: ValueKey('recap-photo-${photos[index].id}'),
-        image: frames[index],
-        fit: BoxFit.cover,
-      );
+      final frame = frames[index];
+      final image = frame.asData?.value;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             child: ClipRect(
-              child: blur
-                  ? ImageFiltered(
-                      imageFilter: ui.ImageFilter.blur(
-                        sigmaX: shareCardBlurSigma,
-                        sigmaY: shareCardBlurSigma,
-                        tileMode: ui.TileMode.clamp,
-                      ),
-                      child: image,
+              child: image == null || frame.isLoading
+                  ? Center(
+                      child: frame.hasError && !frame.isLoading
+                          ? Text(
+                              JourneysL10n.of(context)
+                                  .journeys_photoUnavailable,
+                              textAlign: TextAlign.center,
+                            )
+                          : UiSpinner(
+                              semanticsLabel: AppLocalizations.of(context)
+                                  .common_loading,
+                            ),
                     )
-                  : image,
+                  : _photo(photos[index], image),
             ),
           ),
           Text(

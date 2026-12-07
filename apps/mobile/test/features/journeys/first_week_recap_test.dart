@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/providers.dart';
 import 'package:ourney/features/journeys/data/first_week_recap.dart';
 import 'package:ourney/features/journeys/data/journeys_providers.dart';
+import 'package:ourney/features/journeys/ui/first_week_recap.dart';
+import 'package:ourney/features/share_card/data/share_card_providers.dart';
 import 'package:ourney/features/sharing/data/sharing_providers.dart';
 import 'package:ourney_core/ourney_core.dart';
 
@@ -12,6 +16,72 @@ import '../../app/test_helpers.dart';
 import 'journeys_fakes.dart';
 
 void main() {
+  testWidgets('only the failed private recap photo retries', (t) async {
+    final journey = testJourney();
+    final photos = [
+      for (var day = 0; day < 3; day++)
+        testCheckIn(journey.id, journey.startDate.addDays(day)),
+    ];
+    final last = photos.last.photoPath;
+    final initial = Completer<ui.Image>();
+    final retry = Completer<ui.Image>();
+    final calls = <String>[];
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawColor(Colors.red, ui.BlendMode.src);
+    final picture = recorder.endRecording();
+    final frame = picture.toImageSync(8, 8);
+    addTearDown(() {
+      frame.dispose();
+      picture.dispose();
+    });
+    await pumpJourneys(
+      t,
+      journeys: FakeJourneyRepository(journeys: [journey]),
+      extraOverrides: [
+        firstWeekRecapProvider(journey.id).overrideWith(
+          (_) => (photos: photos, memberId: journey.ownerId, blur: true),
+        ),
+        recapFrameProvider.overrideWith((ref, source) async {
+          calls.add(source.storagePath);
+          if (source.storagePath != last) return frame;
+          return calls.where((p) => p == last).length == 1
+              ? initial.future
+              : retry.future;
+        }),
+      ],
+    );
+    final context = t.element(find.byKey(const ValueKey('journeys-list')));
+    unawaited(showFirstWeekRecap(context, journey, journey.ownerId));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(const Duration(seconds: 5));
+    final sheet = find.byKey(const ValueKey('first-week-preview'));
+    final images = find.descendant(of: sheet, matching: find.byType(RawImage));
+    final blur = find.descendant(
+      of: sheet,
+      matching: find.byType(ImageFiltered),
+    );
+    final save = find.byKey(const ValueKey('first-week-save'));
+    expect(images, findsNWidgets(2));
+    expect(blur, findsNWidgets(2));
+    expect(save, findsNothing);
+    initial.completeError(StateError('download interrupted'));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Ảnh chưa tải được'), findsOneWidget);
+    expect(images, findsNWidgets(2));
+    await t.tap(find.text('Thử lại'));
+    await t.pump();
+    expect(save, findsNothing);
+    retry.complete(frame);
+    await t.pump();
+    await t.pump();
+    expect(images, findsNWidgets(3));
+    expect(blur, findsNWidgets(3));
+    expect(save, findsOneWidget);
+    expect(calls, [...photos.map((p) => p.photoPath), last]);
+  });
+
   test(
     'connected recap requires current owner access and known photo privacy',
     () async {
