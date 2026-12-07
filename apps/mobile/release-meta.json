@@ -4,22 +4,22 @@
     "ios": "1.0.0"
   },
   "recommended": {
-    "android": "1.2.8",
-    "ios": "1.2.8"
+    "android": "1.3.0",
+    "ios": "1.3.0"
   },
   "force_on_major": true,
   "notes": {
     "vi": [
-      "Tạo hành trình: chọn loại từ lưới 6 ô, mỗi ô cho xem trước trang hành trình bạn sẽ có",
-      "Danh sách hành trình hiện dải ảnh mấy ngày gần nhất ngay trên mỗi dòng",
-      "Kể lại hành trình đã qua: ngày lấy đúng theo ngày chụp, chọn được ảnh bìa, ảnh đã lưu hiện đầy đủ",
-      "Trang Tập luyện đưa số buổi tập lên đầu, có ghi phút thì hiện thêm thời gian tập"
+      "Chọn nhịp Khi có tiến triển cho những hành trình chỉ chụp theo mốc, như xây nhà hoặc chăm cây.",
+      "Đặt tên mốc, gom ảnh theo phòng và tìm lại ảnh trong nhật ký dài bằng chú thích.",
+      "Chọn ảnh bìa riêng cho hành trình và chỉnh phần ảnh hiển thị trên kệ.",
+      "Mở lại nháp check-in sau khi đóng ứng dụng và rút từng ảnh nhóm đang chờ gửi."
     ],
     "en": [
-      "Create a journey from a 6-tile grid, each tile previews the page you will get",
-      "The journeys list shows a strip of your recent photos on each row",
-      "Retell a past journey: dates follow when the photos were taken, you can pick a cover, and saved photos all show up",
-      "Workout journeys lead with sessions, and show time trained when you log minutes"
+      "Choose When there’s progress for journeys you photograph occasionally, such as building a home or caring for a plant.",
+      "Name milestones, group photos by room and search captions in long journals.",
+      "Choose a journey cover and adjust how the photo is cropped on your shelf.",
+      "Reopen a check-in draft after closing the app and withdraw individual group photos waiting to upload."
     ]
   }
 }
