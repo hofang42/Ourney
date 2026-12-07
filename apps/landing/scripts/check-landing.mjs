@@ -183,6 +183,53 @@ test(`${engine} submits JSON and shows failures and enrollment independently of 
   }));
 });
 
+test(`${engine} preserves a newer waitlist address while an earlier submission completes`, async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const context = await landingContext(browser, { viewport: { width: 320, height: 740 } });
+  const page = await context.newPage();
+  await page.goto(landingUrl);
+  const endpoint = await page.locator('meta[name="ourney-waitlist-endpoint"]').getAttribute('content');
+  const email = page.locator('#email');
+  const submit = page.locator('#beta-form button[type="submit"]');
+  const original = 'a'.repeat(60) + '@example.test';
+  const correction = 'corrected@example.test';
+  const sent = [];
+  for (const status of [400, 200]) {
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route(endpoint, async route => {
+      sent.push(route.request().postDataJSON().email);
+      await gate;
+      await route.fulfill({ status, json: status === 200 ? { ok: true } : { error: 'invalid_email' } });
+    }, { times: 1 });
+    await email.fill(original);
+    const requested = page.waitForRequest(request => request.url() === endpoint && request.method() === 'POST');
+    await submit.click();
+    await requested;
+    try {
+      await email.fill(correction);
+    } finally {
+      release();
+    }
+    const result = status === 200 ? 'You’re on the iOS beta waitlist!' : 'That email doesn’t look right, please check and try again.';
+    await page.locator('#form-msg').getByText(result, { exact: false }).waitFor();
+    assert.equal(await email.inputValue(), correction);
+    assert.notEqual(await email.getAttribute('aria-invalid'), 'true');
+    assert.ok((await page.locator('#form-msg').innerText()).includes(original));
+    assert.ok(await page.locator('#form-msg').evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.equal(await page.locator('#beta-follow').isVisible(), false);
+  }
+  await page.route(endpoint, route => {
+    sent.push(route.request().postDataJSON().email);
+    return route.fulfill({ json: { ok: true } });
+  }, { times: 1 });
+  await submit.click();
+  await page.locator('#form-msg').getByText('You’re on the iOS beta waitlist!', { exact: true }).waitFor();
+  assert.equal(await email.inputValue(), '');
+  assert.deepEqual(sent, [original, original, correction]);
+});
+
 test(`${engine} keeps the waitlist email field single-line in both responsive themes`, async (t) => {
   const browser = await launch();
   t.after(() => browser.close());

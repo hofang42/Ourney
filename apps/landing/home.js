@@ -604,13 +604,14 @@
   const platPills = [...document.querySelectorAll('.plat-pill')];
   let formMsgKey = '';
   let announceRaf = 0;
-  const announce = (key) => {
+  const announce = (key, address = '') => {
     formMsgKey = key;
     if (!msg) return;
     cancelAnimationFrame(announceRaf);
     msg.textContent = '';
     announceRaf = requestAnimationFrame(() => {
-      msg.textContent = (formMsgKey && COPY[curLang][formMsgKey]) || '';
+      const text = (formMsgKey && COPY[curLang][formMsgKey]) || '';
+      msg.textContent = address ? `${address} — ${text}` : text;
     });
   };
 
@@ -663,7 +664,8 @@
         return;
       }
       if (platGroup) platGroup.removeAttribute('aria-invalid');
-      const ok = Boolean(email.value.trim()) && email.checkValidity();
+      const submittedEmail = email.value.trim();
+      const ok = Boolean(submittedEmail) && email.checkValidity();
       email.setAttribute('aria-invalid', ok ? 'false' : 'true');
       if (!ok) {
         announce('form_err');
@@ -684,7 +686,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            email: email.value.trim(),
+            email: submittedEmail,
             lang: curLang,
             platforms,
             source: 'landing',
@@ -700,7 +702,9 @@
       sending = false;
       if (submitBtn) submitBtn.disabled = false;
       form.removeAttribute('aria-busy');
-      announce(key);
+      const edited = email.value.trim() !== submittedEmail;
+      announce(key, edited ? submittedEmail : '');
+      if (edited) return;
       if (key.startsWith('form_ok')) {
         form.reset();
         if (betaFollow) betaFollow.hidden = false;
