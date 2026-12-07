@@ -335,7 +335,7 @@ void main() {
       final start = DateTime(2027, 3, 10);
       expect(
         dnaClampTripEnd(start, DateTime(2027, 3, 12)),
-        DateTime(2027, 3, 16),
+        DateTime(2027, 3, 12),
       );
       expect(
         dnaClampTripEnd(start, DateTime(2027, 3, 20)),
@@ -950,16 +950,52 @@ void _dnaGroup() {
       expect(draft.dna?['place'], 'Da Lat');
     });
 
-    testWidgets('travel: a short trip shows and saves the shortest journey '
-        '(B-B11)', (tester) async {
+    testWidgets('travel: a short trip keeps the selected return date', (
+      tester,
+    ) async {
       final h = await _open(tester);
       await toDates(tester);
       await _tap(tester, 'dna-day-20');
       await _tap(tester, 'dna-day-22');
-      expect(_key('dna-dates-min-note'), findsOneWidget);
-      expect(find.text('Oct 20 – Oct 26'), findsOneWidget);
+      expect(find.text('Oct 20 – Oct 22'), findsOneWidget);
       await finish(tester);
-      expect(h.journeys.created.single.durationDays, durationMin);
+      expect(h.journeys.created.single.durationDays, 3);
+    });
+
+    testWidgets('travel: tapping the departure day again saves a day trip', (
+      tester,
+    ) async {
+      final h = await _open(tester);
+      await toDates(tester);
+      await _tap(tester, 'dna-day-20');
+      await _tap(tester, 'dna-day-20');
+      await finish(tester);
+      final draft = h.journeys.created.single;
+      expect(draft.durationDays, 1);
+      expect(draft.dna?['dates'], {'start': '2026-10-20', 'end': '2026-10-20'});
+    });
+
+    testWidgets('travel: dates saved after editing the rhythm match the ticket', (
+      tester,
+    ) async {
+      final h = await _open(tester);
+      await toDates(tester);
+      await _tap(tester, 'dna-day-20');
+      await _tap(tester, 'dna-day-22');
+      await _tap(tester, 'create-next');
+      await _skipDna(tester);
+      for (var i = 0; i < 3 && _key('journey-duration').evaluate().isEmpty; i++) {
+        await _tap(tester, 'create-next');
+      }
+      await _tap(tester, 'create-day-2026-10-31');
+      await tester.enterText(_key('journey-duration'), '2');
+      await tester.pumpAndSettle();
+      await _tap(tester, 'create-next');
+      await _tap(tester, 'journey-create');
+      final draft = h.journeys.created.single;
+      expect(draft.durationDays, 2);
+      expect(draft.startDate, const LocalDate(2026, 10, 31));
+      expect(draft.dna?['dates'], {'start': '2026-10-31', 'end': '2026-11-01'});
     });
 
     testWidgets('travel: a 14-day trip is 14 days (B-B11)', (tester) async {

@@ -397,17 +397,14 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
 
   /// DNA answers the server stores (`journeys.dna`); starting weight stays
   /// on the device.
-  Map<String, Object?>? _storableDna() {
-    String iso(DateTime d) =>
-        '${d.year.toString().padLeft(4, '0')}-'
-        '${d.month.toString().padLeft(2, '0')}-'
-        '${d.day.toString().padLeft(2, '0')}';
+  Map<String, Object?>? _storableDna(LocalDate start, int? durationDays) {
     final raw = <String, Object?>{
       for (final e in _dna.entries)
         if (e.value is DnaDates)
           e.key: {
-            'start': iso((e.value as DnaDates).start),
-            if ((e.value as DnaDates).end case final end?) 'end': iso(end),
+            'start': start.toString(),
+            if (durationDays != null)
+              'end': start.addDays(durationDays - 1).toString(),
           }
         else
           e.key: e.value,
@@ -466,7 +463,7 @@ class _CreateFlowScreenState extends ConsumerState<CreateFlowScreen> {
           coupleSelfName: _selfName,
           couplePartnerName: _partnerName,
           reminderTime: _reminderHHmm(),
-          dna: _storableDna(),
+          dna: _storableDna(start, form.durationDays),
           // What the review ticket showed (bugs B-B10, B-B12): the colour
           // variant, and the couple skin whatever template or emoji.
           color: _variant,

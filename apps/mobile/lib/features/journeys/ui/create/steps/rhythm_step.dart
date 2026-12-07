@@ -44,7 +44,7 @@ class CreateRhythmStep extends StatelessWidget {
     final l10n = JourneysL10n.of(context);
     final errors = form.validate();
     final durationError = showErrors && errors.duration != null
-        ? l10n.journeys_errorDuration(durationMin, durationMax)
+        ? l10n.journeys_errorDuration(form.minimumDuration, durationMax)
         : null;
     final s = start;
     final effectiveStart = s != null && !s.isBefore(today) ? s : today;

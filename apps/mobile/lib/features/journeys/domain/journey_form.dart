@@ -77,6 +77,7 @@ class JourneyForm {
   String timezone;
 
   bool get allowOpenEnded => template.allowOpenEnded;
+  int get minimumDuration => minimumJourneyDays(template.id);
 
   /// Visibility sent to `create_journey`: groups are always `group`.
   JourneyVisibility get visibility => kind == JourneyKind.group
@@ -87,7 +88,7 @@ class JourneyForm {
     final metricMissing = trackMetric && metricName.trim().isEmpty;
     return JourneyFormErrors(
       title: validateJourneyTitle(title),
-      duration: validateDurationDays(durationDays),
+      duration: validateDurationDays(durationDays, template: template.id),
       metricName: metricMissing ? true : null,
       visibility: validateJourneyVisibility(kind, visibility),
     );

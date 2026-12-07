@@ -32,6 +32,7 @@ const int journeyTitleMax = 60;
 const int captionMax = 140;
 const int inviteCodeLength = 8;
 const int durationMin = 7;
+const int travelDurationMin = 1;
 const int durationMax = 365;
 const double metricValueMax = 100000;
 
@@ -92,10 +93,15 @@ MetricValueError? validateMetricValue(double? value) {
   return null;
 }
 
+int minimumJourneyDays(TemplateId? template) =>
+    template == TemplateId.travel ? travelDurationMin : durationMin;
+
 /// `null` means open-ended and is valid.
-DurationError? validateDurationDays(int? days) {
+DurationError? validateDurationDays(int? days, {TemplateId? template}) {
   if (days == null) return null;
-  if (days < durationMin || days > durationMax) return DurationError.outOfRange;
+  if (days < minimumJourneyDays(template) || days > durationMax) {
+    return DurationError.outOfRange;
+  }
   return null;
 }
 
