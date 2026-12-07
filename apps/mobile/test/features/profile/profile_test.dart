@@ -341,10 +341,7 @@ void main() {
         // Reconnect and tap retry.
         profiles.upsertError = null;
         await tapVisible(tester, 'profile-retry');
-        expect(profiles.calls, [
-          'upsertMe:bob:Bob',
-          'upsertMe:bob:Bob',
-        ]);
+        expect(profiles.calls, ['upsertMe:bob:Bob', 'upsertMe:bob:Bob']);
         expect(location(c), AppRoutes.journeys);
       },
     );
@@ -473,9 +470,35 @@ void main() {
     testWidgets('dock root shows a title bar, not a back button (U9)', (
       tester,
     ) async {
-      await signedIn(tester);
+      final c = await signedIn(tester, path: AppRoutes.capture);
+      await tester.tap(byKey('dock-profile'));
+      await tester.pumpAndSettle();
+      expect(byKey('profile-top-bar'), findsOneWidget);
+      await tapVisible(tester, 'profile-settings');
+      expect(location(c), profileSettingsPath);
+      expect(find.byType(UiBackHeader), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(UiBackHeader),
+          matching: find.byType(UiBarIconButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(location(c), AppRoutes.profile);
       expect(byKey('profile-top-bar'), findsOneWidget);
       expect(find.byType(UiBackHeader), findsNothing);
+    });
+
+    testWidgets('profile tab keeps its header beneath a settings deep link', (
+      tester,
+    ) async {
+      final c = await signedIn(tester, path: profileSettingsPath);
+      expect(c.read(routerProvider).canPop(), isTrue);
+      expect(byKey('settings-screen'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('profile-top-bar'), skipOffstage: false),
+        findsOneWidget,
+      );
     });
 
     testWidgets('U18: Profile does not repeat Settings rows (sign out, '
@@ -507,6 +530,17 @@ void main() {
       await goTo(tester, c, profileEditPath);
       expect(byKey('profile-guest'), findsOneWidget);
       expect(byKey('profile-edit-screen'), findsNothing);
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(UiBackHeader),
+              matching: find.byType(UiBarIconButton),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(location(c), AppRoutes.profile);
+      expect(byKey('profile-top-bar'), findsOneWidget);
     });
 
     testWidgets('no overflow at 2x text', (tester) async {
@@ -549,7 +583,10 @@ void main() {
             AuthMethodPrefs.lastMethodKey,
             RememberedAuthMethod.password.wireName,
           );
-      final coverKey = shelfCoverPrefKey((memberId: 'u1', journeyId: 'journal'));
+      final coverKey = shelfCoverPrefKey((
+        memberId: 'u1',
+        journeyId: 'journal',
+      ));
       final prefs = c.read(sharedPreferencesProvider);
       await prefs.setStringList(coverKey, ['photo', '-0.5', '0.0']);
       await toCodeStep(tester);
@@ -718,16 +755,14 @@ void main() {
     testWidgets(
       'F-29: honours CS-05 password-reauth fallback when OTP is unavailable',
       (tester) async {
-        final auth = RecordingAuthRepository(
-          userId: 'u1',
-          hasPasswordValue: true,
-        )
-          ..deleteCodeChallenge = const DeleteCodeChallenge(
-            sent: false,
-            channel: 'password',
-            hasPassword: true,
-          )
-          ..deleteError = const OurneyException(OurneyErrorCode.invalid);
+        final auth =
+            RecordingAuthRepository(userId: 'u1', hasPasswordValue: true)
+              ..deleteCodeChallenge = const DeleteCodeChallenge(
+                sent: false,
+                channel: 'password',
+                hasPassword: true,
+              )
+              ..deleteError = const OurneyException(OurneyErrorCode.invalid);
         final c = await signedIn(tester, auth: auth);
 
         await tapVisible(tester, 'profile-settings');
