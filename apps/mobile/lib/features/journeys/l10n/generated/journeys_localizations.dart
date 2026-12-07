@@ -194,6 +194,12 @@ abstract class JourneysL10n {
   /// **'Thêm vào mốc ảnh'**
   String get journeys_milestoneAddTo;
 
+  /// No description provided for @journeys_milestoneHasPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có ảnh này'**
+  String get journeys_milestoneHasPhoto;
+
   /// No description provided for @journeys_milestoneAdded.
   ///
   /// In vi, this message translates to:

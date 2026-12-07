@@ -16,6 +16,7 @@
   "journeys_pinPosition": "{x}% from the left, {y}% from the top",
   "@journeys_pinPosition": {"placeholders": {"x": {"type": "int"}, "y": {"type": "int"}}},
   "journeys_milestoneAddTo": "Add to milestone",
+  "journeys_milestoneHasPhoto": "Already has this photo",
   "journeys_milestoneAdded": "Photo added to milestone.",
   "journeys_namedMilestones": "Photo milestones",
   "journeys_milestoneCreate": "Create milestone",

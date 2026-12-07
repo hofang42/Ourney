@@ -63,6 +63,9 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_milestoneAddTo => 'Add to milestone';
 
   @override
+  String get journeys_milestoneHasPhoto => 'Already has this photo';
+
+  @override
   String get journeys_milestoneAdded => 'Photo added to milestone.';
 
   @override
