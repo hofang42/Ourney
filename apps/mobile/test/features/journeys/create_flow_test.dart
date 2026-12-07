@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
@@ -907,6 +908,33 @@ void _dnaGroup() {
       }
       await _tap(tester, 'journey-create');
     }
+
+    testWidgets('travel: accessible dates and a visible next month control', (
+      tester,
+    ) async {
+      final h = await _open(tester);
+      await toDates(tester);
+      final past = tester.getSemantics(_key('dna-day-15'));
+      expect(past.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+
+      Future<void> selectDay(int day) async {
+        final node = tester.getSemantics(_key('dna-day-$day'));
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        tester.semantics.tap(find.semantics.byPredicate((n) => n.id == node.id));
+        await tester.pumpAndSettle();
+      }
+
+      await selectDay(30);
+      final next = find.bySemanticsLabel('Next month');
+      final glyph = find.descendant(of: next, matching: find.byType(OurneyIcon));
+      expect(ourneyIconNames, contains(tester.widget<OurneyIcon>(glyph).name));
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      await selectDay(6);
+      await finish(tester);
+      expect(h.journeys.created.single.startDate, const LocalDate(2026, 10, 30));
+      expect(h.journeys.created.single.durationDays, 8);
+    });
 
     testWidgets('travel: "return date not set" makes it open-ended (B-B11)', (
       tester,

@@ -444,7 +444,7 @@ class _DnaDateRangeState extends State<DnaDateRange> {
             ),
             _arrow(
               ui,
-              'caret-right',
+              'chevron-right',
               l10n.journeys_dna_next_month,
               () => setState(
                 () => _month = DateTime(first.year, first.month + 1),
@@ -537,6 +537,7 @@ class _DnaDateRangeState extends State<DnaDateRange> {
     final between =
         v?.end != null && day.isAfter(v!.start) && day.isBefore(v.end!);
     final on = isStart || isEnd;
+    final onTap = past ? null : () => _tap(day);
     return SizedBox(
       width: cell,
       height: cell < UiSize.tap ? UiSize.tap : cell,
@@ -545,11 +546,12 @@ class _DnaDateRangeState extends State<DnaDateRange> {
         selected: on,
         enabled: !past,
         label: DateFormat.MMMMd(widget.locale).format(day),
+        onTap: onTap,
         excludeSemantics: true,
         child: GestureDetector(
           key: ValueKey('dna-day-${day.day}'),
           behavior: HitTestBehavior.opaque,
-          onTap: past ? null : () => _tap(day),
+          onTap: onTap,
           child: Container(
             margin: const EdgeInsets.all(2),
             alignment: Alignment.center,
