@@ -126,6 +126,48 @@ void main() {
       },
     );
 
+    testWidgets('Vietnamese name search keeps recipient selection explicit', (
+      tester,
+    ) async {
+      final sharing = FakeSharingRepository();
+      await pumpSharing(
+        tester,
+        location: '/sharing/j1',
+        journeys: _journeys(),
+        friends: [
+          person('f1', 'Bảo Đỗ'),
+          person('f2', 'Ba\u0309o Đo\u0302\u0303'),
+          for (var n = 3; n <= 12; n++) person('f$n'),
+        ],
+        sharing: sharing,
+        locale: const Locale('vi'),
+        size: const Size(360, 740),
+        textScale: 1.5,
+      );
+      final search = _key('share-search');
+      Future<void> filter(String query) async {
+        await tester.ensureVisible(search);
+        await tester.enterText(search, query);
+        await tester.pumpAndSettle();
+      }
+
+      for (final query in [' BAO DO ', 'Bảo Đỗ', 'Ba\u0309o Đo\u0302\u0303']) {
+        await filter(query);
+        expect(_key('share-friend-f1'), findsOneWidget, reason: query);
+        expect(_key('share-friend-f2'), findsOneWidget, reason: query);
+        expect(_key('share-friend-f3'), findsNothing);
+        expect(_submitEnabled(tester), isFalse);
+      }
+      await _tap(tester, _key('share-friend-f2'));
+      await filter('F12');
+      expect(_key('share-friend-f12'), findsOneWidget);
+      expect(_key('share-friend-f2'), findsNothing);
+      await _tap(tester, _key('share-submit'));
+      expect(sharing.calls.where((call) => call.startsWith('share:')), [
+        'share:f2',
+      ]);
+    });
+
     for (final undoFails in [false, true]) {
       testWidgets(
         'UX-22: dismissal before removal completes preserves ${undoFails ? 'Undo error feedback' : 'Undo'}',

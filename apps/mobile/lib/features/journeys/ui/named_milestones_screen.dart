@@ -7,10 +7,10 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../../data/group_daily_checkins_provider.dart' show compareCheckIns;
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/search_text.dart';
 import '../../../ui/ui.dart';
 import '../data/journeys_providers.dart';
 import '../data/named_milestones.dart';
-import '../domain/journey_search_text.dart';
 import '../domain/journey_time.dart';
 import '../journeys_paths.dart';
 import '../l10n/generated/journeys_localizations.dart';
@@ -341,9 +341,9 @@ class _MilestoneContentState extends ConsumerState<_MilestoneContent> {
 
   List<Widget> _groups() {
     final l = JourneysL10n.of(context);
-    final words = journeySearchWords(_search.text);
+    final words = searchWords(_search.text);
     final groups = widget.all
-        .where((g) => words.every(foldJourneySearchText(g.name).contains))
+        .where((g) => words.every(foldSearchText(g.name).contains))
         .toList();
     return [
       SliverList.list(
