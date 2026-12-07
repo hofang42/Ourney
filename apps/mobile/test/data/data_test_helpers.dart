@@ -309,7 +309,12 @@ class FakeRemoteApi implements RemoteApi {
     String table,
     RemoteRow row, {
     required String onConflict,
-  }) => _maybeFail('upsert', table, {'row': row, 'onConflict': onConflict});
+    bool ignoreDuplicates = false,
+  }) => _maybeFail('upsert', table, {
+    'row': row,
+    'onConflict': onConflict,
+    if (ignoreDuplicates) 'ignoreDuplicates': true,
+  });
 
   @override
   Future<void> insert(String table, RemoteRow row) =>

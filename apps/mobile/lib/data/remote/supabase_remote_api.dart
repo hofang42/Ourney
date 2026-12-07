@@ -470,10 +470,11 @@ class SupabaseRemoteApi implements RemoteApi {
     String table,
     RemoteRow row, {
     required String onConflict,
+    bool ignoreDuplicates = false,
   }) => guardRemote(() async {
     await _client
         .from(table)
-        .upsert(row, onConflict: onConflict)
+        .upsert(row, onConflict: onConflict, ignoreDuplicates: ignoreDuplicates)
         .timeout(remoteRequestTimeout);
   });
 

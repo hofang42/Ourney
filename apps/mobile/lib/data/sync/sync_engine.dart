@@ -601,7 +601,11 @@ class SyncEngine {
           );
           await _applyJourneyIfSession(row, epoch, user);
         case OutboxKind.upsertCheckIn:
-          await _pushCheckIn(p['id'] as String, check);
+          await _pushCheckIn(
+            p['id'] as String,
+            check,
+            mediaUploaded: p['publicationStarted'] == true,
+          );
         case OutboxKind.deleteMedia:
           final paths = <String>{
             ...(p['paths'] as List? ?? const []).cast<String>(),
@@ -674,13 +678,22 @@ class SyncEngine {
     }
   }
 
-  Future<void> _pushCheckIn(String id, void Function() check) async {
+  Future<void> _pushCheckIn(
+    String id,
+    void Function() check, {
+    required bool mediaUploaded,
+  }) async {
     final row = await (db.select(
       db.checkIns,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
-    if (row == null || row.uploaded) return; // replaced by a retake, or done
+    if (row == null ||
+        row.userId != remote.currentUserId ||
+        row.moderated ||
+        (row.uploaded && !mediaUploaded)) {
+      return;
+    }
 
-    Future<RemoteRow?> findCommittedLegacyRow() async {
+    Future<RemoteRow?> findCommittedRow() async {
       check();
       final matches = await remote.select(
         'check_ins',
@@ -691,36 +704,53 @@ class SyncEngine {
     }
 
     final legacyPath = row.partnerPhotoPath;
-    // The old writer could have committed this row before a companion
-    // write failed. Its media fields are immutable once it is on the server.
-    var committed = legacyPath == null ? null : await findCommittedLegacyRow();
+    // Both legacy attachments and checkpointed uploads can already have
+    // a published row when a subsequent companion write fails.
+    var committed = legacyPath != null || mediaUploaded
+        ? await findCommittedRow()
+        : null;
+    check();
+    // A pull may already have acknowledged the row. Never recreate a row
+    // that has since been removed or write back to a moderated photo.
+    if ((committed == null && row.uploaded) ||
+        committed?['deleted_at'] != null ||
+        committed?['moderated_at'] != null) {
+      return;
+    }
     if (committed == null) {
-      final photo = store.files.fileFor(row.photoPath);
-      final thumb = store.files.fileFor(row.thumbPath);
-      if (!photo.existsSync() || !thumb.existsSync()) {
-        throw OurneyException(OurneyErrorCode.invalid, 'missing media for $id');
-      }
-      // Media first so nobody sees a row without its photo.
-      check();
-      await remote.uploadFile(row.photoPath, photo);
-      check();
-      await remote.uploadFile(row.thumbPath, thumb);
-      check();
-      // Persist the publication boundary before sending the visible row.
-      // A lost response (or a later metrics failure) can leave uploaded=false
-      // on a photo the group can already see.
-      await (db.update(db.uploadQueue)..where(
-            (q) =>
-                q.entityKey.equals(checkInKey(id)) &
-                q.kind.equals(OutboxKind.upsertCheckIn.wire),
-          ))
-          .write(
-            UploadQueueCompanion(
-              payload: Value(
-                jsonEncode({'id': id, 'publicationStarted': true}),
-              ),
-            ),
+      // Both objects are durable before publicationStarted is recorded. A
+      // restart here only needs to finish the row and its companion writes.
+      if (!mediaUploaded) {
+        final photo = store.files.fileFor(row.photoPath);
+        final thumb = store.files.fileFor(row.thumbPath);
+        if (!photo.existsSync() || !thumb.existsSync()) {
+          throw OurneyException(
+            OurneyErrorCode.invalid,
+            'missing media for $id',
           );
+        }
+        // Media first so nobody sees a row without its photo.
+        check();
+        await remote.uploadFile(row.photoPath, photo);
+        check();
+        await remote.uploadFile(row.thumbPath, thumb);
+        check();
+        // Persist the publication boundary before sending the visible row.
+        // A lost response (or a later metrics failure) can leave uploaded=false
+        // on a photo the group can already see.
+        await (db.update(db.uploadQueue)..where(
+              (q) =>
+                  q.entityKey.equals(checkInKey(id)) &
+                  q.kind.equals(OutboxKind.upsertCheckIn.wire),
+            ))
+            .write(
+              UploadQueueCompanion(
+                payload: Value(
+                  jsonEncode({'id': id, 'publicationStarted': true}),
+                ),
+              ),
+            );
+      }
       check();
       final body = checkInToRemote(row);
       if (legacyPath == null) {
@@ -732,14 +762,15 @@ class SyncEngine {
           // A concurrent legacy write can win between the lookup and
           // insert. Reconcile only when that row actually exists.
           if (e.error != OurneyErrorCode.invalid) rethrow;
-          committed = await findCommittedLegacyRow();
+          committed = await findCommittedRow();
           if (committed == null) rethrow;
         }
       }
     }
-    if (committed != null && committed['caption'] != row.caption) {
-      // A pending caption edit can outlive a partially committed legacy upload.
-      // Replay only the caption to preserve the attachment's immutable path.
+    if (!row.uploaded &&
+        committed != null &&
+        committed['caption'] != row.caption) {
+      // A local caption edit can outlive a partially published check-in.
       check();
       try {
         final updated = await remote.update(
@@ -765,12 +796,15 @@ class SyncEngine {
       }
     }
 
+    // A pulled row can outlive an old failed queue item. Only fill missing
+    // companion rows in that case, preserving subsequent edits on the server.
     // Metrics live in their own table (RLS honours hide_metric, 0005).
     check();
     await remote.upsert(
       'check_in_metrics',
       checkInMetricToRemote(row),
       onConflict: 'checkin_id',
+      ignoreDuplicates: row.uploaded,
     );
     // Extras too (RLS honours hide_extras, 0011).
     check();
@@ -778,6 +812,7 @@ class SyncEngine {
       'check_in_extras',
       checkInExtrasToRemote(row),
       onConflict: 'checkin_id',
+      ignoreDuplicates: row.uploaded,
     );
     final committedAttachment = committed?['partner_photo_path'] as String?;
     final discardedAttachment =

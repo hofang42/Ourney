@@ -334,6 +334,66 @@ void main() {
     },
   );
 
+  for (final (committed, pulled) in [
+    (false, false),
+    (true, false),
+    (true, true),
+  ]) {
+    test(
+      'checkpointed upload resumes with server row present: $committed, pulled: $pulled',
+      () async {
+        final journey = await layer.journeys.create(soloDraft());
+        remote.failure = offline;
+        final photo = await checkIn(journey.id, 'interrupted', metric: 70.5);
+        await settle();
+        final queue = db.uploadQueue;
+        await (db.update(
+          queue,
+        )..where((q) => q.entityKey.equals('checkin:${photo.id}'))).write(
+          UploadQueueCompanion(
+            payload: Value(
+              jsonEncode({'id': photo.id, 'publicationStarted': true}),
+            ),
+          ),
+        );
+        if (pulled) {
+          await (db.update(db.checkIns)..where((r) => r.id.equals(photo.id)))
+              .write(const CheckInsCompanion(uploaded: Value(true)));
+        }
+        if (committed) {
+          remote.tables['check_ins'] = [
+            {
+              'id': photo.id,
+              'user_id': me,
+              'journey_id': journey.id,
+              'caption': photo.caption,
+              'updated_at': clock.value.toIso8601String(),
+            },
+          ];
+        }
+        // The server already has the two media objects. Finishing the upload
+        // must work even after the device's media cache has been evicted.
+        await layer.ctx.files.delete([photo.photoPath, photo.thumbPath]);
+        remote.failure = null;
+        remote.calls.clear();
+        await settle();
+        expect(remote.callsOf('upload'), isEmpty);
+        expect(upsertsOf('check_ins'), hasLength(committed ? 0 : 1));
+        for (final table in ['check_in_metrics', 'check_in_extras']) {
+          final args = upsertsOf(table).single.args as Map;
+          expect(args['ignoreDuplicates'] == true, pulled);
+        }
+        expect(await db.select(db.uploadQueue).get(), isEmpty);
+        expect(
+          (await layer.checkIns.watchForJourney(journey.id).first)
+              .single
+              .uploaded,
+          isTrue,
+        );
+      },
+    );
+  }
+
   group('legacy queued attachments', () {
     late CheckIn pending;
     late String attachment;

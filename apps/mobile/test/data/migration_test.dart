@@ -10,6 +10,33 @@ import 'package:ourney_core/ourney_core.dart';
 import 'data_test_helpers.dart';
 
 void main() {
+  test('v13 retries only checkpointed media replay refusals', () async {
+    final file = File('${tempDir().path}/queue.sqlite');
+    final old = AppDatabase(NativeDatabase(file));
+    const refusal =
+        'OurneyException(forbidden: 403: new row violates row-level security policy)';
+    for (final (id, payload, error) in [
+      ('a', '{"id":"a","publicationStarted":true}', refusal),
+      ('b', '{"id":"b","publicationStarted":false}', refusal),
+      ('c', '{"id":"c","publicationStarted":true}', 'content_policy'),
+      ('d', 'invalid', refusal),
+      ('e', '{"id":"different","publicationStarted":true}', refusal),
+    ]) {
+      await old.customStatement(
+        "INSERT INTO upload_queue(kind,entity_key,payload,dead,last_error,created_at) "
+        "VALUES ('upsert_check_in',?,?,1,?,0)",
+        ['checkin:$id', payload, error],
+      );
+    }
+    await old.customStatement('PRAGMA user_version = 13');
+    await old.close();
+    final upgraded = AppDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    final rows = await upgraded.select(upgraded.uploadQueue).get();
+    expect(rows.where((r) => !r.dead).map((r) => r.entityKey), ['checkin:a']);
+    expect(rows.where((r) => r.dead), hasLength(4));
+  });
+
   test(
     'v11 adds private photo pins without changing existing photos',
     () async {
