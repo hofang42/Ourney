@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ourney_core/ourney_core.dart';
@@ -70,6 +71,58 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
   final _scroll = ScrollController();
   ({String query, double offset})? _pendingPosition;
 
+  final _anchorKey = GlobalKey();
+  String? _anchorId;
+  double? _returnInset;
+
+  double _rowOffset(RenderObject row) =>
+      RenderAbstractViewport.of(row).getOffsetToReveal(row, 0).offset;
+
+  Future<void> _openPhoto(BuildContext rowContext, CheckIn photo) async {
+    final query = _query.text;
+    final captions = _captions(widget.journeyId);
+    final before = ref.read(captions);
+    final row = rowContext.findRenderObject()!;
+    final inset = _rowOffset(row) - _scroll.offset;
+    FocusScope.of(context).unfocus();
+    await context.push<void>(
+      JourneysPaths.day(widget.journeyId, photo.localDate, photoId: photo.id),
+    );
+    if (!mounted ||
+        _query.text != query ||
+        identical(ref.read(captions), before)) {
+      return;
+    }
+    setState(() {
+      _anchorId = photo.id;
+      _returnInset = inset;
+    });
+  }
+
+  void _restoreRow(String query, double inset, {int attempts = 4}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _anchorKey.currentContext?.findRenderObject();
+      if (row == null || !_scroll.hasClients || _query.text != query) return;
+      final position = _scroll.position;
+      final target = (_rowOffset(row) - inset).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      // A jump can lay out previously unmeasured captions. Recheck their
+      // actual extents after layout, stopping once the row settles.
+      if ((position.pixels - target).abs() < 0.5) return;
+      _scroll.jumpTo(target);
+      if (attempts > 1) _restoreRow(query, inset, attempts: attempts - 1);
+    });
+  }
+
+  void _queryChanged() {
+    setState(() {
+      _anchorId = null;
+      _returnInset = null;
+    });
+  }
+
   @override
   void dispose() {
     _query.dispose();
@@ -123,6 +176,16 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
         });
       }
     }
+    final anchor = _anchorId == null
+        ? -1
+        : results.indexWhere((entry) => entry.photo.id == _anchorId);
+    if (_returnInset case final inset?
+        when !history.isLoading && !history.hasError) {
+      _returnInset = null;
+      if (anchor >= 0) {
+        _restoreRow(query, inset);
+      }
+    }
     final dateFormat = MaterialLocalizations.of(context);
     final hasError = history.hasError;
     final String? status;
@@ -139,6 +202,38 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
           ? l10n.journeys_captionNoMatch
           : l10n.journeys_timelinePhotoCount(results.length);
     }
+    Widget resultRow(_Caption entry) {
+      final photo = entry.photo;
+      const side = 56.0;
+      return Builder(
+        builder: (rowContext) => UiRow(
+          key: ValueKey('caption-result-${photo.id}'),
+          title: dateFormat.formatFullDate(displayDate(photo.localDate)),
+          leading: ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(UiRadius.otp),
+              child: SizedBox.square(
+                dimension: side,
+                child: JourneyPhoto(
+                  checkIn: photo,
+                  cacheWidth: (side * MediaQuery.devicePixelRatioOf(context))
+                      .ceil(),
+                ),
+              ),
+            ),
+          ),
+          subtitle: Text(
+            photo.caption!,
+            semanticsLabel: entry.dayCount > 1
+                ? '${l10n.journeys_compareOrdinal(entry.dayIndex, entry.dayCount)} · ${photo.caption!}'
+                : null,
+            style: UiText.body(size: 14, height: 1.4, color: context.ui.ink),
+          ),
+          onPressed: () => _openPhoto(rowContext, photo),
+        ),
+      );
+    }
+
     return UiScaffold.slivers(
       controller: _scroll,
       padTop: 0,
@@ -169,9 +264,12 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
                         flat: true,
                       ),
                       label: l10n.journeys_listSearchClear,
-                      onPressed: () => setState(_query.clear),
+                      onPressed: () {
+                        _query.clear();
+                        _queryChanged();
+                      },
                     ),
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => _queryChanged(),
             ),
             const SizedBox(height: UiSpace.md),
             if (history.isLoading)
@@ -196,48 +294,27 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
           ],
         ),
         SliverList.builder(
-          itemCount: results.length,
-          itemBuilder: (context, i) {
-            final entry = results[i];
-            final photo = entry.photo;
-            const side = 56.0;
-            return UiRow(
-              key: ValueKey('caption-result-${photo.id}'),
-              title: dateFormat.formatFullDate(displayDate(photo.localDate)),
-              leading: ExcludeSemantics(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(UiRadius.otp),
-                  child: SizedBox.square(
-                    dimension: side,
-                    child: JourneyPhoto(
-                      checkIn: photo,
-                      cacheWidth:
-                          (side * MediaQuery.devicePixelRatioOf(context))
-                              .ceil(),
-                    ),
-                  ),
-                ),
-              ),
-              subtitle: Text(
-                photo.caption!,
-                semanticsLabel: entry.dayCount > 1
-                    ? '${l10n.journeys_compareOrdinal(entry.dayIndex, entry.dayCount)} · ${photo.caption!}'
-                    : null,
-                style: UiText.body(
-                  size: 14,
-                  height: 1.4,
-                  color: context.ui.ink,
-                ),
-              ),
-              onPressed: () {
-                FocusScope.of(context).unfocus();
-                context.push(
-                  JourneysPaths.day(id, photo.localDate, photoId: photo.id),
-                );
-              },
-            );
-          },
+          itemCount: anchor < 0 ? results.length : anchor,
+          itemBuilder: (_, i) => resultRow(results[i]),
         ),
+        // Keep the return target measurable even when new matches have moved
+        // it outside the lazy list's cache. Both sides remain lazily built.
+        if (anchor >= 0) ...[
+          SliverToBoxAdapter(
+            child: IndexedSemantics(
+              key: _anchorKey,
+              index: anchor,
+              child: resultRow(results[anchor]),
+            ),
+          ),
+          SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (_, i) => resultRow(results[anchor + 1 + i]),
+              childCount: results.length - anchor - 1,
+              semanticIndexOffset: anchor + 1,
+            ),
+          ),
+        ],
       ],
     );
   }
