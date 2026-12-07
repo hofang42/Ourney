@@ -142,7 +142,8 @@ class DataJourneyRepository implements JourneyRepository {
     void Function()? onExtrasRejected,
   }) async {
     if (validateJourneyTitle(draft.title) != null ||
-        validateDurationDays(draft.durationDays) != null ||
+        validateDurationDays(draft.durationDays, template: draft.templateId) !=
+            null ||
         validateJourneyVisibility(draft.kind, draft.visibility) != null ||
         validateCoupleNames(draft.coupleSelfName, draft.couplePartnerName) !=
             null) {
