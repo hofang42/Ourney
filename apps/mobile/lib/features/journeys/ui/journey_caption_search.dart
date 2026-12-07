@@ -14,7 +14,7 @@ import '../l10n/generated/journeys_localizations.dart';
 import 'journey_photo.dart';
 import 'journey_style.dart';
 
-typedef _Caption = ({CheckIn photo, String folded});
+typedef _Caption = ({CheckIn photo, String folded, int dayIndex, int dayCount});
 
 /// Index only the current viewer's openable, captioned photos. Rebuild on
 /// history or permission changes, independently of typing in the field.
@@ -26,17 +26,33 @@ final _captions = Provider.autoDispose.family<List<_Caption>, String>((
   if (photos == null) return const [];
   final progress = ref.watch(journeyTimelineIndexProvider(id))?.progress;
   if (progress == null) return const [];
-  final captions = <_Caption>[
-    for (final photo in photos.values)
-      if (!photo.localDate.isBefore(progress.journey.startDate) &&
-          !photo.localDate.isAfter(progress.lastDay) &&
-          (photo.caption?.trim().isNotEmpty ?? false))
-        (photo: photo, folded: foldJourneySearchText(photo.caption!)),
-  ];
-  return captions..sort((a, b) {
-    final date = b.photo.localDate.compareTo(a.photo.localDate);
-    return date != 0 ? date : compareCheckIns(b.photo, a.photo);
-  });
+  final byDay = <LocalDate, List<CheckIn>>{};
+  for (final photo in photos.values) {
+    final day = photo.localDate;
+    if (day.isBefore(progress.journey.startDate) ||
+        day.isAfter(progress.lastDay)) {
+      continue;
+    }
+    (byDay[day] ??= []).add(photo);
+  }
+  final dates = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
+  final captions = <_Caption>[];
+  for (final date in dates) {
+    final day = byDay[date]!..sort(compareCheckIns);
+    // Number all openable photos before filtering captions or reversing the list.
+    for (var i = day.length - 1; i >= 0; i--) {
+      final photo = day[i];
+      final caption = photo.caption?.trim();
+      if (caption == null || caption.isEmpty) continue;
+      captions.add((
+        photo: photo,
+        folded: foldJourneySearchText(caption),
+        dayIndex: i + 1,
+        dayCount: day.length,
+      ));
+    }
+  }
+  return captions;
 });
 
 class JourneyCaptionSearch extends ConsumerStatefulWidget {
@@ -85,7 +101,7 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
     final results = [
       if (words.isNotEmpty)
         for (final entry in captions)
-          if (words.every(entry.folded.contains)) entry.photo,
+          if (words.every(entry.folded.contains)) entry,
     ];
     // Withholding rows during an access check shrinks the scroll extent.
     // Restore the position only if the same query still has visible results.
@@ -182,7 +198,8 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
         SliverList.builder(
           itemCount: results.length,
           itemBuilder: (context, i) {
-            final photo = results[i];
+            final entry = results[i];
+            final photo = entry.photo;
             const side = 56.0;
             return UiRow(
               key: ValueKey('caption-result-${photo.id}'),
@@ -203,6 +220,9 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
               ),
               subtitle: Text(
                 photo.caption!,
+                semanticsLabel: entry.dayCount > 1
+                    ? '${l10n.journeys_compareOrdinal(entry.dayIndex, entry.dayCount)} · ${photo.caption!}'
+                    : null,
                 style: UiText.body(
                   size: 14,
                   height: 1.4,

@@ -31,6 +31,53 @@ Future<void> _search(WidgetTester t, String query) async {
 }
 
 void main() {
+  testWidgets(
+    'same-day caption matches have distinct accessible photo numbers',
+    (t) async {
+      final j = testJourney();
+      const caption = 'Mẹ nấu canh chua';
+      final first = testCheckIn(j.id, testToday, hour: 1, caption: caption);
+      final blank = testCheckIn(j.id, testToday, hour: 2);
+      final last = testCheckIn(j.id, testToday, hour: 3, caption: caption);
+      final hidden = testCheckIn(j.id, testToday, hour: 4, caption: caption);
+      final h = await pumpJourneys(
+        t,
+        journeys: FakeJourneyRepository(
+          journeys: [j],
+          memberships: {j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository([last, hidden, blank, first]),
+        location: JourneysPaths.search(j.id),
+      );
+      h.container.read(hiddenCheckInIdsProvider.notifier).hide(hidden.id);
+      await _search(t, 'CANH CHUA');
+      expect(find.text('2 ảnh'), findsOneWidget);
+      final firstLabel = t.getSemantics(_result(first)).label;
+      final lastLabel = t.getSemantics(_result(last)).label;
+      expect(firstLabel, isNot(lastLabel));
+      expect(firstLabel, contains('Ảnh 1 trong số 3'));
+      expect(lastLabel, contains('Ảnh 3 trong số 3'));
+      for (final photo in [first, last]) {
+        final node = t.getSemantics(_result(photo));
+        expect(node.label, contains(caption));
+        t.semantics.tap(find.semantics.byPredicate((n) => n.id == node.id));
+        await t.pumpAndSettle();
+        expect(
+          t
+              .widget<JourneyPhoto>(
+                find.byKey(const ValueKey('journey-day-photo')),
+              )
+              .checkIn
+              .id,
+          photo.id,
+        );
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+        expect(t.widget<TextField>(_field).controller!.text, 'CANH CHUA');
+      }
+    },
+  );
+
   test(
     'server-visible IDs constrain cached pair history across batches',
     () async {
