@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Maximum time to wait for the shutter before offering recovery.
+const cameraCaptureTimeout = Duration(seconds: 10);
+
 /// Why the camera is unavailable for capture.
 enum CameraFailure {
   /// The user denied access; the OS may still show the prompt again

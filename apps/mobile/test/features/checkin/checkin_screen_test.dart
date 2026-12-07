@@ -1398,19 +1398,59 @@ void main() {
       expect(checkIns.submitted, isEmpty);
     });
 
+    testWidgets('a late shutter from before pause leaves the next retake pending', (
+      tester,
+    ) async {
+      final camera = _PendingShot();
+      final interrupted = camera.result;
+      late FakeDraftFiles files;
+      await pump(
+        tester,
+        overrides: [
+          cameraSessionFactoryProvider.overrideWithValue(() => camera),
+        ],
+        before: (c) => files = c.read(draftFilesProvider) as FakeDraftFiles,
+      );
+      final shutter = find.byKey(const ValueKey('retake-shutter'));
+      await tester.tap(find.byKey(const ValueKey('checkin-retake')));
+      await tester.pumpAndSettle();
+      await tester.tap(shutter);
+      await tester.pump(const Duration(seconds: 6));
+      backgroundAndReturn(tester);
+      await tester.pumpAndSettle();
+      camera.result = Completer<String>();
+      expect(tester.widget<UiShutter>(shutter).onPressed, isNotNull);
+      await tester.tap(shutter);
+      interrupted.complete('/tmp/interrupted.jpg');
+      await tester.pump(const Duration(seconds: 5));
+      expect(files.discarded, ['/tmp/interrupted.jpg']);
+      expect(tester.widget<UiShutter>(shutter).onPressed, isNull);
+      expect(find.byKey(const ValueKey('retake-accept')), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('checkin-post')), findsOneWidget);
+      camera.result.complete(photo.path);
+      await tester.pumpAndSettle();
+      expect(files.discarded, ['/tmp/interrupted.jpg']);
+      expect(checkIns.submitted, isEmpty);
+    });
+
     for (final result in [
       'cancel',
       'back',
       'start failure',
       'shutter failure',
+      'shutter timeout',
       'accept',
     ]) {
       testWidgets('retake $result preserves all fields for a single post', (
         tester,
       ) async {
-        final camera = result == 'shutter failure'
-            ? _FailingShot()
-            : FakeCameraSession(picturePath: '/tmp/replacement.jpg');
+        final camera = switch (result) {
+          'shutter failure' => _FailingShot(),
+          'shutter timeout' => _PendingShot(),
+          _ => FakeCameraSession(picturePath: '/tmp/replacement.jpg'),
+        };
         journeys = FakeJourneyRepository(
           journeys: [
             testJourney(
@@ -1450,7 +1490,13 @@ void main() {
           await tester.tap(find.byKey(const ValueKey('retake-shutter')));
           await tester.pumpAndSettle();
           expect(files.discarded, isEmpty);
-          if (result == 'back') {
+          if (result == 'shutter timeout') {
+            await tester.pump(const Duration(seconds: 10));
+            await tester.pumpAndSettle();
+            expect(find.byKey(const ValueKey('checkin-post')), findsOneWidget);
+            expect(find.text('Chụp ảnh mất quá nhiều thời gian.'), findsOneWidget);
+            (camera as _PendingShot).result.complete('/tmp/replacement.jpg');
+          } else if (result == 'back') {
             await tester.binding.handlePopRoute();
           } else if (result == 'accept' || result == 'cancel') {
             await tester.tap(find.byKey(ValueKey('retake-$result')));
@@ -1541,7 +1587,7 @@ class _ThrowingGalleryPicker extends FakeGalleryPicker {
 }
 
 class _PendingShot extends FakeCameraSession {
-  final result = Completer<String>();
+  var result = Completer<String>();
 
   @override
   Future<String> takePicture() => result.future;

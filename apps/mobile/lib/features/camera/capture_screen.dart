@@ -605,7 +605,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
 
     // A native future cannot be cancelled. Stop its controller on timeout,
     // but keep observing the result so a late photo can be discarded.
-    final deadline = Timer(const Duration(seconds: 10), () {
+    final deadline = Timer(cameraCaptureTimeout, () {
       final report = ownsCapture();
       _stop(failure: report ? CameraFailure.captureTimedOut : null);
       if (!report) _sync();
