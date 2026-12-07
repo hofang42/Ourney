@@ -70,6 +70,64 @@ Future<void> _tap(WidgetTester t, Finder target) async {
 }
 
 void main() {
+  testWidgets('show which milestones already contain the open photo', (
+    t,
+  ) async {
+    final j = testJourney();
+    final pipe = testCheckIn(j.id, testToday, hour: 8);
+    final tile = testCheckIn(j.id, testToday, hour: 9);
+    final scope = (journeyId: j.id, memberId: j.ownerId);
+    final store = _MemoryStore();
+    addTearDown(store.changes.close);
+    final upstairs = await store.create(scope, 'WC tầng hai', photoId: pipe.id);
+    final downstairs = await store.create(
+      scope,
+      'WC tầng một',
+      photoId: tile.id,
+    );
+    final day = JourneysPaths.day(j.id, testToday, photoId: pipe.id);
+    final h = await pumpJourneys(
+      t,
+      journeys: FakeJourneyRepository(
+        journeys: [j],
+        memberships: {j.id: testMembership(j)},
+      ),
+      checkIns: FakeCheckInRepository([pipe, tile]),
+      location: day,
+      extraOverrides: [milestoneStoreProvider.overrideWithValue(store)],
+    );
+    await _tap(t, _key('day-add-milestone'));
+    final existing = _key('milestone-$upstairs');
+    final available = _key('milestone-$downstairs');
+    final marker = find.textContaining('Đã có ảnh này');
+    expect(find.descendant(of: existing, matching: marker), findsOneWidget);
+    expect(find.descendant(of: available, matching: marker), findsNothing);
+    final status = t.getSemantics(existing).getSemanticsData();
+    expect(status.label, contains('WC tầng hai'));
+    expect(status.label, contains('1 ảnh'));
+    expect(status.label, contains('Đã có ảnh này'));
+    expect(status.hasAction(SemanticsAction.tap), isFalse);
+    expect(
+      t
+          .getSemantics(available)
+          .getSemanticsData()
+          .hasAction(SemanticsAction.tap),
+      isTrue,
+    );
+    await _tap(t, existing);
+    expect(available, findsOneWidget);
+    await _tap(t, available);
+    expect(h.location, day);
+    expect(store.groups[upstairs]!.photoIds, {pipe.id});
+    expect(store.groups[downstairs]!.photoIds, {pipe.id, tile.id});
+    await _tap(t, _key('day-add-milestone'));
+    expect(marker, findsNWidgets(2));
+    await h.go(t, JourneysPaths.milestones(j.id));
+    expect(marker, findsNothing);
+    await _tap(t, existing);
+    expect(_key('milestone-photo-${pipe.id}'), findsOneWidget);
+  });
+
   testWidgets(
     'milestone navigation skips unrelated dates and visits each selected photo',
     (tester) async {

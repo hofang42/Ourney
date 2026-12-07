@@ -375,16 +375,19 @@ class _MilestoneContentState extends ConsumerState<_MilestoneContent> {
         itemCount: groups.length,
         itemBuilder: (context, i) {
           final g = groups[i];
-          return UiRow(
+          final count = l.journeys_timelinePhotoCount(
+            g.photoIds.where(widget.photos.containsKey).length,
+          );
+          final alreadyAdded = g.photoIds.contains(widget.sourcePhotoId);
+          final row = UiRow(
             key: ValueKey('milestone-${g.id}'),
             title: g.name,
             subtitle: Text(
-              l.journeys_timelinePhotoCount(
-                g.photoIds.where(widget.photos.containsKey).length,
-              ),
+              alreadyAdded ? '$count · ${l.journeys_milestoneHasPhoto}' : count,
             ),
-            onPressed: _saving ? null : () => _openGroup(g),
+            onPressed: _saving || alreadyAdded ? null : () => _openGroup(g),
           );
+          return alreadyAdded ? MergeSemantics(child: row) : row;
         },
       ),
     ];

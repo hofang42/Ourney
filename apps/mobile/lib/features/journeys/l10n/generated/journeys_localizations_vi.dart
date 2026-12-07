@@ -63,6 +63,9 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_milestoneAddTo => 'Thêm vào mốc ảnh';
 
   @override
+  String get journeys_milestoneHasPhoto => 'Đã có ảnh này';
+
+  @override
   String get journeys_milestoneAdded => 'Đã thêm ảnh vào mốc.';
 
   @override
