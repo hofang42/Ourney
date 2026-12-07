@@ -53,7 +53,8 @@ Future<bool> showProfileConfirmDialog(
   final resolvedCancel =
       cancelLabel ?? AppLocalizations.of(context).common_cancel;
   final ui = context.ui;
-  final barrierLabel = MaterialLocalizations.of(context).modalBarrierDismissLabel;
+  final barrierLabel = MaterialLocalizations.of(context)
+      .modalBarrierDismissLabel;
 
   final result = await Navigator.of(context, rootNavigator: true).push<bool>(
     PageRouteBuilder<bool>(
@@ -106,7 +107,10 @@ Future<bool> showProfileConfirmDialog(
                         const SizedBox(height: UiSpace.sm),
                         Text(
                           message,
-                          style: UiText.muted(color: dialogUi.inkMuted, size: 14),
+                          style: UiText.muted(
+                            color: dialogUi.inkMuted,
+                            size: 14,
+                          ),
                         ),
                         const SizedBox(height: UiSpace.xl),
                         UiButton(
@@ -116,7 +120,8 @@ Future<bool> showProfileConfirmDialog(
                           label: confirmLabel,
                           accent: destructive ? dialogUi.danger : null,
                           onAccent: destructive ? dialogUi.onDanger : null,
-                          onPressed: () => Navigator.of(dialogContext).pop(true),
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(true),
                         ),
                         const SizedBox(height: UiSpace.sm),
                         UiButton.secondary(
@@ -124,7 +129,8 @@ Future<bool> showProfileConfirmDialog(
                               cancelKey ??
                               const ValueKey('profile-confirm-cancel'),
                           label: resolvedCancel,
-                          onPressed: () => Navigator.of(dialogContext).pop(false),
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(false),
                         ),
                       ],
                     ),
@@ -135,21 +141,22 @@ Future<bool> showProfileConfirmDialog(
           ),
         );
       },
-      transitionsBuilder: (dialogContext, animation, secondaryAnimation, child) {
-        if (UiMotion.reduced(dialogContext)) {
-          return FadeTransition(opacity: animation, child: child);
-        }
-        final curved = animation.drive(
-          CurveTween(curve: UiCurves.easeOutStrong),
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
-            child: child,
-          ),
-        );
-      },
+      transitionsBuilder:
+          (dialogContext, animation, secondaryAnimation, child) {
+            if (UiMotion.reduced(dialogContext)) {
+              return FadeTransition(opacity: animation, child: child);
+            }
+            final curved = animation.drive(
+              CurveTween(curve: UiCurves.easeOutStrong),
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+                child: child,
+              ),
+            );
+          },
     ),
   );
   return result ?? false;
@@ -159,7 +166,9 @@ Future<bool> showProfileConfirmDialog(
 /// Everything configurable lives in Settings, one gear away (top right). In
 /// local-only mode (FR-A5) it shows a guest state.
 class ProfileScreen extends ConsumerStatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({this.showBackButton = false, super.key});
+
+  final bool showBackButton;
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -196,10 +205,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // A Dock root tab has nowhere to go back to (U9): plain title bar.
-            if (context.canPop())
+            if (widget.showBackButton)
               UiBackHeader(
-                onBack: context.pop,
+                onBack: () => context.canPop()
+                    ? context.pop()
+                    : context.go(AppRoutes.profile),
                 backLabel: MaterialLocalizations.of(context).backButtonTooltip,
                 title: l10n.profile_title,
                 trailing: gear,

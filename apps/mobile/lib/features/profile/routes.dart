@@ -61,5 +61,7 @@ class _BackendOnly extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
-      ref.watch(appConfigProvider).localOnly ? const ProfileScreen() : child;
+      ref.watch(appConfigProvider).localOnly
+      ? const ProfileScreen(showBackButton: true)
+      : child;
 }
