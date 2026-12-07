@@ -130,6 +130,10 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       for (final j in journeysAsync.asData?.value ?? const <Journey>[])
         if (j.status == JourneyStatus.active) j,
     ];
+    final dailyJourneys = [
+      for (final j in activeJourneys)
+        if (!j.whenProgress) j,
+    ];
     final activeSquadJourneys = [
       for (final j in activeJourneys)
         if (j.kind == JourneyKind.group) j,
@@ -144,6 +148,9 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     final defaultJourneyId = showJourneyPicker
         ? ref.watch(defaultWidgetJourneyIdProvider)
         : null;
+    final selectedDailyJourney = dailyJourneys
+        .where((j) => j.id == defaultJourneyId)
+        .firstOrNull;
     final defaultSquadId = showJourneyPicker
         ? ref.watch(defaultWidgetSquadIdProvider)
         : null;
@@ -248,9 +255,9 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                         _previewKind,
                         _previewKind == WidgetPreviewKind.squad
                             ? activeSquadJourneys
-                            : activeJourneys,
+                            : dailyJourneys,
                         _previewKind == WidgetPreviewKind.squad
-                            ? defaultSquadId ?? defaultJourneyId
+                            ? defaultSquadId ?? selectedDailyJourney?.id
                             : defaultJourneyId,
                         snapshot,
                       ),
@@ -259,7 +266,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                 : preview(
                     _previewKind == WidgetPreviewKind.squad
                         ? activeSquadJourneys.firstOrNull
-                        : activeJourneys.firstOrNull,
+                        : dailyJourneys.firstOrNull,
                   ),
           ),
           const SizedBox(height: UiSpace.xl),
@@ -317,9 +324,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                   _IosWidgetPickerRow(
                     key: const ValueKey('widgets-ios-today-journey-row'),
                     title: l10n.widgets_iosTodayStreakRowTitle,
-                    selectedJourney: activeJourneys
-                        .where((j) => j.id == defaultJourneyId)
-                        .firstOrNull,
+                    selectedJourney: selectedDailyJourney,
                     fallbackIconName: 'journeys',
                     autoLabel: l10n.widgets_autoOptionTitle,
                     changeLabel: l10n.widgets_changeAction,
@@ -327,7 +332,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                     onPressed: () => unawaited(
                       _openIosDefaultPicker(
                         isSquad: false,
-                        options: activeJourneys,
+                        options: dailyJourneys,
                         currentSelectedId: defaultJourneyId,
                       ),
                     ),

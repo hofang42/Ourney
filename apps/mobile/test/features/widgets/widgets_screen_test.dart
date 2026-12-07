@@ -735,6 +735,91 @@ void main() {
     variant: const TargetPlatformVariant({TargetPlatform.iOS}),
   );
 
+  testWidgets(
+    'daily widgets skip progress-only albums and recover an old selection',
+    (tester) async {
+      final site = testJourney(
+        id: 'site',
+        title: 'Our house',
+        durationDays: null,
+      ).copyWith(dna: {'cadence': 'progress'});
+      final team = testJourney(
+        id: 'crew',
+        title: 'Crew visits',
+        kind: JourneyKind.group,
+        durationDays: null,
+      ).copyWith(dna: {'cadence': 'progress'});
+      final daily = testJourney(
+        id: 'walk',
+        title: 'Daily walk',
+        durationDays: null,
+      );
+      final journeys = FakeJourneyRepository(journeys: [site, team, daily]);
+      final c = await pumpOurneyApp(
+        tester,
+        initialPrefs: {WidgetPrefs.defaultJourneyId: site.id},
+        overrides: [
+          journeyRepositoryProvider.overrideWithValue(journeys),
+          widgetBridgeGatewayProvider.overrideWithValue(
+            FakeWidgetBridgeGateway(
+              capabilities: const WidgetCapabilities(
+                widgets: true,
+                liveActivity: false,
+                promotedLiveUpdates: false,
+                appGroup: true,
+                widgetConfigMode: 'static',
+              ),
+            ),
+          ),
+        ],
+      );
+      await goTo(tester, c, AppRoutes.widgets);
+
+      Future<void> tapKey(String id) async {
+        final target = byKey(id);
+        await tester.ensureVisible(target);
+        await pumpAppFrames(tester);
+        await tester.tap(target);
+        await pumpAppFrames(tester);
+      }
+
+      for (final kind in ['today', 'streak']) {
+        await tapKey('widgets-preview-tab-$kind');
+        expect(
+          find.descendant(
+            of: byKey('widgets-preview-$kind-surface'),
+            matching: find.text(daily.title),
+          ),
+          findsOneWidget,
+        );
+      }
+
+      await tapKey('widgets-ios-today-journey-row');
+      expect(byKey('widget-picker-option-site'), findsNothing);
+      expect(byKey('widget-picker-option-crew'), findsNothing);
+      expect(byKey('widget-picker-option-walk'), findsOneWidget);
+      await tapKey('widget-picker-option-walk');
+      expect(c.read(defaultWidgetJourneyIdProvider), daily.id);
+
+      await tapKey('widgets-ios-squad-journey-row');
+      await tapKey('widget-picker-option-crew');
+      expect(c.read(defaultWidgetSquadIdProvider), team.id);
+      await journeys.end(daily.id);
+      await pumpAppFrames(tester);
+      await tapKey('widgets-preview-tab-today');
+      expect(byKey('widgets-preview-sample-badge'), findsOneWidget);
+      await tapKey('widgets-preview-tab-squad');
+      expect(
+        find.descendant(
+          of: byKey('widgets-preview-squad-surface'),
+          matching: find.text(team.title),
+        ),
+        findsOneWidget,
+      );
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+
   testWidgets('UX-26: Day 1 solo journey shows real 0-day streak (no fake 6-day green '
       'strip), and Squad preview shows localized sample when no group journey exists '
       'or real members when a group journey exists', (tester) async {
