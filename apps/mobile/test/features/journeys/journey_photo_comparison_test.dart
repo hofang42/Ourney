@@ -8,6 +8,7 @@ import 'package:ourney/features/journeys/domain/journey_time.dart';
 import 'package:ourney/features/journeys/journeys_paths.dart';
 import 'package:ourney/features/journeys/ui/journey_photo.dart';
 import 'package:ourney/features/safety/data/safety_providers.dart';
+import 'package:ourney/ui/ui.dart' show UiBarIconButton;
 import 'package:ourney_core/ourney_core.dart';
 
 import 'day_viewer_test.dart' show viewerPhoto;
@@ -107,6 +108,50 @@ void main() {
       },
     );
   }
+
+  testWidgets('cancel either replacement and keep the live comparison', (
+    t,
+  ) async {
+    final j = testJourney();
+    final first = viewerPhoto(id: 'facade', hour: 8);
+    final second = viewerPhoto(id: 'window', hour: 9);
+    final third = viewerPhoto(id: 'kitchen', hour: 10);
+    final path = JourneysPaths.day(j.id, testToday, photoId: first.id);
+    final h = await pumpJourneys(
+      t,
+      location: path,
+      journeys: FakeJourneyRepository(
+        journeys: [j],
+        memberships: {j.id: testMembership(j)},
+      ),
+      checkIns: FakeCheckInRepository([first, second, third]),
+    );
+    await tap(t, key('day-compare'));
+    await tap(t, key('pick-window'));
+    await tap(t, key('replace-facade'));
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(key('replace-facade'), findsOneWidget);
+    expect(key('replace-window'), findsOneWidget);
+    await tap(t, key('replace-window'));
+    await tap(t, find.byType(UiBarIconButton).first);
+    expect(key('replace-facade'), findsOneWidget);
+    expect(key('replace-window'), findsOneWidget);
+    await tap(t, key('replace-window'));
+    h.container.read(hiddenCheckInIdsProvider.notifier).hide(second.id);
+    await t.pumpAndSettle();
+    expect(key('pick-window'), findsNothing);
+    await tap(t, key('pick-kitchen'));
+    expect(key('replace-facade'), findsOneWidget);
+    expect(key('replace-kitchen'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(h.location, path);
+    expect(
+      t.widget<JourneyPhoto>(key('journey-day-photo')).checkIn.id,
+      first.id,
+    );
+  });
 
   testWidgets(
     'discard unavailable selections and withhold both photos during access changes',

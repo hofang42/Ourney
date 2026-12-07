@@ -33,6 +33,7 @@ class JourneyPhotoComparison extends ConsumerStatefulWidget {
 class _ComparisonState extends ConsumerState<JourneyPhotoComparison> {
   late String? _fixed = widget.initialPhotoId;
   String? _second;
+  String? _replacing;
   DateTime? _month;
   final _scroll = ScrollController(keepScrollOffset: false);
 
@@ -61,6 +62,7 @@ class _ComparisonState extends ConsumerState<JourneyPhotoComparison> {
           (_second != null && visible?[_second] == null)) {
         final remaining = visible?[_fixed]?.id ?? visible?[_second]?.id;
         setState(() {
+          _replacing = null;
           _fixed = remaining;
           _second = null;
           _month = null;
@@ -69,14 +71,25 @@ class _ComparisonState extends ConsumerState<JourneyPhotoComparison> {
     });
     final history = ref.watch(provider);
     final body = Builder(builder: (context) => _buildBody(context, history));
-    return journey == null
-        ? body
-        : UiSkinScope(
-            skinId: uiSkinIdFor(skinOfJourney(journey)),
-            variant: journey.color ?? 0,
-            child: body,
-          );
+    return PopScope<void>(
+      canPop: _replacing == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _replacing != null) _cancelReplacement();
+      },
+      child: journey == null
+          ? body
+          : UiSkinScope(
+              skinId: uiSkinIdFor(skinOfJourney(journey)),
+              variant: journey.color ?? 0,
+              child: body,
+            ),
+    );
   }
+
+  void _cancelReplacement() => _change(() {
+    _replacing = null;
+    _month = null;
+  });
 
   Widget _buildBody(
     BuildContext context,
@@ -86,7 +99,9 @@ class _ComparisonState extends ConsumerState<JourneyPhotoComparison> {
     final app = AppLocalizations.of(context);
     final photos = history.asData?.value;
     final header = UiBackHeader(
-      onBack: () => Navigator.of(context).pop(),
+      onBack: _replacing != null
+          ? _cancelReplacement
+          : () => Navigator.of(context).pop(),
       backLabel: l.journeys_back,
       title: l.journeys_comparePhotos,
     );
@@ -128,6 +143,10 @@ class _ComparisonState extends ConsumerState<JourneyPhotoComparison> {
       }
 
       if (fixed != null && second != null) {
+        if (_replacing != null) {
+          final kept = _replacing == fixed.id ? second : fixed;
+          return _picker(context, header, kept, ordered, detail);
+        }
         content = _pair(fixed, second, detail);
       } else {
         return _picker(context, header, fixed, ordered, detail);
@@ -157,8 +176,7 @@ class _ComparisonState extends ConsumerState<JourneyPhotoComparison> {
               photo: photo,
               detail: detail(photo),
               onReplace: () => _change(() {
-                _fixed = photo == fixed ? second.id : fixed.id;
-                _second = null;
+                _replacing = photo.id;
                 _month = null;
               }),
             ),
@@ -253,11 +271,12 @@ class _ComparisonState extends ConsumerState<JourneyPhotoComparison> {
                 ),
                 subtitle: description.isEmpty ? null : Text(description),
                 onPressed: () => _change(() {
-                  if (fixed == null) {
+                  if (fixed == null || _replacing == _fixed) {
                     _fixed = photo.id;
                   } else {
                     _second = photo.id;
                   }
+                  _replacing = null;
                   _month = null;
                 }),
               );
