@@ -168,6 +168,31 @@ void main() {
       ]);
     });
 
+    testWidgets(
+      'screen readers can distinguish recipients with the same name',
+      (tester) async {
+        final sharing = FakeSharingRepository();
+        await pumpSharing(
+          tester,
+          location: '/sharing/j1',
+          journeys: _journeys(),
+          friends: [person('bao1', 'Bảo Đỗ'), person('bao2', 'Bảo Đỗ')],
+          sharing: sharing,
+          locale: const Locale('vi'),
+        );
+        final first = find.semantics.byLabel('Bảo Đỗ, @bao1');
+        final second = find.semantics.byLabel('Bảo Đỗ, @bao2');
+        expect(first, findsOne);
+        expect(second, findsOne);
+        tester.semantics.tap(second);
+        await tester.pumpAndSettle();
+        await _tap(tester, _key('share-submit'));
+        expect(sharing.calls.where((call) => call.startsWith('share:')), [
+          'share:bao2',
+        ]);
+      },
+    );
+
     for (final undoFails in [false, true]) {
       testWidgets(
         'UX-22: dismissal before removal completes preserves ${undoFails ? 'Undo error feedback' : 'Undo'}',
