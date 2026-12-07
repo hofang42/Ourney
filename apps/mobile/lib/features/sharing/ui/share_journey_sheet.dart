@@ -945,7 +945,7 @@ class _FriendRow extends StatelessWidget {
     }
     return Semantics(
       checked: ticked,
-      label: friend.displayName,
+      label: '${friend.displayName}, @${friend.username}',
       excludeSemantics: true,
       onTap: onToggle,
       child: UiRow(
