@@ -57,31 +57,55 @@ final shareCardPhotoFileProvider = FutureProvider.autoDispose
 /// Keep the actual first frame for the lifetime of the selection. The preview
 /// and its export boundary paint this frame without a second file/cache read.
 final shareCardOriginalProvider = FutureProvider.autoDispose
-    .family<ui.Image, ShareCardPhotoSource>((ref, source) async {
-      final path = await ref.watch(shareCardPhotoFileProvider(source).future);
-      late final ui.Image image;
-      try {
-        image = await _decodeOriginal(path);
-      } on Exception {
-        if (!ref.mounted || source.localFile != null) rethrow;
-        final store = ref.read(mediaStoreProvider);
-        if (store is! CachedMediaStore || store.remote == null) rethrow;
-        // A corrupted on-disk download otherwise survives every Retry.
-        image = await _decodeOriginal(
-          await store.reloadFromServer(source.storagePath),
-        );
-      }
-      if (!ref.mounted) {
-        image.dispose();
-        throw StateError('Photo selection disposed');
-      }
-      ref.onDispose(image.dispose);
-      return image;
-    }, retry: _noRetry);
+    .family<ui.Image, ShareCardPhotoSource>(_loadOriginal, retry: _noRetry);
 
-Future<ui.Image> _decodeOriginal(String path) async {
+/// Each visible recap tile is smaller than the width of the exported PNG.
+final recapFrameProvider = FutureProvider.autoDispose
+    .family<ui.Image, ShareCardPhotoSource>(
+      (ref, source) => _loadOriginal(ref, source, shortEdge: 1080),
+      retry: _noRetry,
+    );
+
+Future<ui.Image> _loadOriginal(
+  Ref ref,
+  ShareCardPhotoSource source, {
+  int? shortEdge,
+}) async {
+  final path = await ref.watch(shareCardPhotoFileProvider(source).future);
+  late final ui.Image image;
+  try {
+    image = await _decodeOriginal(path, shortEdge);
+  } on Exception {
+    if (!ref.mounted || source.localFile != null) rethrow;
+    final store = ref.read(mediaStoreProvider);
+    if (store is! CachedMediaStore || store.remote == null) rethrow;
+    // A corrupted on-disk download otherwise survives every Retry.
+    image = await _decodeOriginal(
+      await store.reloadFromServer(source.storagePath),
+      shortEdge,
+    );
+  }
+  if (!ref.mounted) {
+    image.dispose();
+    throw StateError('Photo selection disposed');
+  }
+  ref.onDispose(image.dispose);
+  return image;
+}
+
+Future<ui.Image> _decodeOriginal(String path, int? shortEdge) async {
   final buffer = await ui.ImmutableBuffer.fromFilePath(path);
-  final codec = await ui.instantiateImageCodecFromBuffer(buffer);
+  final codec = await ui.instantiateImageCodecWithSize(
+    buffer,
+    getTargetSize: (width, height) {
+      if (shortEdge == null || width <= shortEdge || height <= shortEdge) {
+        return const ui.TargetImageSize();
+      }
+      return width <= height
+          ? ui.TargetImageSize(width: shortEdge)
+          : ui.TargetImageSize(height: shortEdge);
+    },
+  );
   try {
     return (await codec.getNextFrame()).image;
   } finally {
