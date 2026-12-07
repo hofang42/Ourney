@@ -313,6 +313,74 @@ void main() {
   });
 
   testWidgets(
+    'Back keeps the selected match in place after newer matches arrive',
+    (t) async {
+      final journal = testJourney(
+        startDate: testToday.addDays(-89),
+        durationDays: 90,
+      );
+      final photos = [
+        for (var day = 0; day < 40; day++)
+          testCheckIn(
+            journal.id,
+            journal.startDate.addDays(day),
+            caption: 'Canh chua',
+          ),
+      ];
+      final selected = photos[8];
+      final h = await pumpJourneys(
+        t,
+        journeys: FakeJourneyRepository(
+          journeys: [journal],
+          memberships: {journal.id: testMembership(journal)},
+        ),
+        checkIns: FakeCheckInRepository(photos),
+        location: JourneysPaths.search(journal.id),
+      );
+      t.view.physicalSize = const Size(360, 740);
+      t.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pumpAndSettle();
+      await _search(t, 'CANH');
+      final view = find.byType(CustomScrollView).last;
+      final scrollable = find
+          .descendant(of: view, matching: find.byType(Scrollable))
+          .first;
+      final row = _result(selected);
+      await t.scrollUntilVisible(row, 380, scrollable: scrollable);
+      await Scrollable.ensureVisible(t.element(row), alignment: 0.4);
+      await t.pumpAndSettle();
+      final top = t.getTopLeft(row).dy;
+      await t.tap(row);
+      await t.pumpAndSettle();
+      expect(
+        h.location,
+        JourneysPaths.day(journal.id, selected.localDate, photoId: selected.id),
+      );
+      final arrivals = [
+        for (var i = 0; i < 14; i++)
+          testCheckIn(
+            journal.id,
+            testToday.addDays(-i),
+            caption: i.isEven ? 'Canh' : 'Canh chua với rau nhút và cá lóc trong bữa cơm cuối tuần của cả gia đình',
+          ),
+      ];
+      h.checkIns.replaceAll([...photos, ...arrivals]);
+      await t.pumpAndSettle();
+      expect(await t.binding.handlePopRoute(), isTrue);
+      await t.pumpAndSettle();
+      expect(h.location, JourneysPaths.search(journal.id));
+      expect(row.hitTestable(), findsOneWidget);
+      expect(t.getTopLeft(row).dy, closeTo(top, 1));
+      await t.scrollUntilVisible(_field, -400, scrollable: scrollable);
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(_field).controller!.text, 'CANH');
+      expect(find.text('54 ảnh'), findsOneWidget);
+      expect(_result(arrivals.first).hitTestable(), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'local-only scope, hidden and moderated photos, and empty states',
     (t) async {
       final journey = testJourney();
