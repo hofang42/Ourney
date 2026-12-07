@@ -46,7 +46,8 @@ class _CameraRetakeState extends ConsumerState<CameraRetake>
   bool _visible = false;
   bool _running = false;
   bool _ready = false;
-  bool _shooting = false;
+  Timer? _captureDeadline;
+  bool get _shooting => _captureDeadline != null;
   bool _finished = false;
   int _generation = 0;
 
@@ -73,6 +74,7 @@ class _CameraRetakeState extends ConsumerState<CameraRetake>
   void _syncCamera() {
     final wanted = _foreground && _visible && _shot == null && !_finished;
     if (_running == wanted) return;
+    _clearCapture();
     _running = wanted;
     _ready = false;
     final generation = ++_generation;
@@ -103,10 +105,20 @@ class _CameraRetakeState extends ConsumerState<CameraRetake>
     unawaited(_start(++_generation));
   }
 
+  void _clearCapture() {
+    _captureDeadline?.cancel();
+    _captureDeadline = null;
+  }
+
   Future<void> _shoot() async {
     if (!_ready || _shooting || _finished) return;
-    setState(() => _shooting = true);
     final generation = _generation;
+    final deadline = Timer(cameraCaptureTimeout, () {
+      if (mounted && generation == _generation && !_finished) {
+        _fail(CameraL10n.of(context).camera_timeoutTitle);
+      }
+    });
+    setState(() => _captureDeadline = deadline);
     final originalPath = widget.originalPath;
     final files = _files;
     final takenAt = ref.read(checkinClockProvider).nowUtc();
@@ -130,7 +142,9 @@ class _CameraRetakeState extends ConsumerState<CameraRetake>
         _fail(CameraL10n.of(context).camera_captureFailed);
       }
     } finally {
-      if (mounted) setState(() => _shooting = false);
+      if (mounted && identical(_captureDeadline, deadline)) {
+        setState(_clearCapture);
+      }
     }
   }
 
@@ -157,6 +171,7 @@ class _CameraRetakeState extends ConsumerState<CameraRetake>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _clearCapture();
     ++_generation;
     if (_running) unawaited(_camera.stop());
     if (_shot case final shot?) unawaited(_files.discard([shot.path]));
