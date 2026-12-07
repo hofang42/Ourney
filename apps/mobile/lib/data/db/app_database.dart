@@ -340,7 +340,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -464,6 +464,20 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(importJobPhotos, importJobPhotos.approvedStart);
           await m.addColumn(importJobPhotos, importJobPhotos.approvedEnd);
         }
+      }
+      if (from < 14) {
+        // Older clients attempted to overwrite already published media on
+        // replay. Give only that checkpointed failure one normal queue retry.
+        await customStatement(r'''
+          UPDATE upload_queue
+          SET dead = 0, attempts = 0, next_attempt_at = 0, last_error = NULL
+          WHERE dead = 1 AND kind = 'upsert_check_in'
+            AND last_error = 'OurneyException(forbidden: 403: new row violates row-level security policy)'
+            AND CASE WHEN json_valid(payload)
+                THEN json_type(payload, '$.publicationStarted') = 'true'
+                  AND entity_key = 'checkin:' || json_extract(payload, '$.id')
+                ELSE 0 END
+        ''');
       }
     },
   );

@@ -108,6 +108,7 @@ abstract interface class RemoteApi {
     String table,
     RemoteRow row, {
     required String onConflict,
+    bool ignoreDuplicates = false,
   });
 
   Future<void> insert(String table, RemoteRow row);

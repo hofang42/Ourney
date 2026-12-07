@@ -25,8 +25,9 @@ class _Remote extends FakeRemoteApi {
     String table,
     RemoteRow row, {
     required String onConflict,
+    bool ignoreDuplicates = false,
   }) async {
-    await super.upsert(table, row, onConflict: onConflict);
+    await super.upsert(table, row, onConflict: onConflict, ignoreDuplicates: ignoreDuplicates);
     if (table != 'check_ins') return;
     tables[table] = [
       ...?tables[table],
