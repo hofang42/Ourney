@@ -6,9 +6,9 @@ import 'package:ourney_core/ourney_core.dart';
 
 import '../../../data/group_daily_checkins_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/search_text.dart';
 import '../../../ui/ui.dart';
 import '../data/journeys_providers.dart';
-import '../domain/journey_search_text.dart';
 import '../domain/journey_time.dart';
 import '../journeys_paths.dart';
 import '../l10n/generated/journeys_localizations.dart';
@@ -47,7 +47,7 @@ final _captions = Provider.autoDispose.family<List<_Caption>, String>((
       if (caption == null || caption.isEmpty) continue;
       captions.add((
         photo: photo,
-        folded: foldJourneySearchText(caption),
+        folded: foldSearchText(caption),
         dayIndex: i + 1,
         dayCount: day.length,
       ));
@@ -150,7 +150,7 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
     final history = ref.watch(visibleJourneyPhotosProvider(id));
     final captions = ref.watch(_captions(id));
     final query = _query.text;
-    final words = journeySearchWords(query);
+    final words = searchWords(query);
     final results = [
       if (words.isNotEmpty)
         for (final entry in captions)

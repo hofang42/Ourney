@@ -9,6 +9,7 @@ import 'package:ourney_core/ourney_core.dart';
 import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
 import '../../../personas/persona_contract.dart';
+import '../../../shared/search_text.dart';
 import '../../../ui/ui.dart';
 import '../../journeys/data/journeys_providers.dart' show myMembershipProvider;
 import '../../profile/settings_providers.dart' show hideWeightOnShareProvider;
@@ -747,12 +748,14 @@ class _FriendsBlock extends StatelessWidget {
     final l10n = SharingL10n.of(context);
     final ui = context.ui;
     final q = query.trim().toLowerCase();
+    final nameQuery = foldSearchText(q);
     final selected = friends.where((f) => ticked.contains(f.userId)).toList();
     final shown = q.isEmpty
         ? friends
         : [
             for (final f in friends)
-              if (f.displayName.toLowerCase().contains(q) ||
+              if ((nameQuery.isNotEmpty &&
+                      foldSearchText(f.displayName).contains(nameQuery)) ||
                   f.username.toLowerCase().contains(q))
                 f,
           ];
