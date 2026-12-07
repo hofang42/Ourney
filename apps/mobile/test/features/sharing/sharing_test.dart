@@ -1023,7 +1023,7 @@ void main() {
           durationDays: 5,
         ),
       );
-      // A 5-day source is clamped to the 7-day minimum.
+      // Following a five-day travel journal keeps the original trip length.
       final journeys = FakeJourneyRepository();
       await pumpSharing(
         tester,
@@ -1043,7 +1043,7 @@ void main() {
         'Da Lat in 5 photos',
       );
       await _tap(tester, _key('journey-create'));
-      expect(journeys.created.single.durationDays, 7);
+      expect(journeys.created.single.durationDays, 5);
       expect(sharing.calls, contains('followed:new-1:src'));
     });
 
