@@ -117,7 +117,10 @@ class _CreateJourneyScreenState extends ConsumerState<CreateJourneyScreen> {
       form.title = frame.title;
       form.emoji = frame.emoji;
       if (frame.durationDays != null || form.allowOpenEnded) {
-        form.durationDays = frame.durationDays?.clamp(durationMin, durationMax);
+        form.durationDays = frame.durationDays?.clamp(
+          form.minimumDuration,
+          durationMax,
+        );
       }
       form.trackMetric = frame.metricName != null;
       form.metricName = frame.metricName ?? '';
@@ -399,7 +402,7 @@ class _CreateJourneyScreenState extends ConsumerState<CreateJourneyScreen> {
     };
 
     final durationError = show && errors.duration != null
-        ? l10n.journeys_errorDuration(durationMin, durationMax)
+        ? l10n.journeys_errorDuration(form.minimumDuration, durationMax)
         : null;
 
     Widget label(String s) => Padding(

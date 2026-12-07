@@ -51,11 +51,9 @@ int dnaTripDays(DateTime start, DateTime end) =>
     ).difference(DateTime.utc(start.year, start.month, start.day)).inDays +
     1;
 
-/// The end of a [start]..[end] trip clamped into the journey length limits
-/// (`durationMin`..`durationMax` days): a shorter pick is lengthened to the
-/// shortest journey, so the calendar shows what will be saved.
+/// Inclusive return date for a trip lasting one through [durationMax] days.
 DateTime dnaClampTripEnd(DateTime start, DateTime end) {
-  final n = dnaTripDays(start, end).clamp(durationMin, durationMax);
+  final n = dnaTripDays(start, end).clamp(travelDurationMin, durationMax);
   return DateTime(start.year, start.month, start.day + n - 1);
 }
 

@@ -536,7 +536,13 @@ void main() {
     final file = File('${dir.path}/ourney.sqlite');
     final db1 = AppDatabase(NativeDatabase(file));
     final layer1 = localLayer(db: db1, media: media, clock: clock);
-    final j = await layer1.journeys.create(soloDraft());
+    final j = await layer1.journeys.create(
+      soloDraft(
+        template: TemplateId.travel,
+        start: const LocalDate(2026, 12, 31),
+        durationDays: 2,
+      ),
+    );
     await layer1.dispose();
     await db1.close();
 
@@ -545,6 +551,9 @@ void main() {
     final layer2 = localLayer(db: db2, media: media, clock: clock);
     final active = await layer2.journeys.watchActive().first;
     expect(active.single.id, j.id);
+    expect(active.single.durationDays, 2);
+    expect(active.single.startDate.addDays(active.single.durationDays! - 1),
+        const LocalDate(2027, 1, 1));
   });
 
   test(

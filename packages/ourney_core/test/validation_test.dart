@@ -137,5 +137,19 @@ void main() {
       expect(validateDurationDays(6), DurationError.outOfRange);
       expect(validateDurationDays(366), DurationError.outOfRange);
     });
+    test('only travel accepts a trip shorter than a week', () {
+      for (final template in TemplateId.values) {
+        for (final days in [1, 2, 6]) {
+          expect(validateDurationDays(days, template: template),
+              template == TemplateId.travel ? isNull : DurationError.outOfRange);
+        }
+        for (final days in [null, 7, 365]) {
+          expect(validateDurationDays(days, template: template), isNull);
+        }
+        for (final days in [0, 366]) {
+          expect(validateDurationDays(days, template: template), DurationError.outOfRange);
+        }
+      }
+    });
   });
 }

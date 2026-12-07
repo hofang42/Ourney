@@ -1,7 +1,7 @@
 -- 0012: journey edit fields, dna validator, update_journey RPC.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(26);
 
 create schema tests;
 grant usage on schema tests to authenticated;
@@ -46,6 +46,19 @@ select ok(not has_function_privilege('anon', 'public.update_journey(uuid,text,te
 
 -- owner happy path
 do $$ begin perform tests.as_user(tests.u(1)); end $$;
+select lives_ok($$ select public.create_journey(tests.jid(3), 'solo', 'travel', 'Overnight trip', 'x',
+  null, null, false, date '2026-12-31', 2, 'Asia/Ho_Chi_Minh', 1, 'private') $$,
+  'owner can create a short live trip across calendar years');
+select lives_ok($$ select public.update_journey(tests.jid(3), p_title => 'New year trip') $$,
+  'owner can edit the short trip');
+select is((select start_date + (duration_days - 1) from public.journeys where id = tests.jid(3)),
+  date '2027-01-01', 'short trip still has the selected return date after editing');
+select throws_ok($$ select public.create_journey(tests.jid(4), 'solo', 'custom', 'Short habit', 'x',
+  null, null, false, current_date, 6, 'UTC', 1, 'private') $$, '23514', null,
+  'other live templates still require at least seven days');
+select throws_ok($$ select public.create_journey(tests.jid(5), 'solo', 'travel', 'Empty trip', 'x',
+  null, null, false, current_date, 0, 'UTC', 1, 'private') $$, '23514', null,
+  'a live trip cannot have zero days');
 select lives_ok($$ select public.update_journey(tests.jid(1), 'Run 2', 'minimalist_habit', 1, 2, '07:30',
   '{"sport":"run","measure":"km","cadence":"progress"}'::jsonb) $$, 'owner updates all fields');
 select is((select layout from public.journeys where id = tests.jid(1)), 'minimalist_habit', 'layout stored');
