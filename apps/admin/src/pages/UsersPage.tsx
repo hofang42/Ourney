@@ -47,6 +47,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
     setDetail(null)
     setDrawerUserId(id)
   }, [])
+  const [listRevision, refreshList] = useState(0)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
@@ -74,32 +75,37 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
     }
   }, [params.id, searchParams, selectUser])
 
-  const loadUsers = async (nextOffset = offset) => {
+  useEffect(() => {
+    let current = true
     setLoading(true)
     setErrorMsg(null)
-    try {
-      const res = await adminApi.listUsers({
-        p_search: search,
-        p_status: statusFilter,
-        p_sort: sortBy,
-        p_limit: PAGE_LIMIT,
-        p_offset: nextOffset,
-      })
-      setTotal(res.total)
-      setRows(res.items)
-    } catch (err) {
-      const msg = await handleRpcError(err, 'list_users', lang)
-      setErrorMsg(msg)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    setOffset(0)
-    void loadUsers(0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, statusFilter, sortBy])
+    setRows([])
+    setTotal(0)
+    void (async () => {
+      try {
+        const res = await adminApi.listUsers({
+          p_search: search,
+          p_status: statusFilter,
+          p_sort: sortBy,
+          p_limit: PAGE_LIMIT,
+          p_offset: offset,
+        })
+        if (!current) return
+        setRows(res.items)
+        setTotal(res.total)
+      } catch (err) {
+        if (!current) return
+        const msg = await handleRpcError(err, 'list_users', lang)
+        if (current) {
+          setTotal(0)
+          setErrorMsg(msg)
+        }
+      } finally {
+        if (current) setLoading(false)
+      }
+    })()
+    return () => { current = false }
+  }, [search, statusFilter, sortBy, offset, listRevision, lang])
 
   useEffect(() => {
     setBanModalOpen(false)
@@ -168,7 +174,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
               'Applied reversible ban (signed out active sessions, revoked public links, and preserved private photos without deleting the profile).',
             ),
       )
-      await loadUsers(offset)
+      refreshList((revision) => revision + 1)
       const refreshed = await adminApi.getUserDetail(detail.id)
       if (version === drawerVersion.current) setDetail(refreshed)
     } catch (err) {
@@ -198,7 +204,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
           'Unbanned user account and restored sign-in access.',
         ),
       )
-      await loadUsers(offset)
+      refreshList((revision) => revision + 1)
       const refreshed = await adminApi.getUserDetail(detail.id)
       if (version === drawerVersion.current) setDetail(refreshed)
     } catch (err) {
@@ -275,7 +281,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
           'Permanently erased account on request (recorded in audit log with anonymized email digest).',
         ),
       )
-      await loadUsers(offset)
+      refreshList((revision) => revision + 1)
     } catch (err) {
       const msg = await handleRpcError(err, 'delete_user', lang)
       setErrorMsg(msg)
@@ -394,14 +400,20 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
             'Search @username, email, display name, or user ID...',
           )}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setSearch(e.target.value)
+          }}
         />
 
         <select
           aria-label={t('Lọc trạng thái người dùng', 'Filter user status')}
           className="select"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setStatusFilter(e.target.value)
+          }}
         >
           <option value="all">{t('Tất cả trạng thái', 'All statuses')}</option>
           <option value="active">{formatUserStatus('active', lang)}</option>
@@ -421,7 +433,10 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
           aria-label={t('Sắp xếp người dùng', 'Sort users')}
           className="select"
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setSortBy(e.target.value)
+          }}
         >
           <option value="created_at">
             {t('Mới đăng ký nhất', 'Newest Signup')}
@@ -558,10 +573,7 @@ export function UsersPage({ admin }: { admin: AdminIdentity }) {
         total={total}
         limit={PAGE_LIMIT}
         offset={offset}
-        onChangeOffset={(next) => {
-          setOffset(next)
-          void loadUsers(next)
-        }}
+        onChangeOffset={setOffset}
       />
 
       {drawerUserId && detail && (

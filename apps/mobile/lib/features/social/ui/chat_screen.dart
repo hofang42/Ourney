@@ -49,6 +49,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String? _draftId;
   String? _draftText;
   int _draftSeq = 0;
+  int _editRevision = 0;
 
   /// Pending photo context for the next message; cleared once sent.
   String? _replyTo;
@@ -87,6 +88,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _sendText() async {
+    final revision = _editRevision;
     final body = _controller.text.trim();
     if (body.isEmpty || _sending) return;
     setState(() => _sending = true);
@@ -116,7 +118,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _sending = false;
       if (ok) _replyTo = null;
     });
-    if (ok) _controller.clear();
+    if (ok && _editRevision == revision) _controller.clear();
   }
 
   Future<void> _sendPhoto({required bool camera}) async {
@@ -543,6 +545,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     );
                   },
               textInputAction: TextInputAction.send,
+              onChanged: (_) => _editRevision++,
               onSubmitted: (_) => _sendText(),
               cursorColor: ui.ink,
               style: UiText.body(size: 15, height: 1.4, color: ui.ink),

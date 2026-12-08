@@ -87,6 +87,7 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
 
   /// Back button / gesture: asks before throwing unsaved edits away.
   Future<void> _back() async {
+    if (_saving) return;
     if (_dirty && !await _confirmDiscard()) return;
     if (mounted) _leave();
   }
@@ -116,16 +117,22 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final l10n = SharingL10n.of(context);
     setState(() => _saving = true);
     try {
       await _hideChain.timeout(const Duration(seconds: 15), onTimeout: () {});
+      final submitted = _draft;
       await ref
           .read(sharingRepositoryProvider)
-          .updateStory(widget.journeyId, _draft);
+          .updateStory(widget.journeyId, submitted);
       if (!mounted) return;
+      setState(() {
+        _initial = _saved = submitted;
+        _saving = false;
+      });
       showSharingSnack(context, l10n.sharing_storySaved);
-      _leave();
+      if (!_dirty) _leave();
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -308,7 +315,7 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
       bool canSave = false,
       bool showSave = true,
     }) => PopScope(
-      canPop: !_dirty,
+      canPop: !_saving && !_dirty,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
