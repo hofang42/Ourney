@@ -60,12 +60,17 @@ class ReminderScheduler {
   final Ref _ref;
   Future<void> _last = Future.value();
 
+  // All containers write the same OS notification IDs. A replacement can
+  // read its data immediately, but must apply after any native write that
+  // the previous container already dispatched.
+  static Future<void>? _pendingApply;
+
   // Publish the same schedule to the foreground banner and settings preview
   // only after the gateway has finished replacing its pending requests.
   final _lastSchedule = ValueNotifier<_ReminderSchedule?>(null);
 
   NotificationGateway get _gateway => _ref.read(notificationGatewayProvider);
-  bool get _paused => _ref.read(appUpdateWorkPausedProvider);
+  bool get _stopped => !_ref.mounted || _ref.read(appUpdateWorkPausedProvider);
 
   Future<void> reschedule() {
     final next = _last.then((_) => _reschedule());
@@ -75,22 +80,21 @@ class ReminderScheduler {
 
   Future<void> _reschedule() async {
     try {
-      if (_paused) return;
+      if (_stopped) return;
       final gateway = _gateway;
       await gateway.initialize();
+      if (_stopped) return;
       final deviceTz = await _ref.read(reminderDeviceTimezoneProvider.future);
-      final schedule = await gateway.isPermissionGranted()
+      if (_stopped) return;
+      final granted = await gateway.isPermissionGranted();
+      if (_stopped) return;
+      final schedule = granted
           ? await _buildSchedule(deviceTz)
           : _ReminderSchedule(deviceTz);
-      if (_paused) return;
-      if (await _apply(
-        gateway,
-        schedule.notifications,
-        deviceTimezone: deviceTz,
-      )) {
-        _lastSchedule.value = schedule;
-      }
+      if (schedule == null || _stopped) return;
+      await _applyInOrder(gateway, schedule);
     } on Object catch (e, st) {
+      if (!_ref.mounted) return;
       debugPrint('reminders: reschedule skipped: $e');
       if (kDebugMode && e is! UnimplementedError) {
         debugPrintStack(stackTrace: st);
@@ -98,7 +102,7 @@ class ReminderScheduler {
     }
   }
 
-  Future<_ReminderSchedule> _buildSchedule(String deviceTimezone) async {
+  Future<_ReminderSchedule?> _buildSchedule(String deviceTimezone) async {
     // Signed out: nothing of the previous account may still fire (its cache
     // is being wiped).
     if (_ref.read(authStatusProvider) == AuthStatus.signedOut) {
@@ -112,12 +116,15 @@ class ReminderScheduler {
         .watchActive()
         .first
         .timeout(_readTimeout);
+    if (_stopped) return null;
     final inputs = <JourneyReminderInput>[];
     for (final j in journeys) {
       if (j.status != JourneyStatus.active || j.whenProgress) continue;
       final time = effectiveReminderSettingFor(j, settings).activeTime;
       if (time == null && !streakAlerts) continue;
-      inputs.add(await _inputFor(j, time));
+      final input = await _inputFor(j, time);
+      if (input == null || _stopped) return null;
+      inputs.add(input);
     }
     final now = _ref.read(remindersClockProvider).now();
     final checkedInUntil = <String, DateTime>{};
@@ -142,7 +149,7 @@ class ReminderScheduler {
     );
   }
 
-  Future<JourneyReminderInput> _inputFor(Journey j, ReminderTime? time) async {
+  Future<JourneyReminderInput?> _inputFor(Journey j, ReminderTime? time) async {
     final uid = _ref.read(currentUserIdProvider);
     Membership? membership;
     try {
@@ -154,11 +161,13 @@ class ReminderScheduler {
     } on Object {
       membership = null; // Fall back to the journey start.
     }
+    if (_stopped) return null;
     final checkIns = await _ref
         .read(checkInRepositoryProvider)
         .watchForJourney(j.id, userId: uid)
         .first
         .timeout(_readTimeout);
+    if (_stopped) return null;
     return JourneyReminderInput.fromJourney(
       j,
       checkedInDates: [
@@ -177,6 +186,28 @@ class ReminderScheduler {
     );
   }
 
+  Future<void> _applyInOrder(
+    NotificationGateway gateway,
+    _ReminderSchedule schedule,
+  ) async {
+    final previous = _pendingApply;
+    final done = Completer<void>();
+    _pendingApply = done.future;
+    try {
+      if (previous != null) await previous;
+      if (_stopped) return;
+      final applied = await _apply(
+        gateway,
+        schedule.notifications,
+        deviceTimezone: schedule.deviceTimezone,
+      );
+      if (applied && !_stopped) _lastSchedule.value = schedule;
+    } finally {
+      if (identical(_pendingApply, done.future)) _pendingApply = null;
+      done.complete();
+    }
+  }
+
   Future<bool> _apply(
     NotificationGateway gateway,
     List<PlannedNotification> planned, {
@@ -184,7 +215,7 @@ class ReminderScheduler {
   }) async {
     final l10n = lookupRemindersL10n(_ref.read(reminderLocaleProvider));
     for (var i = 0; i < planned.length && i < kMaxPendingNotifications; i++) {
-      if (_paused) return false;
+      if (_stopped) return false;
       final p = planned[i];
       final isAlert = p.kind == PlannedKind.streakAlert;
       final String body;
@@ -215,9 +246,10 @@ class ReminderScheduler {
       for (var i = 0; i < planned.length && i < kMaxPendingNotifications; i++)
         kReminderIdBase + i,
     };
+    if (_stopped) return false;
     final pending = await gateway.pendingIds();
     for (final id in pending.where(_isReminderId)) {
-      if (_paused) return false;
+      if (_stopped) return false;
       if (!used.contains(id)) await gateway.cancel(id);
     }
     return true;
