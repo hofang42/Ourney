@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -334,6 +337,102 @@ void main() {
       expect(gateway.scheduled, isEmpty);
     });
 
+    test(
+      'disposing during a check-in read drops active and queued work',
+      () async {
+        final gateway = FakeNotificationGateway(granted: true);
+        final replacement = await reminderHarness(
+          journeys: [reminderJourney(id: 'new')],
+          gateway: gateway,
+          prefs: reminderOn('new'),
+        );
+        addTearDown(replacement.container.dispose);
+        final blocked = _DelayedCheckIns();
+        final old = ProviderContainer(
+          overrides: [
+            appConfigProvider.overrideWithValue(
+              replacement.container.read(appConfigProvider),
+            ),
+            sharedPreferencesProvider.overrideWithValue(replacement.prefs),
+            journeyRepositoryProvider.overrideWithValue(
+              FakeReminderJourneyRepository([
+                reminderJourney(id: 'old').copyWith(reminderTime: '17:00'),
+              ]),
+            ),
+            checkInRepositoryProvider.overrideWithValue(blocked),
+            reminderDeviceTimezoneProvider.overrideWith((ref) async => hcm),
+            notificationGatewayProvider.overrideWithValue(gateway),
+          ],
+        );
+        addTearDown(old.dispose);
+        final messages = <String>[];
+        final previousPrint = debugPrint;
+        debugPrint = (message, {wrapWidth}) {
+          if (message != null) messages.add(message);
+        };
+        addTearDown(() => debugPrint = previousPrint);
+
+        final scheduler = old.read(reminderSchedulerProvider);
+        final active = scheduler.reschedule();
+        await blocked.started.future;
+        final queued = scheduler.reschedule();
+        old.dispose();
+        await replacement.container
+            .read(reminderSchedulerProvider)
+            .reschedule();
+        final alarms = Map.of(gateway.scheduled);
+        expect(alarms, hasLength(14));
+        expect(alarms.values.map((r) => r.payload), everyElement('new'));
+        blocked.release.complete();
+        await Future.wait([active, queued]);
+        expect(gateway.scheduled, alarms);
+        expect(gateway.initializeCalls, 2);
+        expect(
+          messages.where((m) => m.startsWith('reminders: reschedule skipped:')),
+          isEmpty,
+        );
+      },
+    );
+
+    test('a replacement applies after an already dispatched native write', () async {
+      final gateway = _DelayedFirstWrite();
+      final old = await reminderHarness(
+        journeys: [reminderJourney(id: 'old')],
+        gateway: gateway,
+        prefs: reminderOn('old'),
+      );
+      addTearDown(old.container.dispose);
+      final ready = Completer<void>();
+      final replacement = await reminderHarness(
+        journeys: [reminderJourney(id: 'new')],
+        gateway: gateway,
+        prefs: reminderOn('new'),
+        clock: Clock(() {
+          if (!ready.isCompleted) ready.complete();
+          return reminderNow;
+        }),
+      );
+      addTearDown(replacement.container.dispose);
+      final oldWork = old.container
+          .read(reminderSchedulerProvider)
+          .reschedule();
+      await gateway.started.future;
+      old.container.dispose();
+      final newWork = replacement.container
+          .read(reminderSchedulerProvider)
+          .reschedule();
+      await ready.future;
+      // Give the ready plan a turn to apply while the old native call is held.
+      await Future<void>.delayed(Duration.zero);
+      gateway.release.complete();
+      await Future.wait([oldWork, newWork]);
+      expect(gateway.scheduled, hasLength(14));
+      expect(
+        gateway.scheduled.values.map((r) => r.payload),
+        everyElement('new'),
+      );
+    });
+
     test('concurrent reschedules are serialised', () async {
       final gateway = FakeNotificationGateway(granted: true);
       final h = await reminderHarness(
@@ -610,6 +709,37 @@ void main() {
       expect(gateway.scheduled[kReminderIdBase]!.title, 'Time to check in');
     });
   });
+}
+
+class _DelayedCheckIns extends FakeReminderCheckInRepository {
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Stream<List<CheckIn>> watchForJourney(
+    String journeyId, {
+    String? userId,
+  }) async* {
+    started.complete();
+    await release.future;
+    yield [];
+  }
+}
+
+class _DelayedFirstWrite extends FakeNotificationGateway {
+  _DelayedFirstWrite() : super(granted: true);
+
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<void> schedule(NotificationRequest request) async {
+    if (!started.isCompleted) {
+      started.complete();
+      await release.future;
+    }
+    await super.schedule(request);
+  }
 }
 
 class _RecordingNotificationsPlugin implements FlutterLocalNotificationsPlugin {
