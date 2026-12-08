@@ -155,7 +155,7 @@ void main() {
     await tester.tap(byKey('profile-discard-confirm'));
     await _frames(tester);
     expect(router.state.uri.path, '/profile');
-    router.push('/profile/edit');
+    unawaited(router.push<void>('/profile/edit'));
     await _frames(tester);
     expect(find.text('New public name'), findsOneWidget);
     expect(repo.avatarBytes, isNull);
