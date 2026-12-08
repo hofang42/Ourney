@@ -107,7 +107,9 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
                   loading: checking,
                   onPressed: busy || checking
                       ? null
-                      : () => setSheet(() => counts = _pendingUploads(ref)),
+                      : () => setSheet(() {
+                          counts = _pendingUploads(ref);
+                        }),
                 ),
               ],
             ],
