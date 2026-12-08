@@ -179,7 +179,7 @@ class _CreateFeatureRequestSheetState
   }
 
   Future<void> _submit() async {
-    if (_submitting) return;
+    if (_submitting || _voting) return;
     final l10n = FeedbackL10n.of(context);
     final title = _titleController.text;
     final body = _bodyController.text;
@@ -306,6 +306,7 @@ class _CreateFeatureRequestSheetState
           label: l10n.feedback_fieldTitleLabel,
           hint: l10n.feedback_fieldTitleHint,
           controller: _titleController,
+          enabled: !_submitting && !_voting,
           textCapitalization: TextCapitalization.sentences,
           inputFormatters: [
             LengthLimitingTextInputFormatter(featureRequestTitleMax),
@@ -415,11 +416,13 @@ class _CreateFeatureRequestSheetState
                 key: ValueKey('feedback-cat-chip-${cat.wireName}'),
                 label: feedbackCategoryLabel(l10n, cat),
                 selected: _category == cat,
-                onPressed: () {
-                  OurneyHaptics.selection();
-                  setState(() => _category = cat);
-                  _persistDraft();
-                },
+                onPressed: _submitting || _voting
+                    ? null
+                    : () {
+                        OurneyHaptics.selection();
+                        setState(() => _category = cat);
+                        _persistDraft();
+                      },
               ),
           ],
         ),
@@ -429,6 +432,7 @@ class _CreateFeatureRequestSheetState
           label: l10n.feedback_fieldBodyLabel,
           hint: l10n.feedback_fieldBodyHint,
           controller: _bodyController,
+          enabled: !_submitting && !_voting,
           minLines: 3,
           maxLines: 6,
           maxLength: featureRequestBodyMax,
@@ -448,10 +452,12 @@ class _CreateFeatureRequestSheetState
               size: 13,
               alignment: AlignmentDirectional.centerStart,
               underline: true,
-              onPressed: () {
-                Navigator.of(context).pop();
-                context.push(SafetyPaths.contact);
-              },
+              onPressed: _submitting || _voting
+                  ? null
+                  : () {
+                      Navigator.of(context).pop();
+                      context.push(SafetyPaths.contact);
+                    },
             ),
           ),
         ],

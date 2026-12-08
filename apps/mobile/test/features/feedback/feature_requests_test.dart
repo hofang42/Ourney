@@ -22,6 +22,7 @@ import 'package:ourney/features/safety/data/safety_providers.dart';
 import 'package:ourney/features/safety/ui/contact_screen.dart';
 import 'package:ourney/features/social/data/social_providers.dart';
 import 'package:ourney/features/social/ui/inbox_screen.dart';
+import 'package:ourney/ui/components/chips.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/test_helpers.dart';
@@ -36,6 +37,7 @@ class FakeFeatureRequestRepository implements FeatureRequestRepository {
   List<ShippedRequestNotification> shippedNotifications;
   Object? listError;
   Object? detailError;
+  Completer<void>? createGate;
   Object? createError;
   Object? voteError;
 
@@ -207,6 +209,7 @@ class FakeFeatureRequestRepository implements FeatureRequestRepository {
     FeatureRequestCategory category = FeatureRequestCategory.other,
   }) async {
     createdIds.add(id);
+    if (createGate case final gate?) await gate.future;
     if (createError != null) throw createError!;
     final now = DateTime.utc(2026, 11, 24, 7);
     final created = FeatureRequest(
@@ -1161,6 +1164,41 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'delayed feedback submission keeps the visible draft consistent with the request',
+      (tester) async {
+        final repo = FakeFeatureRequestRepository();
+        final container = await _pumpFeedbackRouter(tester, repo: repo);
+        final gate = Completer<void>();
+        repo.createGate = gate;
+        final title = find.byKey(const ValueKey('feedback-title-input'));
+        final body = find.byKey(const ValueKey('feedback-body-input'));
+        final design = find.byKey(const ValueKey('feedback-cat-chip-design'));
+        final submit = find.byKey(const ValueKey('feedback-compose-submit'));
+        await tester.tap(find.byKey(const ValueKey('feedback-create-cta')));
+        await tester.pumpAndSettle();
+        await tester.enterText(title, 'First request title');
+        await tester.enterText(body, 'First request description');
+        await tester.ensureVisible(submit);
+        await tester.pumpAndSettle();
+        await tester.tap(submit);
+        await tester.pump();
+        expect(repo.createdIds, hasLength(1));
+        expect(tester.widget<TextField>(title).enabled, isFalse);
+        expect(tester.widget<TextField>(body).enabled, isFalse);
+        expect(tester.widget<UiChip>(design).onPressed, isNull);
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(repo.items.first.title, 'First request title');
+        expect(repo.items.first.body, 'First request description');
+        expect(container.read(feedbackDraftProvider), isNull);
+        expect(
+          find.byKey(const ValueKey('feedback-compose-sheet')),
+          findsNothing,
+        );
+      },
+    );
 
     for (final choice in ['cancel', 'resume', 'new']) {
       testWidgets('search with a saved draft: $choice', (tester) async {
