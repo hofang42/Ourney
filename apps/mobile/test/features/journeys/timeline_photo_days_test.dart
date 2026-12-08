@@ -5,9 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/app_routes.dart';
 import 'package:ourney/data/group_daily_checkins_provider.dart';
 import 'package:ourney/features/journeys/data/journeys_providers.dart';
-import 'package:ourney/features/journeys/domain/journey_progress.dart';
 import 'package:ourney/features/journeys/domain/journey_time.dart';
-import 'package:ourney/features/journeys/domain/timeline_window.dart';
 import 'package:ourney/features/journeys/journeys_paths.dart';
 import 'package:ourney/features/journeys/ui/journey_photo.dart';
 import 'package:ourney/ui/ui.dart' show UiMonthHeader;
@@ -149,7 +147,9 @@ void main() {
     });
   }
 
-  test('photo days count visible authored photos once, including partner-only days', () {
+  testWidgets('month and photo days count visible photos from both authors', (
+    tester,
+  ) async {
     final journey = testJourney(
       kind: JourneyKind.group,
       maxMembers: 2,
@@ -161,6 +161,12 @@ void main() {
     final partner = testCheckIn(journey.id, date, userId: 'u2', hour: 3);
     final older = testCheckIn(journey.id, date, userId: 'u2', hour: 1);
     final earlier = testCheckIn(journey.id, date.addDays(-8), userId: 'u2');
+    final earlierSecond = testCheckIn(
+      journey.id,
+      earlier.localDate,
+      userId: 'u2',
+      hour: 1,
+    );
     final hidden = testCheckIn(journey.id, date.addDays(-9), userId: 'u2');
     final pending = testCheckIn(
       journey.id,
@@ -172,7 +178,15 @@ void main() {
     final outside = testCheckIn(journey.id, journey.startDate.addDays(-1));
     final couple = GroupDailySnapshot.build(
       journey: journey,
-      allCheckIns: [own, partner, older, earlier, hidden, pending],
+      allCheckIns: [
+        own,
+        partner,
+        older,
+        earlier,
+        earlierSecond,
+        hidden,
+        pending,
+      ],
       members: const [
         MemberToday(userId: 'u2', displayName: 'An', role: MemberRole.member),
         MemberToday(userId: 'u1', displayName: 'Mai', role: MemberRole.owner),
@@ -180,18 +194,41 @@ void main() {
       myUserId: 'u1',
       hiddenCheckInIds: {hidden.id},
     );
-    final index = TimelineIndex.build(
-      JourneyProgress.compute(
-        journey: journey,
-        membership: testMembership(journey),
-        checkIns: [own, future, outside],
-        couple: couple,
-        now: testNow,
+    final h = await pumpJourneys(
+      tester,
+      journeys: FakeJourneyRepository(
+        journeys: [journey],
+        memberships: {journey.id: testMembership(journey)},
       ),
+      checkIns: FakeCheckInRepository([own, future, outside]),
+      location: AppRoutes.journey(journey.id),
+      extraOverrides: [
+        groupDailySnapshotProvider(journey).overrideWithValue(couple),
+      ],
     );
+    final index = h.container.read(journeyTimelineIndexProvider(journey.id))!;
     expect(index.photoDays, [
       (date: date, cover: partner, count: 3),
-      (date: earlier.localDate, cover: earlier, count: 1),
+      (date: earlier.localDate, cover: earlier, count: 2),
     ]);
+    final month = index.months.last;
+    expect(month.photos, 5);
+    expect(month.covers, [earlier, own]);
+    expect(index.summary.frames, 1);
+    expect(index.summary.done, 1);
+
+    final mode = _key('timeline-mode-month');
+    await tester.scrollUntilVisible(
+      mode,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(mode);
+    await tester.pumpAndSettle();
+    expect(find.text('2/16 ngày · 5 ảnh'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('2 trên 16 ngày đã check-in, 5 ảnh')),
+      findsOneWidget,
+    );
   });
 }
