@@ -47,6 +47,7 @@ class _PendingAvatarRepository extends FakeProfileRepository {
 Future<GoRouter> _pump(
   WidgetTester tester, {
   FakeProfileRepository? repo,
+  bool delayProfileUpdates = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(420, 1000);
@@ -67,13 +68,16 @@ Future<GoRouter> _pump(
     initialLocation: '/profile/edit',
   );
   addTearDown(router.dispose);
+  final repository = repo ?? FakeProfileRepository(aliceProfile);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        myProfileProvider.overrideWith((ref) => Stream.value(aliceProfile)),
-        profileRepositoryProvider.overrideWithValue(
-          repo ?? FakeProfileRepository(aliceProfile),
+        myProfileProvider.overrideWith(
+          (ref) => delayProfileUpdates
+              ? Stream.value(aliceProfile)
+              : repository.watchMe(),
         ),
+        profileRepositoryProvider.overrideWithValue(repository),
         avatarPickerProvider.overrideWithValue(
           FakeAvatarPicker(
             base64Decode(
@@ -116,6 +120,110 @@ Future<void> _edge(WidgetTester tester) async {
 }
 
 void main() {
+  Future<void> saveNameAndPhoto(WidgetTester tester) async {
+    await tester.enterText(byKey('profile-display-name'), 'New public name');
+    await tester.tap(byKey('profile-avatar-pick'));
+    await _frames(tester);
+    await tester.tap(byKey('profile-avatar-gallery'));
+    await _frames(tester);
+    await tester.tap(byKey('profile-save'));
+    await _frames(tester);
+  }
+
+  testWidgets('discard after a partial save keeps the new name', (
+    tester,
+  ) async {
+    final repo = FakeProfileRepository(aliceProfile)
+      ..avatarError = StateError('upload interrupted');
+    final router = await _pump(tester, repo: repo);
+    await saveNameAndPhoto(tester);
+    expect(repo.profile!.displayName, 'New public name');
+    expect(repo.avatarBytes, isNull);
+    expect(
+      find.text(
+        'Your display name and username are saved. Your photo upload failed. Save again to retry.',
+      ),
+      findsOneWidget,
+    );
+    await _headerBack(tester);
+    expect(
+      find.text(
+        'Your display name and username are saved. Leaving will discard only the new photo.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(byKey('profile-discard-confirm'));
+    await _frames(tester);
+    expect(router.state.uri.path, '/profile');
+    router.push('/profile/edit');
+    await _frames(tester);
+    expect(find.text('New public name'), findsOneWidget);
+    expect(repo.avatarBytes, isNull);
+  });
+
+  testWidgets('a failed details write leaves both edits unsaved', (
+    tester,
+  ) async {
+    final repo = FakeProfileRepository(aliceProfile)
+      ..upsertError = StateError('details write failed');
+    final router = await _pump(tester, repo: repo);
+    await saveNameAndPhoto(tester);
+    expect(repo.calls.where((call) => call.startsWith('setAvatar:')), isEmpty);
+    await _headerBack(tester);
+    expect(
+      find.text(
+        "You haven't saved your profile edits. Leaving now loses them.",
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(byKey('profile-discard-confirm'));
+    await _frames(tester);
+    expect(router.state.uri.path, '/profile');
+    expect(repo.profile, same(aliceProfile));
+    expect(repo.avatarBytes, isNull);
+  });
+
+  for (final editAgain in [false, true]) {
+    testWidgets('partial save retry with further edits: $editAgain', (
+      tester,
+    ) async {
+      final repo = FakeProfileRepository(aliceProfile)
+        ..avatarError = StateError('upload interrupted');
+      final router = await _pump(tester, repo: repo, delayProfileUpdates: true);
+      await saveNameAndPhoto(tester);
+      expect(repo.avatarBytes, isNull);
+      if (editAgain) {
+        await tester.enterText(byKey('profile-display-name'), 'Latest name');
+        await _headerBack(tester);
+        expect(
+          find.text(
+            'Your previously saved details will stay. Leaving will discard your latest edits and the new photo.',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Keep editing'));
+        await _frames(tester);
+      }
+      repo.avatarError = null;
+      await tester.tap(byKey('profile-save'));
+      await _frames(tester);
+      expect(router.state.uri.path, '/profile');
+      expect(repo.calls.where((call) => call.startsWith('upsertMe:')), [
+        'upsertMe:${aliceProfile.username}:New public name',
+        if (editAgain) 'upsertMe:${aliceProfile.username}:Latest name',
+      ]);
+      expect(
+        repo.calls.where((call) => call.startsWith('setAvatar:')),
+        hasLength(2),
+      );
+      expect(repo.avatarBytes, isNotEmpty);
+      expect(
+        repo.profile!.displayName,
+        editAgain ? 'Latest name' : 'New public name',
+      );
+    });
+  }
+
   testWidgets(
     'dirty profile blocks iOS edge pop',
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),

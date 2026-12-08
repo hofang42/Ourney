@@ -19,7 +19,7 @@ class ProfileEditScreen extends ConsumerStatefulWidget {
 
 class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   final _status = ValueNotifier<ProfileFormStatus>((
-    dirty: false,
+    discard: ProfileDiscard.none,
     saving: false,
   ));
   bool _allowClose = false;
@@ -33,13 +33,18 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
   Future<void> _back() async {
     if (_status.value.saving || _confirming) return;
-    if (_status.value.dirty) {
+    final pending = _status.value.discard;
+    if (pending != ProfileDiscard.none) {
       _confirming = true;
       final l10n = ProfileL10n.of(context);
       final discard = await showUiConfirmSheet(
         context: context,
         title: l10n.profile_discardTitle,
-        message: l10n.profile_discardBody,
+        message: switch (pending) {
+          ProfileDiscard.photoAfterSave => l10n.profile_discardPhotoAfterSave,
+          ProfileDiscard.editsAfterSave => l10n.profile_discardEditsAfterSave,
+          _ => l10n.profile_discardBody,
+        },
         confirmLabel: l10n.profile_discardConfirm,
         cancelLabel: l10n.profile_discardKeep,
         destructive: true,
@@ -75,7 +80,9 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     return ValueListenableBuilder<ProfileFormStatus>(
       valueListenable: _status,
       builder: (context, status, child) => PopScope(
-        canPop: _allowClose || (!status.dirty && !status.saving),
+        canPop:
+            _allowClose ||
+            (status.discard == ProfileDiscard.none && !status.saving),
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _back();
         },

@@ -194,6 +194,9 @@
   "profile_password_hide": "Hide password",
   "profile_discardTitle": "Discard your changes?",
   "profile_discardBody": "You haven't saved your profile edits. Leaving now loses them.",
+  "profile_partialSave": "Your display name and username are saved. Your photo upload failed. Save again to retry.",
+  "profile_discardPhotoAfterSave": "Your display name and username are saved. Leaving will discard only the new photo.",
+  "profile_discardEditsAfterSave": "Your previously saved details will stay. Leaving will discard your latest edits and the new photo.",
   "profile_discardConfirm": "Discard changes",
   "profile_discardKeep": "Keep editing"
 }

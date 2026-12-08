@@ -614,6 +614,18 @@ class ProfileL10nVi extends ProfileL10n {
       'Bạn đã sửa hồ sơ nhưng chưa lưu. Rời đi bây giờ sẽ mất các thay đổi đó.';
 
   @override
+  String get profile_partialSave =>
+      'Đã lưu tên hiển thị và tên người dùng. Ảnh đại diện chưa tải lên được. Nhấn Lưu để thử lại.';
+
+  @override
+  String get profile_discardPhotoAfterSave =>
+      'Tên hiển thị và tên người dùng đã được lưu. Nếu rời đi, bạn sẽ chỉ bỏ ảnh đại diện mới.';
+
+  @override
+  String get profile_discardEditsAfterSave =>
+      'Thông tin đã lưu trước đó vẫn được giữ. Nếu rời đi, bạn sẽ bỏ các chỉnh sửa mới nhất và ảnh đại diện mới.';
+
+  @override
   String get profile_discardConfirm => 'Bỏ thay đổi';
 
   @override

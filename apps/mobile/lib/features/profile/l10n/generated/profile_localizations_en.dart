@@ -622,6 +622,18 @@ class ProfileL10nEn extends ProfileL10n {
       'You haven\'t saved your profile edits. Leaving now loses them.';
 
   @override
+  String get profile_partialSave =>
+      'Your display name and username are saved. Your photo upload failed. Save again to retry.';
+
+  @override
+  String get profile_discardPhotoAfterSave =>
+      'Your display name and username are saved. Leaving will discard only the new photo.';
+
+  @override
+  String get profile_discardEditsAfterSave =>
+      'Your previously saved details will stay. Leaving will discard your latest edits and the new photo.';
+
+  @override
   String get profile_discardConfirm => 'Discard changes';
 
   @override
