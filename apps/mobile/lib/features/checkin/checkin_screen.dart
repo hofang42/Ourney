@@ -1113,6 +1113,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
             child: PostExtrasSection(
               skin: skin,
               controller: _extras,
+              enabled: !_posting,
               selfName: journey.coupleSelfName,
               partnerName: journey.couplePartnerName,
               ritual: journey.dna?['ritual'] as String?,

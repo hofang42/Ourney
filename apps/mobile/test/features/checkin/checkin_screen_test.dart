@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -156,6 +157,71 @@ void main() {
       await finishSuccess(tester);
     },
   );
+
+  testWidgets(
+    'posting keeps the chosen mood until completion and allows edits after failure',
+    (tester) async {
+      final pending = _PendingCompressor()..fail = true;
+      compressor = pending;
+      await pump(tester);
+      final light = find.byKey(const ValueKey('checkin-mood-light'));
+      final tired = find.byKey(const ValueKey('checkin-mood-tired'));
+      await tester.ensureVisible(light);
+      await tester.tap(light);
+      await tester.pump();
+      await tapPost(tester);
+      await tester.ensureVisible(tired);
+      await tester.tap(tired);
+      await tester.pump();
+      expect(tester.widget<UiChip>(light).selected, isTrue);
+      expect(tester.widget<UiChip>(tired).selected, isFalse);
+      pending.gate.complete();
+      await tester.pumpAndSettle();
+      expect(checkIns.submitted, isEmpty);
+      await tester.pump(
+        const Duration(seconds: 6),
+      ); // Let the error snackbar close.
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(tired);
+      await tester.tap(tired);
+      await tester.pump();
+      expect(tester.widget<UiChip>(tired).selected, isTrue);
+      pending.fail = false;
+      await tapPost(tester);
+      await tester.pumpAndSettle();
+      expect(checkIns.submitted.single.extras.mood, 'tired');
+      await finishSuccess(tester);
+    },
+  );
+
+  testWidgets('posting disables the travel place field and its suggestions', (
+    tester,
+  ) async {
+    final pending = _PendingCompressor();
+    compressor = pending;
+    journeys = FakeJourneyRepository(
+      journeys: [testJourney(templateId: TemplateId.travel)],
+    );
+    await pump(tester);
+    final field = find.byKey(const ValueKey('checkin-place'));
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'Hanoi');
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(field).flagsCollection.isExpanded,
+      Tristate.isTrue,
+    );
+    await tapPost(tester);
+    expect(tester.widget<TextField>(field).enabled, isFalse);
+    expect(
+      tester.getSemantics(field).flagsCollection.isExpanded,
+      Tristate.isFalse,
+    );
+    pending.gate.complete();
+    await tester.pumpAndSettle();
+    expect(checkIns.submitted.single.extras.place, 'Hanoi');
+    await finishSuccess(tester);
+  });
 
   Future<CapturedPhoto> seedCameraDraft(
     WidgetTester tester,
