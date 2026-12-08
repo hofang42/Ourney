@@ -20,7 +20,7 @@ class UiTimeWheel extends StatefulWidget {
 
   final int hour;
   final int minute;
-  final void Function(int hour, int minute) onChanged;
+  final void Function(int hour, int minute)? onChanged;
   final String hourLabel;
   final String minuteLabel;
 
@@ -51,6 +51,7 @@ class _UiTimeWheelState extends State<UiTimeWheel> {
   }) {
     final ui = context.ui;
     final scale = MediaQuery.textScalerOf(context);
+    final onChanged = widget.onChanged;
     return Expanded(
       child: Semantics(
         label: label,
@@ -61,13 +62,17 @@ class _UiTimeWheelState extends State<UiTimeWheel> {
           itemExtent: scale.scale(32).clamp(48, 64),
           perspective: 0.003,
           diameterRatio: 2.2,
-          physics: const FixedExtentScrollPhysics(),
-          onSelectedItemChanged: (i) {
-            unawaited(HapticFeedback.selectionClick());
-            onSelected(i);
-            setState(() {});
-            widget.onChanged(_hour, _minute);
-          },
+          physics: onChanged == null
+              ? const NeverScrollableScrollPhysics()
+              : const FixedExtentScrollPhysics(),
+          onSelectedItemChanged: onChanged == null
+              ? null
+              : (i) {
+                  unawaited(HapticFeedback.selectionClick());
+                  onSelected(i);
+                  setState(() {});
+                  onChanged(_hour, _minute);
+                },
           childDelegate: ListWheelChildBuilderDelegate(
             childCount: count,
             builder: (context, i) => Center(
