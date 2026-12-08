@@ -342,7 +342,7 @@
   const jNo = $('j-no');
   const phoneJ = $('phone-j');
   const jPic = $('j-pic');
-  const jImg = $('j-img');
+  let jImg = $('j-img');
   const jSrcD = $('j-src-d');
   const jCouple = $('j-couple-screen');
   let swapTimer = null;
@@ -376,32 +376,29 @@
     if (jChips) jChips.innerHTML = copy.chips.map((c) => `<span class="j-chip">${c}</span>`).join('');
     if (jCouple) jCouple.setAttribute('aria-label', JOURNEYS[4][curLang].alt);
 
-    const swapScreen = () => {
-      if (!jPic || !jImg || !jSrcD || !phoneJ) return;
-      if (item.screen) {
-        if (jCouple) jCouple.hidden = true;
-        jPic.hidden = false;
-        jImg.src = `/assets/screens-v3/${item.screen}.webp`;
-        jSrcD.srcset = `/assets/screens-v3/${item.screen}-dark.webp`;
-        jImg.alt = copy.alt;
-      } else if (jCouple) {
-        jPic.hidden = true;
-        jCouple.hidden = false;
+    if (!jPic || !jImg || !jSrcD || !phoneJ) return;
+    if (item.screen) {
+      if (jCouple) jCouple.hidden = true;
+      jPic.hidden = false;
+      const src = `/assets/screens-v3/${item.screen}.webp`;
+      jSrcD.srcset = `/assets/screens-v3/${item.screen}-dark.webp`;
+      jImg.alt = copy.alt;
+      if (jImg.getAttribute('src') !== src) {
+        // An existing img can keep painting its last bitmap while the next loads.
+        const next = jImg.cloneNode(false);
+        next.src = src;
+        jImg.replaceWith(next);
+        jImg = next;
       }
-      phoneJ.classList.remove('swapping');
-    };
-
+    } else if (jCouple) {
+      jPic.hidden = true;
+      jCouple.hidden = false;
+    }
     clearTimeout(swapTimer);
-    if (!animate || isReducedMotion() || idx === prevTab || !phoneJ) {
-      swapScreen();
-    } else {
-      // Fade only once the next screen is decoded, so the swap never waits on the network.
-      const ready = item.screen ? warmScreen(item.screen) : Promise.resolve();
-      ready.then(() => {
-        if (curTab !== idx) return;
-        phoneJ.classList.add('swapping');
-        swapTimer = setTimeout(swapScreen, 80);
-      });
+    const fade = animate && idx !== prevTab && !isReducedMotion();
+    phoneJ.classList.toggle('swapping', fade);
+    if (fade) {
+      swapTimer = setTimeout(() => phoneJ.classList.remove('swapping'), 80);
     }
   };
 

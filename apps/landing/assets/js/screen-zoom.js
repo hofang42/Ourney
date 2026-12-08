@@ -74,6 +74,15 @@
       };
       media.append(large, toggle);
       sync();
+    } else if (!video && image.parentElement.matches('picture')) {
+      // Let the browser resolve the selected picture, including a pending dark source.
+      const picture = image.parentElement.cloneNode(true);
+      picture.removeAttribute('id');
+      picture.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+      const large = picture.querySelector('img');
+      large.loading = 'eager';
+      large.draggable = false;
+      media.append(picture);
     } else {
       const large = document.createElement('img');
       large.draggable = false;
