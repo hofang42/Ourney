@@ -233,6 +233,7 @@ class TimelineIndex {
     required this.timelineLength,
     required this.summary,
     required this.checkedPrefix,
+    required this.photoDays,
   });
 
   factory TimelineIndex.build(JourneyProgress progress) {
@@ -243,6 +244,7 @@ class TimelineIndex {
     final last = progress.lastDay;
 
     final months = <MonthBucket>[];
+    final photoDays = <TimelinePhotoDay>[];
     final prefix = <int>[0];
     final metric = <double>[];
     final metric30 = <double>[];
@@ -290,24 +292,23 @@ class TimelineIndex {
         monthFirstNo = dayNo;
       }
       final latest = progress.checkInsByDate[date];
-      final cover =
-          latest ??
-          progress.couple
-              .slotsOn(date)
-              .map((slot) => slot.checkIn)
-              .nonNulls
-              .firstOrNull;
-      heat.add(cover != null);
-      if (cover != null) {
-        covers.add(cover);
+      final photoDay =
+          latest != null || progress.couple.photosByDate.containsKey(date)
+          ? _visiblePhotoDay(progress, date)
+          : null;
+      heat.add(photoDay != null);
+      if (photoDay != null) {
+        photoDays.add(photoDay);
+        monthPhotos += photoDay.count;
+        covers.add(
+          latest != null && !latest.moderated ? latest : photoDay.cover,
+        );
         if (covers.length > 3) covers.removeAt(0);
-        if (latest == null) monthPhotos++;
       }
       if (latest != null) {
         done++;
         final all = progress.checkInsOn(date);
         frames += all.length;
-        monthPhotos += all.length;
         final m = latestMetric(all);
         if (m != null) {
           metric.add(m);
@@ -368,50 +369,37 @@ class TimelineIndex {
       timelineLength: length,
       summary: summary,
       checkedPrefix: prefix,
+      photoDays: List.unmodifiable(photoDays.reversed),
     );
   }
 
   final JourneyProgress progress;
 
-  /// Newest first, using the same local dates and visible photos as the day
-  /// viewer. Built on demand from photo dates, independently of the calendar.
-  late final List<TimelinePhotoDay> photoDays = _photoDays();
+  /// Visible photo days, newest first, with the cover opened by the day route.
+  final List<TimelinePhotoDay> photoDays;
 
-  List<TimelinePhotoDay> _photoDays() {
+  static TimelinePhotoDay? _visiblePhotoDay(
+    JourneyProgress progress,
+    LocalDate date,
+  ) {
     final couple = progress.couple;
-    final dates =
-        {...progress.checkInsByDate.keys, ...couple.photosByDate.keys}
-            .where(
-              (date) =>
-                  !date.isBefore(progress.journey.startDate) &&
-                  !date.isAfter(progress.lastDay),
-            )
-            .toList()
-          ..sort((a, b) => b.compareTo(a));
-    final days = <TimelinePhotoDay>[];
-    for (final date in dates) {
-      final own = progress
-          .checkInsOn(date)
-          .where((photo) => !photo.moderated)
-          .toList();
-      final slots = couple.slotsOn(date, ownPhoto: own.lastOrNull);
-      // A date route opens the first filled couple slot, or the latest own
-      // photo in a personal gallery. Use that same image as the thumbnail.
-      final visible = <String, CheckIn>{
-        for (final slot in slots)
-          if (slot.checkIn case final photo? when !photo.moderated)
-            photo.id: photo,
-        for (final photo in own.reversed) photo.id: photo,
-        for (final photo in couple.photosOn(date))
-          if (photo.userId == couple.partnerId && !photo.moderated)
-            photo.id: photo,
-      };
-      if (visible.isEmpty) continue;
-      final cover = visible.values.first;
-      final count = visible.length;
-      days.add((date: date, cover: cover, count: count));
-    }
-    return List.unmodifiable(days);
+    final own = progress
+        .checkInsOn(date)
+        .where((photo) => !photo.moderated)
+        .toList();
+    final slots = couple.slotsOn(date, ownPhoto: own.lastOrNull);
+    // The day route opens the first filled couple slot or the latest own photo.
+    final visible = <String, CheckIn>{
+      for (final slot in slots)
+        if (slot.checkIn case final photo? when !photo.moderated)
+          photo.id: photo,
+      for (final photo in own.reversed) photo.id: photo,
+      for (final photo in couple.photosOn(date))
+        if (photo.userId == couple.partnerId && !photo.moderated)
+          photo.id: photo,
+    };
+    if (visible.isEmpty) return null;
+    return (date: date, cover: visible.values.first, count: visible.length);
   }
 
   late final List<TimelineDay> elapsed = List.unmodifiable(
