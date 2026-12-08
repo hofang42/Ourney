@@ -346,6 +346,10 @@ class ProfileL10nVi extends ProfileL10n {
   String get profile_settings_appIcon => 'Icon ứng dụng';
 
   @override
+  String get profile_settings_iconChangeError =>
+      'Chưa đổi được biểu tượng ứng dụng. Vui lòng thử lại.';
+
+  @override
   String get profile_settings_appIconNote =>
       'Đổi icon trên màn hình chính. Trên một số máy Android, ứng dụng có thể tự đóng hoặc tải lại khi đổi icon.';
 

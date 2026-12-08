@@ -191,6 +191,7 @@
       }
     }
   },
+  "share_card_journeyLoadError": "Chưa tải được hành trình này.",
   "share_card_notFound": "Không tìm thấy hành trình này.",
   "@share_card_notFound": {
     "description": "The journey id in /share/:journeyId does not exist."

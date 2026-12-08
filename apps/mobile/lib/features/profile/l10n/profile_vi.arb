@@ -398,6 +398,7 @@
   "profile_settings_langVi": "Việt",
   "profile_settings_langEn": "English",
   "profile_settings_appIcon": "Icon ứng dụng",
+  "profile_settings_iconChangeError": "Chưa đổi được biểu tượng ứng dụng. Vui lòng thử lại.",
   "profile_settings_appIconNote": "Đổi icon trên màn hình chính. Trên một số máy Android, ứng dụng có thể tự đóng hoặc tải lại khi đổi icon.",
   "profile_settings_iconDefault": "Mặc định",
   "profile_settings_iconYellow": "Vàng hội",

@@ -710,6 +710,12 @@ abstract class ProfileL10n {
   /// **'Icon ứng dụng'**
   String get profile_settings_appIcon;
 
+  /// No description provided for @profile_settings_iconChangeError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đổi được biểu tượng ứng dụng. Vui lòng thử lại.'**
+  String get profile_settings_iconChangeError;
+
   /// No description provided for @profile_settings_appIconNote.
   ///
   /// In vi, this message translates to:

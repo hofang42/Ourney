@@ -264,11 +264,25 @@ class AppIconController extends Notifier<String> {
     return ids.contains(v) ? v! : 'default';
   }
 
-  Future<bool> set(String id) async {
+  // Apply rapid selections in tap order, including their preference writes.
+  Future<bool> _lastChange = Future.value(true);
+
+  Future<bool> set(String id) {
     final variant = variantById(id);
-    if (variant == null) return false;
-    state = id;
-    await ref.read(sharedPreferencesProvider).setString(prefsKey, id);
-    return ref.read(appIconSwitcherProvider).setIcon(variant);
+    if (variant == null) return Future.value(false);
+    return _lastChange = _lastChange.then((_) async {
+      if (!ref.mounted) return false;
+      final prefs = ref.read(sharedPreferencesProvider);
+      try {
+        if (!await ref.read(appIconSwitcherProvider).setIcon(variant)) {
+          return false;
+        }
+        if (ref.mounted) state = id;
+        await prefs.setString(prefsKey, id);
+        return true;
+      } on Exception {
+        return false;
+      }
+    });
   }
 }

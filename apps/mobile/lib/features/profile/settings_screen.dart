@@ -663,11 +663,17 @@ class _AppIconPicker extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(
                                 UiRadius.menu,
                               ),
-                              onPressed: () {
+                              onPressed: () async {
                                 OurneyHaptics.selection();
-                                unawaited(
-                                  ref.read(appIconProvider.notifier).set(id),
-                                );
+                                final applied = await ref
+                                    .read(appIconProvider.notifier)
+                                    .set(id);
+                                if (!applied && context.mounted) {
+                                  showUiToast(
+                                    context,
+                                    l10n.profile_settings_iconChangeError,
+                                  );
+                                }
                               },
                               child: SizedBox(
                                 width: itemWidth,

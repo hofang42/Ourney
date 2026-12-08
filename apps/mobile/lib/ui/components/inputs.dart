@@ -425,8 +425,8 @@ class UiSwitchRow extends StatelessWidget {
     final ui = context.ui;
     return UiPressable(
       onPressed: onChanged == null ? null : () => onChanged!(!value),
-      semanticLabel: semanticsLabel ?? label,
-      selected: value,
+      semanticLabel: semanticsLabel ?? [label, ?subtitle].join('\n'),
+      toggled: value,
       excludeChildSemantics: true,
       borderRadius: BorderRadius.zero,
       minSize: const Size(UiSize.tap, 64),

@@ -363,9 +363,8 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
 
     final style = uiStyleForSkin(personaSkinOf(journey));
     final paper = ui.brightness == Brightness.dark ? ui.bg : style.paper;
-    final all =
-        ref.watch(sharingCheckInsProvider(widget.journeyId)).value ??
-        const <CheckIn>[];
+    final photos = ref.watch(sharingCheckInsProvider(widget.journeyId));
+    final all = photos.asData?.value ?? const <CheckIn>[];
     final me = ref.watch(currentUserIdProvider);
     final coverable = [
       for (final ci in all)
@@ -435,28 +434,38 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
       const SizedBox(height: UiSpace.xl),
       UiListHeading(title: l10n.sharing_hidePhotos),
       const SizedBox(height: 4),
-      Text(
-        mine.isEmpty ? l10n.sharing_noPhotosYet : l10n.sharing_hidePhotosHint,
-        style: UiText.body(size: 13, color: ui.inkMuted),
-      ),
-      const SizedBox(height: UiSpace.sm),
-      GridView.count(
-        crossAxisCount: 4,
-        mainAxisSpacing: 6,
-        crossAxisSpacing: 6,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        children: [
-          for (final ci in mine)
-            _HideCell(
-              checkIn: ci,
-              hidden: hidden.contains(ci.id),
-              onTap: _saving || _pendingVisibility.contains(ci.id)
-                  ? null
-                  : () => _toggleHidden(ci),
-            ),
-        ],
-      ),
+      if (photos.isLoading)
+        const SharingLoading()
+      else if (photos.hasError)
+        SharingErrorView(
+          error: photos.error!,
+          onRetry: () =>
+              ref.invalidate(sharingCheckInsProvider(widget.journeyId)),
+        )
+      else ...[
+        Text(
+          mine.isEmpty ? l10n.sharing_noPhotosYet : l10n.sharing_hidePhotosHint,
+          style: UiText.body(size: 13, color: ui.inkMuted),
+        ),
+        const SizedBox(height: UiSpace.sm),
+        GridView.count(
+          crossAxisCount: 4,
+          mainAxisSpacing: 6,
+          crossAxisSpacing: 6,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (final ci in mine)
+              _HideCell(
+                checkIn: ci,
+                hidden: hidden.contains(ci.id),
+                onTap: _saving || _pendingVisibility.contains(ci.id)
+                    ? null
+                    : () => _toggleHidden(ci),
+              ),
+          ],
+        ),
+      ],
     ]);
   }
 }

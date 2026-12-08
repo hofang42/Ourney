@@ -153,6 +153,9 @@ class ShareCardL10nVi extends ShareCardL10n {
   }
 
   @override
+  String get share_card_journeyLoadError => 'Chưa tải được hành trình này.';
+
+  @override
   String get share_card_notFound => 'Không tìm thấy hành trình này.';
 
   @override

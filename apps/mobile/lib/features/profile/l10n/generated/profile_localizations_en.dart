@@ -348,6 +348,10 @@ class ProfileL10nEn extends ProfileL10n {
   String get profile_settings_appIcon => 'App icon';
 
   @override
+  String get profile_settings_iconChangeError =>
+      'Couldn\'t change the app icon. Please try again.';
+
+  @override
   String get profile_settings_appIconNote =>
       'Changes your home-screen icon. On some Android launchers, the app may briefly close or refresh when switching.';
 
