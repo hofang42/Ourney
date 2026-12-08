@@ -9,12 +9,70 @@ import 'package:ourney/app/providers.dart';
 import 'package:ourney/app/router.dart';
 import 'package:ourney/features/reminders/data/notification_gateway.dart';
 import 'package:ourney/features/reminders/data/reminder_scheduler.dart';
+import 'package:ourney/features/reminders/data/reminder_settings.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../features/reminders/reminders_fakes.dart';
 import 'test_helpers.dart';
 
 void main() {
+  testWidgets('an incoming reminder time updates the open screen and alarms', (
+    tester,
+  ) async {
+    final original = reminderJourney().copyWith(reminderTime: '18:30');
+    final other = reminderJourney(id: 'j2').copyWith(reminderTime: '15:00');
+    final repo = _LiveReminderRepository([original, other]);
+    addTearDown(repo.changes.close);
+    final gateway = FakeNotificationGateway(granted: true);
+    final c = await pumpOurneyApp(
+      tester,
+      initialPrefs: {
+        ReminderPrefs.streakAlerts: false,
+        ReminderPrefs.journey('j2'): const ReminderSetting(
+          enabled: true,
+          time: kDefaultReminderTime,
+        ).encode(),
+      },
+      overrides: [
+        notificationGatewayProvider.overrideWithValue(gateway),
+        journeyRepositoryProvider.overrideWithValue(repo),
+        checkInRepositoryProvider.overrideWithValue(
+          FakeReminderCheckInRepository(),
+        ),
+        reminderDeviceTimezoneProvider.overrideWith((ref) async => hcm),
+        remindersClockProvider.overrideWithValue(Clock.fixed(reminderNow)),
+      ],
+    );
+    c.read(routerProvider).go(AppRoutes.reminders);
+    await tester.pumpAndSettle();
+    List<DateTime> alarms(String id) => [
+      for (final n in gateway.scheduled.values)
+        if (n.payload == id) n.fireAt,
+    ]..sort();
+    final originalAlarms = alarms('j1');
+    final localAlarms = alarms('j2');
+    expect(originalAlarms.first, DateTime.utc(2026, 10, 16, 11, 30));
+    expect(localAlarms.first, DateTime.utc(2026, 10, 16, 13));
+    expect(find.textContaining('18:30 trên máy này'), findsOneWidget);
+
+    repo.publish([
+      other.copyWith(reminderTime: '17:00'),
+      original.copyWith(reminderTime: '19:45'),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('19:45'), findsWidgets);
+    expect(alarms('j1').first, DateTime.utc(2026, 10, 16, 12, 45));
+    expect(find.textContaining('19:45 trên máy này'), findsOneWidget);
+    expect(alarms('j1').where(originalAlarms.contains), isEmpty);
+    expect(alarms('j2'), localAlarms);
+
+    repo.publish([reminderJourney(), other]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('reminders-time-j1')), findsNothing);
+    expect(alarms('j1'), isEmpty);
+    expect(alarms('j2'), localAlarms);
+  });
+
   testWidgets(
     'app start initialises reminders, opens camera for tapped journey, and explains a missing journey (DE-16)',
     (tester) async {
@@ -292,6 +350,22 @@ void main() {
     expect(uri.path, AppRoutes.capture);
     expect(uri.queryParameters['journeyId'], 'j1');
   });
+}
+
+class _LiveReminderRepository extends FakeReminderJourneyRepository {
+  _LiveReminderRepository(super.journeys);
+  final changes = StreamController<List<Journey>>.broadcast();
+
+  void publish(List<Journey> next) {
+    journeys = next;
+    changes.add(next);
+  }
+
+  @override
+  Stream<List<Journey>> watchActive() async* {
+    yield journeys;
+    yield* changes.stream;
+  }
 }
 
 class _DelayedReminderRepository extends FakeReminderJourneyRepository {

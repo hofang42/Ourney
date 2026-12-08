@@ -500,16 +500,18 @@ class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
 
   @override
   Widget build(BuildContext context) {
-    // A cadence edit can also arrive through sync on another device.
+    // Synced edits can change a reminder while this device stays open.
     ref.listen(reminderJourneysProvider, (previous, next) {
       final before = previous?.asData?.value;
       final after = next.asData?.value;
       if (before == null || after == null) return;
-      Set<String> occasional(List<Journey> rows) => {
+      final settings = ref.read(reminderSettingsProvider);
+      Set<(String, ReminderTime?)> dailyReminders(List<Journey> rows) => {
         for (final j in rows)
-          if (j.whenProgress) j.id,
+          if (!j.whenProgress)
+            (j.id, effectiveReminderSettingFor(j, settings).activeTime),
       };
-      if (!setEquals(occasional(before), occasional(after))) {
+      if (!setEquals(dailyReminders(before), dailyReminders(after))) {
         unawaited(ref.read(reminderSchedulerProvider).reschedule());
       }
     });
