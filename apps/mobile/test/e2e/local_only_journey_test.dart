@@ -19,6 +19,7 @@ import 'package:ourney/features/journeys/data/journeys_providers.dart';
 import 'package:ourney/features/reminders/data/notification_gateway.dart';
 import 'package:ourney/features/reminders/data/reminder_scheduler.dart';
 import 'package:ourney/shared/time_zones.dart';
+import 'package:ourney/ui/ui.dart' show UiIconButton;
 import 'package:ourney_core/ourney_core.dart';
 
 import '../app/test_helpers.dart';
@@ -91,44 +92,52 @@ void main() {
       String path() => c.read(routerProvider).state.uri.path;
       Finder key(String k) => find.byKey(ValueKey(k));
 
-      // Drift queries and file copies complete on the real event loop, so
-      // alternate real waits with frames (bounded: a spinner never settles).
-      Future<void> settle() async {
-        for (var i = 0; i < 10; i++) {
+      // File I/O needs the real event loop. Advance frames only while the
+      // state this action depends on is missing; animations may run forever.
+      Future<void> waitUntil(bool Function() ready, String description) async {
+        final elapsed = Stopwatch()..start();
+        var frames = 0;
+        while (!ready()) {
+          if (elapsed.elapsed >= const Duration(seconds: 30)) {
+            fail(
+              'Waiting for $description on ${path()} after '
+              '$frames frames (${elapsed.elapsed}).',
+            );
+          }
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 20)),
           );
           await tester.pump(const Duration(milliseconds: 100));
+          frames++;
         }
       }
 
-      Future<void> waitFor(Finder finder) async {
-        for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)),
-          );
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-      }
+      Future<void> waitFor(Finder finder) =>
+          waitUntil(() => finder.evaluate().isNotEmpty, finder.toString());
 
-      Future<void> tap(String k) async {
-        await tester.ensureVisible(key(k));
+      Future<void> tapTarget(Finder target) async {
+        await waitFor(target);
+        await tester.ensureVisible(target);
         await tester.pump();
-        await tester.tap(key(k));
-        await settle();
+        final visible = target.hitTestable();
+        await waitFor(visible);
+        await tester.tap(visible);
+        await tester.pump();
       }
+
+      Future<void> tap(String id) => tapTarget(key(id));
 
       // Fresh install: onboarding first.
       expect(path(), AppRoutes.onboarding);
       await tap('onboarding-skip');
+      await waitFor(key('capture-no-journeys'));
       expect(path(), AppRoutes.capture);
-      await settle();
 
       // No journey yet: the camera stays off and offers to create one.
       expect(key('capture-no-journeys'), findsOneWidget);
       expect(camera.starts, 0);
-      await tester.tap(find.text('Tạo hành trình'));
-      await settle();
+      await tapTarget(find.text('Tạo hành trình'));
+      await waitFor(key('journeys-template-picker'));
       expect(key('journeys-template-picker'), findsOneWidget);
 
       await tap('template-${TemplateId.workout30.wireName}');
@@ -140,10 +149,12 @@ void main() {
       }
       // V2 five-step flow: name (2), who (3), rhythm (4), review (5).
       expect(key('journeys-create-flow'), findsOneWidget);
-      for (var i = 0; i < 3; i++) {
+      for (final step in [2, 3, 4]) {
         await tap('create-next');
+        await waitFor(key('create-step-body-$step'));
       }
       await tap('journey-create');
+      await waitFor(key('journey-checkin'));
       expect(path(), startsWith('/journey/'));
       final journeyId = path().split('/').last;
       final journeys = await tester.runAsync(
@@ -155,17 +166,18 @@ void main() {
 
       // "Check in now" -> capture: the camera opens after the pre-prompt.
       await tap('journey-checkin');
+      await waitFor(find.text('Cho phép camera'));
       expect(path(), AppRoutes.capture);
       // The panel scrolls; bring the button above the camera tools first.
-      await tester.ensureVisible(find.text('Cho phép camera'));
-      await tester.pump();
-      await tester.tap(find.text('Cho phép camera'));
-      await settle();
+      await tapTarget(find.text('Cho phép camera'));
+      await waitUntil(() => camera.isReady, 'camera ready');
+      await waitFor(key('capture-journey-chip'));
       expect(camera.isReady, isTrue);
       // One journey: no disc strip (bug #5 camera V2); the name chip names it.
       expect(key('capture-journey-chip'), findsOneWidget);
 
       await tap('capture-shutter');
+      await waitFor(key('checkin-caption'));
       expect(path(), AppRoutes.checkin);
       await tester.enterText(key('checkin-caption'), 'First training session');
       void backgroundAndReturn() {
@@ -184,6 +196,7 @@ void main() {
         'First training session',
       );
       await tap('checkin-close');
+      await waitFor(key('capture-draft-cue'));
       expect(key('capture-draft-cue'), findsOneWidget);
       final retained = c.read(checkinDraftsProvider).photoFor(journeyId)!;
       expect(File(retained.path).readAsBytesSync(), orderedEquals(_png));
@@ -201,6 +214,7 @@ void main() {
       c.read(routerProvider).go(AppRoutes.capture);
       await waitFor(key('capture-draft-cue'));
       await tap('capture-draft-cue');
+      await waitFor(key('checkin-caption'));
       expect(
         tester.widget<TextField>(key('checkin-caption')).controller!.text,
         'First training session',
@@ -210,12 +224,16 @@ void main() {
             c.read(checkInRepositoryProvider).watchForJourney(journeyId).first,
       );
       expect(beforePost, isEmpty);
-      await tester.tap(key('checkin-post'));
+      await tap('checkin-post');
       await waitFor(key('checkin-success'));
       expect(key('checkin-success'), findsOneWidget);
       backgroundAndReturn();
       expect(c.read(checkinDraftStorageProvider)!.read(journeyId), isNull);
       await tap('checkin-done');
+      await waitUntil(
+        () => path() == AppRoutes.capture,
+        'capture route after posting',
+      );
       expect(path(), AppRoutes.capture);
 
       final now = DateTime.now();
@@ -231,7 +249,10 @@ void main() {
 
       // Reminders were rescheduled after the check-in: the 21:00 alert now
       // protects tomorrow, nothing is left for today.
-      await settle();
+      await waitUntil(
+        () => notifications.scheduled.isNotEmpty,
+        'post-check-in reminders',
+      );
       expect(notifications.scheduled, isNotEmpty);
       expect(
         notifications.scheduled.values.map(
@@ -241,10 +262,10 @@ void main() {
       );
 
       // Journeys tab: the timeline shows the day as checked in.
-      await tester.tap(find.text('Hành trình'));
-      await settle();
+      await tapTarget(find.text('Hành trình'));
       await waitFor(key('journey-card-$journeyId'));
       await tap('journey-card-$journeyId');
+      await waitFor(key('day-$today'));
       expect(path(), AppRoutes.journey(journeyId));
       expect(key('journey-timeline'), findsOneWidget);
       final semantics = tester.ensureSemantics();
@@ -259,59 +280,62 @@ void main() {
       // Keep this journey's real database and media store for the pin round trip.
       final original = File(saved.single.localPhotoFile!);
       final originalBytes = original.readAsBytesSync();
+      final enabledPin = find.byWidgetPredicate(
+        (w) =>
+            w is UiIconButton &&
+            w.key == const ValueKey('day-photo-pin') &&
+            w.onPressed != null,
+        description: 'enabled photo pin button',
+      );
       await tap('day-$today');
-      await waitFor(key('day-photo-pin'));
-      await tap('day-photo-pin');
+      await tapTarget(enabledPin);
       await waitFor(key('pin-image'));
       expect(key('pin-image'), findsOneWidget);
-
-      Future<void> choose(String label) async {
-        final button = find.text(label);
-        await tester.ensureVisible(button);
-        await tester.pump();
-        await tester.tap(button);
-        await settle();
-      }
 
       final label = find.byType(TextField);
       await tester.ensureVisible(label);
       await tester.enterText(label, 'Van bếp tầng hai');
-      await settle();
-      await choose('Lưu');
+      await tester.pump();
+      await tapTarget(find.text('Lưu'));
       await waitFor(find.text('Ẩn ghim'));
       expect(key('photo-pin-marker'), findsOneWidget);
       await tester.binding.handlePopRoute();
-      await settle();
-      await tap('day-photo-pin');
+      await waitUntil(
+        () => key('pin-image').evaluate().isEmpty,
+        'close pin editor',
+      );
+      await tapTarget(enabledPin);
       await waitFor(find.text('Ẩn ghim'));
       expect(find.text('Van bếp tầng hai'), findsOneWidget);
-      await choose('Ẩn ghim');
+      await tapTarget(find.text('Ẩn ghim'));
       expect(key('photo-pin-marker'), findsNothing);
-      await choose('Hiện ghim');
+      await tapTarget(find.text('Hiện ghim'));
       expect(key('photo-pin-marker'), findsOneWidget);
-      await choose('Bỏ ghim');
+      await tapTarget(find.text('Bỏ ghim'));
+      await waitFor(find.text('Bỏ ghim này?'));
       expect(find.text('Bỏ ghim này?'), findsOneWidget);
       await tester.binding.handlePopRoute();
-      await settle();
+      await waitUntil(
+        () => find.text('Bỏ ghim này?').evaluate().isEmpty,
+        'dismiss pin confirmation',
+      );
       expect(key('photo-pin-marker'), findsOneWidget);
       expect(find.text('Van bếp tầng hai'), findsOneWidget);
-      await choose('Bỏ ghim');
-      await tester.tap(find.byKey(const ValueKey('confirm-remove-photo-pin')));
-      await settle();
+      await tapTarget(find.text('Bỏ ghim'));
+      await tap('confirm-remove-photo-pin');
+      await waitUntil(
+        () => key('photo-pin-marker').evaluate().isEmpty,
+        'remove photo pin',
+      );
       expect(find.text('Van bếp tầng hai'), findsNothing);
       expect(key('photo-pin-marker'), findsNothing);
       expect(original.readAsBytesSync(), orderedEquals(originalBytes));
       await tester.binding.handlePopRoute();
-      await settle();
+      await waitFor(key('day-photo-pin').hitTestable());
       await tester.binding.handlePopRoute();
-      await settle();
 
-      // Open Share without the fixed settle in tap(): the screen can render
-      // while the selected check-in's original photo is still decoding.
-      final share = key('journey-share');
-      await tester.ensureVisible(share);
-      await tester.pump();
-      await tester.tap(share);
+      // The share screen can render before the selected original decodes.
+      await tap('journey-share');
       final screen = key('share-card-screen');
       await waitFor(screen);
       expect(path(), AppRoutes.share(journeyId));
