@@ -112,7 +112,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       );
     }
     final journey = journeyAsync.value;
-    if (journey == null) {
+    if (journey == null || journeyAsync.hasError) {
       _setExportSelection(null);
       return UiScaffold(
         key: const ValueKey('share-card-empty'),
@@ -132,10 +132,19 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                         child: UiSpinner(semanticsLabel: app.common_loading),
                       )
                     : UiEmptyState(
-                        glyph: const OurneyIcon(name: 'search', size: 30),
-                        title: l10n.share_card_notFound,
-                        actionLabel: app.common_close,
-                        onAction: _back,
+                        glyph: OurneyIcon(
+                          name: journeyAsync.hasError ? 'warning' : 'search',
+                          size: 30,
+                        ),
+                        title: journeyAsync.hasError
+                            ? l10n.share_card_journeyLoadError
+                            : l10n.share_card_notFound,
+                        actionLabel: journeyAsync.hasError
+                            ? app.common_retry
+                            : app.common_close,
+                        onAction: journeyAsync.hasError
+                            ? () => ref.invalidate(shareJourneyProvider(id))
+                            : _back,
                       ),
               ),
             ),

@@ -591,6 +591,40 @@ void main() {
       ]);
     });
 
+    testWidgets(
+      'photo read retry preserves story edits and restores the cover picker',
+      (tester) async {
+        final sharing = FakeSharingRepository();
+        final photo = testCheckIn('j1', const LocalDate(2026, 10, 10));
+        var reads = 0;
+        await pumpSharing(
+          tester,
+          location: '/sharing/j1/story',
+          sharing: sharing,
+          journeys: _journeys(),
+          extraOverrides: [
+            sharingCheckInsProvider('j1').overrideWith((ref) {
+              reads++;
+              return reads == 1
+                  ? Stream.error(const OurneyException(OurneyErrorCode.offline))
+                  : Stream.value([photo]);
+            }),
+          ],
+        );
+        expect(find.text('No photos yet'), findsNothing);
+        await tester.enterText(_key('story-title'), 'Hoi An 2024');
+        await tester.enterText(_key('story-intro'), 'Why I started');
+        await _tap(tester, _key('sharing-retry'));
+        await _tap(tester, _key('story-cover'));
+        await _tap(tester, _key('story-cover-option-${photo.id}'));
+        await _tap(tester, _key('story-save'));
+        expect(reads, 2);
+        expect(sharing.savedStory?.title, 'Hoi An 2024');
+        expect(sharing.savedStory?.intro, 'Why I started');
+        expect(sharing.savedStory?.coverCheckInId, photo.id);
+      },
+    );
+
     testWidgets('saves the story and hides a photo', (tester) async {
       final sharing = FakeSharingRepository();
       final checkIns = FakeCheckInRepository([

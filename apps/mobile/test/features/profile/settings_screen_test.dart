@@ -695,7 +695,99 @@ void main() {
     );
   });
 
+  testWidgets(
+    'privacy switches expose their scope and toggle through semantics',
+    (tester) async {
+      final c = await pumpBackendApp(
+        tester,
+        auth: RecordingAuthRepository(userId: 'u1'),
+        profiles: FakeProfileRepository(aliceProfile),
+      );
+      await goTo(tester, c, '/profile/settings');
+      for (final (key, name, provider) in [
+        ('settings-hide-kg', 'Ẩn số kg khi chia sẻ', hideWeightOnShareProvider),
+        (
+          'settings-blur-photos',
+          'Làm mờ ảnh khi chia sẻ',
+          blurPhotosOnShareProvider,
+        ),
+      ]) {
+        await tester.ensureVisible(byKey(key));
+        await tester.pumpAndSettle();
+        final row = find.bySemanticsLabel(RegExp(name));
+        expect(row, findsOneWidget);
+        final node = tester.getSemantics(row);
+        expect(
+          node.label,
+          contains('Áp dụng cho ảnh chia sẻ ra ngoài và trong nhóm'),
+        );
+        expect(
+          node,
+          isSemantics(hasToggledState: true, isToggled: false, isButton: false),
+        );
+        tester.semantics.tap(find.semantics.byLabel(RegExp(name)));
+        await tester.pumpAndSettle();
+        expect(c.read(provider), isTrue);
+        expect(
+          tester.getSemantics(row),
+          isSemantics(hasToggledState: true, isToggled: true),
+        );
+      }
+    },
+  );
+
   group('app icon picker & channel (ourney/app_icon)', () {
+    testWidgets(
+      'native refusal keeps the last applied icon after reopening Settings',
+      (tester) async {
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(PlatformAppIconSwitcher.channel, (
+          call,
+        ) async {
+          return (call.arguments as Map)['id'] == 'yellow';
+        });
+        addTearDown(
+          () => messenger.setMockMethodCallHandler(
+            PlatformAppIconSwitcher.channel,
+            null,
+          ),
+        );
+        final c = await pumpBackendApp(
+          tester,
+          auth: RecordingAuthRepository(userId: 'u1'),
+          profiles: FakeProfileRepository(aliceProfile),
+        );
+        await goTo(tester, c, '/profile/settings');
+        Finder checked(String id) => find.descendant(
+          of: byKey('settings-icon-$id'),
+          matching: byKey('settings-icon-check'),
+        );
+        for (final id in ['yellow', 'green']) {
+          await tester.ensureVisible(byKey('settings-icon-$id'));
+          await tester.pumpAndSettle();
+          await tester.tap(byKey('settings-icon-$id'));
+          await tester.pumpAndSettle();
+          expect(checked('yellow'), findsOneWidget);
+        }
+        expect(
+          find.text('Chưa đổi được biểu tượng ứng dụng. Vui lòng thử lại.'),
+          findsOneWidget,
+        );
+        expect(
+          c
+              .read(sharedPreferencesProvider)
+              .getString(AppIconController.prefsKey),
+          'yellow',
+        );
+        await goTo(tester, c, '/profile');
+        c.invalidate(appIconProvider);
+        await goTo(tester, c, '/profile/settings');
+        await tester.ensureVisible(byKey('settings-icon-yellow'));
+        expect(checked('yellow'), findsOneWidget);
+        expect(checked('green'), findsNothing);
+      },
+    );
     testWidgets(
       'persists selection, calls ourney/app_icon channel with right names, and moves check badge',
       (tester) async {

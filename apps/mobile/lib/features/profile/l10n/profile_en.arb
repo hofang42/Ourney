@@ -111,6 +111,7 @@
   "profile_settings_langVi": "Việt",
   "profile_settings_langEn": "English",
   "profile_settings_appIcon": "App icon",
+  "profile_settings_iconChangeError": "Couldn't change the app icon. Please try again.",
   "profile_settings_appIconNote": "Changes your home-screen icon. On some Android launchers, the app may briefly close or refresh when switching.",
   "profile_settings_iconDefault": "Default",
   "profile_settings_iconYellow": "Yellow",

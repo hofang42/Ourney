@@ -35,6 +35,7 @@ class UiPressable extends StatefulWidget {
     ),
     this.excludeChildSemantics = false,
     this.selected,
+    this.toggled,
     this.inMutuallyExclusiveGroup,
     this.centerChild = false,
     this.shadowColor,
@@ -55,6 +56,7 @@ class UiPressable extends StatefulWidget {
   final BorderRadius borderRadius;
   final bool excludeChildSemantics;
   final bool? selected;
+  final bool? toggled;
   final bool? inMutuallyExclusiveGroup;
 
   /// Center [child] inside the (>= 48dp) hit area instead of stretching it
@@ -347,7 +349,8 @@ class _UiPressableState extends State<UiPressable>
           : content,
     );
     final Widget node = Semantics(
-      button: true,
+      button: widget.toggled == null,
+      toggled: widget.toggled,
       enabled: _enabled,
       selected: widget.selected,
       inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,

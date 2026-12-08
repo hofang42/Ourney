@@ -453,6 +453,31 @@ void main() {
       expect(switcher.duration, Duration.zero);
     });
 
+    testWidgets('a failed journey read can retry the same card', (
+      tester,
+    ) async {
+      final j = testJourney();
+      var reads = 0;
+      await pumpShare(
+        tester,
+        journey: j,
+        overrides: [
+          shareJourneyProvider(j.id).overrideWith((ref) {
+            reads++;
+            return reads == 1
+                ? Stream.error(const OurneyException(OurneyErrorCode.offline))
+                : Stream.value(j);
+          }),
+        ],
+      );
+      expect(find.text('Không tìm thấy hành trình này.'), findsNothing);
+      expect(find.byType(ShareCard), findsNothing);
+      await _tap(tester, find.text('Thử lại'));
+      expect(reads, 2);
+      expect(find.byType(ShareCard), findsWidgets);
+      expect(_key('share-card-preview-story'), findsOneWidget);
+    });
+
     testWidgets('unknown journey -> not found state', (tester) async {
       final h = await pumpShare(tester, journey: testJourney());
       h.container.read(routerProvider).go(AppRoutes.share('missing'));

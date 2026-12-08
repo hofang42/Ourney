@@ -35,6 +35,7 @@
   "share_card_shareError": "Couldn't create the image. Please try again.",
   "share_card_shareText": "{emoji} {title} on Ourney",
   "share_card_previewLabel": "Card preview: {headline} {caption}, {title}",
+  "share_card_journeyLoadError": "Could not load this journey.",
   "share_card_notFound": "This journey could not be found.",
   "share_card_linkTitle": "Public view link",
   "share_card_linkDescription": "Anyone with the link can view this journey (read-only). You can revoke it at any time.",

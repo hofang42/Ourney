@@ -308,6 +308,12 @@ abstract class ShareCardL10n {
   /// **'Xem trước thẻ: {headline} {caption}, {title}'**
   String share_card_previewLabel(String headline, String caption, String title);
 
+  /// No description provided for @share_card_journeyLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được hành trình này.'**
+  String get share_card_journeyLoadError;
+
   /// The journey id in /share/:journeyId does not exist.
   ///
   /// In vi, this message translates to:

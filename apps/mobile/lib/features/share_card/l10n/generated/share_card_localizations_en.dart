@@ -153,6 +153,9 @@ class ShareCardL10nEn extends ShareCardL10n {
   }
 
   @override
+  String get share_card_journeyLoadError => 'Could not load this journey.';
+
+  @override
   String get share_card_notFound => 'This journey could not be found.';
 
   @override
