@@ -284,6 +284,46 @@ test('first journey matches the rendered language before and after hydration', a
   }
 });
 
+test(`${engine} zooms the selected layout while its screenshot is still loading`, async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  for (const [lang, motion, theme] of [['vi', 'no-preference', 'light'], ['en', 'reduce', 'dark']]) {
+    const context = await landingContext(browser, {
+      viewport: {width: 390, height: 800}, reducedMotion: motion, colorScheme: theme,
+    });
+    const {promise: release, resolve: finishLoading} = Promise.withResolvers();
+    const file = name => `/assets/screens-v3/${name}${theme === 'dark' ? '-dark' : ''}.webp`;
+    const expected = file('j-run');
+    try {
+      await context.route('**/assets/screens-v3/*.webp', async route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === expected) await release;
+        await route.fulfill({contentType: 'image/webp', path: fileURLToPath(new URL('.' + path, root))});
+      });
+      const page = await context.newPage();
+      await page.goto(site + '/?lang=' + lang, {waitUntil: 'domcontentloaded'});
+      await page.locator('#tab-squad').focus();
+      const screenshot = page.locator('#j-img');
+      await screenshot.scrollIntoViewIfNeeded();
+      await screenshot.evaluate(img => img.decode());
+      await page.locator('#tab-squad').press('ArrowRight');
+      assert.equal(await page.locator('#tab-flexer').getAttribute('aria-selected'), 'true');
+      await page.locator('#phone-j .screen-zoom-trigger').click();
+      const zoom = page.getByRole('dialog').getByRole('img');
+      await zoom.waitFor({state: 'attached'});
+      finishLoading();
+      await zoom.evaluate(img => img.decode());
+      assert.equal(await zoom.evaluate(img => new URL(img.currentSrc).pathname), expected);
+      assert.match(await zoom.getAttribute('alt'), lang === 'vi' ? /Chạy sáng/ : /Morning run/);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#phone-j .screen-zoom-trigger').evaluate(el => el === document.activeElement), true);
+    } finally {
+      finishLoading();
+      await context.close();
+    }
+  }
+});
+
 test('invite copy reports the browser result and offers a selected code on failure', async (t) => {
   const browser = await launch();
   t.after(() => browser.close());
