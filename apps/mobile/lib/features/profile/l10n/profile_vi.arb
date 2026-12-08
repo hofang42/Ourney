@@ -663,6 +663,18 @@
   "@profile_discardBody": {
     "description": "Explains that leaving loses unsaved profile edits."
   },
+  "profile_partialSave": "Đã lưu tên hiển thị và tên người dùng. Ảnh đại diện chưa tải lên được. Nhấn Lưu để thử lại.",
+  "@profile_partialSave": {
+    "description": "Shown when the profile details were saved but the photo upload failed."
+  },
+  "profile_discardPhotoAfterSave": "Tên hiển thị và tên người dùng đã được lưu. Nếu rời đi, bạn sẽ chỉ bỏ ảnh đại diện mới.",
+  "@profile_discardPhotoAfterSave": {
+    "description": "Leaving after a partial save discards only the selected photo."
+  },
+  "profile_discardEditsAfterSave": "Thông tin đã lưu trước đó vẫn được giữ. Nếu rời đi, bạn sẽ bỏ các chỉnh sửa mới nhất và ảnh đại diện mới.",
+  "@profile_discardEditsAfterSave": {
+    "description": "Leaving after further edits discards those edits and the pending photo."
+  },
   "profile_discardConfirm": "Bỏ thay đổi",
   "@profile_discardConfirm": {
     "description": "Destructive action to discard profile edits and leave."

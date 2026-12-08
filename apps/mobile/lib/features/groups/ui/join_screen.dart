@@ -43,6 +43,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   );
   final FocusNode _focus = FocusNode();
   bool _busy = false;
+  int _codeRevision = 0;
   late bool _showCodeError =
       (widget.initialCode?.trim().isNotEmpty ?? false) &&
       !isValidInviteCode(parseInviteInput(widget.initialCode!));
@@ -50,9 +51,19 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   ({String code, int? capacity})? _lastFull;
 
   Future<void> _pasteCode() async {
+    if (_busy) return;
+    final revision = ++_codeRevision;
     final l10n = GroupsL10n.of(context);
-    final raw = await ref.read(groupClipboardReaderProvider)();
-    if (!mounted || _busy) return;
+    final String? raw;
+    try {
+      raw = await ref.read(groupClipboardReaderProvider)();
+    } on Object catch (e) {
+      if (mounted && revision == _codeRevision) {
+        showGroupSnack(context, groupErrorMessage(context, e));
+      }
+      return;
+    }
+    if (!mounted || revision != _codeRevision) return;
     if (raw == null || raw.trim().isEmpty) {
       showGroupSnack(context, l10n.groups_pasteNoCode);
       return;
@@ -137,6 +148,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     final preview = ready ? ref.read(groupPreviewProvider(code)) : null;
     if (!_canConfirm(preview)) return;
     setState(() {
+      _codeRevision++;
       _busy = true;
       _error = null;
     });
@@ -338,6 +350,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
             enabled: !_busy,
             invalid: invalidInput,
             onChanged: () => setState(() {
+              _codeRevision++;
               _showCodeError = false;
               _error = null;
             }),

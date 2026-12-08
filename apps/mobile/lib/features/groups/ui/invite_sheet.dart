@@ -35,6 +35,7 @@ class GroupInviteSheet extends ConsumerStatefulWidget {
 class _GroupInviteSheetState extends ConsumerState<GroupInviteSheet> {
   final _handle = TextEditingController();
   bool _busy = false;
+  int _editRevision = 0;
 
   @override
   void dispose() {
@@ -43,7 +44,9 @@ class _GroupInviteSheetState extends ConsumerState<GroupInviteSheet> {
   }
 
   Future<void> _send() async {
+    if (_busy) return;
     final l10n = GroupsL10n.of(context);
+    final revision = _editRevision;
     final handle = _handle.text.trim();
     if (handle.isEmpty) {
       showGroupSnack(context, l10n.groups_inviteNeedsHandle);
@@ -55,7 +58,7 @@ class _GroupInviteSheetState extends ConsumerState<GroupInviteSheet> {
           .read(groupInviteRepositoryProvider)
           .send(widget.journeyId, handle: handle);
       if (!mounted) return;
-      _handle.clear();
+      if (revision == _editRevision) _handle.clear();
       ref.invalidate(sentGroupInvitationsProvider(widget.journeyId));
       showGroupSnack(context, l10n.groups_inviteSent);
     } on Object catch (e) {
@@ -111,6 +114,7 @@ class _GroupInviteSheetState extends ConsumerState<GroupInviteSheet> {
             prefixText: '@',
             autocorrect: false,
             textInputAction: TextInputAction.send,
+            onChanged: (_) => _editRevision++,
             onSubmitted: (_) => _send(),
           ),
           const SizedBox(height: UiSpace.md),

@@ -22,6 +22,8 @@ import 'package:ourney/features/safety/data/safety_providers.dart';
 import 'package:ourney/features/safety/ui/contact_screen.dart';
 import 'package:ourney/features/social/data/social_providers.dart';
 import 'package:ourney/features/social/ui/inbox_screen.dart';
+import 'package:ourney/ui/components/chips.dart';
+import 'package:ourney/ui/components/sheets.dart' show UiSheet;
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/test_helpers.dart';
@@ -36,7 +38,9 @@ class FakeFeatureRequestRepository implements FeatureRequestRepository {
   List<ShippedRequestNotification> shippedNotifications;
   Object? listError;
   Object? detailError;
+  Completer<void>? createGate;
   Object? createError;
+  Object? createAcknowledgementError;
   Object? voteError;
 
   final List<String> listCalls = [];
@@ -207,7 +211,12 @@ class FakeFeatureRequestRepository implements FeatureRequestRepository {
     FeatureRequestCategory category = FeatureRequestCategory.other,
   }) async {
     createdIds.add(id);
+    if (createGate case final gate?) await gate.future;
     if (createError != null) throw createError!;
+    // The create RPC returns the original row when an ID is retried.
+    for (final existing in items) {
+      if (existing.id == id) return existing;
+    }
     final now = DateTime.utc(2026, 11, 24, 7);
     final created = FeatureRequest(
       id: id,
@@ -227,6 +236,7 @@ class FakeFeatureRequestRepository implements FeatureRequestRepository {
       updatedAt: now,
     );
     items.insert(0, created);
+    if (createAcknowledgementError != null) throw createAcknowledgementError!;
     return created;
   }
 
@@ -1161,6 +1171,156 @@ void main() {
         findsOneWidget,
       );
     });
+
+    for (final dismiss in ['back', 'scrim', 'drag']) {
+      testWidgets(
+        'pending feedback resists $dismiss and finishes with the submitted draft',
+        (tester) async {
+          final repo = FakeFeatureRequestRepository();
+          final container = await _pumpFeedbackRouter(tester, repo: repo);
+          final gate = Completer<void>();
+          repo.createGate = gate;
+          final title = find.byKey(const ValueKey('feedback-title-input'));
+          final body = find.byKey(const ValueKey('feedback-body-input'));
+          final design = find.byKey(const ValueKey('feedback-cat-chip-design'));
+          final submit = find.byKey(const ValueKey('feedback-compose-submit'));
+          await tester.tap(find.byKey(const ValueKey('feedback-create-cta')));
+          await tester.pumpAndSettle();
+          await tester.enterText(title, 'First request title');
+          await tester.enterText(body, 'First request description');
+          await tester.ensureVisible(submit);
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pump();
+          expect(repo.createdIds, hasLength(1));
+          expect(tester.widget<TextField>(title).enabled, isFalse);
+          expect(tester.widget<TextField>(body).enabled, isFalse);
+          expect(tester.widget<UiChip>(design).onPressed, isNull);
+          final outline = tester.getRect(
+            find.byKey(const ValueKey('ui-sheet-outline')),
+          );
+          switch (dismiss) {
+            case 'back':
+              await tester.binding.handlePopRoute();
+            case 'scrim':
+              await tester.tapAt(Offset(outline.center.dx, outline.top / 2));
+            case 'drag':
+              await tester.flingFrom(
+                outline.topCenter + const Offset(0, 12),
+                Offset(0, outline.height * 0.8),
+                1800,
+              );
+          }
+          // A pending submit animates a spinner, so settle only the sheet exit.
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(
+            find.byKey(const ValueKey('feedback-compose-sheet')),
+            findsOneWidget,
+          );
+          expect(
+            container.read(feedbackDraftProvider)?.title,
+            'First request title',
+          );
+          gate.complete();
+          await tester.pumpAndSettle();
+          expect(repo.items.first.title, 'First request title');
+          expect(repo.items.first.body, 'First request description');
+          expect(container.read(feedbackDraftProvider), isNull);
+          expect(
+            find.byKey(const ValueKey('feedback-compose-sheet')),
+            findsNothing,
+          );
+          expect(find.text('First request title'), findsOneWidget);
+        },
+      );
+    }
+
+    testWidgets('idle feedback still dismisses on Back and scrim', (
+      tester,
+    ) async {
+      await _pumpFeedbackRouter(tester, repo: FakeFeatureRequestRepository());
+      final open = find.byKey(const ValueKey('feedback-create-cta'));
+      final sheet = find.byKey(const ValueKey('feedback-compose-sheet'));
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(tester.widget<UiSheet>(find.byType(UiSheet)).showGrabber, isFalse);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      final outline = tester.getRect(
+        find.byKey(const ValueKey('ui-sheet-outline')),
+      );
+      await tester.tapAt(Offset(outline.center.dx, outline.top / 2));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+    });
+
+    for (final committed in [false, true]) {
+      testWidgets(
+        'retry sends edited feedback even if the first write committed: $committed',
+        (tester) async {
+          final repo = FakeFeatureRequestRepository();
+          final container = await _pumpFeedbackRouter(tester, repo: repo);
+          final offline = const OurneyException(OurneyErrorCode.offline);
+          if (committed) {
+            repo.createAcknowledgementError = offline;
+          } else {
+            repo.createError = offline;
+          }
+          final title = find.byKey(const ValueKey('feedback-title-input'));
+          final body = find.byKey(const ValueKey('feedback-body-input'));
+          final submit = find.byKey(const ValueKey('feedback-compose-submit'));
+          await tester.tap(find.byKey(const ValueKey('feedback-create-cta')));
+          await tester.pumpAndSettle();
+          await tester.enterText(title, 'First request title');
+          await tester.enterText(body, 'First request description');
+          await tester.ensureVisible(submit);
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          final firstId = repo.createdIds.single;
+          expect(repo.items.any((item) => item.id == firstId), committed);
+          expect(
+            container.read(feedbackDraftProvider)?.title,
+            'First request title',
+          );
+          expect(tester.widget<TextField>(title).enabled, isTrue);
+          repo.createAcknowledgementError = null;
+          repo.createError = null;
+          await tester.ensureVisible(title);
+          await tester.pumpAndSettle();
+          await tester.enterText(title, 'Second request title');
+          await tester.pump(const Duration(milliseconds: 350));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(body);
+          await tester.pumpAndSettle();
+          await tester.enterText(body, 'Second request description');
+          expect(
+            tester.widget<TextField>(title).controller!.text,
+            'Second request title',
+          );
+          expect(
+            tester.widget<TextField>(body).controller!.text,
+            'Second request description',
+          );
+          await tester.ensureVisible(submit);
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          expect(repo.createdIds, [firstId, firstId]);
+          final delivered = repo.items.singleWhere(
+            (item) => item.id == firstId,
+          );
+          expect(delivered.title, 'Second request title');
+          expect(delivered.body, 'Second request description');
+          expect(find.text('Second request title'), findsOneWidget);
+          expect(container.read(feedbackDraftProvider), isNull);
+        },
+      );
+    }
 
     for (final choice in ['cancel', 'resume', 'new']) {
       testWidgets('search with a saved draft: $choice', (tester) async {
