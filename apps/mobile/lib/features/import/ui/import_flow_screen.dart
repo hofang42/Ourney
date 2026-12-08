@@ -432,7 +432,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
 
   Future<void> _editDate(DraftPhoto photo) async {
     final d = await _askDate(photo.date);
-    if (d == null || !mounted) return;
+    if (!mounted || d == null || d == photo.date) return;
     setState(() {
       _previousDates.clear();
       photo.setDate(d);
