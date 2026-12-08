@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/features/social/social_paths.dart';
@@ -42,7 +44,62 @@ SocialFakes chatFakes({bool readOnly = false}) => SocialFakes(
   ),
 );
 
+class _DelayedChat extends FakeChatRepository {
+  _DelayedChat() : super(conversations: [conversation('c1')]);
+  final firstSend = Completer<void>();
+  final attempts = <String>[];
+
+  @override
+  Future<ChatMessage> sendText(
+    String conversationId,
+    String body, {
+    String? replyToCheckInId,
+    String? draftId,
+  }) async {
+    attempts.add(body);
+    if (attempts.length == 1) await firstSend.future;
+    return super.sendText(
+      conversationId,
+      body,
+      replyToCheckInId: replyToCheckInId,
+      draftId: draftId,
+    );
+  }
+}
+
 void main() {
+  for (final succeeds in [true, false]) {
+    testWidgets(
+      'next chat draft survives the previous send (success: $succeeds)',
+      (tester) async {
+        final chat = _DelayedChat();
+        await pumpSocial(
+          tester,
+          location: '/chat/c1',
+          fakes: SocialFakes(chat: chat),
+        );
+        final input = find.byKey(const ValueKey('chat-input'));
+        await tester.enterText(input, 'First message');
+        await tester.tap(find.byKey(const ValueKey('chat-send')));
+        await tester.pump();
+        await tester.enterText(input, 'Next message');
+        if (succeeds) {
+          chat.firstSend.complete();
+        } else {
+          chat.firstSend.completeError(StateError('network unavailable'));
+        }
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(input).controller!.text,
+          'Next message',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.send);
+        await tester.pumpAndSettle();
+        expect(chat.attempts, ['First message', 'Next message']);
+        expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+      },
+    );
+  }
   testWidgets('header, thread and mark read on open', (tester) async {
     final fakes = chatFakes();
     await pumpSocial(tester, location: SocialPaths.chat('c1'), fakes: fakes);

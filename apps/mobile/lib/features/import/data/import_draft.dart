@@ -160,10 +160,12 @@ AddPhotosResult addPickedPhotos(
   required DateTime now,
   required LocalDate today,
   String Function()? newId,
+  Iterable<DraftPhoto> removed = const [],
 }) {
   final id = newId ?? () => const Uuid().v4();
   final seen = {for (final p in list) p.dedupeKey};
-  var order = list.isEmpty ? 0 : list.map((p) => p.order).reduce(_max) + 1;
+  var order =
+      [...list, ...removed].fold(-1, (last, p) => _max(last, p.order)) + 1;
   var added = 0;
   var dupes = 0;
   var over = 0;

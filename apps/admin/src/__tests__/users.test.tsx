@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -19,6 +19,45 @@ describe('UsersPage & Moderation State Gating (UX-28)', () => {
     vi.spyOn(adminApi, 'getUserDetail').mockResolvedValue(
       SQL_FIXTURE_USER_DETAIL,
     )
+  })
+
+  it.each([false, true])('keeps current filter results when an obsolete page settles (failure=%s)', async (fail) => {
+    const item = SQL_FIXTURE_USERS_LIST.items[0]
+    const list = (name: string) => ({total: 100, items: [{...item, username: name}]})
+    let complete!: () => void
+    vi.mocked(adminApi.listUsers).mockImplementation(async (args) => {
+      if (args.p_offset === 50) return new Promise((resolve, reject) => {
+        complete = () => fail ? reject(new Error('obsolete page')) : resolve(list('obsolete'))
+      })
+      return list(args.p_status === 'active' ? 'current' : args.p_search || 'initial')
+    })
+    render(<MemoryRouter><I18nProvider initialLang="en"><UsersPage admin={SQL_FIXTURE_OWNER} /></I18nProvider></MemoryRouter>)
+    await screen.findByText('@initial')
+    fireEvent.change(screen.getByLabelText('Search users'), {target: {value: 'binh'}})
+    await screen.findByText('@binh')
+    fireEvent.click(screen.getByRole('button', {name: 'Next'}))
+    await waitFor(() => expect(complete).toBeTypeOf('function'))
+    fireEvent.change(screen.getByLabelText('Filter user status'), {target: {value: 'active'}})
+    await screen.findByText('@current')
+    await act(async () => { complete() })
+    expect(screen.getByRole('button',{name:'Inspect @current'})).toBeInTheDocument()
+    expect(screen.queryByText('@obsolete')).not.toBeInTheDocument()
+    expect(screen.queryByText(/obsolete page/)).not.toBeInTheDocument()
+  })
+
+  it('cannot request page two of a new search using the previous result count', async () => {
+    let finish!: (result: typeof SQL_FIXTURE_USERS_LIST) => void
+    vi.mocked(adminApi.listUsers).mockImplementation(async (args) => {
+      if (args.p_search === 'narrow') return new Promise((resolve) => { finish = resolve })
+      return { ...SQL_FIXTURE_USERS_LIST, total: 100 }
+    })
+    render(<MemoryRouter><I18nProvider initialLang="en"><UsersPage admin={SQL_FIXTURE_OWNER} /></I18nProvider></MemoryRouter>)
+    expect(await screen.findByRole('button', {name: 'Next'})).toBeEnabled()
+    fireEvent.change(screen.getByLabelText('Search users'), {target: {value: 'narrow'}})
+    await screen.findByText('Loading users...')
+    expect(screen.queryByRole('button', {name: 'Next'})).not.toBeInTheDocument()
+    await act(async () => { finish({ ...SQL_FIXTURE_USERS_LIST, total: 1 }) })
+    expect(vi.mocked(adminApi.listUsers).mock.calls.map(([args]) => args.p_offset)).toEqual([0, 0])
   })
 
   it('gates Ban vs Unban by state with tooltip reason, requires confirmation before Revoke Sessions, passes detail.id to ban/delete mutations, and hides Delete Account for moderators (UX-28)', async () => {

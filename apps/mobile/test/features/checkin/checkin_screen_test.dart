@@ -38,6 +38,15 @@ import '../share_card/share_card_fakes.dart' show FakeSaver;
 import '../sharing/sharing_fakes.dart' show FakeSharingRepository, person;
 import 'fakes.dart';
 
+class _PendingCompressor extends FakePhotoCompressor {
+  final gate = Completer<void>();
+  @override
+  Future<CompressedPhoto> compress(String sourcePath) async {
+    await gate.future;
+    return super.compress(sourcePath);
+  }
+}
+
 void main() {
   late FakeJourneyRepository journeys;
   late FakeCheckInRepository checkIns;
@@ -115,6 +124,38 @@ void main() {
     await tester.pump(CheckinSuccessView.autoCloseDelay);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'posting keeps the displayed metric equal to the submitted metric',
+    (tester) async {
+      final pending = _PendingCompressor();
+      compressor = pending;
+      journeys = FakeJourneyRepository(
+        journeys: [
+          testJourney(
+            templateId: TemplateId.weightLoss,
+            metricName: 'Weight',
+            metricUnit: 'kg',
+          ),
+        ],
+      );
+      await pump(tester);
+      final field = find.byKey(const ValueKey('checkin-metric'));
+      await tester.enterText(field, '72.5');
+      await tapPost(tester);
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pump();
+      expect(tester.widget<TextField>(field).readOnly, isTrue);
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(tester.widget<TextField>(field).controller!.text, '72.5');
+      pending.gate.complete();
+      await tester.pumpAndSettle();
+      expect(checkIns.submitted.single.metricValue, 72.5);
+      expect(find.byKey(const ValueKey('checkin-success')), findsOneWidget);
+      await finishSuccess(tester);
+    },
+  );
 
   Future<CapturedPhoto> seedCameraDraft(
     WidgetTester tester,
