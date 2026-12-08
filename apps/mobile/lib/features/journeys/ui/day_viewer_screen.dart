@@ -16,6 +16,7 @@ import '../../../ui/ui.dart';
 import '../../checkin/pending_photo_action.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/ui/reaction_bar.dart';
+import '../../safety/data/safety_providers.dart';
 import '../data/journeys_providers.dart';
 import '../data/named_milestones.dart';
 import '../domain/day_neighbors.dart';
@@ -541,23 +542,52 @@ class _DayViewerScreenState extends ConsumerState<DayViewerScreen>
               reverseTransitionDuration: reduced
                   ? Duration.zero
                   : const Duration(milliseconds: 180),
-              pageBuilder: (_, _, _) => target == null
-                  ? DayPhotoFullscreen(checkIn: photo)
-                  : Consumer(
-                      builder: (context, ref, _) {
-                        final state = ref.watch(
-                          visibleJourneyPhotosProvider(journeyId),
-                        );
-                        final current = state.asData?.value?[photo.id];
-                        return current == null
-                            ? _ExactPhotoStatus(
-                                journeyId: journeyId,
-                                state: state,
-                                onBack: () => Navigator.of(context).pop(),
-                              )
-                            : DayPhotoFullscreen(checkIn: current);
-                      },
-                    ),
+              pageBuilder: (_, _, _) => Consumer(
+                builder: (context, ref, _) {
+                  if (milestoneId != null) {
+                    final member = ref
+                        .watch(myMembershipProvider(journeyId))
+                        .asData
+                        ?.value;
+                    final scope = member == null
+                        ? null
+                        : (journeyId: journeyId, memberId: member.userId);
+                    final groups = scope == null
+                        ? null
+                        : ref.watch(namedMilestonesProvider(scope));
+                    final linked = groups?.asData?.value.any(
+                      (group) =>
+                          group.id == milestoneId &&
+                          group.photoIds.contains(photo.id),
+                    );
+                    if (linked != true) {
+                      return _ExactPhotoStatus(
+                        journeyId: journeyId,
+                        state: groups ?? const AsyncData(null),
+                        onBack: () => Navigator.of(context).pop(),
+                        onRetry: scope == null
+                            ? null
+                            : () => ref.invalidate(
+                                namedMilestonesProvider(scope),
+                              ),
+                      );
+                    }
+                  }
+                  final state = target != null || milestoneId != null
+                      ? ref
+                            .watch(visibleJourneyPhotosProvider(journeyId))
+                            .whenData((photos) => photos?[photo.id])
+                      : _ordinaryFullscreenPhoto(ref, journeyId, photo);
+                  final current = state.asData?.value;
+                  return current == null
+                      ? _ExactPhotoStatus(
+                          journeyId: journeyId,
+                          state: state,
+                          onBack: () => Navigator.of(context).pop(),
+                        )
+                      : DayPhotoFullscreen(checkIn: current);
+                },
+              ),
               transitionsBuilder: (context, animation, _, child) =>
                   FadeTransition(
                     opacity: animation,
@@ -999,4 +1029,54 @@ class _ExactPhotoStatus extends ConsumerWidget {
       ),
     );
   }
+}
+
+// Follow the ordinary viewer's local sources: exact-photo history requires
+// a network authorization request for partner photos.
+AsyncValue<CheckIn?> _ordinaryFullscreenPhoto(
+  WidgetRef ref,
+  String journeyId,
+  CheckIn photo,
+) {
+  final journey = ref.watch(journeyByIdProvider(journeyId));
+  final membership = ref.watch(myMembershipProvider(journeyId));
+  final j = journey.asData?.value;
+  final member = membership.asData?.value;
+  final me =
+      ref.watch(currentUserIdProvider) ??
+      (ref.watch(appConfigProvider).localOnly ? member?.userId : null);
+  final hidden = ref.watch(hiddenCheckInIdsProvider);
+  if (j == null ||
+      j.id != journeyId ||
+      member == null ||
+      !member.isActive ||
+      member.journeyId != journeyId ||
+      member.userId != me ||
+      hidden.contains(photo.id)) {
+    return const AsyncData(null);
+  }
+  final CheckIn? current;
+  if (photo.userId == me) {
+    current = ref
+        .watch(myCheckInsProvider(journeyId))
+        .asData
+        ?.value
+        .where(
+          (p) =>
+              p.id == photo.id &&
+              p.userId == me &&
+              p.journeyId == journeyId &&
+              !p.moderated,
+        )
+        .firstOrNull;
+  } else if (isCoupleGroup(j)) {
+    final pair = ref.watch(groupDailySnapshotProvider(j));
+    current = pair
+        .photosOn(photo.localDate)
+        .where((p) => p.id == photo.id && p.userId == pair.partnerId)
+        .firstOrNull;
+  } else {
+    current = null;
+  }
+  return AsyncData(current);
 }

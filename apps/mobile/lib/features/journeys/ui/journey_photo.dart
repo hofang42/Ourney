@@ -206,6 +206,9 @@ final dayOriginalProvider = FutureProvider.autoDispose
       Future<DecodedDayPhoto?> decode(String path) async {
         final image = FileImage(File(path));
         final size = await _imageSize(ref, image);
+        // Repairs keep the path. Do not retain a failed decode across Retry
+        // or a fresh download that replaces the same disk entry.
+        if (size == null) await image.evict();
         return size == null ? null : (image: image, size: size);
       }
 
@@ -214,17 +217,28 @@ final dayOriginalProvider = FutureProvider.autoDispose
         final art = await decode(local);
         if (art != null || !source.uploaded || !ref.mounted) return art;
       }
-      final path = await ref.watch(mediaFileProvider(source.path).future);
+      final resolution = ref.watch(mediaFileProvider(source.path).future);
+      // A disk miss is already downloading through the resolver. Only repair
+      // an entry that existed before that asynchronous download completed.
+      final store = ref.exists(mediaStoreProvider)
+          ? ref.read(mediaStoreProvider)
+          : null;
+      final repairStore =
+          store is CachedMediaStore &&
+              store.remote != null &&
+              !ref.read(appConfigProvider).localOnly &&
+              store.files.fileFor(source.path).existsSync()
+          ? store
+          : null;
+      final path = await resolution;
       if (!ref.mounted) return null;
       if (path != local) {
         final art = await decode(path);
         if (art != null || !ref.mounted) return art;
       }
       // Re-reading a corrupt disk cache entry would give Retry the same bytes.
-      if (ref.read(appConfigProvider).localOnly) return null;
-      final store = ref.read(mediaStoreProvider);
-      if (store is! CachedMediaStore || store.remote == null) return null;
-      final fresh = await store.reloadFromServer(source.path);
+      if (repairStore == null) return null;
+      final fresh = await repairStore.reloadFromServer(source.path);
       return ref.mounted ? decode(fresh) : null;
     }, retry: (_, _) => null);
 
