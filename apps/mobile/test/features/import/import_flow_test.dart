@@ -979,6 +979,45 @@ void main() {
     expect(_off(tester, 'import-to-details'), isFalse);
   });
 
+  testWidgets('confirming the displayed photo date keeps its capture instant', (
+    tester,
+  ) async {
+    final checkIns = SubmittingCheckInRepository();
+    await pumpSharing(
+      tester,
+      location: '/import',
+      timezone: Future.value('Asia/Ho_Chi_Minh'),
+      checkIns: checkIns,
+      picker: FakeImportPicker([
+        fakePhoto(
+          'morning.jpg',
+          taken: DateTime(2024, 2, 3, 9, 21),
+          offsetMinutes: 420,
+        ),
+      ]),
+    );
+    await _tap(tester, 'import-next');
+    final original = tester
+        .widget<ImportTimelineTile>(_key('import-row-0'))
+        .photo
+        .dateState;
+    await _tap(tester, 'import-calendar-0');
+    await _tap(tester, 'import-date-confirm');
+    final confirmed = tester
+        .widget<ImportTimelineTile>(_key('import-row-0'))
+        .photo
+        .dateState;
+    await _tap(tester, 'import-to-details');
+    await tester.enterText(_key('import-title'), 'Morning walk');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'import-save');
+    expect(
+      checkIns.submitted.single.capturedAt,
+      DateTime.utc(2024, 2, 3, 2, 21),
+    );
+    expect(confirmed, original);
+  });
+
   testWidgets('one photo date can be edited, many can be set at once', (
     tester,
   ) async {
@@ -1080,6 +1119,8 @@ void main() {
       expect(photo(1).date, const LocalDate(2025, 1, 3));
       expect(photo(0).secondsOfDay, original[0].seconds);
       expect(photo(0).offsetMinutes, 420);
+      await _tap(tester, 'import-calendar-0');
+      await _tap(tester, 'import-date-confirm');
       await _tap(tester, 'import-undo-dates');
       expect([photo(0).dateState, photo(1).dateState], original);
       await selectBoth();
