@@ -140,10 +140,12 @@ class _InUiSheet extends InheritedWidget {
 }
 
 /// Opens [builder] in a [UiSheet] over the `.app-sheet-scrim` scrim.
+/// Setting [draggable] to false disables drag dismissal and hides the grabber.
 Future<T?> showUiSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool dismissible = true,
+  bool draggable = true,
   bool compact = false,
   bool useRootNavigator = true,
   Color? accent,
@@ -156,7 +158,7 @@ Future<T?> showUiSheet<T>({
     isScrollControlled: true,
     useSafeArea: false,
     isDismissible: dismissible,
-    enableDrag: dismissible,
+    enableDrag: dismissible && draggable,
     useRootNavigator: useRootNavigator,
     backgroundColor: Colors.transparent,
     elevation: 0,
@@ -168,8 +170,12 @@ Future<T?> showUiSheet<T>({
       curve: UiCurves.drawer,
       reverseCurve: UiCurves.easeOutStrong,
     ),
-    builder: (context) =>
-        UiSheet(accent: accent, compact: compact, child: builder(context)),
+    builder: (context) => UiSheet(
+      accent: accent,
+      compact: compact,
+      showGrabber: draggable,
+      child: builder(context),
+    ),
   );
 }
 

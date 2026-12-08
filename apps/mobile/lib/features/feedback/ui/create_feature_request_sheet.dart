@@ -43,6 +43,8 @@ Future<CreateFeatureRequestResult?> showCreateFeatureRequestSheet(
   String? initialTitle,
 }) => showUiSheet<CreateFeatureRequestResult>(
   context: context,
+  // Flutter's sheet drag directly pops the route, bypassing PopScope.
+  draggable: false,
   builder: (context) =>
       CreateFeatureRequestSheet(existing: existing, initialTitle: initialTitle),
 );
@@ -179,10 +181,11 @@ class _CreateFeatureRequestSheetState
   }
 
   Future<void> _submit() async {
-    if (_submitting) return;
+    if (_submitting || _voting) return;
     final l10n = FeedbackL10n.of(context);
     final title = _titleController.text;
     final body = _bodyController.text;
+    final category = _category;
 
     final titleErr = validateFeatureRequestTitle(title);
     if (titleErr != null) {
@@ -219,21 +222,34 @@ class _CreateFeatureRequestSheetState
 
     try {
       final repo = ref.read(featureRequestRepositoryProvider);
-      final FeatureRequest saved;
-      if (widget.isEdit) {
-        saved = await repo.update(
-          id: widget.existing!.id,
-          title: title.trim(),
-          body: body.trim(),
-          category: _category,
-        );
-      } else {
-        saved = await repo.create(
-          id: _draftId,
-          title: title.trim(),
-          body: body.trim(),
-          category: _category,
-        );
+      final submittedTitle = title.trim();
+      final submittedBody = body.trim();
+      final request =
+          widget.existing ??
+          await repo.create(
+            id: _draftId,
+            title: submittedTitle,
+            body: submittedBody,
+            category: category,
+          );
+      if (!mounted) return;
+      // After a lost acknowledgement, create returns the row from the first
+      // attempt. Apply any edits the user explicitly submitted on this retry.
+      final needsUpdate =
+          widget.isEdit ||
+          request.title != submittedTitle ||
+          request.body != submittedBody ||
+          request.category != category;
+      final saved = needsUpdate
+          ? await repo.update(
+              id: request.id,
+              title: submittedTitle,
+              body: submittedBody,
+              category: category,
+            )
+          : request;
+      if (!mounted) return;
+      if (!widget.isEdit) {
         _submittedSuccessfully = true;
         await ref.read(feedbackDraftProvider.notifier).clear();
       }
@@ -253,7 +269,7 @@ class _CreateFeatureRequestSheetState
                 id: _draftId,
                 title: title,
                 body: body,
-                category: _category,
+                category: category,
               ),
             );
         if (!mounted) return;
@@ -281,7 +297,7 @@ class _CreateFeatureRequestSheetState
     final ui = context.ui;
     final voteOverlay = ref.watch(feedbackVoteOverlayProvider);
 
-    return Column(
+    final form = Column(
       key: const ValueKey('feedback-compose-sheet'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -306,6 +322,7 @@ class _CreateFeatureRequestSheetState
           label: l10n.feedback_fieldTitleLabel,
           hint: l10n.feedback_fieldTitleHint,
           controller: _titleController,
+          enabled: !_submitting && !_voting,
           textCapitalization: TextCapitalization.sentences,
           inputFormatters: [
             LengthLimitingTextInputFormatter(featureRequestTitleMax),
@@ -415,11 +432,13 @@ class _CreateFeatureRequestSheetState
                 key: ValueKey('feedback-cat-chip-${cat.wireName}'),
                 label: feedbackCategoryLabel(l10n, cat),
                 selected: _category == cat,
-                onPressed: () {
-                  OurneyHaptics.selection();
-                  setState(() => _category = cat);
-                  _persistDraft();
-                },
+                onPressed: _submitting || _voting
+                    ? null
+                    : () {
+                        OurneyHaptics.selection();
+                        setState(() => _category = cat);
+                        _persistDraft();
+                      },
               ),
           ],
         ),
@@ -429,6 +448,7 @@ class _CreateFeatureRequestSheetState
           label: l10n.feedback_fieldBodyLabel,
           hint: l10n.feedback_fieldBodyHint,
           controller: _bodyController,
+          enabled: !_submitting && !_voting,
           minLines: 3,
           maxLines: 6,
           maxLength: featureRequestBodyMax,
@@ -448,10 +468,12 @@ class _CreateFeatureRequestSheetState
               size: 13,
               alignment: AlignmentDirectional.centerStart,
               underline: true,
-              onPressed: () {
-                Navigator.of(context).pop();
-                context.push(SafetyPaths.contact);
-              },
+              onPressed: _submitting || _voting
+                  ? null
+                  : () {
+                      Navigator.of(context).pop();
+                      context.push(SafetyPaths.contact);
+                    },
             ),
           ),
         ],
@@ -476,9 +498,15 @@ class _CreateFeatureRequestSheetState
         UiTextAction(
           key: const ValueKey('feedback-compose-cancel'),
           label: app.common_cancel,
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+          onPressed: _submitting || _voting
+              ? null
+              : () => Navigator.of(context).pop(),
         ),
       ],
+    );
+    return PopScope<CreateFeatureRequestResult>(
+      canPop: !_submitting && !_voting,
+      child: form,
     );
   }
 }

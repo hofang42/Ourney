@@ -1166,6 +1166,24 @@ abstract class ProfileL10n {
   /// **'Bạn đã sửa hồ sơ nhưng chưa lưu. Rời đi bây giờ sẽ mất các thay đổi đó.'**
   String get profile_discardBody;
 
+  /// Shown when the profile details were saved but the photo upload failed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu tên hiển thị và tên người dùng. Ảnh đại diện chưa tải lên được. Nhấn Lưu để thử lại.'**
+  String get profile_partialSave;
+
+  /// Leaving after a partial save discards only the selected photo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên hiển thị và tên người dùng đã được lưu. Nếu rời đi, bạn sẽ chỉ bỏ ảnh đại diện mới.'**
+  String get profile_discardPhotoAfterSave;
+
+  /// Leaving after further edits discards those edits and the pending photo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin đã lưu trước đó vẫn được giữ. Nếu rời đi, bạn sẽ bỏ các chỉnh sửa mới nhất và ảnh đại diện mới.'**
+  String get profile_discardEditsAfterSave;
+
   /// Destructive action to discard profile edits and leave.
   ///
   /// In vi, this message translates to:

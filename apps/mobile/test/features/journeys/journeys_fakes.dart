@@ -242,11 +242,13 @@ class FakeJourneyRepository implements JourneyRepository {
   }
 
   final List<JourneyUpdate> updates = [];
+  Completer<void>? updateGate;
   Object? updateError;
 
   @override
   Future<Journey> update(String journeyId, JourneyUpdate update) async {
     calls.add('update:$journeyId');
+    if (updateGate case final gate?) await gate.future;
     if (updateError case final e?) throw e;
     updates.add(update);
     _replace(

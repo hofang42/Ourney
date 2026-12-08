@@ -13,6 +13,7 @@ class UiTextArea extends StatelessWidget {
     required this.label,
     required this.controller,
     this.fieldKey,
+    this.enabled = true,
     this.hint,
     this.optionalLabel,
     this.maxLength,
@@ -26,6 +27,7 @@ class UiTextArea extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final Key? fieldKey;
+  final bool enabled;
   final String? hint;
 
   /// Muted suffix after the label, e.g. "optional".
@@ -58,6 +60,7 @@ class UiTextArea extends StatelessWidget {
         const SizedBox(height: 7),
         TextField(
           key: fieldKey,
+          enabled: enabled,
           controller: controller,
           maxLength: maxLength,
           minLines: minLines,

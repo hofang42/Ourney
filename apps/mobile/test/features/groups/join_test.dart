@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/app_routes.dart';
 import 'package:ourney/app/redirect.dart' show kMalformedInviteSegment;
+import 'package:ourney/features/groups/data/groups_providers.dart';
 import 'package:ourney/ui/ui.dart' show UiButton;
 import 'package:ourney_core/ourney_core.dart';
 
@@ -10,6 +13,92 @@ import 'groups_fakes.dart';
 
 void main() {
   group('Join by code (FR-D1/D2)', () {
+    testWidgets('typing after Paste keeps the typed group at submit', (
+      tester,
+    ) async {
+      final clipboard = Completer<String?>();
+      final h = await pumpGroups(
+        tester,
+        location: '/join',
+        overrides: [
+          groupClipboardReaderProvider.overrideWithValue(
+            () => clipboard.future,
+          ),
+        ],
+      );
+      await tester.tap(find.byKey(const ValueKey('groups-join-paste')));
+      await tester.pump();
+      await tester.enterText(
+        find.byKey(const ValueKey('groups-join-code')),
+        'ZZ99YY88',
+      );
+      clipboard.complete('ABCD2345');
+      await tester.pumpAndSettle();
+      expect(find.text('ZZ99YY88'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('groups-join-submit')));
+      await tester.pumpAndSettle();
+      expect(h.groups.calls, ['join:ZZ99YY88']);
+    });
+
+    testWidgets('only the most recent Paste provides the join code', (
+      tester,
+    ) async {
+      final old = Completer<String?>();
+      var reads = 0;
+      final h = await pumpGroups(
+        tester,
+        location: '/join',
+        overrides: [
+          groupClipboardReaderProvider.overrideWithValue(() {
+            if (++reads == 1) return old.future;
+            return Future.value('ZZ99YY88');
+          }),
+        ],
+      );
+      final paste = find.byKey(const ValueKey('groups-join-paste'));
+      await tester.tap(paste);
+      await tester.pump();
+      await tester.tap(paste);
+      await tester.pumpAndSettle();
+      expect(find.text('ZZ99YY88'), findsOneWidget);
+      old.complete('ABCD2345');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('groups-join-submit')));
+      await tester.pumpAndSettle();
+      expect(h.groups.calls, ['join:ZZ99YY88']);
+    });
+
+    testWidgets(
+      'clipboard failure preserves the code and paste can be retried',
+      (tester) async {
+        var reads = 0;
+        final h = await pumpGroups(
+          tester,
+          location: '/join',
+          overrides: [
+            groupClipboardReaderProvider.overrideWithValue(() async {
+              if (++reads == 1) throw StateError('clipboard unavailable');
+              return 'ZZ99YY88';
+            }),
+          ],
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('groups-join-code')),
+          'ABCD2345',
+        );
+        final paste = find.byKey(const ValueKey('groups-join-paste'));
+        await tester.tap(paste);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('ABCD2345'), findsOneWidget);
+        await tester.tap(paste);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('groups-join-submit')));
+        await tester.pumpAndSettle();
+        expect(h.groups.calls, ['join:ZZ99YY88']);
+      },
+    );
+
     testWidgets('deep link pre-fills the code; joining opens Today', (
       tester,
     ) async {

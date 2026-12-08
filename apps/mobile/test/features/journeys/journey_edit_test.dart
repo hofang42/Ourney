@@ -171,6 +171,48 @@ void main() {
       expect(u.reminderTime, isNull);
     });
 
+    testWidgets('pending save locks edits and back until it can be retried', (
+      tester,
+    ) async {
+      final h = await _open(tester);
+      final name = _key('edit-name');
+      final save = _key('edit-save');
+      final gate = Completer<void>();
+      h.journeys.updateGate = gate;
+      h.journeys.updateError = StateError('First save failed');
+      await tester.enterText(name, 'First name');
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pump();
+      expect(h.journeys.calls.where((c) => c == 'update:j1'), hasLength(1));
+      expect(tester.widget<TextField>(name).enabled, isFalse);
+      expect(tester.widget<UiChip>(_key('edit-color-1')).onPressed, isNull);
+      expect(
+        tester.widget<UiSwitchRow>(_key('edit-reminder-toggle')).onChanged,
+        isNull,
+      );
+      expect(tester.widget<UiTimeWheel>(find.byType(UiTimeWheel)).onChanged, isNull);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(_key('journey-edit'), findsOneWidget);
+      expect(_key('edit-discard-confirm'), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(name).controller!.text, 'First name');
+      expect(tester.widget<TextField>(name).enabled, isTrue);
+      h.journeys.updateGate = null;
+      h.journeys.updateError = null;
+      await tester.enterText(name, 'Final name');
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(_key('journey-edit'), findsNothing);
+      expect(h.journeys.updates.single.title, 'Final name');
+      await h.go(tester, JourneysPaths.edit('j1'));
+      expect(tester.widget<TextField>(name).controller!.text, 'Final name');
+    });
+
     testWidgets('saving an edit reconciles a unitless Quiet Transformer log', (
       tester,
     ) async {
@@ -272,7 +314,7 @@ void main() {
       }
 
       expect(tester.widget<UiChip>(_key('cadence-daily')).selected, isTrue);
-      tester.widget<UiTimeWheel>(find.byType(UiTimeWheel)).onChanged(9, 15);
+      tester.widget<UiTimeWheel>(find.byType(UiTimeWheel)).onChanged!(9, 15);
       await tester.pumpAndSettle();
       await tap('cadence-progress');
       expect(_key('edit-reminder-toggle'), findsNothing);
@@ -334,7 +376,7 @@ void main() {
     ) async {
       final gateway = FakeNotificationGateway(granted: true);
       final h = await _open(tester, gateway: gateway);
-      tester.widget<UiTimeWheel>(find.byType(UiTimeWheel)).onChanged(21, 30);
+      tester.widget<UiTimeWheel>(find.byType(UiTimeWheel)).onChanged!(21, 30);
       await tester.pumpAndSettle();
       await tester.ensureVisible(_key('edit-save-bottom'));
       await tester.tap(_key('edit-save-bottom'));
@@ -352,7 +394,7 @@ void main() {
     ) async {
       final gateway = FakeNotificationGateway();
       final h = await _open(tester, gateway: gateway);
-      tester.widget<UiTimeWheel>(find.byType(UiTimeWheel)).onChanged(21, 30);
+      tester.widget<UiTimeWheel>(find.byType(UiTimeWheel)).onChanged!(21, 30);
       await tester.pumpAndSettle();
       await tester.ensureVisible(_key('edit-save-bottom'));
       await tester.tap(_key('edit-save-bottom'));

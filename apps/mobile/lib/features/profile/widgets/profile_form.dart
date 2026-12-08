@@ -13,7 +13,10 @@ import '../l10n/generated/profile_localizations.dart';
 import '../profile_providers.dart';
 import '../username_availability.dart';
 
-typedef ProfileFormStatus = ({bool dirty, bool saving});
+enum ProfileDiscard { none, unsavedChanges, photoAfterSave, editsAfterSave }
+
+typedef ProfileFormStatus = ({ProfileDiscard discard, bool saving});
+typedef _ProfileDetails = ({String username, String displayName});
 
 /// Username + display name + optional avatar (FR-A2) for "edit profile".
 /// (First-sign-in setup has its own screen, `ProfileSetupScreen`.)
@@ -40,12 +43,14 @@ class ProfileForm extends ConsumerStatefulWidget {
   ConsumerState<ProfileForm> createState() => _ProfileFormState();
 }
 
-enum _FormError { save, contentPolicy, offline, avatar }
+enum _FormError { save, contentPolicy, offline, avatar, partialSave }
 
 class _ProfileFormState extends ConsumerState<ProfileForm> {
   late final TextEditingController _username;
   late final TextEditingController _displayName;
   Uint8List? _picked;
+  // The write can finish before watchMe publishes the updated profile.
+  _ProfileDetails? _lastSavedDetails;
   bool _savingValue = false;
   bool get _saving => _savingValue;
   set _saving(bool value) {
@@ -53,14 +58,34 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     _reportStatus();
   }
 
+  _ProfileDetails? get _savedDetails {
+    final initial = widget.initial;
+    return _lastSavedDetails ??
+        (initial == null
+            ? null
+            : (username: initial.username, displayName: initial.displayName));
+  }
+
+  _ProfileDetails get _details =>
+      (username: _username.text, displayName: _displayName.text.trim());
+
+  ProfileDiscard get _discard {
+    final lastSave = _lastSavedDetails;
+    if (lastSave != null && _picked != null) {
+      return _details == lastSave
+          ? ProfileDiscard.photoAfterSave
+          : ProfileDiscard.editsAfterSave;
+    }
+    final saved = _savedDetails;
+    final dirty =
+        _picked != null ||
+        _username.text != (saved?.username ?? '') ||
+        _displayName.text != (saved?.displayName ?? '');
+    return dirty ? ProfileDiscard.unsavedChanges : ProfileDiscard.none;
+  }
+
   void _reportStatus() {
-    widget.status?.value = (
-      dirty:
-          _picked != null ||
-          _username.text != (widget.initial?.username ?? '') ||
-          _displayName.text != (widget.initial?.displayName ?? ''),
-      saving: _saving,
-    );
+    widget.status?.value = (discard: _discard, saving: _saving);
   }
 
   bool _submitted = false;
@@ -107,7 +132,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   void _onUsernameChanged(String value) {
     _usernameAvailability.onChanged(
       value,
-      currentUsername: widget.initial?.username,
+      currentUsername: _savedDetails?.username,
       lookup: (candidate) =>
           ref.read(profileRepositoryProvider).isUsernameAvailable(candidate),
       onResult: () => setState(() {}),
@@ -165,7 +190,9 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     setState(() {
       _picked = bytes;
       _edited = true;
-      if (_error == _FormError.avatar) _error = null;
+      if (_error == _FormError.avatar || _error == _FormError.partialSave) {
+        _error = null;
+      }
     });
     _reportStatus();
   }
@@ -180,20 +207,19 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     if (_usernameError(l10n) != null || _displayNameError(l10n) != null) {
       return;
     }
-    final username = _username.text;
-    final displayName = _displayName.text.trim();
+    final details = _details;
     final repo = ref.read(profileRepositoryProvider);
-    final initial = widget.initial;
-    final profileChanged =
-        initial == null ||
-        initial.username != username ||
-        initial.displayName != displayName;
+    final saved = _savedDetails;
 
     _usernameAvailability.cancel();
     setState(() => _saving = true);
     try {
-      if (profileChanged) {
-        await repo.upsertMe(username: username, displayName: displayName);
+      if (details != saved) {
+        await repo.upsertMe(
+          username: details.username,
+          displayName: details.displayName,
+        );
+        _lastSavedDetails = details;
       }
     } on OurneyException catch (e) {
       if (!mounted) return;
@@ -203,7 +229,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
           case ProfileUsernameTakenException():
             _usernameAvailability.status = UsernameAvailability.taken;
           case OurneyException(error: OurneyErrorCode.contentPolicy):
-            if (initial?.displayName == displayName) {
+            if (saved?.displayName == details.displayName) {
               _usernameAvailability.status = UsernameAvailability.unavailable;
             } else {
               _usernameAvailability.status = UsernameAvailability.unconfirmed;
@@ -234,9 +260,12 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
         if (!mounted) return;
         setState(() {
           _saving = false;
-          _error = e is OurneyException && e.error == OurneyErrorCode.offline
-              ? _FormError.offline
-              : _FormError.avatar;
+          _error = switch (e) {
+            _ when _lastSavedDetails != null => _FormError.partialSave,
+            OurneyException(error: OurneyErrorCode.offline) =>
+              _FormError.offline,
+            _ => _FormError.avatar,
+          };
         });
         return;
       }
@@ -268,7 +297,9 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
       _FormError.save => l10n.profile_saveError,
       _FormError.contentPolicy => l10n.profile_saveContentPolicy,
       _FormError.offline => l10n.profile_offlineError,
-      _FormError.avatar => l10n.profile_avatarError,
+      _FormError.partialSave when _discard == ProfileDiscard.photoAfterSave =>
+        l10n.profile_partialSave,
+      _FormError.partialSave || _FormError.avatar => l10n.profile_avatarError,
       null => null,
     };
     final usernameError = _usernameError(l10n);
@@ -276,7 +307,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
         usernameError == null &&
         _usernameAvailability.isAvailable(
           _username.text,
-          currentUsername: widget.initial?.username,
+          currentUsername: _savedDetails?.username,
         );
 
     return AutofillGroup(

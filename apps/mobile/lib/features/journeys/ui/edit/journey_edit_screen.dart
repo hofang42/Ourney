@@ -159,13 +159,14 @@ class _EditBodyState extends ConsumerState<_EditBody> {
 
   Journey get j => widget.journey;
   bool get _owner => widget.perms.isOwner && widget.perms.isActive;
+  bool get _canEdit => _owner && !_busy;
   bool get _linkEligible => publicLinkEligible(j);
   bool get _isSensitive =>
       isSensitiveTemplate(j.templateId) ||
       skinOfCurrent == PersonaSkinId.quietTransformer;
 
   Future<void> _selectPublicLink() async {
-    if (_link || !_owner || !_linkEligible) return;
+    if (_link || !_canEdit || !_linkEligible) return;
     if (_isSensitive && !_sensitiveLinkConfirmed) {
       if (!await showSensitiveLinkWarning(context) || !mounted) return;
       _sensitiveLinkConfirmed = true;
@@ -224,7 +225,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
       _coupleChanged;
 
   Future<void> _save({bool endAfterSave = false}) async {
-    if (!_owner || !_changed || !_nameOk || !_coupleOk || _busy) return;
+    if (!_canEdit || !_changed || !_nameOk || !_coupleOk) return;
     final linkChanged = _link != (j.visibility == JourneyVisibility.link);
     if (linkChanged && _link) {
       if (!_linkEligible) return;
@@ -425,7 +426,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
     final app = AppLocalizations.of(context);
     final skin = skinOfCurrent;
     final skinId = uiSkinIdFor(skin);
-    final canSave = _owner && _changed && _nameOk && _coupleOk && !_busy;
+    final canSave = _canEdit && _changed && _nameOk && _coupleOk;
 
     return UiSkinScope(
       skinId: skinId,
@@ -490,7 +491,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                       fieldKey: const ValueKey('edit-name'),
                       label: l10n.journeys_edit_name,
                       controller: _name,
-                      enabled: _owner,
+                      enabled: _canEdit,
                       // Says why Save is off (U19).
                       error: _owner ? _nameError(l10n) : null,
                       onChanged: (_) => setState(() {}),
@@ -525,7 +526,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                                         journey: j,
                                         skin: s,
                                         selected: s == skin,
-                                        enabled: _owner,
+                                        enabled: _canEdit,
                                         onTap: () => _pickLayout(s),
                                       ),
                                     ),
@@ -576,7 +577,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                                     color: ui.ink,
                                   )
                                 : null,
-                            onPressed: _owner
+                            onPressed: _canEdit
                                 ? () => setState(() => _color = i)
                                 : null,
                           ),
@@ -589,7 +590,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                         fieldKey: const ValueKey('edit-trophy'),
                         label: l10n.journeys_edit_trophy,
                         controller: _trophy,
-                        enabled: _owner,
+                        enabled: _canEdit,
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
@@ -613,7 +614,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                             fieldKey: const ValueKey('edit-self'),
                             label: l10n.journeys_coupleNameYou,
                             controller: _self,
-                            enabled: _owner,
+                            enabled: _canEdit,
                             error: _coupleError(l10n, _self),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -622,7 +623,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                             fieldKey: const ValueKey('edit-partner'),
                             label: l10n.journeys_coupleNameOther,
                             controller: _partner,
-                            enabled: _owner,
+                            enabled: _canEdit,
                             error: _coupleError(l10n, _partner),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -633,7 +634,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                     title: l10n.journeys_captureCadence,
                     child: CaptureCadencePicker(
                       whenProgress: _whenProgress,
-                      onChanged: _owner && !_busy
+                      onChanged: _canEdit
                           ? (value) => setState(() {
                               _stagedWhenProgress =
                                   value == j.whenProgress ? null : value;
@@ -651,25 +652,24 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                             key: const ValueKey('edit-reminder-toggle'),
                             label: l10n.journeys_edit_reminder,
                             value: _reminderEnabled,
-                            onChanged: _owner
+                            onChanged: _canEdit
                                 ? (v) => setState(() => _reminderEnabled = v)
                                 : null,
                           ),
                           const SizedBox(height: UiSpace.sm),
-                          IgnorePointer(
-                            ignoring: !_owner,
-                            child: Opacity(
-                              opacity: _reminderEnabled ? 1.0 : 0.55,
-                              child: UiTimeWheel(
-                                hour: _time.hour,
-                                minute: _time.minute,
-                                hourLabel: l10n.journeys_edit_reminderHour,
-                                minuteLabel: l10n.journeys_edit_reminderMinute,
-                                onChanged: (h, m) => setState(() {
-                                  _time = ReminderTime(h, m);
-                                  _reminderEnabled = true;
-                                }),
-                              ),
+                          Opacity(
+                            opacity: _reminderEnabled ? 1.0 : 0.55,
+                            child: UiTimeWheel(
+                              hour: _time.hour,
+                              minute: _time.minute,
+                              hourLabel: l10n.journeys_edit_reminderHour,
+                              minuteLabel: l10n.journeys_edit_reminderMinute,
+                              onChanged: _canEdit
+                                  ? (h, m) => setState(() {
+                                      _time = ReminderTime(h, m);
+                                      _reminderEnabled = true;
+                                    })
+                                  : null,
                             ),
                           ),
                         ],
@@ -703,7 +703,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                                     key: const ValueKey('edit-vis-private'),
                                     label: l10n.journeys_edit_visPrivate,
                                     selected: !_link,
-                                    onPressed: _owner
+                                    onPressed: _canEdit
                                         ? () => setState(() {
                                             _link = false;
                                             _sensitiveLinkConfirmed = false;
@@ -714,7 +714,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                                     key: const ValueKey('edit-vis-link'),
                                     label: l10n.journeys_edit_visLink,
                                     selected: _link,
-                                    onPressed: _owner && _linkEligible
+                                    onPressed: _canEdit && _linkEligible
                                         ? () => unawaited(_selectPublicLink())
                                         : null,
                                   ),
