@@ -48,13 +48,15 @@ AppDatabase memoryDb() {
 }
 
 Directory tempDir() {
-  final dir = Directory.systemTemp.createTempSync('ourney_data_test');
+  // Drafts and parked uploads live beside the media directory. Give each
+  // fixture its own parent, like a separate app installation.
+  final fixture = Directory.systemTemp.createTempSync('ourney_data_test');
   addTearDown(() async {
     // A background trash deletion may still be walking this directory.
     await MediaWipe.settled();
-    if (dir.existsSync()) dir.deleteSync(recursive: true);
+    if (fixture.existsSync()) fixture.deleteSync(recursive: true);
   });
-  return dir;
+  return Directory('${fixture.path}/files')..createSync();
 }
 
 /// Writes a fake JPEG (photo + thumb) as a camera feature would.
