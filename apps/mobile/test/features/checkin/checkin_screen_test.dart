@@ -747,6 +747,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('checkin-retake')));
     await tester.pumpAndSettle();
     expect(gallery.calls, 1);
+    expect(find.text('Đã thay ảnh'), findsOneWidget);
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'Check-in photo preview',
+    );
     await tapPost(tester);
     expect(checkIns.submitted.single.fromLibrary, isTrue);
     expect(compressor.sources.single, '/tmp/lib-repicked.jpg');

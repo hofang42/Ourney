@@ -440,16 +440,15 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     final path = picked;
     _savedDrafts.finish(current);
     unawaited(_drafts.discard([current.path]));
-    setState(() {
-      _overridePhoto = CapturedPhoto(
-        journeyId: current.journeyId,
-        path: path,
-        capturedAt: ref.read(checkinClockProvider).nowUtc(),
-        fromLibrary: true,
-        libraryOwner: current.libraryOwner,
-        initialMetricValue: current.initialMetricValue,
-      );
-    });
+    _overridePhoto = CapturedPhoto(
+      journeyId: current.journeyId,
+      path: path,
+      capturedAt: ref.read(checkinClockProvider).nowUtc(),
+      fromLibrary: true,
+      libraryOwner: current.libraryOwner,
+      initialMetricValue: current.initialMetricValue,
+    );
+    _returnToPreview(CheckinL10n.of(context).checkin_photoReplaced);
   }
 
   void _rejectValidation(String message, {GlobalKey? targetKey}) {
