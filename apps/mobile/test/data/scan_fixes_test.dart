@@ -1149,18 +1149,46 @@ void main() {
           [checkInKey(pending.id)],
         );
 
-        // Now User A (`me`) signs back in: isolated work is restored and uploaded!
+        // A sign-out on a different installation must only clear its own media.
+        final otherInstall = supabaseLayer(
+          db: memoryDb(),
+          media: tempDir(),
+          clock: TestClock(DateTime.utc(2026, 10, 16, 2)),
+          remote: FakeRemoteApi(userId: me),
+        );
+        await otherInstall.syncNow();
+        await otherInstall.auth.signOut();
+
+        // A returns while offline. The restored upload must remain retryable.
         remote.tables['journeys'] = [journeyRow(jid, ownerId: me)];
         remote.tables['memberships'] = [membershipRow(jid, me)];
+        final beforeRestore = remote.callsOf('upload').length;
+        remote.failure = offline;
         remote.emitUser(me);
         await layer.syncNow();
         await MediaWipe.settled();
 
         expect(await layer.ctx.sync!.hasIsolatedWorkFor(me), isFalse);
-        expect(remote.uploaded.keys, containsAll([
-          pending.photoPath,
-          pending.thumbPath,
-        ]));
+        expect(remote.uploaded, isEmpty);
+        expect(
+          remote.callsOf('upload').skip(beforeRestore).map((c) => c.target),
+          contains(pending.photoPath),
+        );
+        final restoredUpload = (await queue()).single;
+        expect(restoredUpload.entityKey, checkInKey(pending.id));
+        expect(restoredUpload.dead, isFalse);
+
+        final beforeRetry = remote.callsOf('upload').length;
+        remote.failure = null;
+        await layer.syncNow();
+        expect(
+          remote.callsOf('upload').skip(beforeRetry).map((c) => c.target),
+          unorderedEquals([pending.photoPath, pending.thumbPath]),
+        );
+        expect(remote.uploaded, {
+          pending.photoPath: [1, 2, 3],
+          pending.thumbPath: [4, 5],
+        });
         expect(await queue(), isEmpty);
         final restoredCheckIn = await (db.select(
           db.checkIns,
