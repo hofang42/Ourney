@@ -7,6 +7,7 @@ import 'package:ourney/app/providers.dart';
 import 'package:ourney/data/data_providers.dart' show deadUploadsProvider;
 import 'package:ourney/data/dead_uploads.dart';
 import 'package:ourney/features/profile/widgets/sign_out_flow.dart';
+import 'package:ourney/ui/ui.dart' show UiButton;
 import 'package:ourney_core/ourney_core.dart' show CheckInRepository, LocalDate;
 
 import '../../app/test_helpers.dart' show testApp;
@@ -115,6 +116,31 @@ void main() {
       },
     );
   }
+
+  testWidgets('cancel during the initial queue read dismisses sign-out once', (
+    tester,
+  ) async {
+    final live = StreamController<int>.broadcast();
+    addTearDown(live.close);
+    final auth = await _open(
+      tester,
+      live: () => live.stream,
+      dead: () => Stream.value([]),
+    );
+    expect(byKey('profile-signout-cancel').hitTestable(), findsOneWidget);
+    expect(
+      tester.widget<UiButton>(byKey('profile-signout-confirm')).onPressed,
+      isNull,
+    );
+    await tester.tap(byKey('profile-signout-cancel'));
+    await tester.pumpAndSettle();
+    live.add(2);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(byKey('profile-signout-dialog'), findsNothing);
+    expect(auth.calls, isEmpty);
+    expect(auth.currentUserId, 'u1');
+  });
 
   testWidgets('a timed-out live queue preserves the known failed photo', (
     tester,
