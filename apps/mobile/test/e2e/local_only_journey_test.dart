@@ -204,7 +204,19 @@ void main() {
       raw.deleteSync(); // The OS can reclaim the original camera cache.
       final prefs = c.read(sharedPreferencesProvider);
       final values = {for (final k in prefs.keys) k: prefs.get(k)!};
+      final oldScheduler = c.read(reminderSchedulerProvider);
       await tester.pumpWidget(const SizedBox());
+      // The resume above queued reminder work. Finish it before replacing
+      // its provider container; the post assertion uses the next container.
+      var remindersDrained = false;
+      final drain = oldScheduler.reschedule().whenComplete(
+        () => remindersDrained = true,
+      );
+      await waitUntil(
+        () => remindersDrained,
+        'finish reminders before restart',
+      );
+      await drain;
       c.dispose();
       c = await pumpOurneyApp(
         tester,
