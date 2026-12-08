@@ -15,6 +15,7 @@ class PlacePicker extends StatefulWidget {
     required this.hint,
     required this.maxRunes,
     this.onChanged,
+    this.enabled = true,
     this.destination,
     this.recent = const [],
     this.browseWhenEmpty = false,
@@ -25,6 +26,7 @@ class PlacePicker extends StatefulWidget {
   final TextEditingController controller;
   final Key fieldKey;
   final String label;
+  final bool enabled;
   final String hint;
   final ValueChanged<String>? onChanged;
   final String? destination;
@@ -76,7 +78,9 @@ class _PlacePickerState extends State<PlacePicker> {
         listenable: widget.controller,
         builder: (context, _) {
           final query = widget.controller.text.trim();
-          final show = _expanded || (widget.browseWhenEmpty && query.isEmpty);
+          final show =
+              widget.enabled &&
+              (_expanded || (widget.browseWhenEmpty && query.isEmpty));
           final remaining =
               widget.maxRunes - widget.controller.text.runes.length;
           return Column(
@@ -84,6 +88,7 @@ class _PlacePickerState extends State<PlacePicker> {
             children: [
               UiTextField(
                 fieldKey: widget.fieldKey,
+                enabled: widget.enabled,
                 expanded: show,
                 pill: widget.browseWhenEmpty,
                 label: widget.label,

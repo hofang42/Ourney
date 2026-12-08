@@ -170,6 +170,7 @@ class PostExtrasSection extends StatelessWidget {
     required this.partnerName,
     this.ritual,
     this.isRunning = true,
+    this.enabled = true,
     this.minutesLabel,
     this.destination,
     this.recentPlaces = const [],
@@ -188,6 +189,7 @@ class PostExtrasSection extends StatelessWidget {
 
   /// False when a workout journey is non-running (gym, pilates, yoga, etc.).
   final bool isRunning;
+  final bool enabled;
   final String? minutesLabel;
   final String? destination;
   final List<String> recentPlaces;
@@ -198,24 +200,36 @@ class PostExtrasSection extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final child = switch (skin) {
-          PersonaSkinId.quietTransformer => _MoodPicker(controller),
-          PersonaSkinId.accountabilitySquad =>
-            _MinutesPicker(controller, label: minutesLabel),
+          PersonaSkinId.quietTransformer => _MoodPicker(
+            controller,
+            enabled: enabled,
+          ),
+          PersonaSkinId.accountabilitySquad => _MinutesPicker(
+            controller,
+            enabled: enabled,
+            label: minutesLabel,
+          ),
           PersonaSkinId.memoryCollectors => _PlaceField(
             controller.place,
+            enabled: enabled,
             destination: destination,
             recent: recentPlaces,
           ),
           PersonaSkinId.coupleRituals => _CoupleInputs(
             controller: controller,
+            enabled: enabled,
             selfName: selfName,
             partnerName: partnerName,
             ritual: ritual,
           ),
           PersonaSkinId.aestheticFlexer =>
             isRunning
-                ? _FlexerInputs(controller)
-                : _MinutesPicker(controller, label: minutesLabel),
+                ? _FlexerInputs(controller, enabled: enabled)
+                : _MinutesPicker(
+                    controller,
+                    enabled: enabled,
+                    label: minutesLabel,
+                  ),
           PersonaSkinId.minimalistHabit => null,
         };
         if (child == null) return const SizedBox.shrink();
@@ -249,7 +263,9 @@ class PostExtrasSection extends StatelessWidget {
 }
 
 class _MoodPicker extends StatelessWidget {
-  const _MoodPicker(this.c);
+  const _MoodPicker(this.c, {required this.enabled});
+
+  final bool enabled;
 
   final PostExtrasController c;
 
@@ -282,7 +298,7 @@ class _MoodPicker extends StatelessWidget {
                 glyph: c.mood == code
                     ? const OurneyIcon(name: 'check', size: 16)
                     : null,
-                onPressed: () => c.pickMood(code),
+                onPressed: !enabled ? null : () => c.pickMood(code),
               ),
           ],
         ),
@@ -292,7 +308,9 @@ class _MoodPicker extends StatelessWidget {
 }
 
 class _MinutesPicker extends StatelessWidget {
-  const _MinutesPicker(this.c, {this.label});
+  const _MinutesPicker(this.c, {required this.enabled, this.label});
+
+  final bool enabled;
 
   final String? label;
 
@@ -320,13 +338,15 @@ class _MinutesPicker extends StatelessWidget {
                 key: ValueKey('checkin-minutes-$m'),
                 label: '$m',
                 selected: !custom && c.minutes == m,
-                onPressed: () => c.pickMinutes(m),
+                onPressed: !enabled ? null : () => c.pickMinutes(m),
               ),
             UiChip(
               key: const ValueKey('checkin-minutes-other'),
               label: l10n.checkin_extraMinutesOther,
               selected: custom,
-              onPressed: () => c.pickMinutes(c.minutes ?? 45, custom: true),
+              onPressed: !enabled
+                  ? null
+                  : () => c.pickMinutes(c.minutes ?? 45, custom: true),
             ),
           ],
         ),
@@ -340,10 +360,12 @@ class _MinutesPicker extends StatelessWidget {
                   key: const ValueKey('checkin-minutes-less'),
                   glyph: const OurneyIcon(name: 'minus', size: 22),
                   label: l10n.checkin_extraMinutesLess,
-                  onPressed: () => c.pickMinutes(
-                    ((c.minutes ?? 45) - 5).clamp(5, 180),
-                    custom: true,
-                  ),
+                  onPressed: !enabled
+                      ? null
+                      : () => c.pickMinutes(
+                          ((c.minutes ?? 45) - 5).clamp(5, 180),
+                          custom: true,
+                        ),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: UiSpace.md),
@@ -357,10 +379,12 @@ class _MinutesPicker extends StatelessWidget {
                   key: const ValueKey('checkin-minutes-more'),
                   glyph: const OurneyIcon(name: 'plus', size: 22),
                   label: l10n.checkin_extraMinutesMore,
-                  onPressed: () => c.pickMinutes(
-                    ((c.minutes ?? 45) + 5).clamp(5, 180),
-                    custom: true,
-                  ),
+                  onPressed: !enabled
+                      ? null
+                      : () => c.pickMinutes(
+                          ((c.minutes ?? 45) + 5).clamp(5, 180),
+                          custom: true,
+                        ),
                 ),
               ],
             ),
@@ -374,10 +398,12 @@ class _PlaceField extends StatelessWidget {
   const _PlaceField(
     this.controller, {
     required this.destination,
+    required this.enabled,
     required this.recent,
   });
 
   final TextEditingController controller;
+  final bool enabled;
   final String? destination;
   final List<String> recent;
 
@@ -392,12 +418,14 @@ class _PlaceField extends StatelessWidget {
       destination: destination,
       recent: recent,
       maxRunes: extrasPlaceMax,
+      enabled: enabled,
     );
   }
 }
 
 class _CoupleInputs extends StatelessWidget {
   const _CoupleInputs({
+    required this.enabled,
     required this.controller,
     required this.selfName,
     required this.partnerName,
@@ -408,6 +436,8 @@ class _CoupleInputs extends StatelessWidget {
   final String? selfName;
   final String? partnerName;
   final String? ritual;
+
+  final bool enabled;
 
   bool get _isCooking => ritual == null || ritual == 'cook';
 
@@ -431,6 +461,7 @@ class _CoupleInputs extends StatelessWidget {
               ? l10n.checkin_extraDishHint
               : l10n.checkin_extraMomentHint,
           controller: c.dish,
+          enabled: enabled,
           textCapitalization: TextCapitalization.sentences,
           inputFormatters: const [CodePointLimitFormatter(extrasDishMax)],
         ),
@@ -453,7 +484,7 @@ class _CoupleInputs extends StatelessWidget {
                   glyph: c.cook == name
                       ? const OurneyIcon(name: 'check', size: 16)
                       : null,
-                  onPressed: () => c.pickCook(name),
+                  onPressed: !enabled ? null : () => c.pickCook(name),
                 ),
             ],
           ),
@@ -485,7 +516,7 @@ class _CoupleInputs extends StatelessWidget {
                         color: ui.inkMuted,
                       ),
                 label: l10n.checkin_extraHeartsValue(i),
-                onPressed: () => c.pickHearts(i),
+                onPressed: !enabled ? null : () => c.pickHearts(i),
               ),
           ],
         ),
@@ -496,7 +527,9 @@ class _CoupleInputs extends StatelessWidget {
 
 /// Distance and pace use the same system number keyboard.
 class _FlexerInputs extends StatelessWidget {
-  const _FlexerInputs(this.c);
+  const _FlexerInputs(this.c, {required this.enabled});
+
+  final bool enabled;
 
   final PostExtrasController c;
 
@@ -515,6 +548,7 @@ class _FlexerInputs extends StatelessWidget {
           child: Text('km', style: UiText.muted(color: ui.inkMuted)),
         ),
         controller: c.km,
+        enabled: enabled,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
           FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
@@ -523,14 +557,18 @@ class _FlexerInputs extends StatelessWidget {
         error: c.kmInvalid ? l.checkin_extraKmInvalid : null,
       ),
     );
-    final pace = _PaceFields(c);
+    final pace = _PaceFields(c, enabled: enabled);
     final stack =
         MediaQuery.sizeOf(context).width < 360 ||
         MediaQuery.textScalerOf(context).scale(10) > 12;
     return stack
         ? Column(
             key: const ValueKey('checkin-run-inputs-stacked'),
-            children: [distance, const SizedBox(height: UiSpace.md), pace],
+            children: [
+              distance,
+              const SizedBox(height: UiSpace.md),
+              pace,
+            ],
           )
         : Row(
             key: const ValueKey('checkin-run-inputs-row'),
@@ -545,7 +583,9 @@ class _FlexerInputs extends StatelessWidget {
 }
 
 class _PaceFields extends StatefulWidget {
-  const _PaceFields(this.c);
+  const _PaceFields(this.c, {required this.enabled});
+
+  final bool enabled;
 
   final PostExtrasController c;
   @override
@@ -629,6 +669,7 @@ class _PaceFieldsState extends State<_PaceFields> {
                 hint: l.checkin_paceMinutes,
                 showLabel: false,
                 controller: _minutes,
+                enabled: widget.enabled,
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.next,
                 inputFormatters: [
@@ -652,6 +693,7 @@ class _PaceFieldsState extends State<_PaceFields> {
                 hint: l.checkin_paceSeconds,
                 showLabel: false,
                 controller: _seconds,
+                enabled: widget.enabled,
                 focusNode: _secondsFocus,
                 keyboardType: TextInputType.number,
                 inputFormatters: [
@@ -659,7 +701,8 @@ class _PaceFieldsState extends State<_PaceFields> {
                   LengthLimitingTextInputFormatter(2),
                   TextInputFormatter.withFunction(
                     (old, next) =>
-                        next.text.isEmpty || (int.tryParse(next.text) ?? 60) <= 59
+                        next.text.isEmpty ||
+                            (int.tryParse(next.text) ?? 60) <= 59
                         ? next
                         : old,
                   ),
