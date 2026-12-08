@@ -348,6 +348,7 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
   AddPhotosResult _add(List<ImportPhoto> picked) => addPickedPhotos(
     _photos,
     picked,
+    removed: _removedPhotos,
     now: ref.read(journeysClockProvider).now(),
     today: _today(),
   );
@@ -486,9 +487,14 @@ class _ImportFlowScreenState extends ConsumerState<ImportFlowScreen> {
       onAction: () {
         if (!mounted || _saving || _stage == _Stage.job) return;
         setState(() {
-          _removedPhotos.removeWhere((p) => ids.contains(p.id));
+          final present = _photos.map((p) => p.dedupeKey).toSet();
+          final restored = removed
+              .where((p) => present.add(p.dedupeKey))
+              .take(importMaxPhotos - _photos.length)
+              .toList();
+          _removedPhotos.removeWhere(restored.contains);
           _photos
-            ..addAll(removed)
+            ..addAll(restored)
             ..sort((a, b) => a.order.compareTo(b.order));
           if (_stage == _Stage.photos && previousStage == _Stage.timeline) {
             _stage = _Stage.timeline;

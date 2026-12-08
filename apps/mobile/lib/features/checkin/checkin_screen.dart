@@ -1076,6 +1076,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
               key: _metricKey,
               child: UiTextField(
                 fieldKey: const ValueKey('checkin-metric'),
+                readOnly: _posting,
                 label: metricLabel,
                 hint: maskMetricHint
                     ? [

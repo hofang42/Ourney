@@ -46,7 +46,52 @@ final _friends = [
   person('f3', 'Bao Le'),
 ];
 
+class _DelayedStory extends FakeSharingRepository {
+  final firstSave = Completer<void>();
+  final submitted = <JourneyStory>[];
+  @override
+  Future<void> updateStory(String journeyId, JourneyStory story) async {
+    submitted.add(story);
+    if (submitted.length == 1) await firstSave.future;
+    await super.updateStory(journeyId, story);
+  }
+}
+
 void main() {
+  testWidgets(
+    'later story edits survive the first save and can be saved again',
+    (tester) async {
+      final repo = _DelayedStory();
+      await pumpSharing(
+        tester,
+        location: '/sharing/j1/story',
+        journeys: _journeys(),
+        sharing: repo,
+      );
+      await tester.enterText(_key('story-title'), 'First title');
+      await tester.pump();
+      await _tap(tester, _key('story-save'));
+      expect(repo.submitted.single.title, 'First title');
+      await tester.enterText(_key('story-title'), 'Revised title');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(_key('story-editor'), findsOneWidget);
+      repo.firstSave.complete();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(_key('story-title')).controller!.text,
+        'Revised title',
+      );
+      expect(repo.savedStory?.title, 'First title');
+      await _tap(tester, _key('story-save'));
+      expect(repo.submitted.map((s) => s.title), [
+        'First title',
+        'Revised title',
+      ]);
+      expect(repo.savedStory?.title, 'Revised title');
+      expect(_key('story-editor'), findsNothing);
+    },
+  );
   group('Share this journey (SCR-82)', () {
     testWidgets('new grants require a pick, existing viewers stay removable', (
       tester,

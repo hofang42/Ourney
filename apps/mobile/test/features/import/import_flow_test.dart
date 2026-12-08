@@ -124,6 +124,54 @@ class _DescribingPicker extends FakeImportPicker {
 }
 
 void main() {
+  testWidgets('Undo after repicking the removed image submits it only once', (
+    tester,
+  ) async {
+    final first = fakePhoto(
+      'a.jpg',
+      taken: DateTime(2024, 2, 3),
+      fingerprint: 'A',
+    );
+    final second = fakePhoto(
+      'b.jpg',
+      taken: DateTime(2024, 2, 4),
+      fingerprint: 'B',
+    );
+    final picker = FakeImportPicker([first, second]);
+    final checkIns = SubmittingCheckInRepository();
+    await pumpSharing(
+      tester,
+      location: '/import',
+      picker: picker,
+      checkIns: checkIns,
+    );
+    await _tap(tester, 'import-next');
+    await _tap(tester, 'import-select-mode');
+    await tester.tap(_key('import-row-0'));
+    await tester.tap(_key('import-row-1'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'import-bulk-remove');
+    picker.photos = [second];
+    await _tap(tester, 'import-pick');
+    await _tap(tester, 'ui-toast-action');
+    final photos = tester
+        .widgetList<ImportTimelineTile>(find.byType(ImportTimelineTile))
+        .map((row) => row.photo)
+        .toList();
+    expect(
+      photos.map((p) => p.dedupeKey),
+      unorderedEquals([first.dedupeKey, second.dedupeKey]),
+    );
+    expect(photos.map((p) => p.order).toSet(), hasLength(2));
+    await _tap(tester, 'import-to-details');
+    await tester.enterText(_key('import-title'), 'Trip');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'import-save');
+    expect(
+      checkIns.submitted.map((p) => p.id),
+      unorderedEquals(photos.map((p) => p.id)),
+    );
+  });
   testWidgets(
     'opening import first restores a check-in only to its original account and journey',
     (tester) async {
