@@ -70,6 +70,7 @@ class _DayPhotoFullscreenState extends State<DayPhotoFullscreen>
             child: JourneyPhoto(
               checkIn: widget.checkIn,
               thumbnail: false,
+              dayOriginal: true,
               fit: BoxFit.contain,
             ),
           ),

@@ -155,6 +155,10 @@ const Map<String, List<_Prim>> _drawings = {
     _Prim.path('m4 17 5-5 3 3 2-2 6 5'),
   ],
   'check': [_Prim.stroke('m6 12.5 4 4 8-9')],
+  'map-pin': [
+    _Prim.path('M12 22S4.5 14 4.5 9a7.5 7.5 0 1 1 15 0c0 5-7.5 13-7.5 13Z'),
+    _Prim.circle(12, 9, 2.5),
+  ],
   'pin': [
     _Prim.path('M8 3h8v2l-1 1v5l3 4v2H6v-2l3-4V6L8 5Z'),
     _Prim.stroke('M12 17v5'),
