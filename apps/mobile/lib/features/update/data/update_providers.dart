@@ -33,6 +33,19 @@ PackageInfo? packageInfo(Ref ref) => null;
 final updatePackageInfoLoaderProvider =
     Provider<Future<PackageInfo?> Function()>((ref) => readUpdatePackageInfo);
 
+final playDistributionProvider = Provider<bool>(
+  (ref) =>
+      const bool.fromEnvironment('OURNEY_GOOGLE_PLAY') &&
+      ref.watch(updatePlatformProvider) == UpdatePlatform.android,
+);
+
+// The sideload policy and its cached minimum version advance independently of Play.
+final _useUpdateManifest = Provider<bool>(
+  (ref) =>
+      !ref.watch(playDistributionProvider) &&
+      ref.watch(appUpdateEnabledProvider),
+);
+
 final appUpdateWorkPausedProvider = appUpdateControllerProvider.select(
   (state) =>
       state.waitingForInstalledVersion || state.urgency == UpdateUrgency.forced,
@@ -77,7 +90,7 @@ Future<bool> Function(Uri) appUpdateLauncher(Ref ref) =>
 /// when the app resumes or regains connectivity.
 @Riverpod(keepAlive: true)
 void appUpdateLifecycle(Ref ref) {
-  if (!ref.watch(appUpdateEnabledProvider) ||
+  if (!ref.watch(_useUpdateManifest) ||
       ref.watch(updatePlatformProvider) == null) {
     return;
   }
@@ -147,7 +160,7 @@ class AppUpdateController extends _$AppUpdateController {
     final platform = ref.read(updatePlatformProvider);
     final info = ref.read(packageInfoProvider);
     final installed = SemVer.tryParse(info?.version);
-    if (ref.read(appUpdateEnabledProvider) && platform != null) {
+    if (ref.read(_useUpdateManifest) && platform != null) {
       _loadCachedPolicy(platform);
     }
     return _evaluate(
@@ -164,7 +177,7 @@ class AppUpdateController extends _$AppUpdateController {
   }
 
   Future<void> refresh({bool manual = false}) {
-    if (!ref.read(appUpdateEnabledProvider) || state.platform == null) {
+    if (!ref.read(_useUpdateManifest) || state.platform == null) {
       return Future.value();
     }
     if (_inFlight case final active?) return active;
@@ -388,12 +401,23 @@ class AppUpdateController extends _$AppUpdateController {
   }
 
   Future<bool> launchUpdate() async {
+    if (ref.read(playDistributionProvider)) {
+      return _launch(
+        Uri.https('play.google.com', '/store/apps/details', {
+          'id': 'com.hofang42.ourney',
+        }),
+      );
+    }
     final url = state.manifest?.downloadUrl;
     if (state.urgency == UpdateUrgency.none ||
         url == null ||
         !isAllowedUpdateUrl(url)) {
       return false;
     }
+    return _launch(url);
+  }
+
+  Future<bool> _launch(Uri url) async {
     try {
       return await ref.read(appUpdateLauncherProvider)(url);
     } on Object {

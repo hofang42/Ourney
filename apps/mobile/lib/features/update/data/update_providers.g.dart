@@ -370,7 +370,7 @@ final class AppUpdateLifecycleProvider
 }
 
 String _$appUpdateLifecycleHash() =>
-    r'92cd51c689bb05a1047d04ad275988540cedc226';
+    r'df2155cfbb0e5ebcf8528dbf5b791d47ebee769d';
 
 @ProviderFor(AppUpdateController)
 final appUpdateControllerProvider = AppUpdateControllerProvider._();
@@ -405,7 +405,7 @@ final class AppUpdateControllerProvider
 }
 
 String _$appUpdateControllerHash() =>
-    r'c489b6cbf64e3e5eb4ae18a4f4389230ee4fa1ee';
+    r'4f9d6d6add2b1323a0fa68de16e049ec73882585';
 
 abstract class _$AppUpdateController extends $Notifier<AppUpdateState> {
   AppUpdateState build();

@@ -65,6 +65,7 @@ void main() {
     SharedPreferencesWithCache prefs, {
     String installed = '1.0.0',
     bool enableChecks = true,
+    bool play = false,
     Stream<bool>? connectivity,
   }) => ProviderContainer.test(
     overrides: [
@@ -79,6 +80,7 @@ void main() {
         ),
       ),
       if (enableChecks) appUpdateEnabledProvider.overrideWithValue(true),
+      if (play) playDistributionProvider.overrideWithValue(true),
       updatePlatformProvider.overrideWithValue(UpdatePlatform.android),
       appUpdateClockProvider.overrideWithValue(Clock(() => now)),
       updateManifestSourceProvider.overrideWithValue(source),
@@ -108,6 +110,26 @@ void main() {
     expect(read(container).isChecking, isFalse);
     expect(await controller(container).launchUpdate(), isFalse);
   });
+
+  test(
+    'Play ignores cached and fresh APK policies and opens its listing',
+    () async {
+      final prefs = await testPrefs();
+      await UpdatePrefs(prefs)
+          .savePolicy((manifest: manifest(min: '1.1.0'), checkedAt: now));
+      final container = createContainer(prefs, play: true);
+      expect(read(container).urgency, UpdateUrgency.none);
+      expect(container.read(appUpdateWorkPausedProvider), isFalse);
+      await controller(container).refresh(manual: true);
+      expect(source.calls, 0);
+      expect(read(container).manifest, isNull);
+      expect(await controller(container).launchUpdate(), isTrue);
+      expect(
+        launched.single.toString(),
+        'https://play.google.com/store/apps/details?id=com.hofang42.ourney',
+      );
+    },
+  );
 
   test(
     'a missing package seed is retried and recovers the cached gate',
