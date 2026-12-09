@@ -410,6 +410,19 @@ class _VersionRow extends ConsumerWidget {
     OurneyHaptics.selection();
     final l10n = ProfileL10n.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
+    if (ref.read(playDistributionProvider)) {
+      final opened = await ref
+          .read(appUpdateControllerProvider.notifier)
+          .launchUpdate();
+      if (!opened && context.mounted) {
+        showUiToast(
+          context,
+          l10n.profile_settings_versionCheckFailed,
+          messenger: messenger,
+        );
+      }
+      return;
+    }
     await ref
         .read(appUpdateControllerProvider.notifier)
         .refresh(manual: true);

@@ -24,6 +24,7 @@ import 'package:ourney/features/social/data/social_providers.dart';
 import 'package:ourney/features/social/ui/inbox_screen.dart';
 import 'package:ourney/ui/components/chips.dart';
 import 'package:ourney/ui/components/sheets.dart' show UiSheet;
+import 'package:ourney/ui/ui.dart' show UiRow;
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/test_helpers.dart';
@@ -39,6 +40,7 @@ class FakeFeatureRequestRepository implements FeatureRequestRepository {
   Object? listError;
   Object? detailError;
   Completer<void>? createGate;
+  Completer<void>? pendingReport;
   Object? createError;
   Object? createAcknowledgementError;
   Object? voteError;
@@ -308,6 +310,7 @@ class FakeFeatureRequestRepository implements FeatureRequestRepository {
     String? note,
   }) async {
     reportCalls.add((requestId, reason, note));
+    if (pendingReport case final gate?) await gate.future;
     items.removeWhere((i) => i.id == requestId);
     return 'rep-1';
   }
@@ -1051,6 +1054,199 @@ void main() {
       },
     );
 
+    for (final dismissal in ['back', 'scrim', 'drag']) {
+      testWidgets('pending report keeps its fields and survives $dismissal', (
+        tester,
+      ) async {
+        final repo = FakeFeatureRequestRepository()
+          ..pendingReport = Completer<void>();
+        final container = await _pumpFeedbackRouter(
+          tester,
+          repo: repo,
+          initialLocation: AppRoutes.featureRequest('req-1'),
+        );
+        Finder key(String value) => find.byKey(ValueKey(value));
+        await tester.tap(key('feedback-detail-more'));
+        await tester.pumpAndSettle();
+        await tester.tap(key('feedback-menu-report'));
+        await tester.pumpAndSettle();
+        await tester.tap(key('feedback-report-reason-spam'));
+        final note = key('feedback-report-note');
+        await tester.enterText(note, 'Original report note');
+        final submit = key('feedback-report-submit');
+        await tester.ensureVisible(submit);
+        await tester.pumpAndSettle();
+        await tester.tap(submit);
+        await tester.pump();
+        final other = key('feedback-report-reason-other');
+        await tester.ensureVisible(other);
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.tap(other);
+        await tester.pump();
+        expect(tester.widget<UiRow>(other).selected, isFalse);
+        expect(tester.widget<TextField>(note).enabled, isFalse);
+        expect(
+          tester.widget<TextField>(note).controller!.text,
+          'Original report note',
+        );
+        final outline = tester.getRect(key('ui-sheet-outline'));
+        switch (dismissal) {
+          case 'back':
+            await tester.binding.handlePopRoute();
+          case 'scrim':
+            await tester.tapAt(Offset(outline.center.dx, outline.top / 2));
+          case 'drag':
+            await tester.flingFrom(
+              outline.topCenter + const Offset(0, 12),
+              Offset(0, outline.height * 0.8),
+              1800,
+            );
+        }
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(key('feedback-report-form'), findsOneWidget);
+        expect(container.read(hiddenFeatureRequestIdsProvider), isEmpty);
+        repo.pendingReport!.complete();
+        await tester.pumpAndSettle();
+        expect(key('feedback-report-form'), findsNothing);
+        expect(
+          container.read(hiddenFeatureRequestIdsProvider),
+          contains('req-1'),
+        );
+        expect(repo.reportCalls, [
+          ('req-1', ReportReason.spam, 'Original report note'),
+        ]);
+      });
+    }
+
+    testWidgets('late report completion does not pop a replacement route', (
+      tester,
+    ) async {
+      final repo = FakeFeatureRequestRepository()
+        ..pendingReport = Completer<void>();
+      final container = await _pumpFeedbackRouter(
+        tester,
+        repo: repo,
+        initialLocation: AppRoutes.featureRequest('req-1'),
+      );
+      Finder key(String value) => find.byKey(ValueKey(value));
+      await tester.tap(key('feedback-detail-more'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('feedback-menu-report'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('feedback-report-reason-spam'));
+      final submit = key('feedback-report-submit');
+      await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
+      await tester.tap(submit);
+      await tester.pump();
+      final navigator = Navigator.of(tester.element(submit));
+      navigator.pop();
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute(
+            builder: (_) => const Scaffold(body: Text('Replacement screen')),
+          ),
+        ),
+      );
+      await tester.pump();
+      repo.pendingReport!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Replacement screen'), findsOneWidget);
+      expect(
+        container.read(hiddenFeatureRequestIdsProvider),
+        contains('req-1'),
+      );
+      expect(repo.reportCalls, [('req-1', ReportReason.spam, '')]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('failed report keeps its draft and accepts a corrected retry', (
+      tester,
+    ) async {
+      final repo = FakeFeatureRequestRepository()
+        ..pendingReport = Completer<void>();
+      final container = await _pumpFeedbackRouter(
+        tester,
+        repo: repo,
+        initialLocation: AppRoutes.featureRequest('req-1'),
+      );
+      Finder key(String value) => find.byKey(ValueKey(value));
+      await tester.tap(key('feedback-detail-more'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('feedback-menu-report'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('feedback-report-reason-spam'));
+      final note = key('feedback-report-note');
+      await tester.enterText(note, 'Original report note');
+      final submit = key('feedback-report-submit');
+      await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
+      await tester.tap(submit);
+      await tester.pump();
+      repo.pendingReport!.completeError(
+        const OurneyException(OurneyErrorCode.offline),
+      );
+      await tester.pumpAndSettle();
+      expect(key('feedback-report-error'), findsOneWidget);
+      expect(
+        tester.widget<UiRow>(key('feedback-report-reason-spam')).selected,
+        isTrue,
+      );
+      expect(
+        tester.widget<TextField>(note).controller!.text,
+        'Original report note',
+      );
+      expect(container.read(hiddenFeatureRequestIdsProvider), isEmpty);
+      final other = key('feedback-report-reason-other');
+      await tester.ensureVisible(other);
+      await tester.pumpAndSettle();
+      await tester.tap(other);
+      await tester.enterText(note, 'Corrected report note');
+      repo.pendingReport = null;
+      await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(repo.reportCalls, [
+        ('req-1', ReportReason.spam, 'Original report note'),
+        ('req-1', ReportReason.other, 'Corrected report note'),
+      ]);
+      expect(
+        container.read(hiddenFeatureRequestIdsProvider),
+        contains('req-1'),
+      );
+      expect(key('feedback-report-form'), findsNothing);
+    });
+
+    testWidgets('late report stays out of a signed-out session', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository(userId: 'u-me');
+      final repo = FakeFeatureRequestRepository()
+        ..pendingReport = Completer<void>();
+      final container = await _pumpFeedbackRouter(
+        tester,
+        repo: repo,
+        authRepo: auth,
+      );
+      final report = container
+          .read(hiddenFeatureRequestIdsProvider.notifier)
+          .report(
+            requestId: 'req-1',
+            reason: ReportReason.spam,
+            note: 'Original report note',
+          );
+      await auth.signOut();
+      await tester.pumpAndSettle();
+      repo.pendingReport!.complete();
+      await report;
+      expect(container.read(hiddenFeatureRequestIdsProvider), isEmpty);
+      expect(repo.reportCalls, [
+        ('req-1', ReportReason.spam, 'Original report note'),
+      ]);
+    });
+
     testWidgets(
       'author can edit and delete own new request',
       (tester) async {
@@ -1736,7 +1932,7 @@ void main() {
         final repId = await repo.report(
           requestId: 'req-1',
           reason: ReportReason.spam,
-          note: 'Spam link',
+          note: '  Spam link  ',
         );
         expect(repId, 'rep-123');
         expect(calls.last.$1, 'report_feature_request');

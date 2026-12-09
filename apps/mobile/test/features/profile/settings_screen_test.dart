@@ -987,6 +987,38 @@ void main() {
     );
 
     testWidgets(
+      'Play version row opens the store without consulting APK updates',
+      (tester) async {
+        final source = _FakeSettingsManifestSource(buildManifest());
+        final opened = <Uri>[];
+        final c = await pumpOurneyApp(
+          tester,
+          overrides: [
+            playDistributionProvider.overrideWithValue(true),
+            appUpdateEnabledProvider.overrideWithValue(true),
+            updatePlatformProvider.overrideWithValue(UpdatePlatform.android),
+            updateManifestSourceProvider.overrideWithValue(source),
+            appUpdateLauncherProvider.overrideWithValue((uri) async {
+              opened.add(uri);
+              return true;
+            }),
+          ],
+        );
+        await goTo(tester, c, '/profile/settings');
+        await tester.ensureVisible(byKey('settings-version'));
+        await tester.tap(byKey('settings-version'));
+        await tester.pumpAndSettle();
+        expect(
+          opened.single.toString(),
+          'https://play.google.com/store/apps/details?id=com.hofang42.ourney',
+        );
+        expect(source.calls, 0);
+        expect(byKey('update-soft-sheet'), findsNothing);
+        expect(byKey('settings-version-badge'), findsNothing);
+      },
+    );
+
+    testWidgets(
       'up-to-date version row is always tappable, triggers refresh(manual: true) with calm toast even when release notes exist, and opens SoftUpdateSheet if a newer version is found',
       (tester) async {
         final source = _FakeSettingsManifestSource(
