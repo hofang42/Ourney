@@ -365,6 +365,34 @@ test('language control retains its visible labels and names its destination', as
   }
 });
 
+test('people who uninstalled Ourney can request deletion in either language', async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const context = await landingContext(browser);
+  const page = await context.newPage();
+  await page.route(site + '/support?*', route => route.fulfill({
+    contentType: 'text/html; charset=utf-8', path: fileURLToPath(new URL('support.html', root)),
+  }));
+  for (const [lang, id, subject] of [
+    ['vi', 'vi-xoa', 'Ourney - Yêu cầu xóa tài khoản'],
+    ['en', 'en-delete', 'Ourney - Account deletion request'],
+  ]) {
+    await page.goto(site + '/privacy.html?lang=' + lang);
+    await page.locator('a[href="/support?lang=' + lang + '#' + id + '"]').click();
+    const section = page.locator('#' + id);
+    await section.waitFor({state:'visible'});
+    const action = new URL(await section.locator('a[href^="mailto:"]').getAttribute('href'));
+    assert.equal(action.protocol, 'mailto:');
+    assert.equal(action.pathname, 'support@ourney.tech');
+    assert.equal(action.searchParams.get('subject'), subject);
+    await page.goto(site + '/support?lang=' + lang);
+    await page.locator('header a[href="/support?lang=' + lang + '#' + id + '"]').click();
+    assert.equal(new URL(page.url()).pathname, '/support');
+    assert.equal(new URL(page.url()).hash, '#' + id);
+    assert.ok(await section.isVisible());
+  }
+});
+
 test(`${engine} previews a journal day and returns to the visible platform action`, async (t) => {
   const browser = await launch();
   t.after(() => browser.close());
