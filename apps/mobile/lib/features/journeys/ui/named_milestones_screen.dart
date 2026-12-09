@@ -280,6 +280,7 @@ class _MilestoneContentState extends ConsumerState<_MilestoneContent> {
     return [
       UiTextField(
         controller: _name,
+        enabled: !_saving,
         label: l.journeys_milestoneName,
         hint: l.journeys_milestoneExample,
         onChanged: (_) => setState(() {}),

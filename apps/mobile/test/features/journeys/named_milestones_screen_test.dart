@@ -13,6 +13,8 @@ import 'package:ourney_core/ourney_core.dart';
 import 'journeys_fakes.dart';
 
 class _MemoryStore extends Fake implements MilestoneStore {
+  Completer<void>? renameGate;
+  final renameCalls = <String>[];
   final groups = <String, NamedMilestone>{};
   final changes = StreamController<void>.broadcast();
 
@@ -36,6 +38,8 @@ class _MemoryStore extends Fake implements MilestoneStore {
 
   @override
   Future<void> rename(MilestoneScope scope, String id, String name) async {
+    renameCalls.add(name);
+    if (renameGate case final gate?) await gate.future;
     groups[id] = NamedMilestone(
       id: id,
       name: name,
@@ -70,6 +74,56 @@ Future<void> _tap(WidgetTester t, Finder target) async {
 }
 
 void main() {
+  testWidgets(
+    'rename keeps the submitted name until the write finishes and allows retry',
+    (t) async {
+      final j = testJourney();
+      final scope = (journeyId: j.id, memberId: j.ownerId);
+      final store = _MemoryStore();
+      addTearDown(store.changes.close);
+      final id = await store.create(scope, 'Original');
+      await pumpJourneys(
+        t,
+        journeys: FakeJourneyRepository(
+          journeys: [j],
+          memberships: {j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository([]),
+        extraOverrides: [milestoneStoreProvider.overrideWithValue(store)],
+        location: JourneysPaths.milestones(j.id, id),
+      );
+      final rename = find.text('Đổi tên mốc');
+      final field = find.byType(TextField);
+      await _tap(t, rename);
+      await t.enterText(field, 'Room A');
+      await t.pumpAndSettle();
+      store.renameGate = Completer<void>();
+      await t.tap(find.text('Lưu'));
+      await t.pump();
+      expect(store.renameCalls, ['Room A']);
+      expect(t.widget<TextField>(field).enabled, isFalse);
+      expect(t.widget<TextField>(field).controller!.text, 'Room A');
+      store.renameGate!.completeError(StateError('write failed'));
+      await t.pumpAndSettle();
+      expect(store.groups[id]!.name, 'Original');
+      expect(t.widget<TextField>(field).enabled, isTrue);
+      expect(t.widget<TextField>(field).controller!.text, 'Room A');
+      store.renameGate = Completer<void>();
+      await t.enterText(field, 'Room B');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Lưu'));
+      await t.pump();
+      expect(t.widget<TextField>(field).enabled, isFalse);
+      store.renameGate!.complete();
+      await t.pumpAndSettle();
+      expect(store.renameCalls, ['Room A', 'Room B']);
+      expect(store.groups[id]!.name, 'Room B');
+      expect(field, findsNothing);
+      await _tap(t, rename);
+      expect(t.widget<TextField>(field).controller!.text, 'Room B');
+    },
+  );
+
   testWidgets('show which milestones already contain the open photo', (
     t,
   ) async {
