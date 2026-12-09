@@ -1,9 +1,14 @@
-name: Android (APK)
+name: Android distribution
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      play_bundle:
+        description: Build a signed Google Play AAB as a workflow artifact
+        type: boolean
+        default: false
 
 concurrency:
   group: android-${{ github.ref }}
@@ -17,7 +22,9 @@ env:
 
 jobs:
   build:
-    name: Build release APK
+    name: Build Android release
+    env:
+      PLAY_BUNDLE: ${{ inputs.play_bundle == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -28,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Check Android release metadata
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: inputs.play_bundle != true && startsWith(github.ref, 'refs/tags/v')
         env:
           TAG_NAME: ${{ github.ref_name }}
         run: node scripts/release/metadata.mjs check "$TAG_NAME"
@@ -63,9 +70,9 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+          if [[ "${GITHUB_REF:-}" == refs/tags/v* || "$PLAY_BUNDLE" == true ]]; then
             if [ -z "${ANDROID_KEYSTORE_BASE64//[[:space:]]/}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD//[[:space:]]/}" ] || [ -z "${ANDROID_KEY_ALIAS//[[:space:]]/}" ] || [ -z "${ANDROID_KEY_PASSWORD//[[:space:]]/}" ]; then
-              echo "::error::Release tag builds (v*) require ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD secrets."
+              echo "::error::Distribution builds require ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD secrets."
               exit 1
             fi
           fi
@@ -102,8 +109,8 @@ jobs:
           SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
         # SUPPORT_EMAIL is only added when set (the app falls back to its default otherwise).
         run: |
-          if [[ "${GITHUB_REF:-}" == refs/tags/v* ]] && { [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; }; then
-            echo "::error::Release tag builds (v*) require SUPABASE_URL and SUPABASE_ANON_KEY secrets so production APKs never ship in localOnly mode."
+          if [[ "${GITHUB_REF:-}" == refs/tags/v* || "$PLAY_BUNDLE" == true ]] && { [ -z "${SUPABASE_URL//[[:space:]]/}" ] || [ -z "${SUPABASE_ANON_KEY//[[:space:]]/}" ]; }; then
+            echo "::error::Distribution builds require SUPABASE_URL and SUPABASE_ANON_KEY secrets so production APKs never ship in localOnly mode."
             exit 1
           fi
           if [ -n "$SUPABASE_URL" ] || [ -n "$SUPABASE_ANON_KEY" ] || [ -n "$SUPPORT_EMAIL" ]; then
@@ -113,7 +120,30 @@ jobs:
             echo "DART_DEFINES_FILE=$RUNNER_TEMP/dart-defines.json" >> "$GITHUB_ENV"
           fi
 
+      - name: Build Google Play bundle
+        if: inputs.play_bundle == true
+        working-directory: apps/mobile
+        env:
+          GRADLE_OPTS: -Dorg.gradle.workers.max=2
+        run: flutter build appbundle --release --dart-define=OURNEY_GOOGLE_PLAY=true --dart-define-from-file="$DART_DEFINES_FILE"
+
+      - name: Verify Google Play bundle
+        if: inputs.play_bundle == true
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: bash scripts/release/check-play-bundle.sh
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.play_bundle == true
+        with:
+          name: Ourney-google-play
+          path: apps/mobile/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Build APK (release)
+        if: inputs.play_bundle != true
         working-directory: apps/mobile
         timeout-minutes: 25
         env:
@@ -129,9 +159,11 @@ jobs:
           flutter build apk "${args[@]}"
 
       - name: Rename APK
+        if: inputs.play_bundle != true
         run: cp apps/mobile/build/app/outputs/flutter-apk/app-release.apk Ourney.apk
 
       - uses: actions/upload-artifact@v7
+        if: inputs.play_bundle != true
         with:
           name: Ourney-apk
           path: Ourney.apk
@@ -139,7 +171,7 @@ jobs:
           retention-days: 30
 
       - name: Attach to GitHub Release (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: inputs.play_bundle != true && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
           files: Ourney.apk
@@ -150,7 +182,7 @@ jobs:
       # access to hofang42/ourney-releases; skipped with a warning when unset.
       - name: Publish APK to public release repo (hofang42/ourney-releases)
         id: public_release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: inputs.play_bundle != true && startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
           TAG_NAME: ${{ github.ref_name }}
@@ -165,7 +197,7 @@ jobs:
             gh release create "$TAG_NAME" Ourney.apk \
               --repo hofang42/ourney-releases \
               --title "Ourney $TAG_NAME" \
-              --notes "Ourney Android Release ($TAG_NAME). Tải và mở file Ourney.apk để cài đặt."
+              --notes "Ourney Android Release ($TAG_NAME). Táº£i vÃ  má»Ÿ file Ourney.apk Ä‘á»ƒ cÃ i Ä‘áº·t."
           fi
           echo "uploaded=true" >> "$GITHUB_OUTPUT"
 

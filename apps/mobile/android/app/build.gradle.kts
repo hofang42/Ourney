@@ -67,9 +67,10 @@ android {
         }
         val isReleaseTag = System.getenv("GITHUB_REF")?.startsWith("refs/tags/v") == true
         val anySigningInput = listOf(storePath, storePass, alias, keyPass).any { it != null }
-        if (isReleaseTag && findByName("release") == null) {
+        val isPlayBundle = System.getenv("PLAY_BUNDLE") == "true"
+        if ((isReleaseTag || isPlayBundle) && findByName("release") == null) {
             throw GradleException(
-                "Release tag build requires a valid release signingConfig (keystore file missing or credentials blank).",
+                "Distribution build requires a valid release signingConfig (keystore file missing or credentials blank).",
             )
         }
         if (anySigningInput && findByName("release") == null) {
