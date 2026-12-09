@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       play_bundle:
-        description: Build a signed Google Play AAB as a private workflow artifact
+        description: Build a signed Google Play AAB as a workflow artifact
         type: boolean
         default: false
 
