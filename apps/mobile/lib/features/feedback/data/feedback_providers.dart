@@ -240,6 +240,21 @@ class HiddenFeatureRequests extends Notifier<Set<String>> {
   }
 
   void hide(String requestId) => state = {...state, requestId};
+
+  Future<void> report({
+    required String requestId,
+    required ReportReason reason,
+    required String note,
+  }) async {
+    final session = ref;
+    final userId = session.read(currentUserIdProvider);
+    await session
+        .read(featureRequestRepositoryProvider)
+        .report(requestId: requestId, reason: reason, note: note);
+    if (session.mounted && session.read(currentUserIdProvider) == userId) {
+      hide(requestId);
+    }
+  }
 }
 
 final hiddenFeatureRequestIdsProvider =

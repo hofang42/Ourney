@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ourney_core/ourney_core.dart';
 
-import '../../../app/providers.dart';
 import '../../../ui/ui.dart';
 import '../../safety/l10n/generated/safety_localizations.dart';
 import '../../safety/ui/report_form.dart' show kReportNoteMaxLength;
@@ -20,6 +19,8 @@ Future<bool> showReportFeatureRequestSheet(
 }) async {
   final sent = await showUiSheet<bool>(
     context: context,
+    // Route dragging bypasses the pending submission's PopScope.
+    draggable: false,
     builder: (context) => ReportFeatureRequestForm(
       requestId: requestId,
       onClose: (sent) => Navigator.of(context).pop(sent),
@@ -73,15 +74,12 @@ class _ReportFeatureRequestFormState
       _error = null;
     });
     try {
-      await ref.read(featureRequestRepositoryProvider).report(
+      await ref.read(hiddenFeatureRequestIdsProvider.notifier).report(
             requestId: widget.requestId,
             reason: reason,
             note: _note.text,
           );
-      ref
-          .read(hiddenFeatureRequestIdsProvider.notifier)
-          .hide(widget.requestId);
-      if (!mounted) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       widget.onClose(true);
     } on Object catch (e) {
       if (!mounted) return;
@@ -97,7 +95,7 @@ class _ReportFeatureRequestFormState
     final safetyL10n = SafetyL10n.of(context);
     final ui = context.ui;
 
-    return Column(
+    final form = Column(
       key: const ValueKey('feedback-report-form'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,10 +126,12 @@ class _ReportFeatureRequestFormState
               flat: true,
               color: _reason == r ? ui.brandText : ui.inkMuted,
             ),
-            onPressed: () => setState(() {
-              _reason = r;
-              _error = null;
-            }),
+            onPressed: _sending
+                ? null
+                : () => setState(() {
+                      _reason = r;
+                      _error = null;
+                    }),
           ),
         if (_reason == ReportReason.selfHarm) ...[
           const SizedBox(height: UiSpace.sm),
@@ -141,6 +141,7 @@ class _ReportFeatureRequestFormState
         UiTextArea(
           fieldKey: const ValueKey('feedback-report-note'),
           controller: _note,
+          enabled: !_sending,
           label: safetyL10n.safety_noteLabel,
           hint: safetyL10n.safety_noteHint,
           maxLength: kReportNoteMaxLength,
@@ -170,5 +171,6 @@ class _ReportFeatureRequestFormState
         ),
       ],
     );
+    return PopScope<bool>(canPop: !_sending, child: form);
   }
 }
