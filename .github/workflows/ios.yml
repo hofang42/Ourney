@@ -175,6 +175,24 @@ jobs:
       - name: Package IPA for re-signing
         run: scripts/ios/package_ipa.sh apps/mobile/build/ios/iphoneos/Runner.app Ourney-unsigned.ipa
 
+      - name: Check linked user content declarations in the packaged app
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          import zipfile
+
+          with zipfile.ZipFile("Ourney-unsigned.ipa") as archive:
+              manifest = plistlib.loads(archive.read("Payload/Runner.app/PrivacyInfo.xcprivacy"))
+          entries = manifest["NSPrivacyCollectedDataTypes"]
+          for kind in ("EmailsOrTextMessages", "OtherUserContent"):
+              matches = [entry for entry in entries if entry["NSPrivacyCollectedDataType"] == "NSPrivacyCollectedDataType" + kind]
+              assert len(matches) == 1, kind
+              entry = matches[0]
+              assert entry["NSPrivacyCollectedDataTypeLinked"] is True, kind
+              assert entry["NSPrivacyCollectedDataTypeTracking"] is False, kind
+              assert "NSPrivacyCollectedDataTypePurposeAppFunctionality" in entry["NSPrivacyCollectedDataTypePurposes"], kind
+          PY
+
       - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'
         with:
