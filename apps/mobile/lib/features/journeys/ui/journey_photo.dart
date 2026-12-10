@@ -56,14 +56,15 @@ class JourneyPhoto extends ConsumerWidget {
     return path == null ? null : FileImage(File(path));
   }
 
-  static DayPhotoSource daySource(CheckIn photo) => (
+  static DayPhotoSource daySource(CheckIn photo, {int? cacheWidth}) => (
     local: photo.localPhotoFile,
     path: photo.photoPath,
     uploaded: photo.uploaded,
+    cacheWidth: cacheWidth,
   );
 
   Widget _buildDayOriginal(BuildContext context, WidgetRef ref) {
-    final source = daySource(checkIn);
+    final source = daySource(checkIn, cacheWidth: cacheWidth);
     final state = ref.watch(dayOriginalProvider(source));
     final art = state.asData?.value;
     if (art != null && !state.isLoading) {
@@ -75,7 +76,7 @@ class JourneyPhoto extends ConsumerWidget {
         child: UiSpinner(semanticsLabel: app.common_loading),
       );
       if (source.local != null) return loading;
-      final preview = watchThumbnail(checkIn, ref);
+      final preview = watchThumbnail(checkIn, ref, cacheWidth: cacheWidth);
       if (preview == null) return loading;
       return Image(
         image: preview,
@@ -197,14 +198,23 @@ class JourneyPhoto extends ConsumerWidget {
   }
 }
 
-typedef DayPhotoSource = ({String? local, String path, bool uploaded});
-typedef DecodedDayPhoto = ({FileImage image, Size size});
+typedef DayPhotoSource = ({
+  String? local,
+  String path,
+  bool uploaded,
+  int? cacheWidth,
+});
+typedef DecodedDayPhoto = ({ImageProvider image, Size size});
 
 /// Resolve just the authorized selection and keep its zoom and framing in sync.
 final dayOriginalProvider = FutureProvider.autoDispose
     .family<DecodedDayPhoto?, DayPhotoSource>((ref, source) async {
       Future<DecodedDayPhoto?> decode(String path) async {
-        final image = FileImage(File(path));
+        final file = FileImage(File(path));
+        final width = source.cacheWidth;
+        final ImageProvider image = width == null
+            ? file
+            : ResizeImage(file, width: width, policy: ResizeImagePolicy.fit);
         final size = await _imageSize(ref, image);
         // Repairs keep the path. Do not retain a failed decode across Retry
         // or a fresh download that replaces the same disk entry.

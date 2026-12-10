@@ -31,9 +31,14 @@ Future<void> _search(WidgetTester t, String query) async {
 }
 
 void main() {
+  final locales = ValueVariant<Locale>({
+    const Locale('vi'),
+    const Locale('en'),
+  });
   testWidgets(
-    'same-day caption matches have distinct accessible photo numbers',
+    'same-day caption matches have distinct visible and accessible photo numbers',
     (t) async {
+      final locale = locales.currentValue!;
       final j = testJourney();
       const caption = 'Mẹ nấu canh chua';
       final first = testCheckIn(j.id, testToday, hour: 1, caption: caption);
@@ -48,19 +53,20 @@ void main() {
         ),
         checkIns: FakeCheckInRepository([last, hidden, blank, first]),
         location: JourneysPaths.search(j.id),
+        locale: locale,
       );
       h.container.read(hiddenCheckInIdsProvider.notifier).hide(hidden.id);
       await _search(t, 'CANH CHUA');
-      expect(find.text('2 ảnh'), findsOneWidget);
-      final firstLabel = t.getSemantics(_result(first)).label;
-      final lastLabel = t.getSemantics(_result(last)).label;
-      expect(firstLabel, isNot(lastLabel));
-      expect(firstLabel, contains('Ảnh 1 trong số 3'));
-      expect(lastLabel, contains('Ảnh 3 trong số 3'));
-      for (final photo in [first, last]) {
+      final vi = locale.languageCode == 'vi';
+      expect(find.text(vi ? '2 ảnh' : '2 photos'), findsOneWidget);
+      for (final (photo, number) in [(first, 1), (last, 3)]) {
+        final ordinal = vi ? 'Ảnh $number trong số 3' : 'Photo $number of 3';
+        final visibleLabel = find.text('$number/3');
+        expect(visibleLabel, findsOneWidget);
         final node = t.getSemantics(_result(photo));
+        expect(ordinal.allMatches(node.label), hasLength(1));
         expect(node.label, contains(caption));
-        t.semantics.tap(find.semantics.byPredicate((n) => n.id == node.id));
+        await t.tap(visibleLabel);
         await t.pumpAndSettle();
         expect(
           t
@@ -76,6 +82,7 @@ void main() {
         expect(t.widget<TextField>(_field).controller!.text, 'CANH CHUA');
       }
     },
+    variant: locales,
   );
 
   test(
@@ -413,7 +420,13 @@ void main() {
       await t.tap(_result(shown));
       await t.pumpAndSettle();
       // The blank photo is openable; the moderated same-day photo is not.
-      expect(find.text('2/2'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('journey-day-viewer')),
+          matching: find.text('2/2'),
+        ),
+        findsOneWidget,
+      );
       h.container.read(hiddenCheckInIdsProvider.notifier).hide(shown.id);
       await t.pumpAndSettle();
       expect(

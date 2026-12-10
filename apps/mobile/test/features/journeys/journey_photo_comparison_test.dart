@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ourney/app/providers.dart' show mediaFileProvider;
 import 'package:ourney/features/journeys/data/journeys_providers.dart';
 import 'package:ourney/features/journeys/domain/journey_time.dart';
 import 'package:ourney/features/journeys/journeys_paths.dart';
@@ -11,7 +14,7 @@ import 'package:ourney/features/safety/data/safety_providers.dart';
 import 'package:ourney/ui/ui.dart' show UiBarIconButton;
 import 'package:ourney_core/ourney_core.dart';
 
-import 'day_viewer_test.dart' show viewerPhoto;
+import 'day_viewer_test.dart' show viewerPhoto, viewerPixelPng;
 import 'journeys_fakes.dart';
 
 Finder key(String value) => find.byKey(ValueKey(value));
@@ -71,6 +74,17 @@ void main() {
         await tap(t, find.text(month));
         final oldRow = key('pick-early');
         expect(key('pick-old-kitchen'), findsOneWidget);
+        final preview = key('preview-old-kitchen');
+        await t.ensureVisible(preview);
+        expect(t.getSemantics(preview).label, contains('Photo 2 of 2'));
+        await tap(t, preview);
+        expect(
+          t.widget<JourneyPhoto>(key('journey-day-photo')).checkIn.id,
+          oldKitchen.id,
+        );
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+        expect(oldRow, findsOneWidget);
         final node = t.getSemantics(oldRow);
         expect(node.label, contains('Photo 1 of 2'));
         expect(node.label, contains('Old facade'));
@@ -94,6 +108,16 @@ void main() {
         expect(width == 320 ? b.dy > a.dy : b.dx > a.dx, isTrue);
         await tap(t, key('replace-early'));
         await tap(t, find.text(month));
+        await tap(t, key('preview-old-kitchen'));
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+        expect(key('pick-old-kitchen'), findsOneWidget);
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+        expect(key('replace-early'), findsOneWidget);
+        expect(key('replace-start'), findsOneWidget);
+        await tap(t, key('replace-early'));
+        await tap(t, find.text(month));
         await tap(t, key('pick-old-kitchen'));
         expect(key('replace-old-kitchen'), findsOneWidget);
         expect(key('replace-start'), findsOneWidget);
@@ -108,6 +132,74 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'retry a missing comparison original without losing the selected pair',
+    (t) async {
+      final dir = Directory.systemTemp.createTempSync('compare-original-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final cached = File('${dir.path}/cached.png')
+        ..writeAsBytesSync(base64Decode(viewerPixelPng));
+      final j = testJourney();
+      final current = viewerPhoto(id: 'first', path: cached.path);
+      final earlier = viewerPhoto(id: 'older', path: '${dir.path}/gone.png');
+      final requests = <String>[];
+      var available = false;
+      await pumpJourneys(
+        t,
+        location: JourneysPaths.day(j.id, testToday, photoId: current.id),
+        locale: const Locale('en'),
+        journeys: FakeJourneyRepository(
+          journeys: [j],
+          memberships: {j.id: testMembership(j)},
+        ),
+        checkIns: FakeCheckInRepository([current, earlier]),
+        extraOverrides: [
+          mediaFileProvider.overrideWith((ref, path) async {
+            requests.add(path);
+            if (path == earlier.photoPath && !available) {
+              throw StateError('Offline');
+            }
+            return cached.path;
+          }),
+        ],
+      );
+      await tap(t, key('day-compare'));
+      await tap(t, key('pick-older'));
+      Future<void> waitFor(bool Function() ready) async {
+        for (var i = 0; i < 100 && !ready(); i++) {
+          await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await t.pump();
+        }
+      }
+
+      final retry = find.descendant(
+        of: key(earlier.id),
+        matching: find.text('Retry'),
+      );
+      await waitFor(() => retry.evaluate().isNotEmpty);
+      expect(requests.where((path) => path == earlier.photoPath), hasLength(1));
+      expect(retry, findsOneWidget);
+      available = true;
+      await tap(t, retry);
+      final image = find.descendant(
+        of: key(earlier.id),
+        matching: find.byType(RawImage),
+      );
+      await waitFor(
+        () =>
+            image.evaluate().isNotEmpty &&
+            t.widget<RawImage>(image).image != null,
+      );
+      expect(requests.where((path) => path == earlier.photoPath), hasLength(2));
+      expect(requests, isNot(contains(current.photoPath)));
+      expect(t.widget<RawImage>(image).image, isNotNull);
+      expect(key('replace-first'), findsOneWidget);
+      expect(key('replace-older'), findsOneWidget);
+    },
+  );
 
   testWidgets('cancel either replacement and keep the live comparison', (
     t,

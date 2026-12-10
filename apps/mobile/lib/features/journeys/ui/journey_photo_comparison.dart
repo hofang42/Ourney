@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../../data/group_daily_checkins_provider.dart' show compareCheckIns;
@@ -7,6 +8,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../ui/ui.dart';
 import '../data/journeys_providers.dart';
 import '../domain/journey_time.dart';
+import '../journeys_paths.dart';
 import '../l10n/generated/journeys_localizations.dart';
 import 'journey_photo.dart';
 import 'journey_style.dart';
@@ -262,9 +264,10 @@ class _ComparisonState extends ConsumerState<JourneyPhotoComparison> {
             itemBuilder: (context, i) {
               final photo = candidates[i];
               final description = detail(photo);
-              return UiRow(
+              final date = dates.formatFullDate(displayDate(photo.localDate));
+              final row = UiRow(
                 key: ValueKey('pick-${photo.id}'),
-                title: dates.formatFullDate(displayDate(photo.localDate)),
+                title: date,
                 leading: SizedBox.square(
                   dimension: 56,
                   child: _image(context, photo, thumbnail: true, width: 56),
@@ -279,6 +282,27 @@ class _ComparisonState extends ConsumerState<JourneyPhotoComparison> {
                   _replacing = null;
                   _month = null;
                 }),
+              );
+              return Row(
+                children: [
+                  Expanded(child: row),
+                  UiIconButton(
+                    key: ValueKey('preview-${photo.id}'),
+                    glyph: const OurneyIcon(name: 'eye', size: 21, flat: true),
+                    label: [
+                      l.journeys_weekViewPhoto,
+                      date,
+                      if (description.isNotEmpty) description,
+                    ].join(' · '),
+                    onPressed: () => context.push(
+                      JourneysPaths.day(
+                        widget.journeyId,
+                        photo.localDate,
+                        photoId: photo.id,
+                      ),
+                    ),
+                  ),
+                ],
               );
             },
           ),
@@ -298,6 +322,7 @@ Widget _image(
     key: ValueKey(photo.id),
     checkIn: photo,
     thumbnail: thumbnail,
+    dayOriginal: !thumbnail,
     fit: BoxFit.contain,
     cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).ceil(),
     fallback: Center(
