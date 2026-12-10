@@ -28,7 +28,7 @@ Ourney giúp bạn ghi lại những việc muốn giữ đều bằng một t�
 
 Xem phiên bản và tệp cài đặt tại [bản phát hành chính thức mới nhất](https://github.com/hofang42/Ourney/releases/latest).
 
-- **Android:** tải trực tiếp [ourney.tech/Ourney.apk](https://ourney.tech/Ourney.apk) rồi mở tệp để cài. Nếu Google Play Protect hiện cảnh báo vì bản beta chưa lên Play Store, chọn *Chi tiết khác* → *Vẫn cài đặt*.
+- **Android:** tải [Ourney.apk](https://ourney.tech/Ourney.apk) rồi mở tệp để cài hoặc cập nhật. Nếu Android từ chối cập nhật, hãy giữ bản đang dùng để bảo toàn ảnh và bản nháp trên máy. [Hướng dẫn kiểm tra tệp tải về](docs/runbooks/release.md#android-apk)
 - **iOS:** đăng ký danh sách chờ beta trên [ourney.tech](https://ourney.tech). Nếu muốn cài thử sớm bằng máy tính, tải `Ourney-unsigned.ipa` ở trang [Releases](https://github.com/hofang42/Ourney/releases) và tự ký bằng Apple ID miễn phí theo hướng dẫn trong [docs/platform/ios.md](docs/platform/ios.md).
 
 ## Dùng thế nào
