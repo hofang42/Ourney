@@ -4,22 +4,18 @@
     "ios": "1.0.0"
   },
   "recommended": {
-    "android": "1.3.2",
+    "android": "1.3.3",
     "ios": "1.3.2"
   },
   "force_on_major": true,
   "notes": {
     "vi": [
-      "Lịch tháng đếm đủ ảnh của cả hai người trong nhật ký chung.",
-      "Khi đổi giờ nhắc trên thiết bị khác, lịch thông báo cập nhật theo giờ đã đồng bộ.",
-      "Tên người nhận đang nhập được giữ lại sau khi gửi lời mời. Mã nhóm nhập tay được ưu tiên nếu kết quả Dán về muộn.",
-      "Khi đổi tên và ảnh đại diện cùng lúc, hồ sơ cho biết tên đã lưu nếu ảnh tải lên lỗi. Bạn có thể thử lại riêng ảnh."
+      "Khi tìm theo chú thích, bạn có thể thấy thứ tự của từng ảnh chụp trong cùng ngày.",
+      "Khi so sánh hai lần ghé, bạn có thể xem ảnh lớn trước khi thay ảnh đã chọn."
     ],
     "en": [
-      "The monthly archive counts photos from both people in a shared journal.",
-      "Reminders use the new time when a schedule change syncs from another device.",
-      "Sending an invitation keeps the next recipient you type. A delayed paste now preserves a group code entered by hand.",
-      "If your name is saved but your profile photo fails to upload, you can see what was saved and retry the photo."
+      "Caption search shows each photo’s position among the photos taken that day.",
+      "When comparing two visits, you can preview a larger photo before changing your selection."
     ]
   }
 }
