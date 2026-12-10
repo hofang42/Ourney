@@ -87,6 +87,7 @@ describe('WaitlistPage, Per-Row Resend Feedback (UX-11), and CSV Protection', ()
   })
 
   it('hides Resend on already sent/registered rows, shows true sent/failed counts & highlights failed rows on Resend failure, and hides owner-only Export/Delete for moderators (UX-11)', async () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
     const actionSpy = vi
       .spyOn(adminApi, 'invokeAdminAction')
       .mockResolvedValueOnce({
@@ -152,6 +153,7 @@ describe('WaitlistPage, Per-Row Resend Feedback (UX-11), and CSV Protection', ()
         /Sent 0, failed 1/i,
       )
     })
+    expect(debug.mock.calls).toEqual([['[OurneyAdmin Action Error] waitlist_resend']])
     const failedRowEl = screen
       .getByText('retry.me@example.com')
       .closest('tr')
@@ -235,6 +237,7 @@ describe('WaitlistPage, Per-Row Resend Feedback (UX-11), and CSV Protection', ()
       ],
     })
 
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
     vi.spyOn(adminApi, 'invokeAdminAction').mockResolvedValueOnce({
       ok: true,
       attempted: 2,
@@ -273,6 +276,7 @@ describe('WaitlistPage, Per-Row Resend Feedback (UX-11), and CSV Protection', ()
       expect(warnBanner).toHaveTextContent(/giới hạn tần suất/i)
     })
 
+    expect(debug.mock.calls).toEqual([['[OurneyAdmin Action Error] waitlist_resend_failed']])
     const sentRow = screen.getByText('ok.retry@example.com').closest('tr')
     const failedRow = screen
       .getByText('still.failing@example.com')
