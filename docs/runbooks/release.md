@@ -50,10 +50,10 @@ File `.ipa` **chưa ký**: iPhone không cài trực tiếp được, cần ký 
 - **Giới hạn Apple ID miễn phí**: app **hết hạn sau 7 ngày** và phải ký lại (AltStore tự làm mới khi máy tính và iPhone cùng Wi-Fi; Sideloadly thì cài lại); tối đa 3 app tự ký cùng lúc; nên dùng Apple ID phụ nếu không muốn dùng ID chính. Dữ liệu trên máy được giữ khi cài đè cùng bundle id.
 
 ### Android: APK
-1. Tải `Ourney.apk` trên điện thoại (hoặc chép từ máy tính).
-2. Mở file; nếu được hỏi, cho phép *Cài đặt ứng dụng không rõ nguồn gốc* cho trình duyệt / trình quản lý file đang dùng.
-3. Bấm *Cài đặt*. Nếu Play Protect cảnh báo (APK ký bằng khoá debug, chưa lên Play Store), chọn *Vẫn cài đặt*.
-4. Cài bản mới đè bản cũ được nếu cùng khoá ký. Nếu sau này đổi sang khoá release (`ANDROID_KEYSTORE_BASE64`), phải gỡ bản cũ trước.
+1. Tải [Ourney.apk từ trang Ourney](https://ourney.tech/Ourney.apk). Bản phát hành Android dùng khóa ký phân phối của dự án.
+2. Để kiểm tra tệp trên máy tính, chạy `Get-FileHash .\Ourney.apk -Algorithm SHA256` trong PowerShell hoặc `shasum -a 256 Ourney.apk` trên macOS. Đối chiếu với SHA-256 cạnh tài sản `Ourney.apk` của **đúng phiên bản** trên [trang phát hành Android](https://github.com/hofang42/ourney-releases/releases).
+3. Mở APK trên điện thoại. Nếu bạn chọn cài từ trang Ourney, Android có thể yêu cầu cấp quyền cài ứng dụng cho trình duyệt hoặc trình quản lý tệp đang dùng. Chọn *Cập nhật* khi đã có Ourney.
+4. Nếu Android từ chối bản cập nhật hoặc báo vấn đề bảo mật, dừng cài đặt và giữ bản hiện tại. Gỡ ứng dụng có thể xóa ảnh chưa đồng bộ và bản nháp. Gửi phiên bản đang dùng, phiên bản vừa tải và nội dung thông báo qua [trang hỗ trợ](https://ourney.tech/support).
 
 ## 3. Sự cố thường gặp
 | Hiện tượng | Xử lý |

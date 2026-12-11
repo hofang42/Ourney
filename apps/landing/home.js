@@ -678,9 +678,12 @@
       form.setAttribute('aria-busy', 'true');
       announce('form_sending');
       let key = 'form_fail';
+      const controller = new AbortController();
+      const deadline = setTimeout(() => controller.abort(), 15000);
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
+          signal: controller.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             email: submittedEmail,
@@ -695,6 +698,8 @@
         else if (res.status === 400) key = 'form_err';
       } catch (_) {
         key = 'form_fail';
+      } finally {
+        clearTimeout(deadline);
       }
       sending = false;
       if (submitBtn) submitBtn.disabled = false;

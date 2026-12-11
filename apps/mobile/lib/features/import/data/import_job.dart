@@ -168,7 +168,6 @@ class ImportJob {
 
   bool reviewDate(ImportJobPhoto photo) =>
       phase == ImportPhase.done &&
-      saved > 0 &&
       photo.state == ImportPhotoState.failed &&
       photo.failure == ImportFailure.badDate;
 

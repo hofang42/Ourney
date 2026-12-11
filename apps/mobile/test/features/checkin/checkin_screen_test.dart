@@ -41,8 +41,11 @@ import 'fakes.dart';
 
 class _PendingCompressor extends FakePhotoCompressor {
   final gate = Completer<void>();
+  bool started = false;
+
   @override
   Future<CompressedPhoto> compress(String sourcePath) async {
+    started = true;
     await gate.future;
     return super.compress(sourcePath);
   }
@@ -306,6 +309,44 @@ void main() {
       );
       expect(checkIns.submitted, isEmpty);
       expect(CheckinDraftStorage(root, 'other').read('j1'), isNull);
+    },
+  );
+
+  testWidgets(
+    'backgrounding during photo compression preserves the pending post draft',
+    (tester) async {
+      final pending = _PendingCompressor();
+      compressor = pending;
+      final root = tempDir();
+      final storage = CheckinDraftStorage(root, 'owner');
+      final source = File('${root.path}/source.png');
+      final cameraPhoto = await seedCameraDraft(tester, source, storage);
+      await pump(
+        tester,
+        extra: cameraPhoto,
+        overrides: [checkinDraftStorageProvider.overrideWithValue(storage)],
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('checkin-caption')),
+        'Ready to post',
+      );
+      await tapPost(tester);
+      expect(pending.started, isTrue);
+      backgroundAndReturn(tester);
+      final reopened = CheckinDraftStorage(root, 'owner');
+      final draft = reopened.read('j1');
+      expect(draft?.caption, 'Ready to post');
+      expect(
+        File(draft!.photo.path).readAsBytesSync(),
+        source.readAsBytesSync(),
+      );
+      expect(checkIns.submitted, isEmpty);
+
+      pending.gate.complete();
+      await tester.pumpAndSettle();
+      expect(checkIns.submitted.single.caption, 'Ready to post');
+      expect(reopened.read('j1'), isNull);
+      await finishSuccess(tester);
     },
   );
 
@@ -758,6 +799,118 @@ void main() {
     expect(checkIns.submitted.single.capturedAt, testNowUtc);
     await finishSuccess(tester);
   });
+
+  testWidgets(
+    'replacing a withdrawn library draft survives closing and reopening',
+    (tester) async {
+      final root = tempDir();
+      final storage = CheckinDraftStorage(root, 'local');
+      late FakeDraftFiles files;
+      final seed = CheckinDrafts(FakeDraftFiles(), storage);
+      addTearDown(seed.dispose);
+      final bytes = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      );
+      final source = File('${root.path}/source.png')..writeAsBytesSync(bytes);
+      await tester.runAsync(
+        () => seed.keepWithdrawnPhoto(
+          CheckIn(
+            id: 'offline-post',
+            journeyId: 'j1',
+            userId: 'local',
+            localDate: testToday,
+            capturedAt: testNowUtc,
+            photoPath: 'photo.jpg',
+            thumbPath: 'thumb.jpg',
+            localPhotoFile: source.path,
+            fromLibrary: true,
+            caption: 'Kept privately',
+            metricValue: 60,
+          ),
+        ),
+      );
+      final original = storage.read('j1')!;
+      final replacementBytes = [...bytes, 1];
+      final replacement = File('${root.path}/picked.png');
+      await pump(
+        tester,
+        extra: original.photo,
+        before: (c) => files = c.read(draftFilesProvider) as FakeDraftFiles,
+        overrides: [
+          checkinDraftStorageProvider.overrideWithValue(storage),
+          galleryPickerProvider.overrideWithValue(
+            FakeGalleryPicker(replacement.path),
+          ),
+        ],
+      );
+      final caption = find.byKey(const ValueKey('checkin-caption'));
+      expect(
+        tester.widget<TextField>(caption).controller!.text,
+        'Kept privately',
+      );
+      Future<void> waitForPreview() async {
+        for (var i = 0; i < 100; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump();
+          if (tester
+              .widgetList<RawImage>(find.byType(RawImage))
+              .any((w) => w.image != null)) {
+            return;
+          }
+        }
+        fail('Photo preview did not load');
+      }
+
+      await waitForPreview();
+      await tester.enterText(caption, 'Updated private caption');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final repick = find.byKey(const ValueKey('checkin-retake'));
+      Future<void> pickUntilReleased(String path) async {
+        await tester.runAsync(() async {
+          await tester.tap(repick);
+          for (var i = 0; i < 100 && !files.discarded.contains(path); i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+        });
+        await tester.pumpAndSettle();
+        expect(files.discarded, contains(path));
+      }
+
+      await pickUntilReleased(replacement.path);
+      expect(storage.read('j1')?.photo.path, original.photo.path);
+      expect(files.discarded, isNot(contains(original.photo.path)));
+      expect(
+        tester.widget<TextField>(caption).controller!.text,
+        'Updated private caption',
+      );
+      replacement.writeAsBytesSync(replacementBytes);
+      await pickUntilReleased(original.photo.path);
+      await waitForPreview();
+      await tester.tap(find.byKey(const ValueKey('checkin-close')));
+      await tester.pumpAndSettle();
+      replacement.deleteSync();
+      final reopened = CheckinDraftStorage(root, 'local');
+      final restored = reopened.read('j1');
+      expect(restored, isNotNull);
+      expect(restored!.caption, 'Updated private caption');
+      expect(restored.metric, original.metric);
+      expect(restored.photo.fromLibrary, isTrue);
+      expect(restored.photo.libraryOwner, 'local');
+      expect(File(restored.photo.path).readAsBytesSync(), replacementBytes);
+      expect(
+        reopened.isWithdrawn(journeyId: 'j1', path: restored.photo.path),
+        isTrue,
+      );
+      expect(CheckinDraftStorage(root, 'other').read('j1'), isNull);
+      expect(checkIns.submitted, isEmpty);
+      PaintingBinding.instance.imageCache
+        ..clear()
+        ..clearLiveImages();
+    },
+  );
 
   testWidgets(
     'F-40: library repick failure shows photo error toast and keeps existing photo',

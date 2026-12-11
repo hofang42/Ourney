@@ -145,7 +145,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
 
       if (failed > 0 || sent === 0) {
         const rawErr = errs[0]?.error || 'resend_failed'
-        console.debug('[OurneyAdmin Resend Error]', id, rawErr)
+        console.debug('[OurneyAdmin Action Error] waitlist_resend')
         const mappedReason = formatAdminError(rawErr, lang)
         setFailedRows((prev) => ({
           ...prev,
@@ -220,7 +220,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
         }
       }
       if (errs.length > 0) {
-        console.debug('[OurneyAdmin Bulk Resend Errors]', errs)
+        console.debug('[OurneyAdmin Action Error] waitlist_resend_failed')
       }
       setFailedRows(nextFailed)
 

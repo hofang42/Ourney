@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,6 +18,172 @@ import {
 describe('FeatureRequestsPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('only lets the selected request receive a public reply when details arrive late', async () => {
+    const [first, second] = SQL_FIXTURE_FR_LIST.items
+    const secondDetail = { ...SQL_FIXTURE_FR_DETAIL, ...second }
+    let finishSecond!: (value: typeof secondDetail) => void
+    const pendingSecond = new Promise<typeof secondDetail>((resolve) => { finishSecond = resolve })
+    vi.spyOn(adminApi, 'featureRequestStats').mockResolvedValue(SQL_FIXTURE_FR_STATS)
+    vi.spyOn(adminApi, 'listFeatureRequests').mockResolvedValue(SQL_FIXTURE_FR_LIST)
+    vi.spyOn(adminApi, 'getFeatureRequestDetail')
+      .mockImplementation(async (id) => id === second.id ? pendingSecond : SQL_FIXTURE_FR_DETAIL)
+    const update = vi.spyOn(adminApi, 'updateFeatureRequest').mockResolvedValue()
+    render(<MemoryRouter><I18nProvider initialLang="en"><FeatureRequestsPage /></I18nProvider></MemoryRouter>)
+
+    await screen.findByRole('heading', { name: first.title })
+    fireEvent.click(screen.getByRole('row', { name: new RegExp(second.title) }))
+    const staleSave = screen.queryByRole('button', { name: /Save Update/i })
+    if (staleSave) fireEvent.click(staleSave)
+    expect(update).not.toHaveBeenCalled()
+    expect(screen.queryByRole('heading', { name: first.title })).toBeNull()
+
+    await act(async () => { finishSecond(secondDetail) })
+    await screen.findByRole('heading', { name: second.title })
+    fireEvent.change(screen.getByLabelText(/Official Ourney Public Reply/i), { target: { value: 'Reply for B' } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Save Update/i })) })
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ p_id: second.id, p_admin_reply: 'Reply for B' }))
+  })
+
+  it('requires a visible target before merging after the canonical search changes', async () => {
+    const [source, target] = SQL_FIXTURE_FR_LIST.items
+    vi.spyOn(adminApi, 'featureRequestStats').mockResolvedValue(SQL_FIXTURE_FR_STATS)
+    vi.spyOn(adminApi, 'listFeatureRequests').mockImplementation(async (args) =>
+      args.p_search ? { items: [], total: 0 } : SQL_FIXTURE_FR_LIST)
+    vi.spyOn(adminApi, 'getFeatureRequestDetail').mockImplementation(async (id) =>
+      id === target.id ? { ...SQL_FIXTURE_FR_DETAIL, ...target } : SQL_FIXTURE_FR_DETAIL)
+    const merge = vi.spyOn(adminApi, 'mergeFeatureRequest').mockResolvedValue()
+    render(<MemoryRouter><I18nProvider initialLang="en"><FeatureRequestsPage /></I18nProvider></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: /Merge into Canonical Request/i }))
+    const dropdown = screen.getByRole('combobox', { name: 'Select canonical target' })
+    fireEvent.change(dropdown, { target: { value: target.id } })
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/Search canonical target requests/i), { target: { value: 'absent' } })
+    })
+    const confirm = screen.getByRole('button', { name: 'Confirm Merge' })
+    await act(async () => { fireEvent.click(confirm) })
+    expect(merge).not.toHaveBeenCalled()
+    expect(confirm).toBeDisabled()
+    expect(dropdown).toHaveValue('')
+    expect(screen.queryByRole('option', { name: new RegExp(target.title) })).toBeNull()
+    fireEvent.change(screen.getByLabelText(/Search canonical target requests/i), { target: { value: '' } })
+    await screen.findByRole('option', { name: new RegExp(target.title) })
+    fireEvent.change(dropdown, { target: { value: target.id } })
+    await act(async () => { fireEvent.click(confirm) })
+    expect(merge).toHaveBeenCalledWith(expect.objectContaining({ p_source_id: source.id, p_target_id: target.id }))
+  })
+
+  it('keeps the submitted draft read-only until Save completes, then accepts the next edit', async () => {
+    let finishSave!: () => void
+    const pending = new Promise<void>((resolve) => { finishSave = resolve })
+    vi.spyOn(adminApi, 'featureRequestStats').mockResolvedValue(SQL_FIXTURE_FR_STATS)
+    vi.spyOn(adminApi, 'listFeatureRequests').mockResolvedValue(SQL_FIXTURE_FR_LIST)
+    vi.spyOn(adminApi, 'getFeatureRequestDetail').mockResolvedValue(SQL_FIXTURE_FR_DETAIL)
+    const update = vi.spyOn(adminApi, 'updateFeatureRequest').mockReturnValueOnce(pending).mockResolvedValue()
+    render(<MemoryRouter><I18nProvider initialLang="en"><FeatureRequestsPage /></I18nProvider></MemoryRouter>)
+    const reply = await screen.findByLabelText(/Official Ourney Public Reply/i)
+    const user = userEvent.setup()
+    fireEvent.change(reply, { target: { value: 'First reply' } })
+    fireEvent.click(screen.getByRole('button', { name: /Save Update/i }))
+    await user.type(reply, ' edited')
+    const whileSaving = (reply as HTMLTextAreaElement).value
+    await act(async () => { finishSave() })
+    expect(reply).toHaveValue(whileSaving)
+    expect(whileSaving).toBe('First reply')
+    await user.type(reply, ' revised')
+    await user.click(screen.getByRole('button', { name: /Save Update/i }))
+    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ p_id: SQL_FIXTURE_FR_DETAIL.id, p_admin_reply: 'First reply revised' }))
+  })
+
+  it.each(['text', 'selection'])('discards a content check after changing the %s', async (change) => {
+    const [first, second] = SQL_FIXTURE_FR_LIST.items
+    let finishCheck!: (value: typeof SQL_FIXTURE_FILTER_PASS) => void
+    const pending = new Promise<typeof SQL_FIXTURE_FILTER_PASS>((resolve) => { finishCheck = resolve })
+    vi.spyOn(adminApi, 'featureRequestStats').mockResolvedValue(SQL_FIXTURE_FR_STATS)
+    vi.spyOn(adminApi, 'listFeatureRequests').mockResolvedValue(SQL_FIXTURE_FR_LIST)
+    vi.spyOn(adminApi, 'getFeatureRequestDetail').mockImplementation(async (id) =>
+      id === second.id ? { ...SQL_FIXTURE_FR_DETAIL, ...second } : SQL_FIXTURE_FR_DETAIL)
+    const check = vi.spyOn(adminApi, 'testContentFilter').mockReturnValueOnce(pending).mockResolvedValue(SQL_FIXTURE_FILTER_PASS)
+    render(<MemoryRouter><I18nProvider initialLang="en"><FeatureRequestsPage /></I18nProvider></MemoryRouter>)
+    await screen.findByRole('heading', { name: first.title })
+    fireEvent.click(screen.getByRole('button', { name: 'Check Content Filter' }))
+    if (change === 'selection') {
+      fireEvent.click(screen.getByRole('row', { name: new RegExp(second.title) }))
+      await screen.findByRole('heading', { name: second.title })
+    }
+    fireEvent.change(screen.getByLabelText(/Official Ourney Public Reply/i), { target: { value: 'Different reply' } })
+    await act(async () => { finishCheck(SQL_FIXTURE_FILTER_PASS) })
+    expect(screen.queryByText(/PASS: Reply text is clean/i)).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Check Content Filter' })) })
+    expect(check).toHaveBeenLastCalledWith('Different reply')
+    expect(screen.getByText(/PASS: Reply text is clean/i)).toBeInTheDocument()
+  })
+
+  it.each(['success', 'failure'])('ignores a delayed detail %s after selecting a different request', async (outcome) => {
+    const [first, second] = SQL_FIXTURE_FR_LIST.items
+    let settle!: () => void
+    const pending = new Promise<typeof SQL_FIXTURE_FR_DETAIL>((resolve, reject) => {
+      settle = () => outcome === 'success' ? resolve(SQL_FIXTURE_FR_DETAIL) : reject(new Error('Obsolete detail'))
+    })
+    vi.spyOn(adminApi, 'featureRequestStats').mockResolvedValue(SQL_FIXTURE_FR_STATS)
+    vi.spyOn(adminApi, 'listFeatureRequests').mockResolvedValue(SQL_FIXTURE_FR_LIST)
+    const detail = vi.spyOn(adminApi, 'getFeatureRequestDetail').mockImplementation(async (id) =>
+      id === first.id ? pending : { ...SQL_FIXTURE_FR_DETAIL, ...second })
+    render(<MemoryRouter><I18nProvider initialLang="en"><FeatureRequestsPage /></I18nProvider></MemoryRouter>)
+    await waitFor(() => expect(detail).toHaveBeenCalledWith(first.id))
+    fireEvent.click(screen.getByRole('row', { name: new RegExp(second.title) }))
+    await screen.findByRole('heading', { name: second.title })
+    await act(async () => { settle() })
+    expect(screen.getByRole('heading', { name: second.title })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('keeps a short filtered list and its selection when an older page finishes', async () => {
+    const [first, second] = SQL_FIXTURE_FR_LIST.items
+    const page = { items: [first], total: 100 }
+    let finishPage!: (value: typeof page) => void
+    const pending = new Promise<typeof page>((resolve) => { finishPage = resolve })
+    vi.spyOn(adminApi, 'featureRequestStats').mockResolvedValue(SQL_FIXTURE_FR_STATS)
+    const list = vi.spyOn(adminApi, 'listFeatureRequests').mockImplementation(async (args) => {
+      if (args.p_offset === 50) return pending
+      if (args.p_search) return { items: [second], total: 1 }
+      return page
+    })
+    vi.spyOn(adminApi, 'getFeatureRequestDetail').mockImplementation(async (id) =>
+      id === second.id ? { ...SQL_FIXTURE_FR_DETAIL, ...second } : SQL_FIXTURE_FR_DETAIL)
+    render(<MemoryRouter><I18nProvider initialLang="en"><FeatureRequestsPage /></I18nProvider></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
+    fireEvent.change(screen.getByLabelText('Search feature requests'), { target: { value: second.title } })
+    await screen.findByRole('heading', { name: second.title })
+    await act(async () => { finishPage(page) })
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ p_search: second.title, p_offset: 0 }))
+    expect(screen.getByRole('heading', { name: second.title })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: new RegExp(first.title) })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
+  })
+
+  it('refreshes the current list without replacing another request after a pending save', async () => {
+    const [first, second] = SQL_FIXTURE_FR_LIST.items
+    let finishSave!: () => void
+    const pending = new Promise<void>((resolve) => { finishSave = resolve })
+    vi.spyOn(adminApi, 'featureRequestStats').mockResolvedValue(SQL_FIXTURE_FR_STATS)
+    const list = vi.spyOn(adminApi, 'listFeatureRequests').mockResolvedValue(SQL_FIXTURE_FR_LIST)
+    vi.spyOn(adminApi, 'getFeatureRequestDetail').mockImplementation(async (id) =>
+      id === second.id ? { ...SQL_FIXTURE_FR_DETAIL, ...second } : SQL_FIXTURE_FR_DETAIL)
+    const update = vi.spyOn(adminApi, 'updateFeatureRequest').mockReturnValueOnce(pending).mockResolvedValue()
+    render(<MemoryRouter><I18nProvider initialLang="en"><FeatureRequestsPage /></I18nProvider></MemoryRouter>)
+    await screen.findByRole('heading', { name: first.title })
+    fireEvent.change(screen.getByLabelText(/Official Ourney Public Reply/i), { target: { value: 'Reply for A' } })
+    fireEvent.click(screen.getByRole('button', { name: /Save Update/i }))
+    fireEvent.click(screen.getByRole('row', { name: new RegExp(second.title) }))
+    await screen.findByRole('heading', { name: second.title })
+    await act(async () => { finishSave() })
+    expect(list).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('heading', { name: second.title })).toBeInTheDocument()
+    expect(screen.getByLabelText(/Official Ourney Public Reply/i)).not.toHaveValue('Reply for A')
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ p_id: first.id, p_admin_reply: 'Reply for A' }))
   })
 
   it('renders graceful not-installed empty state without leaking migration numbers or PostgREST codes when RPC returns PGRST202 / 404', async () => {

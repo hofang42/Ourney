@@ -55,7 +55,7 @@ class CheckinDrafts extends ChangeNotifier {
     return _drafts[journeyId]?.photo;
   }
 
-  Future<String> retainCameraPhoto(String path) async {
+  Future<String> retainPhoto(String path) async {
     final storage = _storage;
     if (storage == null) return path;
     try {
@@ -132,16 +132,7 @@ class CheckinDrafts extends ChangeNotifier {
 
   /// Persist the open editor without offering its draft to another capture.
   void checkpoint(CheckinDraft draft, {CapturedPhoto? replacing}) {
-    final storage = _storage;
-    if (storage == null) return;
-    final withdrawn =
-        replacing != null &&
-        storage.isWithdrawn(
-          journeyId: replacing.journeyId,
-          path: replacing.path,
-        );
-    storage.save(draft, withdrawn: withdrawn);
-    if (withdrawn) storage.remove(replacing);
+    _storage?.save(draft, replacing: replacing);
   }
 
   /// Only reopening the saved camera photo transfers its draft to the editor.

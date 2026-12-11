@@ -4,22 +4,18 @@
     "ios": "1.0.0"
   },
   "recommended": {
-    "android": "1.3.2",
+    "android": "1.3.5",
     "ios": "1.3.2"
   },
   "force_on_major": true,
   "notes": {
     "vi": [
-      "Lịch tháng đếm đủ ảnh của cả hai người trong nhật ký chung.",
-      "Khi đổi giờ nhắc trên thiết bị khác, lịch thông báo cập nhật theo giờ đã đồng bộ.",
-      "Tên người nhận đang nhập được giữ lại sau khi gửi lời mời. Mã nhóm nhập tay được ưu tiên nếu kết quả Dán về muộn.",
-      "Khi đổi tên và ảnh đại diện cùng lúc, hồ sơ cho biết tên đã lưu nếu ảnh tải lên lỗi. Bạn có thể thử lại riêng ảnh."
+      "Khi lưu lại một lượt nhập album bị gián đoạn, ảnh trong trình sửa được giữ để bạn thử lại nếu lưu thất bại.",
+      "Khi sửa ảnh đầu tiên của hành trình đã tạo, bạn có thể kiểm tra ngày nằm ngoài khoảng thời gian của hành trình."
     ],
     "en": [
-      "The monthly archive counts photos from both people in a shared journal.",
-      "Reminders use the new time when a schedule change syncs from another device.",
-      "Sending an invitation keeps the next recipient you type. A delayed paste now preserves a group code entered by hand.",
-      "If your name is saved but your profile photo fails to upload, you can see what was saved and retry the photo."
+      "Keep the photos in a reopened album import when saving the queue fails, so you can try again.",
+      "Review out-of-range dates while repairing the first photo of an existing journey."
     ]
   }
 }

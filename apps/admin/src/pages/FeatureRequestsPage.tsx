@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   adminApi,
@@ -101,13 +101,19 @@ export function FeatureRequestsPage() {
   const [stats, setStats] = useState<FeatureRequestStats | null>(null)
   const [total, setTotal] = useState(0)
   const [rows, setRows] = useState<FeatureRequestRow[]>([])
-  const [selectedId, setSelectedId] = useState<string | null>(
-    searchParams.get('id'),
-  )
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const preferredId = useRef(searchParams.get('id'))
+  const selection = useRef<string | null>(null)
+  const selectionVersion = useRef(0)
+  const detailVersion = useRef(0)
+  const [listRevision, refreshList] = useState(0)
+  const [listError, setListError] = useState<string | null>(null)
+  const [detailError, setDetailError] = useState<string | null>(null)
   const [detail, setDetail] = useState<FeatureRequestDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [bannerMsg, setBannerMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const filterCheckVersion = useRef(0)
   const [filterCheckMsg, setFilterCheckMsg] = useState<string | null>(null)
 
   const [editStatus, setEditStatus] = useState<FeatureRequestStatus>('new')
@@ -126,11 +132,35 @@ export function FeatureRequestsPage() {
 
   const [mergeModalOpen, setMergeModalOpen] = useState(false)
   const [mergeSearch, setMergeSearch] = useState('')
+  const [mergeLoading, setMergeLoading] = useState(false)
+  const [mergeSearchError, setMergeSearchError] = useState<string | null>(null)
+  const [mergeRevision, retryMergeSearch] = useState(0)
   const [mergePool, setMergePool] = useState<FeatureRequestRow[]>([])
   const [mergeTargetId, setMergeTargetId] = useState('')
   const [mergeTargetDetail, setMergeTargetDetail] =
     useState<FeatureRequestDetail | null>(null)
   const [mergeReason, setMergeReason] = useState('')
+
+  const selectRequest = useCallback((id: string | null) => {
+    if (id === selection.current) return
+    selection.current = id
+    selectionVersion.current++
+    filterCheckVersion.current++
+    detailVersion.current++
+    setSelectedId(id)
+    setDetail(null)
+    setDetailError(null)
+    setErrorMsg(null)
+    setFilterCheckMsg(null)
+    setHideModalOpen(false)
+    setClearReplyModalOpen(false)
+    setMergeModalOpen(false)
+    setHideReason('')
+    setClearReplyReason('')
+    setMergeSearch('')
+    setMergeTargetId('')
+    setMergeReason('')
+  }, [])
 
   const loadDetail = useCallback(
     async (
@@ -138,8 +168,13 @@ export function FeatureRequestsPage() {
       committedOverrides?: Partial<FeatureRequestDetail>,
       syncForm = true,
     ) => {
+      if (selection.current !== id) return
+      const version = ++detailVersion.current
+      setDetailError(null)
       try {
         const fetched = await adminApi.getFeatureRequestDetail(id)
+        if (version !== detailVersion.current) return
+        if (fetched.id !== id) throw new Error('request_detail_unavailable')
         const d: FeatureRequestDetail = committedOverrides
           ? { ...fetched, ...committedOverrides }
           : fetched
@@ -153,6 +188,7 @@ export function FeatureRequestsPage() {
           setFilterCheckMsg(null)
         }
       } catch (err) {
+        if (version !== detailVersion.current) return
         if (isFeatureRequestsNotInstalledError(err)) {
           setNotInstalled(true)
         } else {
@@ -161,81 +197,83 @@ export function FeatureRequestsPage() {
             'get_feature_request_detail',
             lang,
           )
-          setErrorMsg(msg)
+          if (version === detailVersion.current) setDetailError(msg)
         }
       }
     },
     [lang],
   )
 
-  const loadList = async (nextOffset = offset): Promise<string | null> => {
+  const fetchList = useCallback(async () => {
+    const tab = STATUS_TABS.find((entry) => entry.id === activeTab)
+    return Promise.all([
+      adminApi.featureRequestStats(),
+      adminApi.listFeatureRequests({
+        p_search: search,
+        p_status: tab?.visibility || activeTab === 'all_active' ? 'all_active' : activeTab,
+        p_category: categoryFilter,
+        p_visibility: tab?.visibility ?? visibilityFilter,
+        p_sort: sortBy,
+        p_limit: PAGE_LIMIT,
+        p_offset: offset,
+      }),
+    ])
+  }, [activeTab, search, categoryFilter, visibilityFilter, sortBy, offset])
+
+  const previousQuery = useRef(fetchList)
+  useEffect(() => {
+    let current = true
+    if (previousQuery.current !== fetchList) {
+      previousQuery.current = fetchList
+      preferredId.current = selection.current
+      selectRequest(null)
+      setRows([])
+      setTotal(0)
+    }
     setLoading(true)
     setNotInstalled(false)
-    setErrorMsg(null)
-    try {
-      const tabObj = STATUS_TABS.find((x) => x.id === activeTab)
-      const effectiveVisibility = tabObj?.visibility ?? visibilityFilter
-      const statusParam =
-        tabObj?.visibility || activeTab === 'all_active'
-          ? 'all_active'
-          : activeTab
-
-      const [st, listRes] = await Promise.all([
-        adminApi.featureRequestStats(),
-        adminApi.listFeatureRequests({
-          p_search: search,
-          p_status: statusParam,
-          p_category: categoryFilter,
-          p_visibility: effectiveVisibility,
-          p_sort: sortBy,
-          p_limit: PAGE_LIMIT,
-          p_offset: nextOffset,
-        }),
-      ])
-      setStats(st)
-      setTotal(listRes.total)
-      setRows(listRes.items)
-      if (listRes.items.length > 0) {
-        const nextId =
-          selectedId && listRes.items.some((r) => r.id === selectedId)
-            ? selectedId
-            : listRes.items[0].id
-        setSelectedId(nextId)
-        return nextId
-      } else {
-        setSelectedId(null)
-        setDetail(null)
-        return null
+    setListError(null)
+    void (async () => {
+      try {
+        const [st, res] = await fetchList()
+        if (!current) return
+        setStats(st)
+        setTotal(res.total)
+        setRows(res.items)
+        const wanted = selection.current ?? preferredId.current
+        selectRequest(res.items.find((row) => row.id === wanted)?.id ?? res.items[0]?.id ?? null)
+        preferredId.current = null
+      } catch (err) {
+        if (!current) return
+        selectRequest(null)
+        setRows([])
+        setTotal(0)
+        if (isFeatureRequestsNotInstalledError(err)) {
+          setNotInstalled(true)
+        } else {
+          const message = await handleRpcError(err, 'list_feature_requests', lang)
+          if (current) setListError(message)
+        }
+      } finally {
+        if (current) setLoading(false)
       }
-    } catch (err) {
-      if (isFeatureRequestsNotInstalledError(err)) {
-        setNotInstalled(true)
-      } else {
-        const msg = await handleRpcError(err, 'list_feature_requests', lang)
-        setErrorMsg(msg)
-      }
-      return null
-    } finally {
-      setLoading(false)
-    }
-  }
+    })()
+    return () => { current = false }
+  }, [fetchList, listRevision, lang, selectRequest])
 
   useEffect(() => {
-    setOffset(0)
-    void loadList(0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, search, categoryFilter, visibilityFilter, sortBy])
-
-  useEffect(() => {
-    if (!selectedId || notInstalled) {
-      setDetail(null)
-      return
-    }
-    void loadDetail(selectedId, undefined, true)
-  }, [selectedId, notInstalled, loadDetail])
+    if (selectedId) void loadDetail(selectedId)
+    const requestVersion = detailVersion
+    return () => { requestVersion.current++ }
+  }, [selectedId, loadDetail])
 
   useEffect(() => {
     if (!mergeModalOpen) return
+    let current = true
+    setMergePool([])
+    setMergeTargetId('')
+    setMergeSearchError(null)
+    setMergeLoading(true)
     void (async () => {
       try {
         const res = await adminApi.listFeatureRequests({
@@ -246,28 +284,27 @@ export function FeatureRequestsPage() {
           p_limit: 50,
           p_offset: 0,
         })
-        setMergePool(res.items)
-      } catch {
-        setMergePool(rows)
+        if (current) setMergePool(res.items)
+      } catch (err) {
+        if (!current) return
+        const msg = await handleRpcError(err, 'list_feature_requests', lang)
+        if (current) setMergeSearchError(msg)
+      } finally {
+        if (current) setMergeLoading(false)
       }
     })()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mergeModalOpen, mergeSearch])
+    return () => { current = false }
+  }, [mergeModalOpen, mergeSearch, mergeRevision, lang])
 
   useEffect(() => {
-    if (!mergeTargetId) {
-      setMergeTargetDetail(null)
-      return
-    }
-    void (async () => {
-      try {
-        const td = await adminApi.getFeatureRequestDetail(mergeTargetId)
-        setMergeTargetDetail(td)
-      } catch {
-        setMergeTargetDetail(null)
-      }
-    })()
-  }, [mergeTargetId])
+    setMergeTargetDetail(null)
+    if (!mergeTargetId || !mergeModalOpen) return
+    let current = true
+    void adminApi.getFeatureRequestDetail(mergeTargetId)
+      .then((data) => { if (current) setMergeTargetDetail(data) })
+      .catch(() => { /* The estimate can use counts when voter detail is unavailable. */ })
+    return () => { current = false }
+  }, [mergeTargetId, mergeModalOpen])
 
   if (notInstalled) {
     return (
@@ -295,9 +332,11 @@ export function FeatureRequestsPage() {
 
   const handleDryRunReply = async () => {
     if (!editReply.trim()) return
+    const version = ++filterCheckVersion.current
     setErrorMsg(null)
     try {
       const res = await adminApi.testContentFilter(editReply)
+      if (version !== filterCheckVersion.current) return
       setFilterCheckMsg(
         !res.blocked
           ? t('HỢP LỆ: Nội dung phản hồi hợp lệ.', 'PASS: Reply text is clean.')
@@ -308,12 +347,13 @@ export function FeatureRequestsPage() {
       )
     } catch (err) {
       const msg = await handleRpcError(err, 'test_content_filter', lang)
-      setErrorMsg(msg)
+      if (version === filterCheckVersion.current) setErrorMsg(msg)
     }
   }
 
   const handleSaveUpdate = async () => {
     if (!detail || saving) return
+    const version = selectionVersion.current
     setSaving(true)
     setErrorMsg(null)
     try {
@@ -333,6 +373,8 @@ export function FeatureRequestsPage() {
         p_hidden: editHidden,
         p_reason: editReason.trim() || null,
       })
+      refreshList((n) => n + 1)
+      if (version !== selectionVersion.current) return
       setDetail((prev) => (prev ? { ...prev, ...committed } : prev))
       setEditReason('')
       setBannerMsg(
@@ -341,13 +383,10 @@ export function FeatureRequestsPage() {
           'Saved feature request update and official Ourney reply.',
         ),
       )
-      const nextId = await loadList(offset)
-      if (nextId === currentId) {
-        await loadDetail(currentId, committed, true)
-      }
+      await loadDetail(currentId, committed, true)
     } catch (err) {
       const msg = await handleRpcError(err, 'update_feature_request', lang)
-      setErrorMsg(msg)
+      if (version === selectionVersion.current) setErrorMsg(msg)
     } finally {
       setSaving(false)
     }
@@ -355,6 +394,7 @@ export function FeatureRequestsPage() {
 
   const handleConfirmHide = async () => {
     if (!detail || saving) return
+    const version = selectionVersion.current
     setSaving(true)
     setErrorMsg(null)
     try {
@@ -375,6 +415,8 @@ export function FeatureRequestsPage() {
         p_reason:
           hideReason.trim() || 'Hidden from public roadmap via Admin Console',
       })
+      refreshList((n) => n + 1)
+      if (version !== selectionVersion.current) return
       setEditHidden(true)
       setDetail({ ...detail, ...committed })
       setHideModalOpen(false)
@@ -385,13 +427,10 @@ export function FeatureRequestsPage() {
           'Hidden feature request from the public board.',
         ),
       )
-      const nextId = await loadList(offset)
-      if (nextId === currentId) {
-        await loadDetail(currentId, committed, false)
-      }
+      await loadDetail(currentId, committed, false)
     } catch (err) {
       const msg = await handleRpcError(err, 'update_feature_request', lang)
-      setErrorMsg(msg)
+      if (version === selectionVersion.current) setErrorMsg(msg)
     } finally {
       setSaving(false)
     }
@@ -399,6 +438,7 @@ export function FeatureRequestsPage() {
 
   const handleUnhide = async () => {
     if (!detail || saving) return
+    const version = selectionVersion.current
     setSaving(true)
     setErrorMsg(null)
     try {
@@ -417,6 +457,8 @@ export function FeatureRequestsPage() {
         p_hidden: false,
         p_reason: 'Restored visibility on public roadmap via Admin Console',
       })
+      refreshList((n) => n + 1)
+      if (version !== selectionVersion.current) return
       setEditHidden(false)
       setDetail({ ...detail, ...committed })
       setBannerMsg(
@@ -425,13 +467,10 @@ export function FeatureRequestsPage() {
           'Restored feature request visibility on the public board.',
         ),
       )
-      const nextId = await loadList(offset)
-      if (nextId === currentId) {
-        await loadDetail(currentId, committed, false)
-      }
+      await loadDetail(currentId, committed, false)
     } catch (err) {
       const msg = await handleRpcError(err, 'update_feature_request', lang)
-      setErrorMsg(msg)
+      if (version === selectionVersion.current) setErrorMsg(msg)
     } finally {
       setSaving(false)
     }
@@ -439,6 +478,7 @@ export function FeatureRequestsPage() {
 
   const handleConfirmClearReply = async () => {
     if (!detail || saving) return
+    const version = selectionVersion.current
     setSaving(true)
     setErrorMsg(null)
     try {
@@ -460,6 +500,8 @@ export function FeatureRequestsPage() {
           clearReplyReason.trim() ||
           'Cleared official public reply via Admin Console',
       })
+      refreshList((n) => n + 1)
+      if (version !== selectionVersion.current) return
       setEditReply('')
       setDetail({ ...detail, ...committed })
       setClearReplyModalOpen(false)
@@ -470,29 +512,29 @@ export function FeatureRequestsPage() {
           'Cleared official Ourney public reply.',
         ),
       )
-      const nextId = await loadList(offset)
-      if (nextId === currentId) {
-        await loadDetail(currentId, committed, false)
-      }
+      await loadDetail(currentId, committed, false)
     } catch (err) {
       const msg = await handleRpcError(err, 'update_feature_request', lang)
-      setErrorMsg(msg)
+      if (version === selectionVersion.current) setErrorMsg(msg)
     } finally {
       setSaving(false)
     }
   }
 
   const handleConfirmMerge = async () => {
-    if (!detail || !mergeTargetId || saving) return
+    if (!detail || !selectedCandidate || saving) return
+    const version = selectionVersion.current
     setSaving(true)
     setErrorMsg(null)
     try {
       const currentId = detail.id
       await adminApi.mergeFeatureRequest({
         p_source_id: currentId,
-        p_target_id: mergeTargetId,
+        p_target_id: selectedCandidate.id,
         p_reason: mergeReason.trim() || 'Merged duplicate request',
       })
+      refreshList((n) => n + 1)
+      if (version !== selectionVersion.current) return
       setMergeModalOpen(false)
       setMergeTargetId('')
       setMergeReason('')
@@ -503,20 +545,16 @@ export function FeatureRequestsPage() {
           'Merged duplicate feature request and consolidated unique votes.',
         ),
       )
-      const nextId = await loadList(offset)
-      if (nextId === currentId) {
-        await loadDetail(currentId, undefined, true)
-      }
+      await loadDetail(currentId, undefined, true)
     } catch (err) {
       const msg = await handleRpcError(err, 'merge_feature_request', lang)
-      setErrorMsg(msg)
+      if (version === selectionVersion.current) setErrorMsg(msg)
     } finally {
       setSaving(false)
     }
   }
 
-  const candidateSource = mergePool.length > 0 ? mergePool : rows
-  const mergeCandidates = candidateSource.filter(
+  const mergeCandidates = mergePool.filter(
     (r) =>
       r.id !== detail?.id &&
       !r.duplicate_of &&
@@ -577,6 +615,11 @@ export function FeatureRequestsPage() {
         )}
       </div>
 
+      {listError && (
+        <div className="status-banner error" role="alert">
+          {listError} <button className="btn" onClick={() => refreshList((n) => n + 1)}>{t('Thử lại', 'Retry')}</button>
+        </div>
+      )}
       {errorMsg &&
         !hideModalOpen &&
         !clearReplyModalOpen &&
@@ -610,7 +653,10 @@ export function FeatureRequestsPage() {
               aria-selected={isSelected}
               aria-controls="fr-tabpanel"
               className={`pipeline-tab ${isSelected ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setOffset(0)
+                setActiveTab(tab.id)
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
                   e.preventDefault()
@@ -618,6 +664,7 @@ export function FeatureRequestsPage() {
                   const nextIdx =
                     (idx + dir + STATUS_TABS.length) % STATUS_TABS.length
                   const nextTab = STATUS_TABS[nextIdx]
+                  setOffset(0)
                   setActiveTab(nextTab.id)
                   document.getElementById(`fr-tab-${nextTab.id}`)?.focus()
                 }
@@ -642,14 +689,20 @@ export function FeatureRequestsPage() {
             'Search title, body, or @username...',
           )}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setSearch(e.target.value)
+          }}
         />
 
         <select
           aria-label={t('Danh mục đề xuất', 'Filter category')}
           className="select"
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setCategoryFilter(e.target.value)
+          }}
         >
           <option value="all">{t('Mọi danh mục', 'All categories')}</option>
           {CATEGORIES.map((c) => (
@@ -668,7 +721,10 @@ export function FeatureRequestsPage() {
               className="select"
               value={pinnedVisibility ?? visibilityFilter}
               disabled={Boolean(pinnedVisibility)}
-              onChange={(e) => setVisibilityFilter(e.target.value)}
+              onChange={(e) => {
+                setOffset(0)
+                setVisibilityFilter(e.target.value)
+              }}
             >
               <option value="active">{t('Đang hiển thị', 'Visible')}</option>
               <option value="hidden">
@@ -686,7 +742,10 @@ export function FeatureRequestsPage() {
           aria-label={t('Sắp xếp đề xuất', 'Sort requests')}
           className="select"
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setSortBy(e.target.value)
+          }}
         >
           <option value="votes_desc">
             {t('Nhiều bình chọn nhất', 'Most Voted')}
@@ -729,7 +788,7 @@ export function FeatureRequestsPage() {
                       )}
                     </td>
                   </tr>
-                ) : rows.length === 0 ? (
+                ) : listError ? null : rows.length === 0 ? (
                   <tr>
                     <td colSpan={5} style={{ textAlign: 'center', padding: 28 }}>
                       {t(
@@ -749,11 +808,11 @@ export function FeatureRequestsPage() {
                         className={`clickable-row ${
                           isSelected ? 'selected-row' : ''
                         }`}
-                        onClick={() => setSelectedId(r.id)}
+                        onClick={() => selectRequest(r.id)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault()
-                            setSelectedId(r.id)
+                            selectRequest(r.id)
                           }
                         }}
                       >
@@ -836,15 +895,19 @@ export function FeatureRequestsPage() {
             total={total}
             limit={PAGE_LIMIT}
             offset={offset}
-            onChangeOffset={(next) => {
-              setOffset(next)
-              void loadList(next)
-            }}
+            onChangeOffset={setOffset}
           />
         </div>
 
         <div className="card">
-          {!detail ? (
+          {detailError && selectedId && (
+            <div className="status-banner error" role="alert">
+              {detailError} <button className="btn" onClick={() => void loadDetail(selectedId)}>{t('Thử lại', 'Retry')}</button>
+            </div>
+          )}
+          {!detail && selectedId ? (
+            !detailError && <p role="status">{t('Đang tải chi tiết đề xuất...', 'Loading request details...')}</p>
+          ) : !detail ? (
             <p className="page-subtitle">
               {t(
                 'Chọn một đề xuất bên trái để xem chi tiết, phản hồi hoặc gộp trùng lặp.',
@@ -913,6 +976,7 @@ export function FeatureRequestsPage() {
                       'Select roadmap status',
                     )}
                     className="select"
+                    disabled={saving}
                     value={editStatus}
                     onChange={(e) =>
                       setEditStatus(e.target.value as FeatureRequestStatus)
@@ -933,6 +997,7 @@ export function FeatureRequestsPage() {
                   <select
                     aria-label={t('Chọn danh mục', 'Select category')}
                     className="select"
+                    disabled={saving}
                     value={editCategory}
                     onChange={(e) =>
                       setEditCategory(e.target.value as FeatureRequestCategory)
@@ -981,8 +1046,13 @@ export function FeatureRequestsPage() {
                     'Viết phản hồi chính thức hiển thị trên thẻ đề xuất trong ứng dụng...',
                     'Write an official response displayed on the mobile Request Detail card...',
                   )}
+                  disabled={saving}
                   value={editReply}
-                  onChange={(e) => setEditReply(e.target.value)}
+                  onChange={(e) => {
+                    filterCheckVersion.current++
+                    setFilterCheckMsg(null)
+                    setEditReply(e.target.value)
+                  }}
                 />
                 {filterCheckMsg && (
                   <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>
@@ -1021,6 +1091,7 @@ export function FeatureRequestsPage() {
                     'Ghi chú ngắn gọn cho nhật ký kiểm toán...',
                     'Brief reason for the audit log...',
                   )}
+                  disabled={saving}
                   value={editReason}
                   onChange={(e) => setEditReason(e.target.value)}
                 />
@@ -1341,6 +1412,7 @@ export function FeatureRequestsPage() {
                 'Nhập từ khóa tiêu đề bài gốc...',
                 'Search canonical request title...',
               )}
+              disabled={saving}
               value={mergeSearch}
               onChange={(e) => setMergeSearch(e.target.value)}
             />
@@ -1353,6 +1425,7 @@ export function FeatureRequestsPage() {
             <select
               aria-label={t('Chọn đề xuất đích', 'Select canonical target')}
               className="select"
+              disabled={mergeLoading || saving}
               value={mergeTargetId}
               onChange={(e) => setMergeTargetId(e.target.value)}
             >
@@ -1366,6 +1439,16 @@ export function FeatureRequestsPage() {
               ))}
             </select>
           </label>
+
+          {mergeLoading && <p role="status">{t('Đang tìm đề xuất...', 'Searching requests...')}</p>}
+          {mergeSearchError && (
+            <div className="status-banner error" role="alert">
+              {mergeSearchError} <button className="btn" onClick={() => retryMergeSearch((n) => n + 1)}>{t('Thử lại', 'Retry')}</button>
+            </div>
+          )}
+          {!mergeLoading && !mergeSearchError && mergeCandidates.length === 0 && (
+            <p role="status">{t('Không có đề xuất đích phù hợp.', 'No matching canonical requests.')}</p>
+          )}
 
           {selectedCandidate && (
             <div className="card-subtle">
@@ -1421,7 +1504,7 @@ export function FeatureRequestsPage() {
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!mergeTargetId || saving}
+              disabled={!selectedCandidate || saving}
               onClick={() => void handleConfirmMerge()}
             >
               <OIcon name="merge" size={18} />

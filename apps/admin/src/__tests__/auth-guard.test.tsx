@@ -147,7 +147,7 @@ describe('AdminAuthGuard, Central Error Mapper (UX-10), and Localization Helpers
     )
     expect(mappedViaRpc).toMatch(/chưa được kích hoạt/i)
     expect(mappedViaRpc).not.toContain('PGRST202')
-    expect(debugSpy).toHaveBeenCalled()
+    expect(debugSpy.mock.calls).toEqual([['[OurneyAdmin RPC Error]', 'feature_request_stats']])
   })
 
   it('formats enums and ISO timestamps into localized human labels (UX-42)', () => {
@@ -355,6 +355,33 @@ describe('AdminAuthGuard, Central Error Mapper (UX-10), and Localization Helpers
       ).toBeInTheDocument()
     })
     expect(meSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('logs the OTP operation on provider failure without logging form input or provider errors', async () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
+    vi.spyOn(adminApi, 'me').mockRejectedValue(new Error('no_session'))
+    vi.spyOn(adminApi, 'signInWithOtp')
+      .mockRejectedValueOnce(new Error('synthetic-provider-detail'))
+      .mockResolvedValueOnce()
+    vi.spyOn(adminApi, 'verifyOtp').mockRejectedValue(new Error('synthetic-verification-detail'))
+    render(
+      <MemoryRouter><I18nProvider initialLang="en"><AdminAuthGuard>
+        {() => <div>Protected page</div>}
+      </AdminAuthGuard></I18nProvider></MemoryRouter>,
+    )
+    const user = userEvent.setup()
+    await user.type(await screen.findByPlaceholderText('owner@ourney.tech'), 'operator@example.test')
+    const send = screen.getByRole('button', { name: /Send 6-Digit OTP/i })
+    await user.click(send)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/try again/i)
+    await user.click(send)
+    await user.type(await screen.findByPlaceholderText('123456'), '111111')
+    await user.click(screen.getByRole('button', { name: /Verify & Sign In/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/try again/i)
+    expect(debug.mock.calls).toEqual([
+      ['[OurneyAdmin Auth Error] signInWithOtp'],
+      ['[OurneyAdmin Auth Error] verifyOtp'],
+    ])
   })
 
   it('signs out automatically on mid-session 42501 when admin privileges are revoked, but keeps moderator signed in when hitting owner-only 42501', async () => {

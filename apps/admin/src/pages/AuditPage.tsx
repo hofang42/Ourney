@@ -60,32 +60,36 @@ export function AuditPage() {
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  const loadAudit = async (cursor: number | null = beforeId) => {
+  const [revision, retry] = useState(0)
+  useEffect(() => {
+    let current = true
     setLoading(true)
     setErrorMsg(null)
-    try {
-      const res = await adminApi.listAuditLog({
-        p_action_prefix: actionPrefix,
-        p_target_type: targetType,
-        p_target_id: targetId,
-        p_before_id: cursor,
-        p_limit: 50,
-      })
-      setRows(res.items)
-      setNextBeforeId(res.next_before_id)
-    } catch (err) {
-      const msg = await handleRpcError(err, 'list_audit_log', lang)
-      setErrorMsg(msg)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    setBeforeId(null)
-    void loadAudit(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionPrefix, targetType, targetId])
+    setRows([])
+    setNextBeforeId(null)
+    setCopiedId(null)
+    void (async () => {
+      try {
+        const res = await adminApi.listAuditLog({
+          p_action_prefix: actionPrefix,
+          p_target_type: targetType,
+          p_target_id: targetId,
+          p_before_id: beforeId,
+          p_limit: 50,
+        })
+        if (!current) return
+        setRows(res.items)
+        setNextBeforeId(res.next_before_id)
+      } catch (err) {
+        if (!current) return
+        const message = await handleRpcError(err, 'list_audit_log', lang)
+        if (current) setErrorMsg(message)
+      } finally {
+        if (current) setLoading(false)
+      }
+    })()
+    return () => { current = false }
+  }, [actionPrefix, targetType, targetId, beforeId, revision, lang])
 
   const handleCopyJson = async (row: AuditLogRow) => {
     try {
@@ -115,6 +119,7 @@ export function AuditPage() {
       {errorMsg && (
         <div className="status-banner error" role="alert">
           <span>{errorMsg}</span>
+          <button className="btn" onClick={() => retry((n) => n + 1)}>{t('Thử lại', 'Retry')}</button>
         </div>
       )}
 
@@ -126,7 +131,10 @@ export function AuditPage() {
             'Filter audit log by action prefix',
           )}
           value={actionPrefix}
-          onChange={(e) => setActionPrefix(e.target.value)}
+          onChange={(e) => {
+            setBeforeId(null)
+            setActionPrefix(e.target.value)
+          }}
         >
           {AUDIT_ACTION_GROUPS.map((g) => (
             <option key={g.prefix || 'all'} value={g.prefix}>
@@ -139,7 +147,10 @@ export function AuditPage() {
           aria-label={t('Loại đối tượng', 'Target type')}
           className="select"
           value={targetType}
-          onChange={(e) => setTargetType(e.target.value)}
+          onChange={(e) => {
+            setBeforeId(null)
+            setTargetType(e.target.value)
+          }}
         >
           <option value="all">{t('Mọi đối tượng', 'All target types')}</option>
           {AUDIT_TARGET_TYPES.map((tt) => (
@@ -155,7 +166,10 @@ export function AuditPage() {
           aria-label={t('Mã đối tượng đích chính xác', 'Exact target ID')}
           placeholder={t('Mã đối tượng chính xác...', 'Exact target ID...')}
           value={targetId}
-          onChange={(e) => setTargetId(e.target.value)}
+          onChange={(e) => {
+            setBeforeId(null)
+            setTargetId(e.target.value)
+          }}
         />
       </div>
 
@@ -181,7 +195,7 @@ export function AuditPage() {
                   )}
                 </td>
               </tr>
-            ) : rows.length === 0 ? (
+            ) : errorMsg ? null : rows.length === 0 ? (
               <tr>
                 <td colSpan={6} style={{ textAlign: 'center', padding: 28 }}>
                   {t(
@@ -295,10 +309,7 @@ export function AuditPage() {
               <button
                 type="button"
                 className="btn"
-                onClick={() => {
-                  setBeforeId(null)
-                  void loadAudit(null)
-                }}
+                onClick={() => setBeforeId(null)}
               >
                 <OIcon name="back" size={16} />
                 <span>{t('Về mới nhất', 'Latest Entries')}</span>
@@ -308,10 +319,7 @@ export function AuditPage() {
               <button
                 type="button"
                 className="btn"
-                onClick={() => {
-                  setBeforeId(nextBeforeId)
-                  void loadAudit(nextBeforeId)
-                }}
+                onClick={() => setBeforeId(nextBeforeId)}
               >
                 <span>{t('Tải mục cũ hơn', 'Load Older Entries')}</span>
                 <OIcon name="caret-right" size={16} />

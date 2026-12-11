@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
+import '../overview.css'
 import { Link } from 'react-router-dom'
 import {
   adminApi,
   handleRpcError,
-  type OverviewFeatureRequestTopItem,
+  isFeatureRequestsNotInstalledError,
   type OverviewStats,
 } from '../lib/adminRpc'
 import {
+  fmtDateTime,
   formatFeatureRequestCategory,
   formatFeatureRequestStatus,
   useI18n,
@@ -17,7 +19,7 @@ import {
   FunnelChart,
   LineAreaChart,
 } from '../ui/Charts'
-import { OIcon } from '../ui/Icon'
+import { OIcon, type OIconName } from '../ui/Icon'
 
 const TEMPLATE_LABELS: Record<
   string,
@@ -55,69 +57,114 @@ const TEMPLATE_LABELS: Record<
   },
 }
 
+function MetricCard({ title, value, scope, icon, details }: {
+  title: string
+  value: string
+  scope: string
+  icon: OIconName
+  details: Array<[string, string]>
+}) {
+  return (
+    <article className="ops-metric" aria-label={title}>
+      <div className="ops-metric-heading">
+        <h3>{title}</h3>
+        <OIcon name={icon} size={18} />
+      </div>
+      <p className="ops-metric-number">{value}</p>
+      <p className="ops-metric-scope">{scope}</p>
+      <dl>
+        {details.map(([label, detail]) => (
+          <div key={label}><dt>{label}</dt><dd>{detail}</dd></div>
+        ))}
+      </dl>
+    </article>
+  )
+}
+
+type ReportFilters = { days: number; timezone: string }
+type Report = { filters: ReportFilters; stats: OverviewStats }
+type FeatureLookup = { report: Report } & (
+  | { state: 'disabled' | 'unavailable'; metrics?: never }
+  | { state: 'ready'; metrics: NonNullable<OverviewStats['kpis']['feature_requests']> }
+)
+
 export function OverviewPage() {
   const { lang, t } = useI18n()
-  const [days, setDays] = useState<number>(30)
-  const [tz, setTz] = useState<string>('Asia/Ho_Chi_Minh')
-  const [stats, setStats] = useState<OverviewStats | null>(null)
+  const [filters, setFilters] = useState<ReportFilters>({ days: 30, timezone: 'Asia/Ho_Chi_Minh' })
+  const [report, setReport] = useState<Report | null>(null)
+  const selectedReport = report?.filters === filters ? report : null
+  const stats = selectedReport?.stats
   const [loading, setLoading] = useState<boolean>(true)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [error, setError] = useState<{ filters: ReportFilters; message: string } | null>(null)
 
-  const loadOverview = async (d = days, timezone = tz) => {
-    setLoading(true)
-    setErrorMsg(null)
-    try {
-      const [res, frStats] = await Promise.all([
-        adminApi.overviewStats(d, timezone),
-        adminApi.featureRequestStats().catch(() => null),
-      ])
-      if (frStats) {
-        const mergedTopVoted: OverviewFeatureRequestTopItem[] =
-          frStats.top_voted.length > 0
-            ? frStats.top_voted
-            : (res.kpis.feature_requests?.top_voted ?? [])
-        setStats({
-          ...res,
-          alerts: {
-            ...res.alerts,
-            untriaged_feature_requests: frStats.new,
-          },
-          kpis: {
-            ...res.kpis,
-            feature_requests: {
-              new_7d: frStats.new_this_week,
-              untriaged_count: frStats.new,
-              open_count:
-                frStats.new +
-                frStats.under_review +
-                frStats.planned +
-                frStats.in_progress,
-              shipped_count: frStats.shipped,
-              top_voted: mergedTopVoted,
-            },
-          },
-        })
-      } else {
-        setStats(res)
-      }
-    } catch (err) {
-      const msg = await handleRpcError(err, 'overview_stats')
-      setErrorMsg(msg)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [refreshCount, setRefreshCount] = useState(0)
+  const [featureLookup, setFeatureLookup] = useState<FeatureLookup | null>(null)
+  const [featureRetry, setFeatureRetry] = useState(0)
 
   useEffect(() => {
-    void loadOverview(days, tz)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days, tz])
+    let current = true
+    const loadOverview = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const snapshot = await adminApi.overviewStats(filters.days, filters.timezone)
+        if (current) setReport({ filters, stats: snapshot })
+      } catch (err) {
+        if (!current) return
+        const msg = await handleRpcError(err, 'overview_stats')
+        if (current) setError({ filters, message: msg })
+      } finally {
+        if (current) setLoading(false)
+      }
+    }
 
-  const alerts = stats?.alerts
+    void loadOverview()
+    return () => { current = false }
+  }, [filters, refreshCount])
+
+  // Older overview RPCs omit feature metrics. Keep that lookup tied to its snapshot.
+  useEffect(() => {
+    if (!selectedReport || selectedReport.stats.kpis.feature_requests) return
+    let current = true
+    const loadFeatureMetrics = async () => {
+      try {
+        const data = await adminApi.featureRequestStats()
+        if (current) setFeatureLookup({
+          report: selectedReport,
+          state: 'ready',
+          metrics: {
+            new_7d: data.new_this_week,
+            untriaged_count: data.new,
+            open_count: data.new + data.under_review + data.planned + data.in_progress,
+            shipped_count: data.shipped,
+            top_voted: data.top_voted,
+          },
+        })
+      } catch (err) {
+        if (current) setFeatureLookup({
+          report: selectedReport,
+          state: isFeatureRequestsNotInstalledError(err) ? 'disabled' : 'unavailable',
+        })
+      }
+    }
+    void loadFeatureMetrics()
+    return () => { current = false }
+  }, [selectedReport, featureRetry])
+
+  const feature = featureLookup?.report === selectedReport ? featureLookup : null
   const kpis = stats?.kpis
-  const frKpis = kpis?.feature_requests ?? null
+  const frKpis = kpis?.feature_requests ?? feature?.metrics
+  const featureState = kpis?.feature_requests ? 'ready' : feature?.state ?? 'loading'
+  const alerts = stats && feature?.metrics
+    ? { ...stats.alerts, untriaged_feature_requests: feature.metrics.untriaged_count }
+    : stats?.alerts
   const topFeatureRequests = frKpis?.top_voted ?? []
-  const topVotedFirst = topFeatureRequests[0] ?? null
+  const locale = lang === 'vi' ? 'vi-VN' : 'en-US'
+  const number = new Intl.NumberFormat(locale).format
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
+  const pct = (value: number) => percent.format(value / 100)
+  const unavailable = t('Thiếu dữ liệu', 'Unavailable')
+  const featurePlaceholder = featureState === 'loading' ? t('Đang tải…', 'Loading…') : unavailable
 
   const hasUrgent = Boolean(
     alerts &&
@@ -135,46 +182,46 @@ export function OverviewPage() {
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-      <div className="page-header">
+    <div className="ops-overview">
+      <header className="page-header">
         <div>
-          <h1 className="page-title">
-            {t('Tổng quan vận hành hàng ngày', 'Daily Operations Overview')}
-          </h1>
-          <p className="page-subtitle">
-            {t(
-              'Kiểm tra SLA 24h, tăng trưởng danh sách chờ, đề xuất tính năng và tỷ lệ duy trì chuỗi thói quen.',
-              '60-second daily health check: 24h SLA alerts, waitlist velocity, feature requests, and habit retention.',
-            )}
-          </p>
+          <h1 className="page-title">{t('Tổng quan vận hành', 'Operations overview')}</h1>
+          {stats?.generated_at && (
+            <p className="page-subtitle">
+              {t('Dữ liệu lúc', 'Snapshot as of')}{' '}
+              <time dateTime={stats.generated_at}>{fmtDateTime(stats.generated_at, lang, stats.timezone)}</time>
+            </p>
+          )}
         </div>
-
         <div className="filter-bar">
-          <select
-            aria-label={t('Múi giờ báo cáo', 'Report timezone')}
-            className="select"
-            value={tz}
-            onChange={(e) => setTz(e.target.value)}
-          >
-            <option value="Asia/Ho_Chi_Minh">Asia/Ho_Chi_Minh (GMT+7)</option>
-            <option value="UTC">UTC</option>
-          </select>
-
-          <select
-            aria-label={t('Khoảng thời gian', 'Time window')}
-            className="select"
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-          >
-            <option value={7}>{t('7 ngày qua', 'Last 7 days')}</option>
-            <option value={30}>{t('30 ngày qua', 'Last 30 days')}</option>
-            <option value={90}>{t('90 ngày qua', 'Last 90 days')}</option>
-          </select>
+          <label className="ops-field">
+            {t('Múi giờ báo cáo', 'Report timezone')}
+            <select
+              className="select"
+              value={filters.timezone}
+              onChange={(e) => setFilters({ ...filters, timezone: e.target.value })}
+            >
+              <option value="Asia/Ho_Chi_Minh">Asia/Ho_Chi_Minh (GMT+7)</option>
+              <option value="UTC">UTC</option>
+            </select>
+          </label>
+          <label className="ops-field">
+            {t('Kỳ biểu đồ', 'Trend window')}
+            <select
+              className="select"
+              value={filters.days}
+              onChange={(e) => setFilters({ ...filters, days: Number(e.target.value) })}
+            >
+              <option value={7}>{t('7 ngày qua', 'Last 7 days')}</option>
+              <option value={30}>{t('30 ngày qua', 'Last 30 days')}</option>
+              <option value={90}>{t('90 ngày qua', 'Last 90 days')}</option>
+            </select>
+          </label>
 
           <button
             type="button"
             className="btn"
-            onClick={() => void loadOverview(days, tz)}
+            onClick={() => setRefreshCount((count) => count + 1)}
             disabled={loading}
           >
             <OIcon name="refresh" size={18} />
@@ -191,16 +238,21 @@ export function OverviewPage() {
             <span>Cloudflare Web Analytics</span>
           </a>
         </div>
-      </div>
+      </header>
 
-      {errorMsg && (
+      {error?.filters === filters && (
         <div className="status-banner error" role="alert">
-          <span>{errorMsg}</span>
+          <span>
+            <strong>{stats
+              ? t('Chưa làm mới được báo cáo. Đang hiển thị dữ liệu lần tải gần nhất.', 'Refresh failed. Showing the last successful snapshot.')
+              : t(`Chưa tải được báo cáo ${filters.days} ngày (${filters.timezone}).`, `Could not load the ${filters.days}-day report (${filters.timezone}).`)}</strong>
+            {' '}{error.message}
+          </span>
         </div>
       )}
 
-      {loading && !stats && (
-        <div className="card" role="status">
+      {loading && (
+        <div className="ops-status" role="status">
           <span>
             {t(
               'Đang tải dữ liệu tổng quan vận hành...',
@@ -212,7 +264,8 @@ export function OverviewPage() {
 
       {stats && alerts && kpis && (
         <>
-          {hasUrgent && (
+          <h2>{t('Cần xử lý', 'Needs attention')}</h2>
+          {hasUrgent ? (
             <section
               aria-label={t('Cảnh báo cần xử lý ngay', 'Urgent action items')}
               className="urgent-strip"
@@ -235,13 +288,14 @@ export function OverviewPage() {
                     <div>
                       <div>
                         {t(
-                          `${alerts.open_reports} báo cáo kiểm duyệt đang mở`,
-                          `${alerts.open_reports} open moderation reports`,
+                          `${number(alerts.open_reports)} báo cáo mở · ${number(alerts.open_blocks)} lượt chặn`,
+                          `${number(alerts.open_reports)} open moderation reports · ${number(alerts.open_blocks)} block signals`,
                         )}
                       </div>
                       <div style={{ fontSize: '0.78rem', fontWeight: 600 }}>
-                        {alerts.earliest_hours_remaining !== null
-                          ? t(
+                        {alerts.earliest_hours_remaining !== null && alerts.earliest_hours_remaining < 0
+                          ? t(`Quá hạn ${number(-alerts.earliest_hours_remaining)} giờ`, `Overdue by ${number(-alerts.earliest_hours_remaining)}h`)
+                          : alerts.earliest_hours_remaining !== null ? t(
                               `SLA gần nhất còn ${alerts.earliest_hours_remaining.toFixed(1)}h`,
                               `Earliest SLA due in ${alerts.earliest_hours_remaining.toFixed(1)}h`,
                             )
@@ -335,159 +389,80 @@ export function OverviewPage() {
                 </Link>
               )}
             </section>
-          )}
+          ) : <p className="ops-clear">
+            {featureState === 'unavailable' || featureState === 'loading'
+              ? t('Các hàng đợi khác không có mục cần xử lý.', 'No items need attention in the other queues.')
+              : t('Không có mục nào cần xử lý.', 'No items need attention.')}
+          </p>}
 
-          <section
-            aria-label={t('Chỉ số KPI cốt lõi', 'Core KPI cards')}
-            className="kpi-grid"
-          >
-            <div className="kpi-card">
-              <div className="kpi-top">
-                <span className="kpi-label">
-                  {t('Tổng người dùng', 'Total Users')}
-                </span>
-                <OIcon name="profile" size={20} />
-              </div>
-              <div className="kpi-value">{kpis.users.live_profiles}</div>
-              <div className="kpi-sub">
-                <span className="badge badge-success">
-                  +{kpis.users.new_today} {t('hôm nay', 'today')}
-                </span>
-                <span>
-                  +{kpis.users.new_7d} ({t('7 ngày', '7d')}) /{' '}
-                  {kpis.users.total_auth} {t('tài khoản', 'Auth')}
-                </span>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-top">
-                <span className="kpi-label">
-                  {t('Danh sách chờ Beta', 'Waitlist Signups')}
-                </span>
-                <OIcon name="email" size={20} />
-              </div>
-              <div className="kpi-value">{kpis.waitlist.total}</div>
-              <div className="kpi-sub">
-                <span className="badge badge-warn">
-                  +{kpis.waitlist.new_7d} ({t('7 ngày', '7d')})
-                </span>
-                <span>
-                  {kpis.waitlist.converted_pct.toFixed(1)}%{' '}
-                  {t('đã vào app', 'converted')}
-                </span>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-top">
-                <span className="kpi-label">DAU / WAU / MAU</span>
-                <OIcon name="activity" size={20} />
-              </div>
-              <div className="kpi-value">
-                {kpis.engagement.dau} / {kpis.engagement.wau} /{' '}
-                {kpis.engagement.mau}
-              </div>
-              <div className="kpi-sub">
-                <span className="badge badge-primary">
-                  {t('Độ gắn kết', 'Stickiness')}{' '}
-                  {kpis.engagement.stickiness_pct.toFixed(1)}%
-                </span>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-top">
-                <span className="kpi-label">
-                  {t('Ảnh chụp (Check-ins)', 'Check-ins Today / 7d')}
-                </span>
-                <OIcon name="camera" size={20} />
-              </div>
-              <div className="kpi-value">
-                {kpis.checkins.today} / {kpis.checkins.last_7d}
-              </div>
-              <div className="kpi-sub">
-                <span className="badge badge-success">
-                  {kpis.checkins.camera_pct_7d.toFixed(1)}%{' '}
-                  {t('Camera trực tiếp', 'In-app camera')}
-                </span>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-top">
-                <span className="kpi-label">
-                  {t('Chuỗi lửa đang giữ', 'Active Streaks')}
-                </span>
-                <OIcon name="flame" size={20} />
-              </div>
-              <div className="kpi-value">{kpis.streaks.streak_3d_plus}</div>
-              <div className="kpi-sub">
-                <span>{t('Chuỗi >= 3 ngày', 'Streak >= 3d')}</span>
-                <span className="badge badge-warn">
-                  {kpis.streaks.streak_7d_plus} {t('>= 7 ngày', '>= 7d')}
-                </span>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-top">
-                <span className="kpi-label">
-                  {t('Hàng đợi kiểm duyệt', 'Open Moderation Queue')}
-                </span>
-                <OIcon name="shield" size={20} />
-              </div>
-              <div className="kpi-value">{kpis.moderation.open_reports}</div>
-              <div className="kpi-sub">
-                <span className="badge badge-success">
-                  {t('SLA 24h', '24h SLA')}:{' '}
-                  {kpis.moderation.sla_compliance_pct_30d}%
-                </span>
-                <span>
-                  {kpis.moderation.open_blocks}{' '}
-                  {t('tín hiệu chặn', 'blocks')}
-                </span>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-top">
-                <span className="kpi-label">
-                  {t(
-                    'Đề xuất tính năng (7 ngày)',
-                    'New Feature Requests (7d)',
-                  )}
-                </span>
-                <OIcon name="bulb" size={20} />
-              </div>
-              <div className="kpi-value">+{frKpis?.new_7d ?? 0}</div>
-              <div className="kpi-sub">
-                <span className="badge badge-purple">
-                  {frKpis?.untriaged_count ?? 0}{' '}
-                  {t('chưa phân loại', 'untriaged')}
-                </span>
-                {topVotedFirst && (
-                  <Link
-                    to={`/feature-requests?id=${encodeURIComponent(topVotedFirst.id)}`}
-                    style={{ fontWeight: 700, textDecoration: 'underline' }}
-                  >
-                    Top #1 ({topVotedFirst.vote_count} {t('phiếu', 'votes')})
-                  </Link>
-                )}
-              </div>
+          <section aria-labelledby="ops-activity">
+            <h2 id="ops-activity">{t('Người dùng và hoạt động', 'Audience and activity')}</h2>
+            <div className="ops-metric-grid">
+              <MetricCard title={t('Hồ sơ người dùng', 'User profiles')} icon="profile"
+                value={number(kpis.users.live_profiles)} scope={t('Hồ sơ chưa xóa', 'Current, excluding deleted profiles')}
+                details={[
+                  [t('Mới hôm nay', 'New today'), number(kpis.users.new_today)],
+                  [t('Mới trong 7 ngày', 'New in 7 days'), number(kpis.users.new_7d)],
+                  [t('Tài khoản xác thực', 'Auth accounts'), number(kpis.users.total_auth)],
+                ]} />
+              <MetricCard title={t('Danh sách chờ', 'Waitlist signups')} icon="email"
+                value={number(kpis.waitlist.total)} scope={t('Tổng lượt đăng ký', 'All signups to date')}
+                details={[
+                  [t('Mới trong 7 ngày', 'New in 7 days'), number(kpis.waitlist.new_7d)],
+                  [t('Đã có tài khoản', 'With an account'), pct(kpis.waitlist.converted_pct)],
+                ]} />
+              <MetricCard title={t('Người dùng hoạt động', 'Active users')} icon="activity"
+                value={number(kpis.engagement.dau)} scope={t('Trong 24 giờ qua', 'Last 24 hours')}
+                details={[
+                  [t('Trong 7 ngày', 'Last 7 days'), number(kpis.engagement.wau)],
+                  [t('Trong 30 ngày', 'Last 30 days'), number(kpis.engagement.mau)],
+                  [t('DAU TB 7 ngày / MAU', '7d avg. DAU / MAU'), pct(kpis.engagement.stickiness_pct)],
+                ]} />
+              <MetricCard title={t('Lượt check-in', 'Check-ins')} icon="camera"
+                value={number(kpis.checkins.today)} scope={t('Hôm nay · hành trình trực tiếp', 'Today · live journeys')}
+                details={[
+                  [t('Trong 7 ngày', 'Last 7 days'), number(kpis.checkins.last_7d)],
+                  [t('Ảnh từ camera · 7 ngày', 'Camera share · 7d'), kpis.checkins.camera_7d + kpis.checkins.library_7d > 0 ? pct(kpis.checkins.camera_pct_7d) : unavailable],
+                ]} />
             </div>
           </section>
 
+          <section aria-labelledby="ops-queues">
+            <h2 id="ops-queues">{t('Duy trì và vận hành', 'Retention and operations')}</h2>
+            <div className="ops-metric-grid ops-metric-grid-three">
+              <MetricCard title={t('Người giữ chuỗi', 'People on a streak')} icon="flame"
+                value={number(kpis.streaks.streak_3d_plus)} scope={t('Chuỗi hiện tại từ 3 ngày', 'Current streak of at least 3 days')}
+                details={[[t('Chuỗi từ 7 ngày', 'At least 7 days'), number(kpis.streaks.streak_7d_plus)]]} />
+              <MetricCard title={t('Báo cáo kiểm duyệt', 'Moderation reports')} icon="shield"
+                value={number(kpis.moderation.open_reports)} scope={t('Báo cáo đang mở', 'Currently open reports')}
+                details={[
+                  [t('Lượt chặn đang mở', 'Open block signals'), number(kpis.moderation.open_blocks)],
+                  [t('Đạt SLA 24h · 30 ngày', 'Within 24h SLA · 30d'), pct(kpis.moderation.sla_compliance_pct_30d)],
+                ]} />
+              <MetricCard title={t('Đề xuất tính năng', 'Feature requests')} icon="bulb"
+                value={frKpis ? number(frKpis.new_7d) : featurePlaceholder} scope={t('Đề xuất mới trong 7 ngày', 'New in the last 7 days')}
+                details={[
+                  [t('Chưa phân loại', 'Awaiting triage'), frKpis ? number(frKpis.untriaged_count) : featurePlaceholder],
+                ]} />
+            </div>
+          </section>
+
+          <div className="ops-section-heading">
+            <h2>{t('Xu hướng theo ngày', 'Daily trends')}</h2>
+            <span>{t(`${stats.days} ngày`, `${stats.days} days`)} · {stats.timezone}</span>
+          </div>
           <div className="charts-grid">
             <BarTrendChart data={stats.daily_growth} />
             <LineAreaChart data={stats.daily_habit_pulse} />
           </div>
 
+          <h2>{t('Kích hoạt và giữ chân', 'Activation and retention')}</h2>
           <div className="charts-grid">
             <FunnelChart steps={stats.activation_funnel_7d} />
             <CohortHeatmap cohorts={stats.cohort_retention} />
           </div>
 
+          <h2>{t('Đề xuất và hành trình', 'Requests and journeys')}</h2>
           <div className="charts-grid">
             <div className="card">
               <div className="kpi-top" style={{ marginBottom: 14 }}>
@@ -500,8 +475,8 @@ export function OverviewPage() {
                   </h3>
                   <p className="kpi-label">
                     {t(
-                      '5 ý tưởng mở nhận nhiều phiếu bầu nhất từ người dùng trong ứng dụng',
-                      'Top 5 open community requests by unique user votes',
+                      'Tối đa 5 đề xuất đang mở, xếp theo số phiếu.',
+                      'Up to five open requests, ranked by votes.',
                     )}
                   </p>
                 </div>
@@ -511,12 +486,22 @@ export function OverviewPage() {
                 </Link>
               </div>
 
-              <div
-                style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
-              >
-                {topFeatureRequests.length === 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {featureState === 'loading' ? (
+                  <p role="status">{t('Đang tải đề xuất…', 'Loading feature requests…')}</p>
+                ) : featureState === 'unavailable' ? (
+                  <div>
+                    <p role="status">{t('Chưa tải được số liệu đề xuất.', 'Feature request data could not be loaded.')}</p>
+                    <button type="button" className="btn" onClick={() => {
+                      setFeatureLookup(null)
+                      setFeatureRetry((count) => count + 1)
+                    }}>
+                      {t('Thử tải lại đề xuất', 'Retry feature requests')}
+                    </button>
+                  </div>
+                ) : topFeatureRequests.length === 0 ? (
                   <p className="page-subtitle">
-                    {frKpis === null
+                    {featureState === 'disabled'
                       ? t(
                           'Tính năng đề xuất chưa được kích hoạt trên hệ thống.',
                           'Feature requests are not enabled on this system yet.',
@@ -580,14 +565,14 @@ export function OverviewPage() {
                 <div>
                   <h3>
                     {t(
-                      'Phân bổ 6 Giao diện Hành trình (Persona Mix)',
-                      '6-Persona Template Mix',
+                      'Hành trình theo mẫu',
+                      'Journeys by template',
                     )}
                   </h3>
                   <p className="kpi-label">
                     {t(
-                      'Số hành trình đang hoạt động theo từng mẫu Persona',
-                      'Active journeys grouped by Persona Template',
+                      'Số hành trình đang hoạt động',
+                      'Currently active journeys',
                     )}
                   </p>
                 </div>
@@ -616,7 +601,7 @@ export function OverviewPage() {
                         <div
                           className="funnel-bar"
                           style={{
-                            width: `${Math.max(8, pct)}%`,
+                            width: `${pct}%`,
                             background: meta.pastel,
                           }}
                         />

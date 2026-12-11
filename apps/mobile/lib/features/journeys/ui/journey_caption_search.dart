@@ -214,10 +214,28 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
               borderRadius: BorderRadius.circular(UiRadius.otp),
               child: SizedBox.square(
                 dimension: side,
-                child: JourneyPhoto(
-                  checkIn: photo,
-                  cacheWidth: (side * MediaQuery.devicePixelRatioOf(context))
-                      .ceil(),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    JourneyPhoto(
+                      checkIn: photo,
+                      cacheWidth:
+                          (side * MediaQuery.devicePixelRatioOf(context))
+                              .ceil(),
+                    ),
+                    if (entry.dayCount > 1)
+                      Align(
+                        alignment: AlignmentDirectional.bottomEnd,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Badge(
+                            backgroundColor: context.ui.surface,
+                            textColor: context.ui.ink,
+                            label: Text('${entry.dayIndex}/${entry.dayCount}'),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),

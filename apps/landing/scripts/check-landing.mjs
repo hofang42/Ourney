@@ -230,6 +230,47 @@ test(`${engine} preserves a newer waitlist address while an earlier submission c
   assert.deepEqual(sent, [original, original, correction]);
 });
 
+
+test(`${engine} recovers a stalled waitlist submission and permits an explicit retry`, async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const context = await landingContext(browser);
+  const page = await context.newPage();
+  await page.goto(landingUrl);
+  const endpoint = await page.locator('meta[name="ourney-waitlist-endpoint"]').getAttribute('content');
+  const email = page.locator('#email');
+  const submit = page.locator('#beta-form button[type="submit"]');
+  const sent = [];
+  let finishFirst;
+  const first = new Promise(resolve => { finishFirst = resolve; });
+  await page.route(endpoint, async route => {
+    sent.push(route.request().postDataJSON().email);
+    if (sent.length === 1) await first;
+    await route.fulfill({ json: { ok: true } }).catch(() => {});
+  });
+
+  await page.clock.install();
+  await email.fill('first@example.test');
+  const pending = page.waitForRequest(req => req.url() === endpoint && req.method() === 'POST');
+  await submit.click();
+  await pending;
+  try {
+    await email.fill('updated@example.test');
+    await page.clock.fastForward(60000);
+    await page.waitForFunction(() => !document.querySelector('#beta-form button').disabled, null, { timeout: 1500 });
+    assert.equal(await email.inputValue(), 'updated@example.test');
+    assert.equal(await page.locator('#beta-form').getAttribute('aria-busy'), null);
+    await page.locator('#form-msg').getByText(/first@example\.test/).waitFor();
+    assert.deepEqual(sent, ['first@example.test']);
+    await submit.click();
+    await page.locator('#form-msg').getByText('You’re on the iOS beta waitlist!', { exact: true }).waitFor();
+    assert.deepEqual(sent, ['first@example.test', 'updated@example.test']);
+  } finally {
+    finishFirst();
+  }
+  assert.equal(await email.inputValue(), '');
+});
+
 test(`${engine} keeps the waitlist email field single-line in both responsive themes`, async (t) => {
   const browser = await launch();
   t.after(() => browser.close());
