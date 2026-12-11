@@ -81,68 +81,38 @@ function MetricCard({ title, value, scope, icon, details }: {
   )
 }
 
+type ReportFilters = { days: number; timezone: string }
+type Report = { filters: ReportFilters; stats: OverviewStats }
+type FeatureLookup = { report: Report } & (
+  | { state: 'disabled' | 'unavailable'; metrics?: never }
+  | { state: 'ready'; metrics: NonNullable<OverviewStats['kpis']['feature_requests']> }
+)
+
 export function OverviewPage() {
   const { lang, t } = useI18n()
-  const [days, setDays] = useState<number>(30)
-  const [tz, setTz] = useState<string>('Asia/Ho_Chi_Minh')
-  const [stats, setStats] = useState<OverviewStats | null>(null)
+  const [filters, setFilters] = useState<ReportFilters>({ days: 30, timezone: 'Asia/Ho_Chi_Minh' })
+  const [report, setReport] = useState<Report | null>(null)
+  const selectedReport = report?.filters === filters ? report : null
+  const stats = selectedReport?.stats
   const [loading, setLoading] = useState<boolean>(true)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [error, setError] = useState<{ filters: ReportFilters; message: string } | null>(null)
 
-  const [featureState, setFeatureState] = useState<'ready' | 'loading' | 'disabled' | 'unavailable'>('loading')
   const [refreshCount, setRefreshCount] = useState(0)
+  const [featureLookup, setFeatureLookup] = useState<FeatureLookup | null>(null)
+  const [featureRetry, setFeatureRetry] = useState(0)
 
   useEffect(() => {
     let current = true
     const loadOverview = async () => {
       setLoading(true)
-      setErrorMsg(null)
+      setError(null)
       try {
-        const res = await adminApi.overviewStats(days, tz)
-        if (!current) return
-
-        // Older overview RPCs may omit this optional block.
-        setStats(res)
-        if (res.kpis.feature_requests) {
-          setFeatureState('ready')
-          return
-        }
-
-        setFeatureState('loading')
-        try {
-          const frStats = await adminApi.featureRequestStats()
-          if (!current) return
-          setFeatureState('ready')
-          setStats({
-            ...res,
-            alerts: {
-              ...res.alerts,
-              untriaged_feature_requests: frStats.new,
-            },
-            kpis: {
-              ...res.kpis,
-              feature_requests: {
-                new_7d: frStats.new_this_week,
-                untriaged_count: frStats.new,
-                open_count:
-                  frStats.new +
-                  frStats.under_review +
-                  frStats.planned +
-                  frStats.in_progress,
-                shipped_count: frStats.shipped,
-                top_voted: frStats.top_voted,
-              },
-            },
-          })
-        } catch (err) {
-          if (current) {
-            setFeatureState(isFeatureRequestsNotInstalledError(err) ? 'disabled' : 'unavailable')
-          }
-        }
+        const snapshot = await adminApi.overviewStats(filters.days, filters.timezone)
+        if (current) setReport({ filters, stats: snapshot })
       } catch (err) {
         if (!current) return
         const msg = await handleRpcError(err, 'overview_stats')
-        if (current) setErrorMsg(msg)
+        if (current) setError({ filters, message: msg })
       } finally {
         if (current) setLoading(false)
       }
@@ -150,17 +120,51 @@ export function OverviewPage() {
 
     void loadOverview()
     return () => { current = false }
-  }, [days, tz, refreshCount])
+  }, [filters, refreshCount])
 
-  const alerts = stats?.alerts
+  // Older overview RPCs omit feature metrics. Keep that lookup tied to its snapshot.
+  useEffect(() => {
+    if (!selectedReport || selectedReport.stats.kpis.feature_requests) return
+    let current = true
+    const loadFeatureMetrics = async () => {
+      try {
+        const data = await adminApi.featureRequestStats()
+        if (current) setFeatureLookup({
+          report: selectedReport,
+          state: 'ready',
+          metrics: {
+            new_7d: data.new_this_week,
+            untriaged_count: data.new,
+            open_count: data.new + data.under_review + data.planned + data.in_progress,
+            shipped_count: data.shipped,
+            top_voted: data.top_voted,
+          },
+        })
+      } catch (err) {
+        if (current) setFeatureLookup({
+          report: selectedReport,
+          state: isFeatureRequestsNotInstalledError(err) ? 'disabled' : 'unavailable',
+        })
+      }
+    }
+    void loadFeatureMetrics()
+    return () => { current = false }
+  }, [selectedReport, featureRetry])
+
+  const feature = featureLookup?.report === selectedReport ? featureLookup : null
   const kpis = stats?.kpis
-  const frKpis = kpis?.feature_requests ?? null
+  const frKpis = kpis?.feature_requests ?? feature?.metrics
+  const featureState = kpis?.feature_requests ? 'ready' : feature?.state ?? 'loading'
+  const alerts = stats && feature?.metrics
+    ? { ...stats.alerts, untriaged_feature_requests: feature.metrics.untriaged_count }
+    : stats?.alerts
   const topFeatureRequests = frKpis?.top_voted ?? []
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US'
   const number = new Intl.NumberFormat(locale).format
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const pct = (value: number) => percent.format(value / 100)
   const unavailable = t('Thiếu dữ liệu', 'Unavailable')
+  const featurePlaceholder = featureState === 'loading' ? t('Đang tải…', 'Loading…') : unavailable
 
   const hasUrgent = Boolean(
     alerts &&
@@ -194,8 +198,8 @@ export function OverviewPage() {
             {t('Múi giờ báo cáo', 'Report timezone')}
             <select
               className="select"
-              value={tz}
-              onChange={(e) => setTz(e.target.value)}
+              value={filters.timezone}
+              onChange={(e) => setFilters({ ...filters, timezone: e.target.value })}
             >
               <option value="Asia/Ho_Chi_Minh">Asia/Ho_Chi_Minh (GMT+7)</option>
               <option value="UTC">UTC</option>
@@ -205,8 +209,8 @@ export function OverviewPage() {
             {t('Kỳ biểu đồ', 'Trend window')}
             <select
               className="select"
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
+              value={filters.days}
+              onChange={(e) => setFilters({ ...filters, days: Number(e.target.value) })}
             >
               <option value={7}>{t('7 ngày qua', 'Last 7 days')}</option>
               <option value={30}>{t('30 ngày qua', 'Last 30 days')}</option>
@@ -236,9 +240,14 @@ export function OverviewPage() {
         </div>
       </header>
 
-      {errorMsg && (
+      {error?.filters === filters && (
         <div className="status-banner error" role="alert">
-          <span>{errorMsg}</span>
+          <span>
+            <strong>{stats
+              ? t('Chưa làm mới được báo cáo. Đang hiển thị dữ liệu lần tải gần nhất.', 'Refresh failed. Showing the last successful snapshot.')
+              : t(`Chưa tải được báo cáo ${filters.days} ngày (${filters.timezone}).`, `Could not load the ${filters.days}-day report (${filters.timezone}).`)}</strong>
+            {' '}{error.message}
+          </span>
         </div>
       )}
 
@@ -431,9 +440,9 @@ export function OverviewPage() {
                   [t('Đạt SLA 24h · 30 ngày', 'Within 24h SLA · 30d'), pct(kpis.moderation.sla_compliance_pct_30d)],
                 ]} />
               <MetricCard title={t('Đề xuất tính năng', 'Feature requests')} icon="bulb"
-                value={frKpis ? number(frKpis.new_7d) : unavailable} scope={t('Đề xuất mới trong 7 ngày', 'New in the last 7 days')}
+                value={frKpis ? number(frKpis.new_7d) : featurePlaceholder} scope={t('Đề xuất mới trong 7 ngày', 'New in the last 7 days')}
                 details={[
-                  [t('Chưa phân loại', 'Awaiting triage'), frKpis ? number(frKpis.untriaged_count) : unavailable],
+                  [t('Chưa phân loại', 'Awaiting triage'), frKpis ? number(frKpis.untriaged_count) : featurePlaceholder],
                 ]} />
             </div>
           </section>
@@ -483,7 +492,10 @@ export function OverviewPage() {
                 ) : featureState === 'unavailable' ? (
                   <div>
                     <p role="status">{t('Chưa tải được số liệu đề xuất.', 'Feature request data could not be loaded.')}</p>
-                    <button type="button" className="btn" disabled={loading} onClick={() => setRefreshCount((count) => count + 1)}>
+                    <button type="button" className="btn" onClick={() => {
+                      setFeatureLookup(null)
+                      setFeatureRetry((count) => count + 1)
+                    }}>
                       {t('Thử tải lại đề xuất', 'Retry feature requests')}
                     </button>
                   </div>

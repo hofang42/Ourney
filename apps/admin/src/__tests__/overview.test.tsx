@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { adminApi, type OverviewStats } from '../lib/adminRpc'
+import { adminApi, type FeatureRequestStats, type OverviewStats } from '../lib/adminRpc'
 import { I18nProvider, useI18n } from '../lib/i18n'
 import { OverviewPage } from '../pages/OverviewPage'
 import { SQL_FIXTURE_FR_STATS, SQL_FIXTURE_OVERVIEW } from './fixtures'
@@ -105,6 +105,59 @@ describe('OverviewPage', () => {
     expect(screen.queryByText('482')).toBeNull()
   })
 
+  it.each([
+    { control: 'Trend window', value: '7', days: 7, timezone: 'Asia/Ho_Chi_Minh' },
+    { control: 'Report timezone', value: 'UTC', days: 30, timezone: 'UTC' },
+  ])('hides the previous report and retries the selected $control after a failure', async ({
+    control, value, days, timezone,
+  }) => {
+    let failRequest!: (error: Error) => void
+    const pending = new Promise<OverviewStats>((_, reject) => { failRequest = reject })
+    const updated = {
+      ...SQL_FIXTURE_OVERVIEW, days, timezone,
+      kpis: {
+        ...SQL_FIXTURE_OVERVIEW.kpis,
+        users: { ...SQL_FIXTURE_OVERVIEW.kpis.users, live_profiles: 831 },
+      },
+    }
+    const overview = vi.spyOn(adminApi, 'overviewStats')
+      .mockResolvedValueOnce(SQL_FIXTURE_OVERVIEW)
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce(updated)
+    render(<MemoryRouter><I18nProvider initialLang="en"><OverviewPage /></I18nProvider></MemoryRouter>)
+
+    expect(await screen.findByText('482')).toBeInTheDocument()
+    const field = screen.getByRole('combobox', { name: control })
+    await userEvent.selectOptions(field, value)
+    expect(screen.getByText('Loading operations overview...')).toBeInTheDocument()
+    expect(screen.queryByText('482')).not.toBeInTheDocument()
+    await act(async () => failRequest(new TypeError('Failed to fetch')))
+    expect(await screen.findByRole('alert')).toHaveTextContent(`Could not load the ${days}-day report (${timezone}).`)
+    expect(field).toHaveValue(value)
+    expect(screen.queryByText('482')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Snapshot as of/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Daily trends' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByText('831')).toBeInTheDocument()
+    expect(screen.getByText(`${days} days · ${timezone}`)).toBeInTheDocument()
+    expect(overview).toHaveBeenLastCalledWith(days, timezone)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('labels the last successful snapshot when refreshing the same report fails', async () => {
+    vi.spyOn(adminApi, 'overviewStats')
+      .mockResolvedValueOnce(SQL_FIXTURE_OVERVIEW)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    render(<MemoryRouter><I18nProvider initialLang="en"><OverviewPage /></I18nProvider></MemoryRouter>)
+
+    expect(await screen.findByText('482')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Showing the last successful snapshot.')
+    expect(screen.getByText('482')).toBeInTheDocument()
+    expect(screen.getByText('30 days · Asia/Ho_Chi_Minh')).toBeInTheDocument()
+  })
+
   it('reads feature metrics separately when the overview lacks them', async () => {
     vi.spyOn(adminApi, 'overviewStats').mockResolvedValue({
       ...SQL_FIXTURE_OVERVIEW,
@@ -115,13 +168,13 @@ describe('OverviewPage', () => {
     })
     render(<MemoryRouter><I18nProvider initialLang="en"><OverviewPage /></I18nProvider></MemoryRouter>)
     const card = within(await screen.findByRole('article', { name: 'Feature requests' }))
-    expect(card.getByText('26')).toBeInTheDocument()
+    expect(await card.findByText('26')).toBeInTheDocument()
     expect(screen.getByText('No open feature requests yet.')).toBeInTheDocument()
     expect(fallback).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the overview usable when request statistics fail temporarily and recovers on retry', async () => {
-    vi.spyOn(adminApi, 'overviewStats').mockResolvedValue({
+    const overview = vi.spyOn(adminApi, 'overviewStats').mockResolvedValue({
       ...SQL_FIXTURE_OVERVIEW,
       kpis: { ...SQL_FIXTURE_OVERVIEW.kpis, feature_requests: null },
     })
@@ -136,6 +189,33 @@ describe('OverviewPage', () => {
     expect(await screen.findByText('67')).toBeInTheDocument()
     expect(screen.queryByText('Feature request data could not be loaded.')).toBeNull()
     expect(fallback).toHaveBeenCalledTimes(2)
+    expect(overview).toHaveBeenCalledTimes(1)
+  })
+
+  it('refreshes the report while optional data is pending and ignores the superseded reply', async () => {
+    let finishLookup!: (stats: FeatureRequestStats) => void
+    const pending = new Promise<FeatureRequestStats>((resolve) => { finishLookup = resolve })
+    vi.spyOn(adminApi, 'overviewStats')
+      .mockResolvedValueOnce({
+        ...SQL_FIXTURE_OVERVIEW,
+        kpis: { ...SQL_FIXTURE_OVERVIEW.kpis, feature_requests: null },
+      })
+      .mockResolvedValueOnce(SQL_FIXTURE_OVERVIEW)
+    vi.spyOn(adminApi, 'featureRequestStats').mockReturnValueOnce(pending)
+    render(<MemoryRouter><I18nProvider initialLang="en"><OverviewPage /></I18nProvider></MemoryRouter>)
+
+    expect(await screen.findByText('Loading feature requests…')).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Feature requests' })).toHaveTextContent('Loading…')
+    expect(screen.getByRole('article', { name: 'User profiles' })).toHaveTextContent('482')
+    const refresh = screen.getByRole('button', { name: 'Refresh' })
+    expect(refresh).toBeEnabled()
+    expect(screen.queryByText('Loading operations overview...')).not.toBeInTheDocument()
+    await userEvent.click(refresh)
+    const featureCard = within(screen.getByRole('article', { name: 'Feature requests' }))
+    expect(await featureCard.findByText('11')).toBeInTheDocument()
+    await act(async () => finishLookup({ ...SQL_FIXTURE_FR_STATS, new_this_week: 67 }))
+    expect(featureCard.getByText('11')).toBeInTheDocument()
+    expect(featureCard.queryByText('67')).not.toBeInTheDocument()
   })
 
   it('renders clean zero/uninstalled state without leaking migration numbers when feature_requests is null', async () => {
