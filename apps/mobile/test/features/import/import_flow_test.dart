@@ -273,9 +273,15 @@ void main() {
     },
   );
 
-  for (final failure in [ImportFailure.unreadable, ImportFailure.badDate]) {
+  for (final (failure, alreadySaved) in [
+    (ImportFailure.unreadable, true),
+    (ImportFailure.badDate, true),
+    (ImportFailure.unreadable, false),
+    (ImportFailure.badDate, false),
+  ]) {
     testWidgets(
-      'owner reviews and can cancel legacy range repair for ${failure.wire}',
+      'owner reviews and can cancel legacy range repair for ${failure.wire} '
+      'with ${alreadySaved ? 1 : 0} saved',
       (tester) async {
         const day = LocalDate(2024, 2, 4);
         const old = (first: day, last: day);
@@ -311,7 +317,14 @@ void main() {
           photoFile: failure == ImportFailure.badDate ? 'prepared' : null,
           thumbFile: failure == ImportFailure.badDate ? 'thumb' : null,
         );
-        await store.updatePhoto(job.id, 'p1', state: ImportPhotoState.saved);
+        await store.updatePhoto(
+          job.id,
+          'p1',
+          state: alreadySaved
+              ? ImportPhotoState.saved
+              : ImportPhotoState.failed,
+          failure: alreadySaved ? null : ImportFailure.offline,
+        );
         await store.updatePhoto(
           job.id,
           'p2',
@@ -335,6 +348,7 @@ void main() {
             await _tap(tester, 'import-replace-p0');
             await _tap(tester, 'import-replace-confirm');
           } else {
+            expect(_key('import-review-date-p0'), findsOneWidget);
             await _tap(tester, 'import-review-date-p0');
           }
           expect(
@@ -363,7 +377,7 @@ void main() {
         expect(checkIns.landed.keys, ['p0']);
         expect(checkIns.landed['p0']!.caption, 'Photo caption 0');
         final repaired = (await store.get(job.id))!;
-        expect(repaired.saved, 2);
+        expect(repaired.saved, alreadySaved ? 2 : 1);
         expect(repaired.photos.last.failure, ImportFailure.offline);
         expect(
           picker.replacementPicks,

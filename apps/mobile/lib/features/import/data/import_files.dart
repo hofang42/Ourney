@@ -21,9 +21,8 @@ abstract interface class ImportFiles {
   /// Deletes the job's folder (never throws).
   Future<void> deleteJob(String jobId);
 
-  /// Deletes every job folder except those of [keepJobIds]: leftovers of jobs
-  /// whose rows are gone (another account's wipe, a crash).
-  Future<void> sweep(Set<String> keepJobIds);
+  /// Looks up the current owners after listing possible orphan folders.
+  Future<void> sweep(Future<Set<String>> Function() keepJobIds);
 }
 
 /// Folders live inside the check-in draft directory, which
@@ -90,13 +89,15 @@ class LocalImportFiles implements ImportFiles {
   }
 
   @override
-  Future<void> sweep(Set<String> keepJobIds) async {
+  Future<void> sweep(Future<Set<String>> Function() keepJobIds) async {
     try {
       final root = await _rootOf();
       if (!root.existsSync()) return;
-      for (final e in root.listSync()) {
-        if (e is Directory && !keepJobIds.contains(p.basename(e.path))) {
-          await e.delete(recursive: true);
+      final folders = root.listSync().whereType<Directory>().toList();
+      final keep = await keepJobIds();
+      for (final folder in folders) {
+        if (!keep.contains(p.basename(folder.path))) {
+          await folder.delete(recursive: true);
         }
       }
     } on Object {

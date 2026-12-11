@@ -133,17 +133,17 @@ class ImportJobRunner {
   /// Stores [job]. Its photos are moved into the job's folder one by one when
   /// the job runs (so progress shows and Pause works).
   Future<ImportJob> enqueue(ImportJob job) async {
-    _protected.add(job.id);
+    final newlyProtected = _protected.add(job.id);
     try {
       await store.create(job);
-      return job;
     } on Object {
-      await files.deleteJob(job.id);
+      // Enqueue writes rows only. A reopened editor still owns its originals
+      // until a later save succeeds or the person leaves the editor.
+      if (newlyProtected) _protected.remove(job.id);
       rethrow;
-    } finally {
-      // The rows protect it from here on.
-      _protected.remove(job.id);
     }
+    _protected.remove(job.id);
+    return job;
   }
 
   /// "Edit details" is done with the folder of [jobId] (a new job took it over,
@@ -188,10 +188,10 @@ class ImportJobRunner {
   /// Deletes job folders that no stored job (and no job being stored or
   /// reopened) owns. The stored ids are read again right here: a job stored
   /// since the start of a resume must not lose its files.
-  Future<void> sweepOrphans() async {
+  Future<void> sweepOrphans() => files.sweep(() async {
     final stored = {for (final j in await store.unfinished()) j.id};
-    await files.sweep({...stored, ..._protected});
-  }
+    return {...stored, ..._protected};
+  });
 
   Future<void> _remove(ImportJob job) async {
     await store.delete(job.id);
@@ -573,7 +573,7 @@ class ImportJobRunner {
       return unchanged;
     }
     ImportDateRange? approved;
-    if (job.phase == ImportPhase.done && job.saved > 0) {
+    if (job.phase == ImportPhase.done) {
       final previous = await photoRange(jobId, photo.date);
       if (stopped()) return unchanged;
       if (!previous.containsDate(photo.date)) {
