@@ -4,18 +4,18 @@
     "ios": "1.0.0"
   },
   "recommended": {
-    "android": "1.3.3",
+    "android": "1.3.4",
     "ios": "1.3.2"
   },
   "force_on_major": true,
   "notes": {
     "vi": [
-      "Khi tìm theo chú thích, bạn có thể thấy thứ tự của từng ảnh chụp trong cùng ngày.",
-      "Khi so sánh hai lần ghé, bạn có thể xem ảnh lớn trước khi thay ảnh đã chọn."
+      "Giữ lại chú thích vừa sửa nếu bạn đưa ứng dụng xuống nền khi ảnh check-in đang được nén.",
+      "Khi đổi ảnh trong một bản nháp album đã thu hồi, bạn có thể đóng trình soạn rồi mở lại với ảnh và chú thích mới."
     ],
     "en": [
-      "Caption search shows each photo’s position among the photos taken that day.",
-      "When comparing two visits, you can preview a larger photo before changing your selection."
+      "Keep your edited caption when you leave the app while a check-in photo is being compressed.",
+      "Replace the photo in a withdrawn album draft, then close and reopen it with the new photo and caption."
     ]
   }
 }
