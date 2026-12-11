@@ -152,14 +152,14 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     final photo = _activePhoto;
     if (state == AppLifecycleState.paused &&
         photo != null &&
-        !_posting &&
         _outcome == null &&
         !_discardDraftOnExit &&
         !_workPaused &&
         _canSaveDraft &&
         _ownsEditor &&
         _savedDrafts.ownsPhoto(photo)) {
-      // Android may reclaim the process without disposing the open editor.
+      // A paused process can be reclaimed even while a post is compressing.
+      // A successful post removes this checkpoint.
       try {
         _savedDrafts.checkpoint(_draftFor(photo));
       } on FileSystemException {
@@ -307,23 +307,44 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
       _retaking = false;
       _replacing = true;
     });
+    await _replacePhoto(
+      original,
+      shot.path,
+      capturedAt: shot.capturedAt,
+      frontCamera: shot.frontCamera,
+    );
+  }
+
+  Future<void> _replacePhoto(
+    CapturedPhoto original,
+    String path, {
+    required DateTime capturedAt,
+    bool frontCamera = false,
+    bool fromLibrary = false,
+  }) async {
+    final keepDraft = !fromLibrary || _savedDrafts.ownsPhoto(original);
     String? retained;
     try {
-      retained = await _savedDrafts.retainCameraPhoto(shot.path);
+      retained = keepDraft ? await _savedDrafts.retainPhoto(path) : path;
       if (!mounted ||
           !_ownsEditor ||
+          _posting ||
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
       final replacement = CapturedPhoto(
         journeyId: original.journeyId,
         path: retained,
-        capturedAt: shot.capturedAt,
-        frontCamera: shot.frontCamera,
+        capturedAt: capturedAt,
+        frontCamera: frontCamera,
+        fromLibrary: fromLibrary,
+        libraryOwner: fromLibrary ? original.libraryOwner : null,
         initialMetricValue: original.initialMetricValue,
       );
       // A cold resume must see the new manifest before the old file is released.
-      _savedDrafts.checkpoint(_draftFor(replacement), replacing: original);
+      if (keepDraft) {
+        _savedDrafts.checkpoint(_draftFor(replacement), replacing: original);
+      }
       _overridePhoto = replacement;
       retained = null;
       unawaited(_drafts.discard([original.path]));
@@ -418,37 +439,29 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   Future<void> _repickFromLibrary(CapturedPhoto current) async {
     if (_posting || _replacing || !_ownsEditor) return;
     setState(() => _replacing = true);
-    final String? picked;
     try {
-      picked = await ref.read(galleryPickerProvider).pickPhoto();
+      final picked = await ref.read(galleryPickerProvider).pickPhoto();
+      if (picked == null || picked == current.path) return;
+      if (!mounted ||
+          !_ownsEditor ||
+          _posting ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        unawaited(_drafts.discard([picked]));
+        return;
+      }
+      await _replacePhoto(
+        current,
+        picked,
+        capturedAt: ref.read(checkinClockProvider).nowUtc(),
+        fromLibrary: true,
+      );
     } on Object {
       if (mounted && _ownsEditor) {
         showUiToast(context, CheckinL10n.of(context).checkin_errorPhoto);
       }
-      return;
     } finally {
-      if (mounted) setState(() => _replacing = false);
+      if (mounted && _replacing) setState(() => _replacing = false);
     }
-    if (picked == null || picked == current.path) return;
-    if (!mounted ||
-        !_ownsEditor ||
-        _posting ||
-        ModalRoute.of(context)?.isCurrent != true) {
-      unawaited(_drafts.discard([picked]));
-      return;
-    }
-    final path = picked;
-    _savedDrafts.finish(current);
-    unawaited(_drafts.discard([current.path]));
-    _overridePhoto = CapturedPhoto(
-      journeyId: current.journeyId,
-      path: path,
-      capturedAt: ref.read(checkinClockProvider).nowUtc(),
-      fromLibrary: true,
-      libraryOwner: current.libraryOwner,
-      initialMetricValue: current.initialMetricValue,
-    );
-    _returnToPreview(CheckinL10n.of(context).checkin_photoReplaced);
   }
 
   void _rejectValidation(String message, {GlobalKey? targetKey}) {

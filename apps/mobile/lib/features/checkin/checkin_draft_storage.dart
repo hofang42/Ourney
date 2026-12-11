@@ -31,20 +31,31 @@ class CheckinDraftStorage {
   File _withdrawnManifest(String journeyId, String path) =>
       File(p.join(_dir.path, '${_key(journeyId)}.${p.basename(path)}.json'));
 
+  Iterable<File> _withdrawnFiles(String journey) {
+    final prefix = '${_key(journey)}.';
+    return _dir.listSync().whereType<File>().where(
+      (f) =>
+          p.basename(f.path).startsWith(prefix) && f.path.endsWith('.jpg.json'),
+    );
+  }
+
+  File? _withdrawnFor(String journey, String path) {
+    if (!owns(path) || !_dir.existsSync()) return null;
+    // The manifest keeps its original name after a photo replacement.
+    for (final file in _withdrawnFiles(journey)) {
+      if (_read(file, journey)?.photo.path == path) return file;
+    }
+    return null;
+  }
+
   bool isWithdrawn({required String journeyId, required String path}) =>
-      owns(path) && _withdrawnManifest(journeyId, path).existsSync();
+      _withdrawnFor(journeyId, path) != null;
 
   CheckinDraft? read(String journey) {
     final main = _read(_manifest(journey), journey);
     if (main != null || !_dir.existsSync()) return main;
     try {
-      final prefix = '${_key(journey)}.';
-      final files = _dir.listSync().whereType<File>().where(
-        (f) =>
-            p.basename(f.path).startsWith(prefix) &&
-            f.path.endsWith('.jpg.json'),
-      );
-      for (final f in files) {
+      for (final f in _withdrawnFiles(journey)) {
         final draft = _read(f, journey);
         if (draft != null) return draft;
       }
@@ -91,12 +102,17 @@ class CheckinDraftStorage {
     }
   }
 
-  void save(CheckinDraft draft, {bool withdrawn = false}) {
+  void save(
+    CheckinDraft draft, {
+    bool withdrawn = false,
+    CapturedPhoto? replacing,
+  }) {
     if (!owns(draft.photo.path)) return;
-    final extra = _withdrawnManifest(draft.photo.journeyId, draft.photo.path);
-    final file = withdrawn || extra.existsSync()
-        ? extra
-        : _manifest(draft.photo.journeyId);
+    final journey = draft.photo.journeyId;
+    final file = withdrawn
+        ? _withdrawnManifest(journey, draft.photo.path)
+        : _withdrawnFor(journey, replacing?.path ?? draft.photo.path) ??
+              _manifest(journey);
     final temporary = File('${file.path}.tmp');
     final e = draft.extras;
     final json = jsonEncode({
@@ -125,8 +141,9 @@ class CheckinDraftStorage {
 
   bool remove(CapturedPhoto photo) {
     if (!owns(photo.path)) return false;
-    final extra = _withdrawnManifest(photo.journeyId, photo.path);
-    final file = extra.existsSync() ? extra : _manifest(photo.journeyId);
+    final file =
+        _withdrawnFor(photo.journeyId, photo.path) ??
+        _manifest(photo.journeyId);
     if (_read(file, photo.journeyId)?.photo.path != photo.path) return false;
     file.deleteSync();
     return true;
