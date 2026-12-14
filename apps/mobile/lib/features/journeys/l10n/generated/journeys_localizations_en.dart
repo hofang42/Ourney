@@ -2768,18 +2768,28 @@ class JourneysL10nEn extends JourneysL10n {
   String get journeys_captionSearch => 'Search this journey';
 
   @override
-  String get journeys_captionKeywords => 'Caption keywords';
+  String get journeys_captionKeywords => 'Keywords';
 
   @override
-  String get journeys_captionExample => 'For example, Mom’s sour soup';
+  String get journeys_captionExample => 'For example, Da Lat';
 
   @override
   String get journeys_captionScope =>
-      'Search photo captions from this journey that are loaded on this device.';
+      'Search captions loaded on this device and places or dishes you added.';
 
   @override
   String get journeys_captionNone =>
-      'This journey has no captions on this device yet.';
+      'No captions, places or dishes to search on this device yet.';
+
+  @override
+  String journeys_searchPlace(String value) {
+    return 'Place: $value';
+  }
+
+  @override
+  String journeys_searchDish(String value) {
+    return 'Dish: $value';
+  }
 
   @override
   String get journeys_captionNoMatch => 'No matching photos. Try another word.';
