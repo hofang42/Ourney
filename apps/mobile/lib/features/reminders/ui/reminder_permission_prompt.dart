@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ourney_core/ourney_core.dart';
 
 import '../../../app/providers.dart';
 import '../../onboarding/permission_sheets.dart' show showNotificationSheet;
@@ -10,6 +11,7 @@ import '../data/reminder_permission.dart';
 import '../data/reminder_scheduler.dart';
 import '../data/reminder_settings.dart';
 import '../domain/reminder_plan.dart';
+import '../l10n/generated/reminders_localizations.dart';
 
 /// In-context notification offer (V2 `PermissionSheet kind="notification"`,
 /// prototype `create.tsx` reminder toggle and the first check-in).
@@ -26,11 +28,12 @@ import '../domain/reminder_plan.dart';
 /// * otherwise shows the sheet once (FR-A3: the person sees why first) and,
 ///   on "Allow", the OS prompt, then rebuilds the schedule.
 ///
+/// A null [time] introduces the conditional evening alert in journey time.
 /// Returns whether notifications are allowed afterwards. Never throws.
 Future<bool> offerReminderPermission(
   BuildContext context,
   WidgetRef ref, {
-  ReminderTime? time,
+  required ReminderTime? time,
 }) async {
   final prefs = ref.read(sharedPreferencesProvider);
   final gateway = ref.read(notificationGatewayProvider);
@@ -50,9 +53,16 @@ Future<bool> offerReminderPermission(
 
   await prefs.setBool(ReminderPrefs.promptOffered, true);
   if (!context.mounted) return false;
+  final l10n = RemindersL10n.of(context);
   final allow = await showNotificationSheet(
     context,
     timeLabel: (time ?? kStreakAlertTime).toString(),
+    copy: time == null
+        ? (
+            title: l10n.reminders_streakAlertTitle,
+            body: l10n.reminders_eveningPermissionBody,
+          )
+        : null,
   );
   if (!allow || !context.mounted) return false;
   final permission = await requestReminderPermission(ref);
@@ -62,8 +72,54 @@ Future<bool> offerReminderPermission(
   return permission == NotificationPermission.granted;
 }
 
-/// The time to show in the offer for [journeyId]: its own reminder when on,
-/// else the 21:00 streak alert.
-ReminderTime reminderOfferTime(WidgetRef ref, String journeyId) =>
-    ref.read(reminderSettingsProvider)[journeyId]?.activeTime ??
-    kStreakAlertTime;
+/// An eligible check-in can introduce the journey's daily time or the
+/// independent evening reminder. Skipping leaves the one-time offer available.
+Future<bool> offerCheckInReminderPermission(
+  BuildContext context,
+  WidgetRef ref,
+  Journey journey, {
+  required Iterable<CheckIn> checkIns,
+  required DateTime now,
+  required Membership? membership,
+}) async {
+  if (journey.status != JourneyStatus.active || journey.whenProgress) {
+    return false;
+  }
+  final time = ref
+      .read(reminderSettingsProvider.notifier)
+      .ofJourney(journey)
+      .activeTime;
+  final evening = ref.read(streakAlertsEnabledProvider);
+  if (time == null && !evening) return false;
+  final prefs = ref.read(sharedPreferencesProvider);
+  if ((prefs.getBool(ReminderPrefs.permissionAsked) ?? false) ||
+      (prefs.getBool(ReminderPrefs.promptOffered) ?? false)) {
+    return false;
+  }
+
+  // The device zone only affects a configured daily time.
+  final zone = time == null
+      ? journey.timezone
+      : await ref.read(reminderDeviceTimezoneProvider.future);
+  if (!context.mounted) return false;
+  final input = JourneyReminderInput.fromJourney(
+    journey,
+    reminderTime: time,
+    checkedInDates: checkIns.map((c) => c.localDate),
+    streakDates: checkIns
+        .where((c) => countsTowardStreak(journey, c))
+        .map((c) => c.localDate),
+    joinedLocalDate: membership == null
+        ? null
+        : localDateIn(journey.timezone, membership.joinedAt),
+  );
+  final planned = planReminders(
+    now: now,
+    deviceTimezone: zone,
+    journeys: [input],
+    streakAlerts: evening,
+  );
+  if (planned.isEmpty) return false;
+  final daily = planned.any((n) => n.kind == PlannedKind.reminder);
+  return offerReminderPermission(context, ref, time: daily ? time : null);
+}

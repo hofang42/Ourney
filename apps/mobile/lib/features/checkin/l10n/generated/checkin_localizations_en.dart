@@ -21,13 +21,18 @@ class CheckinL10nEn extends CheckinL10n {
   String get checkin_title => 'Check-in';
 
   @override
-  String get checkin_photoSemantics => 'Check-in photo you just took';
+  String get checkin_photoSemantics => 'Check-in photo';
 
   @override
   String get checkin_fromLibrary => 'From library';
 
   @override
   String get checkin_captionLabel => 'Caption';
+
+  @override
+  String checkin_libraryDay(String date, String importAction) {
+    return 'Check-in for $date. To start a new journey using photo dates, choose “$importAction”.';
+  }
 
   @override
   String checkin_captionCounter(int count, int max) {

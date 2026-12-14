@@ -79,6 +79,8 @@ void main() {
     bool settle = true,
     Map<String, Object> prefsValues = const {},
     Brightness brightness = Brightness.light,
+    Locale locale = const Locale('vi'),
+    CheckinClock? clock,
     AppConfig config = const AppConfig.localOnly(),
     void Function(ProviderContainer)? before,
     List<Override> overrides = const [],
@@ -93,7 +95,7 @@ void main() {
           config: config,
         ),
         photoCompressorProvider.overrideWithValue(compressor),
-        checkinClockProvider.overrideWithValue(FakeCheckinClock()),
+        checkinClockProvider.overrideWithValue(clock ?? FakeCheckinClock()),
         ...overrides,
       ],
     );
@@ -107,6 +109,7 @@ void main() {
         initialExtra: noPhoto ? null : (extra ?? photo),
         log: log,
         brightness: brightness,
+        locale: locale,
       ),
     );
     if (settle) {
@@ -777,7 +780,7 @@ void main() {
       extra: CapturedPhoto(
         journeyId: 'j1',
         path: '/tmp/lib.jpg',
-        capturedAt: testNowUtc,
+        capturedAt: DateTime.utc(2026, 10, 14, 17, 5),
         fromLibrary: true,
         libraryOwner: 'local',
       ),
@@ -785,10 +788,18 @@ void main() {
     );
     expect(find.byKey(const ValueKey('checkin-from-library')), findsOneWidget);
     expect(find.text('Chọn ảnh khác'), findsOneWidget);
+    final material = MaterialLocalizations.of(
+      tester.element(find.byKey(const ValueKey('checkin-screen'))),
+    );
+    final oldDay = material.formatShortDate(DateTime(2026, 10, 15));
+    final newDay = material.formatShortDate(DateTime(2026, 10, 16));
+    expect(find.textContaining(oldDay), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('checkin-retake')));
     await tester.pumpAndSettle();
     expect(gallery.calls, 1);
     expect(find.text('Đã thay ảnh'), findsOneWidget);
+    expect(find.textContaining(oldDay), findsNothing);
+    expect(find.textContaining(newDay), findsOneWidget);
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
       'Check-in photo preview',
@@ -799,6 +810,67 @@ void main() {
     expect(checkIns.submitted.single.capturedAt, testNowUtc);
     await finishSuccess(tester);
   });
+
+  for (final locale in [const Locale('vi'), const Locale('en')]) {
+    testWidgets('library day survives caption editing and a later post ($locale)', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.75;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      // Oct 14 in UTC, Oct 15 in the journey, Oct 16 when posted.
+      final pickedAt = DateTime.utc(2026, 10, 14, 17, 5);
+      await pump(
+        tester,
+        locale: locale,
+        extra: CapturedPhoto(
+          journeyId: 'j1',
+          path: '/tmp/library.jpg',
+          fromLibrary: true,
+          capturedAt: pickedAt,
+        ),
+        clock: _JourneyClock(),
+      );
+      final material = MaterialLocalizations.of(
+        tester.element(find.byKey(const ValueKey('checkin-screen'))),
+      );
+      final date = material.formatShortDate(DateTime(2026, 10, 15));
+      final importLabel = locale.languageCode == 'vi'
+          ? 'Kể lại hành trình đã qua'
+          : 'Retell a past journey';
+      final notice = find.textContaining(date);
+      expect(notice, findsOneWidget);
+      expect(tester.widget<Text>(notice).data, contains(importLabel));
+      expect(find.bySemanticsLabel(RegExp(RegExp.escape(date))), findsOneWidget);
+
+      final caption = find.byKey(const ValueKey('checkin-caption'));
+      await tester.ensureVisible(caption);
+      await tester.enterText(caption, 'My old photo');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('checkin-photo-thumb')), findsOneWidget);
+      await tester.ensureVisible(notice);
+      final noticeBounds = tester.getRect(notice);
+      expect(noticeBounds.top, greaterThanOrEqualTo(0));
+      expect(
+        noticeBounds.bottom,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      await tapPost(tester);
+      final outcome = tester.widget<CheckinSuccessView>(
+        find.byType(CheckinSuccessView),
+      ).outcome;
+      expect(outcome.checkIn.localDate, const LocalDate(2026, 10, 15));
+      expect(outcome.checkIn.capturedAt, pickedAt);
+      expect(outcome.checkIn.caption, 'My old photo');
+      await finishSuccess(tester);
+    });
+  }
 
   testWidgets(
     'replacing a withdrawn library draft survives closing and reopening',
@@ -1811,6 +1883,11 @@ void main() {
       });
     }
   });
+}
+
+class _JourneyClock extends TzCheckinClock {
+  @override
+  DateTime nowUtc() => testNowUtc;
 }
 
 class _AudienceStream extends FakeSharingRepository {

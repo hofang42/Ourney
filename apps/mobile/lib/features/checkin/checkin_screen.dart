@@ -562,12 +562,13 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
       // Today is done: skip its reminder, move the 21:00 alert (FR-G1/G2).
       unawaited(rescheduleReminders(ref));
       unawaited(syncWidgetsNow(ref));
-      // V2: the first check-in offers notifications once, so the 21:00
-      // streak alert (on by default) can reach the person (bug #7).
-      final offer = offerReminderPermission(
+      final offer = offerCheckInReminderPermission(
         context,
         ref,
-        time: reminderOfferTime(ref, journey.id),
+        journey,
+        checkIns: [...mine, outcome.checkIn],
+        now: poster.clock.nowUtc(),
+        membership: ref.read(myMembershipProvider(journey.id)).value,
       );
       setState(() {
         _outcome = outcome;
@@ -796,6 +797,12 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     final ui = context.ui;
     final style = uiStyleForSkin(personaSkinOf(journey));
     final missingDraftPhoto = _savedDrafts.photoIsMissing(photo);
+    final libraryDay =
+        photo.fromLibrary && !missingDraftPhoto && _endedJourney == null
+        ? ref
+              .watch(checkinClockProvider)
+              .localDate(photo.capturedAt, journey.timezone)
+        : null;
     final count = _caption.text.runes.length;
     final membership = ref.watch(myMembershipProvider(journey.id)).value;
     final hideMetric =
@@ -953,6 +960,22 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
               liveRegion: true,
               child: Text(l10n.checkin_draftPhotoMissing),
             ),
+          if (libraryDay != null) ...[
+            Text(
+              l10n.checkin_libraryDay(
+                MaterialLocalizations.of(context).formatShortDate(
+                  DateTime.utc(
+                    libraryDay.year,
+                    libraryDay.month,
+                    libraryDay.day,
+                  ),
+                ),
+                JourneysL10n.of(context).journeys_retell,
+              ),
+              style: UiText.body(size: 14, color: ui.inkMuted),
+            ),
+            const SizedBox(height: UiSpace.sm),
+          ],
           if (_endedJourney != null) ...[
             Semantics(liveRegion: true, child: Text(l10n.checkin_errorEnded)),
             if (!photo.fromLibrary)

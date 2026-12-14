@@ -28,11 +28,12 @@ Future<bool> showCameraPermissionSheet(BuildContext context) {
   );
 }
 
-/// V2 `PermissionSheet` (notification): offers the daily reminder at
-/// [timeLabel] (e.g. "21:00"). Resolves to `true` for "Allow".
+/// Offers the daily reminder at [timeLabel]. The evening alert supplies its
+/// own [copy] explaining the journey-local time and eligibility.
 Future<bool> showNotificationSheet(
   BuildContext context, {
   required String timeLabel,
+  ({String title, String body})? copy,
 }) {
   final l10n = OnboardingL10n.of(context);
   return _show(
@@ -46,8 +47,8 @@ Future<bool> showNotificationSheet(
         size: 38,
         inkColor: UiFlowColors.onPastel,
       ),
-      title: l10n.onboarding_nudgeTitle,
-      body: l10n.onboarding_nudgeBody(timeLabel),
+      title: copy?.title ?? l10n.onboarding_nudgeTitle,
+      body: copy?.body ?? l10n.onboarding_nudgeBody(timeLabel),
       primaryLabel: l10n.onboarding_nudgeAllow,
       secondaryLabel: l10n.onboarding_notNow,
       closeLabel: l10n.onboarding_permissionClose,

@@ -232,6 +232,26 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                             l10n.reminders_intro,
                             style: UiText.muted(color: ui.inkMuted),
                           ),
+                          if (anyOn &&
+                              permission ==
+                                  NotificationPermission.notDetermined) ...[
+                            const SizedBox(height: UiSpace.md),
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: UiButton.secondary(
+                                key: const ValueKey(
+                                  'reminders-enable-notifications',
+                                ),
+                                label: l10n.reminders_enableNotifications,
+                                glyph: const OurneyIcon(
+                                  name: 'bell',
+                                  flat: true,
+                                ),
+                                expand: false,
+                                onPressed: _enableNotifications,
+                              ),
+                            ),
+                          ],
                           if (permission == NotificationPermission.denied &&
                               anyOn) ...[
                             const SizedBox(height: UiSpace.lg),
@@ -285,8 +305,6 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                                       permission: permission,
                                       onToggle: (on) => _toggle(j, on: on),
                                       onPickTime: () => _pickTime(j),
-                                      onEnableNotifications:
-                                          _enableNotifications,
                                     ),
                                 if (list.any((j) => !j.whenProgress))
                                   UiSwitchRow(
@@ -328,7 +346,6 @@ class _JourneyReminderTile extends StatelessWidget {
     required this.permission,
     required this.onToggle,
     required this.onPickTime,
-    required this.onEnableNotifications,
   });
 
   final Journey journey;
@@ -337,7 +354,6 @@ class _JourneyReminderTile extends StatelessWidget {
   final NotificationPermission? permission;
   final ValueChanged<bool> onToggle;
   final VoidCallback onPickTime;
-  final VoidCallback onEnableNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -393,17 +409,13 @@ class _JourneyReminderTile extends StatelessWidget {
               ),
             ),
           ],
-          if (setting.enabled || streakAlerts)
-            if (permission == NotificationPermission.notDetermined)
-              UiButton.secondary(
-                key: ValueKey('reminders-enable-${journey.id}'),
-                label: l10n.reminders_enableNotifications,
-                glyph: const OurneyIcon(name: 'bell', flat: true),
-                expand: false,
-                onPressed: onEnableNotifications,
-              )
-            else
-              _NextReminderPreview(journey: journey, permission: permission),
+          if ((setting.enabled || streakAlerts) &&
+              permission != NotificationPermission.notDetermined)
+            _NextReminderPreview(
+              journey: journey,
+              permission: permission,
+              dailyEnabled: setting.enabled,
+            ),
         ],
       ),
     );
@@ -411,7 +423,13 @@ class _JourneyReminderTile extends StatelessWidget {
 }
 
 class _NextReminderPreview extends ConsumerWidget {
-  const _NextReminderPreview({required this.journey, required this.permission});
+  const _NextReminderPreview({
+    required this.journey,
+    required this.permission,
+    required this.dailyEnabled,
+  });
+
+  final bool dailyEnabled;
 
   final Journey journey;
   final NotificationPermission? permission;
@@ -429,7 +447,10 @@ class _NextReminderPreview extends ConsumerWidget {
         null => l10n.reminders_previewUnavailable,
         (next: final next?, :final deviceTimezone, checkedInToday: _) =>
           _formatNext(context, next, deviceTimezone),
-        _ => l10n.reminders_previewNone,
+        _ =>
+          dailyEnabled
+              ? l10n.reminders_previewNone
+              : l10n.reminders_previewEveningNone,
       };
       message = preview?.checkedInToday == true
           ? '${l10n.reminders_previewCheckedIn}\n$time'
@@ -463,7 +484,11 @@ class _NextReminderPreview extends ConsumerWidget {
     );
     String time(DateTime local) =>
         formatReminderTime(context, ReminderTime(local.hour, local.minute));
-    final onDevice = l10n.reminders_previewDevice(
+    final formatDevice = switch (next.kind) {
+      PlannedKind.reminder => l10n.reminders_previewDevice,
+      PlannedKind.streakAlert => l10n.reminders_previewEveningDevice,
+    };
+    final onDevice = formatDevice(
       material.formatMediumDate(device),
       time(device),
     );

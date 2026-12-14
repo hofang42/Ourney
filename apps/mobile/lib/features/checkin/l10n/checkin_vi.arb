@@ -6,7 +6,7 @@
   "@checkin_title": {
     "description": "Title of the checkin feature's main screen."
   },
-  "checkin_photoSemantics": "Ảnh check-in vừa chụp",
+  "checkin_photoSemantics": "Ảnh check-in",
   "@checkin_photoSemantics": {
     "description": "Screen reader label of the photo preview."
   },
@@ -15,6 +15,14 @@
     "description": "Badge on a check-in whose photo was picked from the library instead of taken live (FR-C3)."
   },
   "checkin_captionLabel": "Chú thích",
+  "checkin_libraryDay": "Ảnh này tính cho ngày {date}. Để tạo hành trình mới theo ngày chụp, chọn “{importAction}”.",
+  "@checkin_libraryDay": {
+    "description": "Journey-local date for a library check-in, with the existing action for importing photos into a new journey.",
+    "placeholders": {
+      "date": {"type": "String"},
+      "importAction": {"type": "String"}
+    }
+  },
   "checkin_captionCounter": "{count}/{max}",
   "@checkin_captionCounter": {
     "description": "Caption length counter (FR-C4, max 140).",
