@@ -30,8 +30,13 @@ class CheckinL10nVi extends CheckinL10n {
   String get checkin_captionLabel => 'Chú thích';
 
   @override
-  String checkin_libraryDay(String date, String importAction) {
-    return 'Ảnh này tính cho ngày $date. Để tạo hành trình mới theo ngày chụp, chọn “$importAction”.';
+  String checkin_libraryDay(String date) {
+    return 'Ngày lưu ảnh: $date';
+  }
+
+  @override
+  String checkin_libraryImportHint(String importAction) {
+    return 'Để tạo hành trình mới theo ngày chụp, chọn “$importAction”.';
   }
 
   @override

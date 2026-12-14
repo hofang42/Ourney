@@ -970,9 +970,13 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
                     libraryDay.day,
                   ),
                 ),
-                JourneysL10n.of(context).journeys_retell,
               ),
-              style: UiText.body(size: 14, color: ui.inkMuted),
+              textAlign: TextAlign.center,
+              style: UiText.body(
+                size: 14,
+                weight: FontWeight.w600,
+                color: ui.ink,
+              ),
             ),
             const SizedBox(height: UiSpace.sm),
           ],
@@ -1105,6 +1109,15 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
               },
             ),
           ),
+          if (libraryDay != null) ...[
+            const SizedBox(height: UiSpace.sm),
+            Text(
+              l10n.checkin_libraryImportHint(
+                JourneysL10n.of(context).journeys_retell,
+              ),
+              style: UiText.body(size: 14, color: ui.inkMuted),
+            ),
+          ],
           if (metricLabel != null) ...[
             const SizedBox(height: UiSpace.lg),
             KeyedSubtree(
@@ -1191,7 +1204,15 @@ class _PhotoPreview extends StatelessWidget {
     // Large text leaves little room: the photo shrinks to 45% of the usable
     // height so the caption and fields stay in reach (the form scrolls).
     final big = mq.textScaler.scale(16) / 16 > 1.35;
-    final height = (available * (big ? 0.45 : 0.55)).clamp(0.0, 520.0);
+    // Leave a line for the library date without pushing the caption off
+    // compact screens. A large screen still gets the full-size preview.
+    final dateSpace = photo.fromLibrary
+        ? mq.textScaler.scale(14) * 1.5 + UiSpace.sm
+        : 0.0;
+    final height = (available * (big ? 0.45 : 0.55) - dateSpace).clamp(
+      0.0,
+      520.0,
+    );
     return Center(
       child: LayoutBuilder(
         builder: (context, box) => ConstrainedBox(

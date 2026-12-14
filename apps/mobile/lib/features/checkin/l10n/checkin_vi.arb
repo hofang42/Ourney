@@ -15,12 +15,22 @@
     "description": "Badge on a check-in whose photo was picked from the library instead of taken live (FR-C3)."
   },
   "checkin_captionLabel": "Chú thích",
-  "checkin_libraryDay": "Ảnh này tính cho ngày {date}. Để tạo hành trình mới theo ngày chụp, chọn “{importAction}”.",
+  "checkin_libraryDay": "Ngày lưu ảnh: {date}",
+  "checkin_libraryImportHint": "Để tạo hành trình mới theo ngày chụp, chọn “{importAction}”.",
   "@checkin_libraryDay": {
-    "description": "Journey-local date for a library check-in, with the existing action for importing photos into a new journey.",
+    "description": "Journey-local date of a library check-in.",
     "placeholders": {
-      "date": {"type": "String"},
-      "importAction": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@checkin_libraryImportHint": {
+    "description": "How to start a new journey using the original dates.",
+    "placeholders": {
+      "importAction": {
+        "type": "String"
+      }
     }
   },
   "checkin_captionCounter": "{count}/{max}",

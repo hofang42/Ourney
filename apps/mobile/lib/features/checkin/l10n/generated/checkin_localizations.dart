@@ -134,11 +134,17 @@ abstract class CheckinL10n {
   /// **'Chú thích'**
   String get checkin_captionLabel;
 
-  /// Journey-local date for a library check-in, with the existing action for importing photos into a new journey.
+  /// Journey-local date of a library check-in.
   ///
   /// In vi, this message translates to:
-  /// **'Ảnh này tính cho ngày {date}. Để tạo hành trình mới theo ngày chụp, chọn “{importAction}”.'**
-  String checkin_libraryDay(String date, String importAction);
+  /// **'Ngày lưu ảnh: {date}'**
+  String checkin_libraryDay(String date);
+
+  /// How to start a new journey using the original dates.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để tạo hành trình mới theo ngày chụp, chọn “{importAction}”.'**
+  String checkin_libraryImportHint(String importAction);
 
   /// Caption length counter (FR-C4, max 140).
   ///

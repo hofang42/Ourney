@@ -157,6 +157,11 @@ void main() {
         expect(retakeBox.right, lessThanOrEqualTo(photoBox.right - 8));
         expect(fromLibBox.left, greaterThanOrEqualTo(photoBox.left + 12));
         expect(fromLibBox.right, lessThanOrEqualTo(photoBox.right - 12));
+        final day = find.textContaining('Ngày lưu ảnh:');
+        expect(day, findsOneWidget);
+        expect(tester.getTopLeft(day).dy, greaterThanOrEqualTo(59));
+        expect(tester.getBottomLeft(day).dy, lessThanOrEqualTo(photoBox.top));
+        expect(fromLibBox.bottom, lessThanOrEqualTo(retakeBox.top));
         // The photo leaves room: the caption starts on screen, not a sliver.
         final caption = find.byKey(const ValueKey('checkin-caption'));
         expect(caption, findsOneWidget);

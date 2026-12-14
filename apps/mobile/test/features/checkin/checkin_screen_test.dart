@@ -843,14 +843,35 @@ void main() {
           : 'Retell a past journey';
       final notice = find.textContaining(date);
       expect(notice, findsOneWidget);
-      expect(tester.widget<Text>(notice).data, contains(importLabel));
-      expect(find.bySemanticsLabel(RegExp(RegExp.escape(date))), findsOneWidget);
+      final hint = find.textContaining(importLabel);
+      expect(hint, findsOneWidget);
+      expect(tester.getTopLeft(notice).dy, greaterThanOrEqualTo(0));
+      expect(
+        tester.getBottomLeft(notice).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
+        ),
+      );
+      expect(
+        find.bySemanticsLabel(RegExp(RegExp.escape(date))),
+        findsOneWidget,
+      );
 
       final caption = find.byKey(const ValueKey('checkin-caption'));
       await tester.ensureVisible(caption);
       await tester.enterText(caption, 'My old photo');
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('checkin-photo-thumb')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('checkin-photo-thumb')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(hint);
+      expect(
+        tester.getBottomLeft(hint).dy,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
+        ),
+      );
       await tester.ensureVisible(notice);
       final noticeBounds = tester.getRect(notice);
       expect(noticeBounds.top, greaterThanOrEqualTo(0));

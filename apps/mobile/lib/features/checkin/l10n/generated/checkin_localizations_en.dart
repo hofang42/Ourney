@@ -30,8 +30,13 @@ class CheckinL10nEn extends CheckinL10n {
   String get checkin_captionLabel => 'Caption';
 
   @override
-  String checkin_libraryDay(String date, String importAction) {
-    return 'Check-in for $date. To start a new journey using photo dates, choose “$importAction”.';
+  String checkin_libraryDay(String date) {
+    return 'Check-in for $date';
+  }
+
+  @override
+  String checkin_libraryImportHint(String importAction) {
+    return 'To start a new journey using photo dates, choose “$importAction”.';
   }
 
   @override
