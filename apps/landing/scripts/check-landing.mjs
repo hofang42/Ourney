@@ -357,12 +357,65 @@ test(`${engine} zooms the selected layout while its screenshot is still loading`
       assert.equal(await zoom.evaluate(img => new URL(img.currentSrc).pathname), expected);
       assert.match(await zoom.getAttribute('alt'), lang === 'vi' ? /Chạy sáng/ : /Morning run/);
       await page.keyboard.press('Escape');
-      assert.equal(await page.locator('#phone-j .screen-zoom-trigger').evaluate(el => el === document.activeElement), true);
+      await page.locator('#phone-j .screen-zoom-trigger:focus').waitFor();
     } finally {
       finishLoading();
       await context.close();
     }
   }
+});
+
+test(`${engine} keeps a reopened preview intact when the prior close event arrives`, async (t) => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const context = await landingContext(browser, {
+    viewport: { width: 390, height: 800 }, reducedMotion: 'reduce', colorScheme: 'light',
+  });
+  const journeyImage = '/assets/screens-v3/j-ielts.webp';
+  const squadPoster = '/assets/loops/loop-4.v2-poster.webp';
+  for (const asset of [journeyImage, squadPoster]) {
+    await context.route(site + asset, route => route.fulfill({
+      contentType: 'image/webp', path: fileURLToPath(new URL('.' + asset, root)),
+    }));
+  }
+  const page = await context.newPage();
+  await page.goto(site + '/?lang=en');
+  const journeyTrigger = page.locator('#phone-j .screen-zoom-trigger');
+  const squadTrigger = page.locator('#squad .screen-zoom-trigger');
+  await journeyTrigger.scrollIntoViewIfNeeded();
+  await journeyTrigger.focus();
+  const before = await page.evaluate(() => {
+    document.body.style.setProperty('--sample', '1');
+    return { y: window.scrollY, body: document.body.getAttribute('style'), behavior: document.documentElement.style.scrollBehavior };
+  });
+  assert.ok(before.y > 0);
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  const preview = dialog.getByRole('img');
+  const decodedSource = () => preview.evaluate(async img => {
+    await img.decode();
+    return new URL(img.currentSrc).pathname;
+  });
+  assert.equal(await decodedSource(), journeyImage);
+  // #483: close() removes open synchronously but queues the close event.
+  await squadTrigger.evaluate(button => {
+    const modal = document.querySelector('dialog.screen-zoom');
+    const closed = new Promise(resolve => modal.addEventListener('close', () => resolve(), { once: true }));
+    modal.querySelector('.screen-zoom-close').click();
+    button.click();
+    return closed;
+  });
+  assert.equal(await dialog.isVisible(), true);
+  assert.equal(await preview.count(), 1);
+  assert.equal(await decodedSource(), squadPoster);
+  assert.equal(await preview.getAttribute('alt'), "The 'Saturday morning' group adds photos and reactions");
+  assert.equal(await dialog.evaluate(el => el.contains(document.activeElement)), true);
+  await page.keyboard.press('Escape');
+  await page.locator('.screen-zoom-media > *').waitFor({ state: 'detached' });
+  assert.equal(await squadTrigger.evaluate(button => button === document.activeElement), true);
+  assert.deepEqual(await page.evaluate(() => ({
+    y: window.scrollY, body: document.body.getAttribute('style'), behavior: document.documentElement.style.scrollBehavior,
+  })), before);
 });
 
 test('invite copy reports the browser result and offers a selected code on failure', async (t) => {

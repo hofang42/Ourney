@@ -110,13 +110,17 @@
     figure.append(button);
     button.addEventListener('click', () => {
       if (dialog.open) return;
+      // A reopen can beat the queued close event. Keep the original page position.
+      if (!trigger) {
+        scrollY = window.scrollY;
+        bodyStyle = document.body.getAttribute('style');
+        rootBehavior = document.documentElement.style.scrollBehavior;
+        document.documentElement.style.scrollBehavior = 'auto';
+        Object.assign(document.body.style, { position: 'fixed', top: `-${scrollY}px`, width: '100%', overflow: 'hidden' });
+      }
       trigger = button;
       phone = figure;
-      scrollY = window.scrollY;
-      bodyStyle = document.body.getAttribute('style');
-      rootBehavior = document.documentElement.style.scrollBehavior;
-      document.documentElement.style.scrollBehavior = 'auto';
-      Object.assign(document.body.style, { position: 'fixed', top: `-${scrollY}px`, width: '100%', overflow: 'hidden' });
+      start = null;
       showMedia();
       dialog.showModal();
       close.focus({ preventScroll: true });
@@ -124,13 +128,17 @@
   });
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
+    if (dialog.open || !trigger) return;
+    const returnFocus = trigger;
+    trigger = null;
+    phone = null;
     clearMedia();
     if (bodyStyle === null) document.body.removeAttribute('style');
     else document.body.setAttribute('style', bodyStyle);
     window.scrollTo(0, scrollY);
-    trigger?.focus({ preventScroll: true });
     document.documentElement.style.scrollBehavior = rootBehavior;
     start = null;
+    returnFocus.focus({ preventScroll: true });
   });
   // Native modal focus navigation includes the playback control.
   dialog.addEventListener('pointerdown', event => {

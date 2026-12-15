@@ -220,12 +220,14 @@ List<Override> dataOverrides(DataEnvironment env, {bool? social}) => [
   }),
   checkinDraftStorageProvider.overrideWith((ref) {
     ref.watch(currentUserIdProvider);
-    final me = ref.watch(dataLayerProvider).ctx.userId;
+    final layer = ref.watch(dataLayerProvider);
+    final me = layer.ctx.userId;
     return me == null
         ? null
         : CheckinDraftStorage(
             Directory('${env.mediaRoot.parent.path}/$checkinDraftDirName'),
             me,
+            libraryOwner: layer.isLocalOnly ? 'local' : me,
           );
   }),
   authRepositoryProvider.overrideWith(

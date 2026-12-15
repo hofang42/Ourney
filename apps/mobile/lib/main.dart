@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kDebugMode, TargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -10,6 +12,7 @@ import 'app/app.dart';
 import 'app/config.dart';
 import 'app/data_overrides.dart';
 import 'app/providers.dart';
+import 'features/checkin/dev_image_share.dart';
 import 'features/update/data/update_providers.dart';
 
 Future<void> main() async {
@@ -45,7 +48,12 @@ Future<void> main() async {
         packageInfoProvider.overrideWithValue(await packageInfo),
         ...dataOverrides,
       ],
-      child: const OurneyApp(),
+      child:
+          kDebugMode &&
+              const bool.fromEnvironment('OURNEY_DEV_SHARE') &&
+              defaultTargetPlatform == TargetPlatform.android
+          ? const DevImageShareHost(child: OurneyApp())
+          : const OurneyApp(),
     ),
   );
 }

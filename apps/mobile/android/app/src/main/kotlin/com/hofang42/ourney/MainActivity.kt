@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
@@ -22,10 +23,26 @@ import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 
 class MainActivity : FlutterActivity() {
+    private val devShare by lazy {
+        if (packageName == "com.hofang42.ourney.devshare" &&
+            applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        ) DevImageShare(applicationContext) else null
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Configuration/process restoration must not replay the original SEND.
+        devShare?.let { setIntent(it.forFlutter(intent, restored = savedInstanceState != null)) }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(devShare?.forFlutter(intent) ?: intent)
+    }
     private var pendingStoragePermissionCallback: ((Boolean) -> Unit)? = null
     private val mediaSaverExecutor = Executors.newSingleThreadExecutor()
 
     override fun onDestroy() {
+        devShare?.close()
         pendingStoragePermissionCallback?.invoke(false)
         pendingStoragePermissionCallback = null
         mediaSaverExecutor.shutdown()
@@ -34,6 +51,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        devShare?.let { share ->
+            share.channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ourney/dev_image_share")
+                .also { it.setMethodCallHandler(share::handle) }
+        }
         // Camera permission denied with "Don't ask again": only the app's
         // details page in system Settings can grant it again (U7).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ourney/app_settings")

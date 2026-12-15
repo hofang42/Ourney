@@ -147,6 +147,82 @@ void main() {
     });
   }
 
+  testWidgets(
+    'Back keeps the selected photo day in place after newer days sync',
+    (tester) async {
+      final journey = testJourney(
+        startDate: testToday.addDays(-120),
+        durationDays: null,
+      );
+      final photos = [
+        for (var i = 0; i < 40; i++)
+          testCheckIn(journey.id, journey.startDate.addDays(i)),
+      ];
+      final selected = photos[8];
+      final h = await pumpJourneys(
+        tester,
+        journeys: FakeJourneyRepository(
+          journeys: [journey],
+          memberships: {journey.id: testMembership(journey)},
+        ),
+        checkIns: FakeCheckInRepository(photos),
+        location: AppRoutes.journey(journey.id),
+      );
+      tester.view.physicalSize = const Size(360, 740);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      final scrollable = find.byType(Scrollable).first;
+      final mode = _key('timeline-mode-photo-days');
+      await tester.scrollUntilVisible(mode, 200, scrollable: scrollable);
+      await tester.tap(mode);
+      await tester.pumpAndSettle();
+      final row = _key('photo-day-${selected.localDate}');
+      await tester.scrollUntilVisible(row, 320, scrollable: scrollable);
+      await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
+      await tester.pumpAndSettle();
+      final top = tester.getTopLeft(row).dy;
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<JourneyPhoto>(_key('journey-day-photo')).checkIn.id,
+        selected.id,
+      );
+      final arrivals = [
+        for (var i = 60; i < 74; i++)
+          testCheckIn(journey.id, journey.startDate.addDays(i)),
+      ];
+      h.checkIns.replaceAll([...photos, ...arrivals]);
+      await tester.pumpAndSettle();
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(row.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(row).dy, closeTo(top, 1));
+      expect(
+        tester.getSemantics(mode).flagsCollection.isSelected,
+        Tristate.isTrue,
+      );
+      // Reopening the restored row must still reach the same photo.
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<JourneyPhoto>(_key('journey-day-photo')).checkIn.id,
+        selected.id,
+      );
+      h.checkIns.replaceAll([
+        ...photos.where((photo) => photo.id != selected.id),
+        ...arrivals,
+      ]);
+      await tester.pumpAndSettle();
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(row, findsNothing);
+      final newest = _key('photo-day-${arrivals.last.localDate}');
+      await tester.scrollUntilVisible(newest, -320, scrollable: scrollable);
+      expect(newest, findsOneWidget);
+    },
+  );
+
   testWidgets('month and photo days count visible photos from both authors', (
     tester,
   ) async {
