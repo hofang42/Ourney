@@ -10,6 +10,38 @@ class GroupsL10nEn extends GroupsL10n {
   GroupsL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String groups_memberCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count members',
+      one: '1 member',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groups_openSquad(String name) {
+    return 'Open squad: $name';
+  }
+
+  @override
+  String get groups_endedPhotos =>
+      'This journey has ended. You can still view the photos.';
+
+  @override
+  String get groups_endPhotosMessage =>
+      'Nobody can add photos after that. Everyone can still view the photos already shared.';
+
+  @override
+  String get groups_wallLoadError => 'Couldn’t load the squad.';
+
+  @override
+  String groups_photoBy(String name) {
+    return 'Photo by $name';
+  }
+
+  @override
   String groups_openPhotoBy(String name) {
     return 'Open photo by $name';
   }

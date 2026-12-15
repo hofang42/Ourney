@@ -50,27 +50,13 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
       ..invalidate(groupInvitationsProvider);
   }
 
-  Widget _buildStaggeredStrip(BuildContext context, List<Journey> groups) {
-    final l10n = GroupsL10n.of(context);
-    final active = [
-      for (final g in groups)
-        if (g.status == JourneyStatus.active) g,
-    ];
-    final finished = [
-      for (final g in groups)
-        if (g.status != JourneyStatus.active) g,
-    ];
-    if (!_hasPlayedInitialEntrance) {
-      _hasPlayedInitialEntrance = true;
-      for (final g in [...active, ...finished].take(4)) {
-        _initialWaveIds.add(g.id);
-      }
-    }
-    var cardIndex = 0;
-    Widget wrapCard(Journey g) {
-      final idx = cardIndex++;
+  Widget _buildStaggeredStrip(List<Journey> groups) {
+    final initial = !_hasPlayedInitialEntrance;
+    _hasPlayedInitialEntrance = true;
+    Widget wrapCard(Journey g, int idx) {
       final card = SquadTodayCard(journey: g);
       if (idx >= 4) return card;
+      if (initial) _initialWaveIds.add(g.id);
       return UiStaggerItem(
         key: ValueKey('squad-stagger-${g.id}'),
         index: idx,
@@ -79,20 +65,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (active.isNotEmpty) UiListHeading(title: l10n.groups_todayHeading),
-        for (final g in active) wrapCard(g),
-        if (finished.isNotEmpty) ...[
-          UiListHeading(
-            key: const ValueKey('squad-finished-heading'),
-            title: l10n.groups_finishedSection,
-          ),
-          for (final g in finished) wrapCard(g),
-        ],
-      ],
-    );
+    return SquadTodayStrip(groups: groups, buildCard: wrapCard);
   }
 
   @override
@@ -139,7 +112,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
         ),
         child: list.isEmpty
             ? _EmptySquad(onEnterCode: _openJoin)
-            : _buildStaggeredStrip(context, list),
+            : _buildStaggeredStrip(list),
       );
     } else if (groups.hasError) {
       todayState = KeyedSubtree(

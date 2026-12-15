@@ -10,6 +10,32 @@ class GroupsL10nVi extends GroupsL10n {
   GroupsL10nVi([String locale = 'vi']) : super(locale);
 
   @override
+  String groups_memberCount(int count) {
+    return '$count thành viên';
+  }
+
+  @override
+  String groups_openSquad(String name) {
+    return 'Mở nhóm $name';
+  }
+
+  @override
+  String get groups_endedPhotos =>
+      'Hành trình đã kết thúc. Bạn vẫn có thể xem lại ảnh.';
+
+  @override
+  String get groups_endPhotosMessage =>
+      'Sau đó, không ai có thể thêm ảnh. Mọi người vẫn có thể xem lại ảnh đã chia sẻ.';
+
+  @override
+  String get groups_wallLoadError => 'Không tải được nhóm.';
+
+  @override
+  String groups_photoBy(String name) {
+    return 'Ảnh của $name';
+  }
+
+  @override
   String groups_openPhotoBy(String name) {
     return 'Mở ảnh của $name';
   }

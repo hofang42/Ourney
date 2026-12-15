@@ -144,7 +144,11 @@ class GroupTodayScreen extends ConsumerWidget {
       state = UiEmptyState(
         key: ValueKey(forbidden ? 'group-not-member' : 'group-error'),
         glyph: OurneyIcon(name: forbidden ? 'lock' : 'error', size: 30),
-        title: forbidden ? l10n.groups_notMember : l10n.groups_todayLoadError,
+        title: forbidden
+            ? l10n.groups_notMember
+            : journey?.whenProgress == true
+            ? l10n.groups_wallLoadError
+            : l10n.groups_todayLoadError,
         body: forbidden ? null : groupErrorMessage(context, e),
         actionLabel: forbidden ? l10n.groups_title : app.common_retry,
         onAction: forbidden
@@ -295,7 +299,9 @@ class GroupTodayScreen extends ConsumerWidget {
                     UiBanner(
                       key: const ValueKey('group-ended-banner'),
                       kind: UiBannerKind.archived,
-                      message: l10n.groups_endedBanner,
+                      message: journey.whenProgress
+                          ? l10n.groups_endedPhotos
+                          : l10n.groups_endedBanner,
                     ),
                     const SizedBox(height: UiSpace.md),
                   ],
@@ -420,7 +426,7 @@ class _MemberWall extends StatelessWidget {
       },
     );
     // V2 `.squad-wall`: one wall, done members first, then the waiting ones.
-    return grid([...view.done, ...view.pending]);
+    return grid(_wallEntries(view, byName: perms.journey.whenProgress));
   }
 }
 
@@ -536,7 +542,9 @@ Future<void> runGroupAction(
       final ok = await confirmGroupAction(
         context,
         title: l10n.groups_endTitle,
-        message: l10n.groups_endMessage,
+        message: perms.journey.whenProgress
+            ? l10n.groups_endPhotosMessage
+            : l10n.groups_endMessage,
         confirmLabel: l10n.groups_actionEnd,
         destructive: true,
       );
@@ -647,6 +655,7 @@ class _MemberTile extends ConsumerWidget {
           ),
       ],
     );
+    final daily = !perms.journey.whenProgress;
     final status = Row(
       key: ValueKey('group-member-status-${m.userId}'),
       children: [
@@ -712,14 +721,16 @@ class _MemberTile extends ConsumerWidget {
             const SizedBox(height: UiSpace.sm),
             nameRow,
             ?tagLine,
-            status,
-            const SizedBox(height: 4),
-            Text(
-              l10n.groups_wallWaiting(m.displayName.toUpperCase()),
-              key: ValueKey('group-member-nophoto-${m.userId}'),
-              textAlign: TextAlign.center,
-              style: UiText.body(size: 12, height: 1.45, color: ui.inkMuted),
-            ),
+            if (daily) ...[
+              status,
+              const SizedBox(height: 4),
+              Text(
+                l10n.groups_wallWaiting(m.displayName.toUpperCase()),
+                key: ValueKey('group-member-nophoto-${m.userId}'),
+                textAlign: TextAlign.center,
+                style: UiText.body(size: 12, height: 1.45, color: ui.inkMuted),
+              ),
+            ],
           ],
         ),
       );
@@ -728,7 +739,10 @@ class _MemberTile extends ConsumerWidget {
     final Widget rawPhoto = GroupPhoto(
       key: ValueKey('group-member-photo-${m.userId}'),
       checkIn: photo,
-      dimmed: !entry.photoIsToday,
+      dimmed: daily && !entry.photoIsToday,
+      semanticLabel: daily || entry.isMe
+          ? null
+          : l10n.groups_photoBy(m.displayName),
     );
     final Widget photoBox = SizedBox(
       height: 158,
@@ -744,7 +758,7 @@ class _MemberTile extends ConsumerWidget {
             )
           else
             rawPhoto,
-          if (entry.checkedInToday)
+          if (daily && entry.checkedInToday)
             Positioned(
               right: 7,
               top: 7,
@@ -782,7 +796,9 @@ class _MemberTile extends ConsumerWidget {
                   JourneysPaths.day(perms.journey.id, photo.localDate),
                 ),
                 pressScale: 1.0,
-                semanticLabel: '${m.displayName}, ${l10n.groups_openTimeline}',
+                semanticLabel: daily
+                    ? '${m.displayName}, ${l10n.groups_openTimeline}'
+                    : l10n.groups_openPhotoBy(m.displayName),
                 excludeChildSemantics: true,
                 borderRadius: BorderRadius.circular(UiRadius.thumb),
                 child: photoBox,
@@ -795,7 +811,7 @@ class _MemberTile extends ConsumerWidget {
             children: [
               nameRow,
               ?tagLine,
-              status,
+              if (daily) status,
               if (!entry.photoIsToday)
                 Text(
                   l10n.groups_latestPhoto(
@@ -809,7 +825,7 @@ class _MemberTile extends ConsumerWidget {
                   ),
                   style: UiText.body(size: 11, height: 1.4, color: ui.inkMuted),
                 ),
-              streak,
+              if (daily) streak,
               if (photo.caption case final caption?
                   when caption.trim().isNotEmpty)
                 Padding(

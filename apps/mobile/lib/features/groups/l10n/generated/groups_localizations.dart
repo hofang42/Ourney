@@ -98,6 +98,42 @@ abstract class GroupsL10n {
     Locale('vi'),
   ];
 
+  /// No description provided for @groups_memberCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} thành viên'**
+  String groups_memberCount(int count);
+
+  /// No description provided for @groups_openSquad.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở nhóm {name}'**
+  String groups_openSquad(String name);
+
+  /// No description provided for @groups_endedPhotos.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hành trình đã kết thúc. Bạn vẫn có thể xem lại ảnh.'**
+  String get groups_endedPhotos;
+
+  /// No description provided for @groups_endPhotosMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sau đó, không ai có thể thêm ảnh. Mọi người vẫn có thể xem lại ảnh đã chia sẻ.'**
+  String get groups_endPhotosMessage;
+
+  /// No description provided for @groups_wallLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được nhóm.'**
+  String get groups_wallLoadError;
+
+  /// No description provided for @groups_photoBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh của {name}'**
+  String groups_photoBy(String name);
+
   /// No description provided for @groups_openPhotoBy.
   ///
   /// In vi, this message translates to:

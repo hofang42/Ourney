@@ -15,6 +15,7 @@ class GroupPhoto extends ConsumerWidget {
     required this.checkIn,
     this.thumbnail = true,
     this.dimmed = false,
+    this.semanticLabel,
     this.decodeWidth = 480,
     super.key,
   });
@@ -24,6 +25,7 @@ class GroupPhoto extends ConsumerWidget {
 
   /// Older photo (member not checked in today): drawn faded.
   final bool dimmed;
+  final String? semanticLabel;
 
   /// Logical width the photo is shown at (decode size = this x DPR).
   final double decodeWidth;
@@ -51,7 +53,14 @@ class GroupPhoto extends ConsumerWidget {
             excludeFromSemantics: true,
             errorBuilder: (context, error, stack) => const _PhotoFallback(),
           );
-    return Opacity(opacity: dimmed ? 0.55 : 1, child: image);
+    final photo = Opacity(opacity: dimmed ? 0.55 : 1, child: image);
+    if (semanticLabel == null) return photo;
+    return Semantics(
+      image: true,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: photo,
+    );
   }
 }
 
