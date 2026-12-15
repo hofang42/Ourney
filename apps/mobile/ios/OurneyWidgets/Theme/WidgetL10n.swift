@@ -28,6 +28,13 @@ public enum WidgetL10n {
     return en ? "DAY \(dayNumber)" : "NGÀY \(dayNumber)"
   }
 
+  public static func photoDaysLabel(_ days: Int, locale: String) -> String {
+    if isEnglish(locale) {
+      return days == 1 ? "1 day with photos" : "\(days) days with photos"
+    }
+    return "\(days) ngày có ảnh"
+  }
+
   public static func streakCountLabel(_ streak: Int, locale: String) -> String {
     let en = isEnglish(locale)
     if en {
@@ -324,6 +331,16 @@ public enum WidgetL10n {
 
   // MARK: - VoiceOver Full Card Announcements (§5.4)
 
+  public static func streakVoiceOverLabel(
+    journey: WidgetJourneyItem,
+    phase: OurneyTimePhase,
+    locale: String
+  ) -> String {
+    let base = todayVoiceOverLabel(journey: journey, phase: phase, locale: locale)
+    guard let days = journey.streakCardPhotoDays else { return base }
+    return "\(photoDaysLabel(days, locale: locale)). \(base)"
+  }
+
   public static func todayVoiceOverLabel(
     journey: WidgetJourneyItem,
     phase: OurneyTimePhase,
@@ -337,16 +354,12 @@ public enum WidgetL10n {
       locale: locale
     )
     if en {
-      let action = journey.checkedInToday
-        ? "Double tap to open journey."
-        : "Double tap to open camera."
+      let action = "Double tap to open camera."
       return journey.showStreak
         ? "\(journey.title), Day \(journey.dayNumber), \(journey.currentStreak) day streak, \(status). \(action)"
         : "\(journey.title), Day \(journey.dayNumber), \(status). \(action)"
     } else {
-      let action = journey.checkedInToday
-        ? "Chạm hai lần để xem hành trình."
-        : "Chạm hai lần để mở máy ảnh."
+      let action = "Chạm hai lần để mở máy ảnh."
       return journey.showStreak
         ? "\(journey.title), ngày \(journey.dayNumber), chuỗi \(journey.currentStreak) ngày, \(status). \(action)"
         : "\(journey.title), ngày \(journey.dayNumber), \(status). \(action)"

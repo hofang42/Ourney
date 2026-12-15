@@ -272,7 +272,10 @@ class Outbox {
       (_db.delete(_db.uploadQueue)..where((t) => t.id.isIn(ids))).go();
 
   Stream<int> watchPending({OutboxKind? kind}) {
-    final count = _db.uploadQueue.id.count();
+    // Legacy queues can contain multiple live attempts for one check-in.
+    final count = kind == OutboxKind.upsertCheckIn
+        ? _db.uploadQueue.entityKey.count(distinct: true)
+        : _db.uploadQueue.id.count();
     final q = _db.selectOnly(_db.uploadQueue)
       ..addColumns([count])
       ..where(

@@ -33,6 +33,8 @@ final galleryPickerProvider = Provider<GalleryPicker>(
   (ref) => ImagePickerGallery(),
 );
 
+enum CameraAccess { granted, denied, restricted, notDetermined }
+
 /// Opens this app's page in the system Settings so the user can grant the
 /// camera permission after denying it.
 abstract interface class AppSettingsOpener {
@@ -42,8 +44,9 @@ abstract interface class AppSettingsOpener {
   /// Returns false when the page could not be opened.
   Future<bool> open();
 
-  /// Reads current camera access without displaying a permission prompt.
-  Future<bool> cameraGranted();
+  /// Reads access without prompting. Null preserves the last known state
+  /// when the platform cannot distinguish the reason access is unavailable.
+  Future<CameraAccess?> cameraAccess();
 }
 
 /// iOS: `UIApplication.openSettingsURLString` is the `app-settings:` URL,
@@ -64,13 +67,33 @@ class PlatformSettingsOpener implements AppSettingsOpener {
       defaultTargetPlatform == TargetPlatform.android;
 
   @override
-  Future<bool> cameraGranted() async {
+  Future<CameraAccess?> cameraAccess() async {
+    if (!supported) return null;
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        final status = await channel.invokeMethod<String>(
+          'cameraPermissionStatus',
+        );
+        return switch (status) {
+          'granted' => CameraAccess.granted,
+          'denied' => CameraAccess.denied,
+          'restricted' => CameraAccess.restricted,
+          'notDetermined' => CameraAccess.notDetermined,
+          _ => null,
+        };
+      } on MissingPluginException {
+        // Older iOS hosts only report whether access has been granted.
+      } on PlatformException {
+        return null;
+      }
+    }
     try {
-      return await channel.invokeMethod<bool>('cameraGranted') ?? false;
+      final granted = await channel.invokeMethod<bool>('cameraGranted');
+      return granted == true ? CameraAccess.granted : null;
     } on MissingPluginException {
-      return false;
+      return null;
     } on PlatformException {
-      return false;
+      return null;
     }
   }
 

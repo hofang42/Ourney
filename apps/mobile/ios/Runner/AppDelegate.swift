@@ -49,11 +49,20 @@ import flutter_local_notifications
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     settingsChannel.setMethodCallHandler { call, result in
-      guard call.method == "cameraGranted" else {
+      switch call.method {
+      case "cameraPermissionStatus":
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: result("granted")
+        case .denied: result("denied")
+        case .restricted: result("restricted")
+        case .notDetermined: result("notDetermined")
+        @unknown default: result(nil)
+        }
+      case "cameraGranted":
+        result(AVCaptureDevice.authorizationStatus(for: .video) == .authorized)
+      default:
         result(FlutterMethodNotImplemented)
-        return
       }
-      result(AVCaptureDevice.authorizationStatus(for: .video) == .authorized)
     }
 
     let appIconChannel = FlutterMethodChannel(

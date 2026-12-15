@@ -1,16 +1,21 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ourney/app/providers.dart';
 import 'package:ourney/data/data_providers.dart' show deadUploadsProvider;
+import 'package:ourney/data/db/app_database.dart';
 import 'package:ourney/data/dead_uploads.dart';
+import 'package:ourney/data/local_store.dart' show checkInKey;
+import 'package:ourney/data/sync/outbox.dart';
 import 'package:ourney/features/profile/widgets/sign_out_flow.dart';
 import 'package:ourney/ui/ui.dart' show UiButton;
 import 'package:ourney_core/ourney_core.dart' show CheckInRepository, LocalDate;
 
 import '../../app/test_helpers.dart' show testApp;
+import '../../data/data_test_helpers.dart' as data;
 import 'fakes.dart' show RecordingAuthRepository, byKey;
 
 class _LiveQueue extends Fake implements CheckInRepository {
@@ -68,6 +73,94 @@ Future<RecordingAuthRepository> _open(
 }
 
 void main() {
+  for (final (description, secondId, deadUnavailable, expected) in [
+    ('two legacy uploads for one photo', 'first', false, '1 photo has '),
+    (
+      'two uploads for different same-day photos',
+      'second',
+      false,
+      '2 photos have ',
+    ),
+    (
+      'duplicate live uploads with an unavailable failed queue',
+      'first',
+      true,
+      'At least 1 photo has ',
+    ),
+  ]) {
+    testWidgets(description, (tester) async {
+      final db = data.memoryDb();
+      final media = data.tempDir();
+      final now = DateTime.utc(2026, 10, 16);
+      final layer = data.supabaseLayer(
+        db: db,
+        media: media,
+        clock: data.TestClock(now),
+        remote: data.FakeRemoteApi(userId: 'u1'),
+      );
+      final queue = layer.ctx.outbox!;
+      final ids = ['first', secondId];
+      for (final id in ids.toSet()) {
+        data.fakeCapture(media, id);
+        await db
+            .into(db.checkIns)
+            .insert(
+              CheckInsCompanion.insert(
+                id: id,
+                journeyId: 'j1',
+                userId: 'u1',
+                localDate: const LocalDate(2026, 10, 16),
+                capturedAt: now,
+                photoPath: '$id.jpg',
+                thumbPath: '${id}_t.jpg',
+              ),
+            );
+      }
+      final abandoned = await queue.enqueue(
+        OutboxKind.upsertCheckIn,
+        checkInKey('first'),
+        {'id': 'first'},
+      );
+      await (db.update(db.uploadQueue)..where((q) => q.id.equals(abandoned)))
+          .write(const UploadQueueCompanion(dead: Value(true)));
+      for (final id in ids) {
+        await queue.enqueue(OutboxKind.upsertCheckIn, checkInKey(id), {
+          'id': id,
+        });
+      }
+      final before = await db.select(db.uploadQueue).get();
+      final auth = await _open(
+        tester,
+        live: layer.checkIns.watchPendingUploads,
+        dead: () => deadUnavailable
+            ? Stream.error(StateError('unavailable'))
+            : layer.deadUploads!.watch(),
+      );
+      expect(
+        tester.widget<Text>(byKey('profile-signout-pending')).data,
+        startsWith(expected),
+      );
+      await tester.tap(byKey('profile-signout-cancel'));
+      await tester.pumpAndSettle();
+      expect(auth.calls, isEmpty);
+      expect(auth.currentUserId, 'u1');
+      expect(await db.select(db.uploadQueue).get(), before);
+      final photos = await db.select(db.checkIns).get();
+      expect(photos.map((p) => p.id), unorderedEquals(ids.toSet()));
+      for (final photo in photos) {
+        expect(layer.ctx.files.fileFor(photo.photoPath).readAsBytesSync(), [
+          1,
+          2,
+          3,
+        ]);
+        expect(layer.ctx.files.fileFor(photo.thumbPath).readAsBytesSync(), [
+          4,
+          5,
+        ]);
+      }
+    });
+  }
+
   testWidgets('two empty queues show only the general data-loss warning', (
     tester,
   ) async {

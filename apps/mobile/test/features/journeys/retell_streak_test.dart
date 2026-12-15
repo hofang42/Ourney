@@ -200,6 +200,28 @@ void main() {
     expect(today.single.kind, PlannedKind.streakAlert);
     expect(today.single.streak, 1);
   });
+  test('widget counts distinct photo days beyond the week for retold journeys', () {
+    Map<String, Object?> build(Journey j, List<CheckIn> photos) {
+      final snapshot = WidgetSnapshotBuilder.build(
+        now: now,
+        authStatus: AuthStatus.signedIn,
+        journeyInputs: [
+          WidgetJourneyBuildInput(journey: j, myCheckIns: photos),
+        ],
+      );
+      return snapshot.journeys.single.toJson();
+    }
+
+    final item = build(journey(), [...retold, photo(27, suffix: 'second')]);
+    expect(item['showStreak'], isFalse);
+    expect(item['photoDayCount'], 3);
+    expect(build(journey(), const [])['photoDayCount'], 0);
+    expect(
+      build(journey(JourneyOrigin.live), [photo(28, library: false)]),
+      isNot(contains('photoDayCount')),
+    );
+  });
+
   test('widget snapshot has no retold streak or at-risk state', () {
     final snap = WidgetSnapshotBuilder.build(
       now: now,

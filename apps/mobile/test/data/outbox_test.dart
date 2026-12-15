@@ -154,13 +154,18 @@ void main() {
       final outbox = build(db);
       await outbox.enqueue(OutboxKind.createJourney, 'journey:1', {'n': 1});
       await outbox.enqueue(OutboxKind.upsertCheckIn, 'checkin:1', {'n': 2});
-      expect(await outbox.watchPending().first, 2);
+      await outbox.enqueue(OutboxKind.upsertCheckIn, 'checkin:1', {'n': 3});
+      expect(await outbox.watchPending().first, 3);
       expect(
         await outbox.watchPending(kind: OutboxKind.upsertCheckIn).first,
         1,
       );
       await outbox.flush();
-      expect(executed, ['create_journey:1', 'upsert_check_in:2']);
+      expect(executed, [
+        'create_journey:1',
+        'upsert_check_in:2',
+        'upsert_check_in:3',
+      ]);
       expect(await outbox.watchPending().first, 0);
     });
 

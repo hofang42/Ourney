@@ -262,7 +262,8 @@ class FakeSettingsOpener implements AppSettingsOpener {
   bool granted = false;
 
   @override
-  Future<bool> cameraGranted() async => granted;
+  Future<CameraAccess?> cameraAccess() async =>
+      granted ? CameraAccess.granted : null;
 
   @override
   Future<bool> open() async {

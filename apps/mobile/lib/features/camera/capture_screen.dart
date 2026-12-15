@@ -229,11 +229,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       case AppLifecycleState.resumed:
         final wasHidden = !_appVisible;
         _appVisible = true;
-        if (wasHidden &&
-            _phase == _Phase.failure &&
-            (_failure == CameraFailure.permissionDenied ||
-                _failure == CameraFailure.permissionDeniedPermanently ||
-                _failure == CameraFailure.restricted)) {
+        if (wasHidden && _showingCameraPermission) {
           unawaited(_refreshCameraPermission());
         }
         _sync();
@@ -355,17 +351,50 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     _sync();
   }
 
+  bool get _showingCameraPermission =>
+      _phase == _Phase.prePrompt ||
+      (_phase == _Phase.failure &&
+          (_failure == CameraFailure.permissionDenied ||
+              _failure == CameraFailure.permissionDeniedPermanently ||
+              _failure == CameraFailure.restricted));
+
   Future<void> _refreshCameraPermission() async {
-    final gen = _generation;
-    final granted = await ref.read(appSettingsOpenerProvider).cameraGranted();
+    final gen = ++_generation;
+    final access = await ref.read(appSettingsOpenerProvider).cameraAccess();
     if (!mounted ||
         gen != _generation ||
         !_appVisible ||
-        _phase != _Phase.failure ||
-        !granted) {
+        !_showingCameraPermission ||
+        access == null) {
       return;
     }
-    _retry();
+    final CameraFailure failure;
+    switch (access) {
+      case CameraAccess.granted:
+        _retry();
+        return;
+      case CameraAccess.notDetermined:
+        if (_phase != _Phase.prePrompt) {
+          setState(() {
+            _phase = _Phase.prePrompt;
+            _failure = null;
+          });
+        }
+        return;
+      case CameraAccess.denied:
+        // Preserve Retry after a first denial. An existing iOS denial
+        // discovered from Settings can only be changed there.
+        if (_failure == CameraFailure.permissionDenied) return;
+        failure = CameraFailure.permissionDeniedPermanently;
+      case CameraAccess.restricted:
+        failure = CameraFailure.restricted;
+    }
+    if (_failure == failure) return;
+    setState(() {
+      _phase = _Phase.failure;
+      _failure = failure;
+      _settingsOpenFailed = false;
+    });
   }
 
   Future<void> _openSettings() async {
