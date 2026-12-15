@@ -2514,18 +2514,28 @@ class JourneysL10nVi extends JourneysL10n {
   String get journeys_captionSearch => 'Tìm trong hành trình';
 
   @override
-  String get journeys_captionKeywords => 'Từ khóa trong chú thích';
+  String get journeys_captionKeywords => 'Từ khóa';
 
   @override
-  String get journeys_captionExample => 'Ví dụ: mẹ nấu canh chua';
+  String get journeys_captionExample => 'Ví dụ: Đà Lạt';
 
   @override
   String get journeys_captionScope =>
-      'Tìm trong chú thích ảnh của hành trình này đã tải về thiết bị.';
+      'Tìm trong chú thích ảnh và các địa điểm, món ăn bạn đã ghi. Chỉ tìm trong dữ liệu đã tải về máy.';
 
   @override
   String get journeys_captionNone =>
-      'Hành trình này chưa có chú thích trên thiết bị.';
+      'Chưa có chú thích, địa điểm hay món ăn nào để tìm trên thiết bị này.';
+
+  @override
+  String journeys_searchPlace(String value) {
+    return 'Địa điểm: $value';
+  }
+
+  @override
+  String journeys_searchDish(String value) {
+    return 'Món ăn: $value';
+  }
 
   @override
   String get journeys_captionNoMatch =>

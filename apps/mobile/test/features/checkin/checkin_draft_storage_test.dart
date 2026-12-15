@@ -8,7 +8,60 @@ import 'package:ourney/features/checkin/post_extras.dart';
 import '../../data/data_test_helpers.dart' show tempDir;
 import 'fakes.dart' show FakeDraftFiles;
 
+class _RemovalFailureStorage extends CheckinDraftStorage {
+  _RemovalFailureStorage(super.root, super.userId);
+  String? rejectRemoval;
+
+  @override
+  bool remove(CapturedPhoto photo) {
+    if (photo.path == rejectRemoval) throw const FileSystemException('locked');
+    return super.remove(photo);
+  }
+}
+
 void main() {
+  test(
+    'replacing a withdrawn photo keeps its manifest beside the main draft',
+    () async {
+      final root = tempDir();
+      final storage = _RemovalFailureStorage(root, 'local');
+      final drafts = CheckinDrafts(FakeDraftFiles(), storage);
+      addTearDown(drafts.dispose);
+      final extras = PostExtrasController();
+      addTearDown(extras.dispose);
+      Future<CheckinDraft> make(String caption, int byte) async {
+        final source = File('${root.path}/$byte.jpg')..writeAsBytesSync([byte]);
+        return (
+          photo: CapturedPhoto(
+            journeyId: 'j1',
+            path: await storage.copyPhoto(source.path),
+            capturedAt: DateTime.utc(2026, 12, byte),
+          ),
+          caption: caption,
+          metric: '',
+          extras: extras.draft,
+        );
+      }
+
+      final main = await make('main', 1);
+      final old = await make('withdrawn', 2);
+      final replacement = await make('replacement', 3);
+      storage.save(main);
+      storage.save(old, withdrawn: true);
+      storage.rejectRemoval = old.photo.path;
+      drafts.checkpoint(replacement, replacing: old.photo);
+      final reopened = CheckinDraftStorage(root, 'local');
+      expect(reopened.remove(old.photo), isFalse);
+      expect(reopened.read('j1')?.photo.path, main.photo.path);
+      expect(reopened.remove(main.photo), isTrue);
+      final restored = reopened.read('j1')!;
+      expect(restored.caption, replacement.caption);
+      expect(File(restored.photo.path).readAsBytesSync(), [3]);
+      expect(reopened.remove(restored.photo), isTrue);
+      expect(reopened.read('j1'), isNull);
+    },
+  );
+
   test(
     'retake checkpoints survive restart while the editor owns the draft',
     () async {
@@ -24,7 +77,7 @@ void main() {
           ..writeAsBytesSync([byte]);
         return CapturedPhoto(
           journeyId: 'walk',
-          path: await drafts.retainCameraPhoto(source.path),
+          path: await drafts.retainPhoto(source.path),
           capturedAt: DateTime.utc(2026, 12, 1, 8, byte),
         );
       }
@@ -66,7 +119,7 @@ void main() {
       final source = File('${directory.path}/capture.jpg')
         ..writeAsBytesSync([1, 2, 3]);
       final first = CheckinDrafts(files, storage);
-      final path = await first.retainCameraPhoto(source.path);
+      final path = await first.retainPhoto(source.path);
       final photo = CapturedPhoto(
         journeyId: 'site',
         path: path,

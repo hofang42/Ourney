@@ -41,8 +41,11 @@ import 'fakes.dart';
 
 class _PendingCompressor extends FakePhotoCompressor {
   final gate = Completer<void>();
+  bool started = false;
+
   @override
   Future<CompressedPhoto> compress(String sourcePath) async {
+    started = true;
     await gate.future;
     return super.compress(sourcePath);
   }
@@ -76,6 +79,8 @@ void main() {
     bool settle = true,
     Map<String, Object> prefsValues = const {},
     Brightness brightness = Brightness.light,
+    Locale locale = const Locale('vi'),
+    CheckinClock? clock,
     AppConfig config = const AppConfig.localOnly(),
     void Function(ProviderContainer)? before,
     List<Override> overrides = const [],
@@ -90,7 +95,7 @@ void main() {
           config: config,
         ),
         photoCompressorProvider.overrideWithValue(compressor),
-        checkinClockProvider.overrideWithValue(FakeCheckinClock()),
+        checkinClockProvider.overrideWithValue(clock ?? FakeCheckinClock()),
         ...overrides,
       ],
     );
@@ -104,6 +109,7 @@ void main() {
         initialExtra: noPhoto ? null : (extra ?? photo),
         log: log,
         brightness: brightness,
+        locale: locale,
       ),
     );
     if (settle) {
@@ -306,6 +312,44 @@ void main() {
       );
       expect(checkIns.submitted, isEmpty);
       expect(CheckinDraftStorage(root, 'other').read('j1'), isNull);
+    },
+  );
+
+  testWidgets(
+    'backgrounding during photo compression preserves the pending post draft',
+    (tester) async {
+      final pending = _PendingCompressor();
+      compressor = pending;
+      final root = tempDir();
+      final storage = CheckinDraftStorage(root, 'owner');
+      final source = File('${root.path}/source.png');
+      final cameraPhoto = await seedCameraDraft(tester, source, storage);
+      await pump(
+        tester,
+        extra: cameraPhoto,
+        overrides: [checkinDraftStorageProvider.overrideWithValue(storage)],
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('checkin-caption')),
+        'Ready to post',
+      );
+      await tapPost(tester);
+      expect(pending.started, isTrue);
+      backgroundAndReturn(tester);
+      final reopened = CheckinDraftStorage(root, 'owner');
+      final draft = reopened.read('j1');
+      expect(draft?.caption, 'Ready to post');
+      expect(
+        File(draft!.photo.path).readAsBytesSync(),
+        source.readAsBytesSync(),
+      );
+      expect(checkIns.submitted, isEmpty);
+
+      pending.gate.complete();
+      await tester.pumpAndSettle();
+      expect(checkIns.submitted.single.caption, 'Ready to post');
+      expect(reopened.read('j1'), isNull);
+      await finishSuccess(tester);
     },
   );
 
@@ -736,7 +780,7 @@ void main() {
       extra: CapturedPhoto(
         journeyId: 'j1',
         path: '/tmp/lib.jpg',
-        capturedAt: testNowUtc,
+        capturedAt: DateTime.utc(2026, 10, 14, 17, 5),
         fromLibrary: true,
         libraryOwner: 'local',
       ),
@@ -744,10 +788,18 @@ void main() {
     );
     expect(find.byKey(const ValueKey('checkin-from-library')), findsOneWidget);
     expect(find.text('Chọn ảnh khác'), findsOneWidget);
+    final material = MaterialLocalizations.of(
+      tester.element(find.byKey(const ValueKey('checkin-screen'))),
+    );
+    final oldDay = material.formatShortDate(DateTime(2026, 10, 15));
+    final newDay = material.formatShortDate(DateTime(2026, 10, 16));
+    expect(find.textContaining(oldDay), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('checkin-retake')));
     await tester.pumpAndSettle();
     expect(gallery.calls, 1);
     expect(find.text('Đã thay ảnh'), findsOneWidget);
+    expect(find.textContaining(oldDay), findsNothing);
+    expect(find.textContaining(newDay), findsOneWidget);
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
       'Check-in photo preview',
@@ -758,6 +810,200 @@ void main() {
     expect(checkIns.submitted.single.capturedAt, testNowUtc);
     await finishSuccess(tester);
   });
+
+  for (final locale in [const Locale('vi'), const Locale('en')]) {
+    testWidgets('library day survives caption editing and a later post ($locale)', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.75;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      // Oct 14 in UTC, Oct 15 in the journey, Oct 16 when posted.
+      final pickedAt = DateTime.utc(2026, 10, 14, 17, 5);
+      await pump(
+        tester,
+        locale: locale,
+        extra: CapturedPhoto(
+          journeyId: 'j1',
+          path: '/tmp/library.jpg',
+          fromLibrary: true,
+          capturedAt: pickedAt,
+        ),
+        clock: _JourneyClock(),
+      );
+      final material = MaterialLocalizations.of(
+        tester.element(find.byKey(const ValueKey('checkin-screen'))),
+      );
+      final date = material.formatShortDate(DateTime(2026, 10, 15));
+      final importLabel = locale.languageCode == 'vi'
+          ? 'Kể lại hành trình đã qua'
+          : 'Retell a past journey';
+      final notice = find.textContaining(date);
+      expect(notice, findsOneWidget);
+      final hint = find.textContaining(importLabel);
+      expect(hint, findsOneWidget);
+      expect(tester.getTopLeft(notice).dy, greaterThanOrEqualTo(0));
+      expect(
+        tester.getBottomLeft(notice).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
+        ),
+      );
+      expect(
+        find.bySemanticsLabel(RegExp(RegExp.escape(date))),
+        findsOneWidget,
+      );
+
+      final caption = find.byKey(const ValueKey('checkin-caption'));
+      await tester.ensureVisible(caption);
+      await tester.enterText(caption, 'My old photo');
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('checkin-photo-thumb')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(hint);
+      expect(
+        tester.getBottomLeft(hint).dy,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
+        ),
+      );
+      await tester.ensureVisible(notice);
+      final noticeBounds = tester.getRect(notice);
+      expect(noticeBounds.top, greaterThanOrEqualTo(0));
+      expect(
+        noticeBounds.bottom,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      await tapPost(tester);
+      final outcome = tester.widget<CheckinSuccessView>(
+        find.byType(CheckinSuccessView),
+      ).outcome;
+      expect(outcome.checkIn.localDate, const LocalDate(2026, 10, 15));
+      expect(outcome.checkIn.capturedAt, pickedAt);
+      expect(outcome.checkIn.caption, 'My old photo');
+      await finishSuccess(tester);
+    });
+  }
+
+  testWidgets(
+    'replacing a withdrawn library draft survives closing and reopening',
+    (tester) async {
+      final root = tempDir();
+      final storage = CheckinDraftStorage(root, 'local');
+      late FakeDraftFiles files;
+      final seed = CheckinDrafts(FakeDraftFiles(), storage);
+      addTearDown(seed.dispose);
+      final bytes = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      );
+      final source = File('${root.path}/source.png')..writeAsBytesSync(bytes);
+      await tester.runAsync(
+        () => seed.keepWithdrawnPhoto(
+          CheckIn(
+            id: 'offline-post',
+            journeyId: 'j1',
+            userId: 'local',
+            localDate: testToday,
+            capturedAt: testNowUtc,
+            photoPath: 'photo.jpg',
+            thumbPath: 'thumb.jpg',
+            localPhotoFile: source.path,
+            fromLibrary: true,
+            caption: 'Kept privately',
+            metricValue: 60,
+          ),
+        ),
+      );
+      final original = storage.read('j1')!;
+      final replacementBytes = [...bytes, 1];
+      final replacement = File('${root.path}/picked.png');
+      await pump(
+        tester,
+        extra: original.photo,
+        before: (c) => files = c.read(draftFilesProvider) as FakeDraftFiles,
+        overrides: [
+          checkinDraftStorageProvider.overrideWithValue(storage),
+          galleryPickerProvider.overrideWithValue(
+            FakeGalleryPicker(replacement.path),
+          ),
+        ],
+      );
+      final caption = find.byKey(const ValueKey('checkin-caption'));
+      expect(
+        tester.widget<TextField>(caption).controller!.text,
+        'Kept privately',
+      );
+      Future<void> waitForPreview() async {
+        for (var i = 0; i < 100; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump();
+          if (tester
+              .widgetList<RawImage>(find.byType(RawImage))
+              .any((w) => w.image != null)) {
+            return;
+          }
+        }
+        fail('Photo preview did not load');
+      }
+
+      await waitForPreview();
+      await tester.enterText(caption, 'Updated private caption');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final repick = find.byKey(const ValueKey('checkin-retake'));
+      Future<void> pickUntilReleased(String path) async {
+        await tester.runAsync(() async {
+          await tester.tap(repick);
+          for (var i = 0; i < 100 && !files.discarded.contains(path); i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+        });
+        await tester.pumpAndSettle();
+        expect(files.discarded, contains(path));
+      }
+
+      await pickUntilReleased(replacement.path);
+      expect(storage.read('j1')?.photo.path, original.photo.path);
+      expect(files.discarded, isNot(contains(original.photo.path)));
+      expect(
+        tester.widget<TextField>(caption).controller!.text,
+        'Updated private caption',
+      );
+      replacement.writeAsBytesSync(replacementBytes);
+      await pickUntilReleased(original.photo.path);
+      await waitForPreview();
+      await tester.tap(find.byKey(const ValueKey('checkin-close')));
+      await tester.pumpAndSettle();
+      replacement.deleteSync();
+      final reopened = CheckinDraftStorage(root, 'local');
+      final restored = reopened.read('j1');
+      expect(restored, isNotNull);
+      expect(restored!.caption, 'Updated private caption');
+      expect(restored.metric, original.metric);
+      expect(restored.photo.fromLibrary, isTrue);
+      expect(restored.photo.libraryOwner, 'local');
+      expect(File(restored.photo.path).readAsBytesSync(), replacementBytes);
+      expect(
+        reopened.isWithdrawn(journeyId: 'j1', path: restored.photo.path),
+        isTrue,
+      );
+      expect(CheckinDraftStorage(root, 'other').read('j1'), isNull);
+      expect(checkIns.submitted, isEmpty);
+      PaintingBinding.instance.imageCache
+        ..clear()
+        ..clearLiveImages();
+    },
+  );
 
   testWidgets(
     'F-40: library repick failure shows photo error toast and keeps existing photo',
@@ -1658,6 +1904,11 @@ void main() {
       });
     }
   });
+}
+
+class _JourneyClock extends TzCheckinClock {
+  @override
+  DateTime nowUtc() => testNowUtc;
 }
 
 class _AudienceStream extends FakeSharingRepository {

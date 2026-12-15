@@ -14,14 +14,14 @@ class RemindersL10nEn extends RemindersL10n {
 
   @override
   String get reminders_intro =>
-      'Pick a reminder time for each journey. Ourney only reminds you on days you haven\'t checked in yet.';
+      'Choose a daily reminder time for each journey.';
 
   @override
   String get reminders_journeysHeader => 'Journeys';
 
   @override
   String reminders_toggleLabel(String journey) {
-    return 'Reminder for $journey';
+    return 'Daily reminder for $journey';
   }
 
   @override
@@ -30,7 +30,7 @@ class RemindersL10nEn extends RemindersL10n {
   }
 
   @override
-  String get reminders_timeOff => 'Off';
+  String get reminders_timeOff => 'Daily reminder off';
 
   @override
   String reminders_changeTime(String time) {
@@ -42,8 +42,17 @@ class RemindersL10nEn extends RemindersL10n {
 
   @override
   String reminders_previewDevice(String date, String time) {
-    return 'Next reminder ($date): $time on this device';
+    return 'Next daily reminder ($date): $time on this device';
   }
+
+  @override
+  String reminders_previewEveningDevice(String date, String time) {
+    return 'Next evening photo reminder ($date): $time on this device';
+  }
+
+  @override
+  String get reminders_previewEveningNone =>
+      'No evening photo reminder scheduled for this journey.';
 
   @override
   String reminders_previewJourney(String device, String time) {
@@ -68,8 +77,12 @@ class RemindersL10nEn extends RemindersL10n {
   String get reminders_streakAlertTitle => 'Evening photo reminder';
 
   @override
+  String get reminders_eveningPermissionBody =>
+      'Turn on notifications for a reminder at 9 PM journey time if you took a photo yesterday and haven’t taken one today.';
+
+  @override
   String get reminders_streakAlertSubtitle =>
-      'Reminds you at 9 PM journey time if you took a photo yesterday and haven\'t taken one today.';
+      'Reminds you at 9 PM journey time if you took a photo yesterday and haven’t taken one today. This also works when daily reminders are off.';
 
   @override
   String get reminders_emptyTitle => 'No journeys yet';

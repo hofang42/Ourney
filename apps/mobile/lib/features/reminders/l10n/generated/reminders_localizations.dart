@@ -107,7 +107,7 @@ abstract class RemindersL10n {
   /// Short explanation at the top of the reminders screen.
   ///
   /// In vi, this message translates to:
-  /// **'Chọn giờ nhắc cho từng hành trình. Ourney chỉ nhắc vào những ngày bạn chưa check-in.'**
+  /// **'Chọn giờ nhắc hằng ngày cho từng hành trình.'**
   String get reminders_intro;
 
   /// Section header above the per-journey reminder list.
@@ -119,7 +119,7 @@ abstract class RemindersL10n {
   /// Accessibility label of the on/off switch of one journey's reminder.
   ///
   /// In vi, this message translates to:
-  /// **'Nhắc cho {journey}'**
+  /// **'Nhắc hằng ngày cho {journey}'**
   String reminders_toggleLabel(String journey);
 
   /// Subtitle of a journey whose reminder is on.
@@ -131,7 +131,7 @@ abstract class RemindersL10n {
   /// Subtitle of a journey whose reminder is off.
   ///
   /// In vi, this message translates to:
-  /// **'Đang tắt'**
+  /// **'Nhắc hằng ngày đang tắt'**
   String get reminders_timeOff;
 
   /// Button that opens the time picker; shows the current time.
@@ -146,11 +146,23 @@ abstract class RemindersL10n {
   /// **'Giờ nhắc check-in'**
   String get reminders_pickTimeHelp;
 
-  /// Next scheduled reminder, with its date and time on this device.
+  /// Next scheduled daily reminder, with its date and time on this device.
   ///
   /// In vi, this message translates to:
-  /// **'Lần nhắc tới ({date}): {time} trên máy này'**
+  /// **'Lần nhắc hằng ngày tới ({date}): {time} trên máy này'**
   String reminders_previewDevice(String date, String time);
+
+  /// Next scheduled evening photo reminder in device-local time.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần nhắc chụp ảnh buổi tối tới ({date}): {time} trên máy này'**
+  String reminders_previewEveningDevice(String date, String time);
+
+  /// Daily reminders are off and the applied plan has no evening reminder for this journey.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có lịch nhắc chụp ảnh buổi tối cho hành trình này.'**
+  String get reminders_previewEveningNone;
 
   /// Adds journey-local time and, when different, the journey date to the device preview.
   ///
@@ -188,10 +200,16 @@ abstract class RemindersL10n {
   /// **'Nhắc chụp ảnh buổi tối'**
   String get reminders_streakAlertTitle;
 
+  /// Rationale after an eligible check-in when only the evening alert is enabled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật thông báo để nhận lời nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp.'**
+  String get reminders_eveningPermissionBody;
+
   /// Subtitle of the streak alert switch.
   ///
   /// In vi, this message translates to:
-  /// **'Nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp.'**
+  /// **'Nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp. Lời nhắc này hoạt động cả khi tắt nhắc hằng ngày.'**
   String get reminders_streakAlertSubtitle;
 
   /// Empty state title when there is no active journey.

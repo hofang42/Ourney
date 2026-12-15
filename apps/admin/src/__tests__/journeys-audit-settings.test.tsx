@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -70,6 +70,30 @@ describe('JourneysPage, AuditPage, and SettingsPage', () => {
       'jrn-01',
       'Abusive public share token',
     )
+  })
+
+  it.each(['success', 'error'])('keeps the filtered audit page and its cursor after an obsolete %s', async (result) => {
+    const [older, current] = SQL_FIXTURE_AUDIT_LIST.items
+    let finishOlder!: () => void
+    const list = vi.spyOn(adminApi, 'listAuditLog').mockImplementation(async (args) => {
+      if (args.p_before_id === 1041) return new Promise((resolve, reject) => {
+        finishOlder = () => result === 'error'
+          ? reject(new Error('Obsolete page'))
+          : resolve({ items: [older], next_before_id: 900 })
+      })
+      return args.p_action_prefix === 'moderation.'
+        ? { items: [current], next_before_id: null }
+        : { items: [older], next_before_id: 1041 }
+    })
+    render(<I18nProvider initialLang="en"><AuditPage /></I18nProvider>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Load Older Entries' }))
+    fireEvent.change(screen.getByLabelText('Filter audit log by action prefix'), { target: { value: 'moderation.' } })
+    await screen.findByRole('button', { name: 'Copy JSON #1041' })
+    await act(async () => { finishOlder() })
+    expect(screen.queryByRole('button', { name: 'Copy JSON #1042' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Load Older Entries' })).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ p_action_prefix: 'moderation.', p_before_id: null }))
   })
 
   it('renders AuditPage with localized action and target labels, formatted timestamps, keyset pagination (next_before_id), and JSON copy (UX-42)', async () => {

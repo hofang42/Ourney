@@ -4,22 +4,20 @@
     "ios": "1.0.0"
   },
   "recommended": {
-    "android": "1.3.2",
+    "android": "1.3.6",
     "ios": "1.3.2"
   },
   "force_on_major": true,
   "notes": {
     "vi": [
-      "Lịch tháng đếm đủ ảnh của cả hai người trong nhật ký chung.",
-      "Khi đổi giờ nhắc trên thiết bị khác, lịch thông báo cập nhật theo giờ đã đồng bộ.",
-      "Tên người nhận đang nhập được giữ lại sau khi gửi lời mời. Mã nhóm nhập tay được ưu tiên nếu kết quả Dán về muộn.",
-      "Khi đổi tên và ảnh đại diện cùng lúc, hồ sơ cho biết tên đã lưu nếu ảnh tải lên lỗi. Bạn có thể thử lại riêng ảnh."
+      "Xem ngày ảnh sẽ được lưu khi chọn ảnh từ thư viện, kể cả khi mở lại bản nháp.",
+      "Tìm ảnh theo chú thích, địa điểm hay món ăn bạn đã ghi. Bạn có thể gõ tiếng Việt không dấu.",
+      "Phân biệt nhắc hằng ngày và nhắc buổi tối. Không hỏi quyền thông báo sau khi đăng ảnh nếu hành trình không dùng lời nhắc."
     ],
     "en": [
-      "The monthly archive counts photos from both people in a shared journal.",
-      "Reminders use the new time when a schedule change syncs from another device.",
-      "Sending an invitation keeps the next recipient you type. A delayed paste now preserves a group code entered by hand.",
-      "If your name is saved but your profile photo fails to upload, you can see what was saved and retry the photo."
+      "See which day a library photo will count toward, even when reopening a draft.",
+      "Search captions and your saved places and dishes. Vietnamese search works without accents.",
+      "Tell daily and evening reminders apart. Posting to a journey without reminders now skips the notification prompt."
     ]
   }
 }

@@ -39,6 +39,37 @@ function formatShortDay(day: string): string {
   return day
 }
 
+function DailyTable({ title, columns, rows }: {
+  title: string
+  columns: [string, string]
+  rows: Array<[string, number, number]>
+}) {
+  const { lang, t } = useI18n()
+  const number = new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US').format
+  if (!rows.length) return <p className="page-subtitle">{t('Chưa có dữ liệu theo ngày.', 'No daily data available.')}</p>
+  return (
+    <details className="ops-daily-table">
+      <summary>{t('Xem số liệu theo ngày', 'View daily values')}</summary>
+      <div className="table-wrap">
+        <table className="data-table" aria-label={title}>
+          <thead><tr>
+            <th scope="col">{t('Ngày', 'Date')}</th>
+            {columns.map((column) => <th scope="col" key={column}>{column}</th>)}
+          </tr></thead>
+          <tbody>
+            {rows.map(([day, first, second]) => (
+              <tr key={day}>
+                <th scope="row">{fmtDateShort(day, lang)}</th>
+                <td>{number(first)}</td><td>{number(second)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )
+}
+
 export function BarTrendChart({
   data,
 }: {
@@ -60,7 +91,7 @@ export function BarTrendChart({
   const usableW = chartW - padLeft - 14
   const usableH = chartH - padBottom - padTop
   const groupW = data.length > 0 ? usableW / data.length : usableW
-  const labelStep = Math.max(1, Math.ceil(data.length / 8))
+  const labelStep = Math.max(1, Math.ceil(data.length / 6))
 
   return (
     <div className="card">
@@ -75,15 +106,15 @@ export function BarTrendChart({
           </p>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <span className="badge badge-primary">
+          <span className="ops-legend ops-legend-one">
             {t('Người dùng', 'Profiles')}
           </span>
-          <span className="badge badge-warn">
+          <span className="ops-legend ops-legend-two">
             {t('Danh sách chờ', 'Waitlist')}
           </span>
         </div>
       </div>
-      <svg
+      {data.length > 0 && <svg
         viewBox={`0 0 ${chartW} ${chartH}`}
         className="svg-chart"
         role="img"
@@ -97,35 +128,35 @@ export function BarTrendChart({
           stroke="var(--outline)"
           strokeWidth="2"
         />
+        <text x={padLeft - 4} y={padTop + 5} textAnchor="end" fontSize="11" fill="var(--muted)">{maxVal}</text>
+        <text x={padLeft - 4} y={padTop + usableH} textAnchor="end" fontSize="11" fill="var(--muted)">0</text>
         {data.map((d, idx) => {
           const x0 = padLeft + idx * groupW + groupW * 0.14
-          const barW = Math.max(6, groupW * 0.34)
+          const barW = groupW * 0.32
           const profiles = Number(d.new_profiles ?? 0)
           const waitlist = Number(d.new_waitlist ?? 0)
           const hUsers = Math.round((profiles / maxVal) * usableH)
           const hWaitlist = Math.round((waitlist / maxVal) * usableH)
-          const showLabel = idx % labelStep === 0 || idx === data.length - 1
+          const showLabel = (idx % labelStep === 0 && idx < data.length - labelStep / 2) || idx === data.length - 1
           return (
             <g key={d.day}>
               <rect
                 x={x0}
                 y={padTop + usableH - hUsers}
                 width={barW}
-                height={Math.max(2, hUsers)}
+                height={hUsers}
                 rx="4"
-                fill="var(--primary)"
-                stroke="#1A1A1A"
-                strokeWidth="1.5"
+                fill="var(--ops-series-one)"
+                stroke="none"
               />
               <rect
-                x={x0 + barW + 2}
+                x={x0 + groupW * 0.4}
                 y={padTop + usableH - hWaitlist}
                 width={barW}
-                height={Math.max(2, hWaitlist)}
+                height={hWaitlist}
                 rx="4"
-                fill="var(--pastel-study)"
-                stroke="#1A1A1A"
-                strokeWidth="1.5"
+                fill="var(--ops-series-two)"
+                stroke="none"
               />
               {showLabel && (
                 <text
@@ -142,7 +173,10 @@ export function BarTrendChart({
             </g>
           )
         })}
-      </svg>
+      </svg>}
+      <DailyTable title={t('Tăng trưởng theo ngày', 'Daily growth values')}
+        columns={[t('Hồ sơ mới', 'New profiles'), t('Đăng ký chờ', 'Waitlist signups')]}
+        rows={data.map((d) => [d.day, d.new_profiles, d.new_waitlist])} />
     </div>
   )
 }
@@ -164,7 +198,7 @@ export function LineAreaChart({
   const padTop = 14
   const usableW = chartW - padLeft - 18
   const usableH = chartH - padBottom - padTop
-  const labelStep = Math.max(1, Math.ceil(data.length / 8))
+  const labelStep = Math.max(1, Math.ceil(data.length / 6))
 
   const toCoords = (key: 'dau' | 'live_checkins') =>
     data.map((d, idx) => {
@@ -191,19 +225,19 @@ export function LineAreaChart({
           <h3>{t('Nhịp độ thói quen mỗi ngày', 'Daily Habit Pulse')}</h3>
           <p className="kpi-label">
             {t(
-              'DAU thực chất và số ảnh check-in trực tiếp',
-              'Meaningful DAU and live check-ins per day',
+              'Người check-in, thả cảm xúc hoặc nhắn tin theo ngày và lượt check-in trên hành trình trực tiếp.',
+              'Daily users who checked in, reacted or sent a message, alongside check-ins on live journeys.',
             )}
           </p>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <span className="badge badge-success">DAU</span>
-          <span className="badge badge-primary">
+          <span className="ops-legend ops-legend-two">DAU</span>
+          <span className="ops-legend ops-legend-one">
             {t('Ảnh check-in', 'Check-ins')}
           </span>
         </div>
       </div>
-      <svg
+      {data.length > 0 && <svg
         viewBox={`0 0 ${chartW} ${chartH}`}
         className="svg-chart"
         role="img"
@@ -217,11 +251,14 @@ export function LineAreaChart({
           stroke="var(--outline)"
           strokeWidth="2"
         />
+        <text x={padLeft - 4} y={padTop + 5} textAnchor="end" fontSize="11" fill="var(--muted)">{maxVal}</text>
+        <text x={padLeft - 4} y={padTop + usableH} textAnchor="end" fontSize="11" fill="var(--muted)">0</text>
         {dauPts.length > 1 && (
           <path
             d={linePath(dauPts)}
             fill="none"
-            stroke="var(--pastel-weight)"
+            stroke="var(--ops-series-two)"
+            strokeDasharray="6 3"
             strokeWidth="3.5"
             strokeLinecap="round"
           />
@@ -230,22 +267,21 @@ export function LineAreaChart({
           <path
             d={linePath(chkPts)}
             fill="none"
-            stroke="var(--primary)"
+            stroke="var(--ops-series-one)"
             strokeWidth="3.5"
             strokeLinecap="round"
           />
         )}
         {dauPts.map((p) => {
-          const showLabel = p.idx % labelStep === 0 || p.idx === data.length - 1
+          const showLabel = (p.idx % labelStep === 0 && p.idx < data.length - labelStep / 2) || p.idx === data.length - 1
           return (
             <g key={p.label}>
               <circle
                 cx={p.x}
                 cy={p.y}
-                r="4.5"
-                fill="var(--pastel-weight)"
-                stroke="#1A1A1A"
-                strokeWidth="1.5"
+                r={data.length < 32 ? 3 : 1.5}
+                fill="var(--ops-series-two)"
+                stroke="none"
               />
               {showLabel && (
                 <text
@@ -267,13 +303,16 @@ export function LineAreaChart({
             key={`chk-${p.label}`}
             cx={p.x}
             cy={p.y}
-            r="4.5"
-            fill="var(--primary)"
+            r={data.length < 32 ? 3 : 1.5}
+            fill="var(--ops-series-one)"
             stroke="#1A1A1A"
             strokeWidth="1.5"
           />
         ))}
-      </svg>
+      </svg>}
+      <DailyTable title={t('Hoạt động theo ngày', 'Daily activity values')}
+        columns={[t('Người hoạt động', 'Active users'), t('Lượt check-in', 'Check-ins')]}
+        rows={data.map((d) => [d.day, d.dau, d.live_checkins])} />
     </div>
   )
 }
@@ -314,7 +353,7 @@ export function FunnelChart({
               <div className="funnel-track">
                 <div
                   className="funnel-bar"
-                  style={{ width: `${Math.min(100, Math.max(4, pct))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                 />
               </div>
               <div

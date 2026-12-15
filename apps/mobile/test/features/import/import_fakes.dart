@@ -264,5 +264,5 @@ class FakeImportFiles implements ImportFiles {
   Future<void> deleteJob(String jobId) async => deletedJobs.add(jobId);
 
   @override
-  Future<void> sweep(Set<String> keepJobIds) async {}
+  Future<void> sweep(Future<Set<String>> Function() keepJobIds) async {}
 }

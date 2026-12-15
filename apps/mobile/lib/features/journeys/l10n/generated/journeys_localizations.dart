@@ -4277,26 +4277,38 @@ abstract class JourneysL10n {
   /// No description provided for @journeys_captionKeywords.
   ///
   /// In vi, this message translates to:
-  /// **'Từ khóa trong chú thích'**
+  /// **'Từ khóa'**
   String get journeys_captionKeywords;
 
   /// No description provided for @journeys_captionExample.
   ///
   /// In vi, this message translates to:
-  /// **'Ví dụ: mẹ nấu canh chua'**
+  /// **'Ví dụ: Đà Lạt'**
   String get journeys_captionExample;
 
   /// No description provided for @journeys_captionScope.
   ///
   /// In vi, this message translates to:
-  /// **'Tìm trong chú thích ảnh của hành trình này đã tải về thiết bị.'**
+  /// **'Tìm trong chú thích ảnh và các địa điểm, món ăn bạn đã ghi. Chỉ tìm trong dữ liệu đã tải về máy.'**
   String get journeys_captionScope;
 
   /// No description provided for @journeys_captionNone.
   ///
   /// In vi, this message translates to:
-  /// **'Hành trình này chưa có chú thích trên thiết bị.'**
+  /// **'Chưa có chú thích, địa điểm hay món ăn nào để tìm trên thiết bị này.'**
   String get journeys_captionNone;
+
+  /// No description provided for @journeys_searchPlace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm: {value}'**
+  String journeys_searchPlace(String value);
+
+  /// No description provided for @journeys_searchDish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món ăn: {value}'**
+  String journeys_searchDish(String value);
 
   /// No description provided for @journeys_captionNoMatch.
   ///

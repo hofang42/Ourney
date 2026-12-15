@@ -119,7 +119,7 @@ abstract class CheckinL10n {
   /// Screen reader label of the photo preview.
   ///
   /// In vi, this message translates to:
-  /// **'Ảnh check-in vừa chụp'**
+  /// **'Ảnh check-in'**
   String get checkin_photoSemantics;
 
   /// Badge on a check-in whose photo was picked from the library instead of taken live (FR-C3).
@@ -133,6 +133,18 @@ abstract class CheckinL10n {
   /// In vi, this message translates to:
   /// **'Chú thích'**
   String get checkin_captionLabel;
+
+  /// Journey-local date of a library check-in.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày lưu ảnh: {date}'**
+  String checkin_libraryDay(String date);
+
+  /// How to start a new journey using the original dates.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để tạo hành trình mới theo ngày chụp, chọn “{importAction}”.'**
+  String checkin_libraryImportHint(String importAction);
 
   /// Caption length counter (FR-C4, max 140).
   ///

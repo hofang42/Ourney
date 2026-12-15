@@ -59,6 +59,123 @@ void main() {
     }
   });
 
+  for (final vi in [true, false]) {
+    testWidgets(
+      'large text distinguishes evening alerts from daily reminders for each journey (vi=$vi)',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final h = await reminderHarness(
+          gateway: FakeNotificationGateway(granted: true),
+          journeys: [
+            reminderJourney(),
+            reminderJourney(id: 'j2', title: 'Walk'),
+          ],
+        );
+        addTearDown(h.container.dispose);
+        h.checkIns.byJourney['j1'] = [
+          reminderCheckIn('j1', const LocalDate(2026, 10, 15)),
+        ];
+        await h.container.read(reminderSchedulerProvider).reschedule();
+        await tester.pumpWidget(
+          remindersApp(h, locale: Locale(vi ? 'vi' : 'en')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(h.gateway.scheduled.values.single.payload, 'j1');
+        for (final (id, title, expected) in [
+          (
+            'j1',
+            'Tập mỗi ngày',
+            vi
+                ? 'Lần nhắc chụp ảnh buổi tối tới'
+                : 'Next evening photo reminder',
+          ),
+          (
+            'j2',
+            'Walk',
+            vi
+                ? 'Chưa có lịch nhắc chụp ảnh buổi tối cho hành trình này.'
+                : 'No evening photo reminder scheduled for this journey.',
+          ),
+        ]) {
+          final toggle = byKey('reminders-toggle-$id');
+          await tester.ensureVisible(toggle);
+          await tester.pumpAndSettle();
+          final semantics = tester.getSemantics(toggle);
+          expect(
+            semantics.label,
+            vi ? 'Nhắc hằng ngày cho $title' : 'Daily reminder for $title',
+          );
+          expect(
+            semantics,
+            isSemantics(hasToggledState: true, isToggled: false),
+          );
+          expect(
+            find.descendant(
+              of: toggle,
+              matching: find.text(
+                vi ? 'Nhắc hằng ngày đang tắt' : 'Daily reminder off',
+              ),
+            ),
+            findsOneWidget,
+          );
+          expect(byKey('reminders-time-$id'), findsNothing);
+
+          final preview = byKey('reminders-preview-$id');
+          await tester.ensureVisible(preview);
+          await tester.pumpAndSettle();
+          expect(previewText(tester, id), startsWith(expected));
+          expect(
+            tester.getSemantics(preview).label,
+            '$title\n${previewText(tester, id)}',
+          );
+        }
+        final evening = byKey('reminders-streak-alert');
+        await tester.ensureVisible(evening);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(evening),
+          isSemantics(hasToggledState: true, isToggled: true),
+        );
+        await tester.tap(evening);
+        await tester.pumpAndSettle();
+        expect(h.gateway.scheduled, isEmpty);
+        expect(byKey('reminders-preview-j1'), findsNothing);
+        expect(byKey('reminders-preview-j2'), findsNothing);
+        expect(
+          tester.getSemantics(evening),
+          isSemantics(hasToggledState: true, isToggled: false),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('notification permission has one action for all journeys', (
+    tester,
+  ) async {
+    final h = await reminderHarness(
+      journeys: [
+        reminderJourney(),
+        reminderJourney(id: 'j2', title: 'Walk'),
+      ],
+    );
+    addTearDown(h.container.dispose);
+    await tester.pumpWidget(remindersApp(h, locale: const Locale('en')));
+    await tester.pumpAndSettle();
+    expect(find.text('Turn on notifications'), findsOneWidget);
+    await tester.tap(find.text('Turn on notifications'));
+    await tester.pumpAndSettle();
+    await tester.tap(byKey('reminders-permission-continue'));
+    await tester.pumpAndSettle();
+    expect(h.gateway.requests, 1);
+    expect(find.text('Turn on notifications'), findsNothing);
+  });
+
   testWidgets('a failed OS request leaves the saved time available to retry', (
     tester,
   ) async {
@@ -69,7 +186,7 @@ void main() {
     addTearDown(h.container.dispose);
     await tester.pumpWidget(remindersApp(h));
     await tester.pumpAndSettle();
-    final enable = byKey('reminders-enable-j1');
+    final enable = byKey('reminders-enable-notifications');
     for (var attempt = 0; attempt < 2; attempt++) {
       await tester.ensureVisible(enable);
       await tester.tap(enable);
@@ -111,7 +228,10 @@ void main() {
     addTearDown(h.container.dispose);
     await tester.pumpWidget(remindersApp(h));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Nhắc cho Tập mỗi ngày'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Nhắc hằng ngày cho Tập mỗi ngày'),
+      findsOneWidget,
+    );
     handle.dispose();
   });
 
@@ -124,7 +244,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tập mỗi ngày'), findsOneWidget);
-    expect(find.text('Đang tắt'), findsOneWidget);
+    expect(find.text('Nhắc hằng ngày đang tắt'), findsOneWidget);
     expect(h.gateway.requests, 0, reason: 'never asked on open (FR-A3)');
 
     await tester.tap(byKey('reminders-toggle-j1'));
@@ -159,7 +279,7 @@ void main() {
 
     expect(h.gateway.requests, 0);
     expect(h.prefs.getString('reminders.j1'), isNull);
-    expect(find.text('Đang tắt'), findsOneWidget);
+    expect(find.text('Nhắc hằng ngày đang tắt'), findsOneWidget);
   });
 
   testWidgets('denied permission: saved anyway, banner opens settings', (
@@ -284,7 +404,9 @@ void main() {
       final preview = previewText(tester);
       expect(
         preview,
-        startsWith('Lần nhắc tới ($date): $deviceTime trên máy này'),
+        startsWith(
+          'Lần nhắc chụp ảnh buổi tối tới ($date): $deviceTime trên máy này',
+        ),
       );
       if (zone == hcm) {
         expect(preview, isNot(contains('giờ hành trình')));
@@ -296,7 +418,7 @@ void main() {
       }
       expect(
         previewText(tester, 'j2'),
-        'Hiện chưa có lời nhắc nào được lên lịch.',
+        'Chưa có lịch nhắc chụp ảnh buổi tối cho hành trình này.',
       );
     });
   }
@@ -404,6 +526,7 @@ void main() {
         h.gateway.scheduled[kReminderIdBase]!.fireAt,
         DateTime.utc(2026, 10, 16, 11),
       );
+      expect(previewText(tester), startsWith('Next daily reminder'));
       expect(previewText(tester), contains('8:00 PM on this device'));
 
       await tester.tap(byKey('reminders-time-j1'));
@@ -418,6 +541,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // The chosen daily time (23:30) is now later than the 23:00 evening alert.
+      expect(previewText(tester), startsWith('Next evening photo reminder'));
       expect(
         h.gateway.scheduled[kReminderIdBase]!.fireAt,
         DateTime.utc(2026, 10, 16, 14),

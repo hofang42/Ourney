@@ -85,22 +85,16 @@ adb devices                       # confirm device is listed as "device"
 adb install -r apps/mobile/build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Local builds were NOT run in this environment: the Android SDK is not installed locally. CI builds the APK (`.github/workflows/android.yml`, planned).
+The [Android distribution workflow](../../.github/workflows/android.yml) defines the APK build used for releases.
 
 ## 6. Release signing
 
-- Keystore is never committed. It is stored only as a GitHub secret.
+- Keep the release keystore outside the checkout and supply it only to the signing step.
 - Secret name: `ANDROID_KEYSTORE_BASE64` (base64 of the `.jks` file).
-- Companion secrets expected by the signing config (to be added with the CI workflow): `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-- Current state: `release` buildType still uses the debug signing config (template default). Wiring the real release signing config is a follow-up that depends on the CI workflow. Do not commit `key.properties` or any `.jks` file.
+- Companion secrets used by the distribution workflow are `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+- Tagged APK and Play bundle builds require a valid release signing configuration. Local development builds can fall back to debug signing. Before publishing a locally built update, run `apksigner verify --verbose --print-certs` on both the candidate APK and the preceding public APK and compare the signer certificate SHA-256 digests.
 
-Restore a keystore locally from the secret for a signed build (example):
-
-```bash
-echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
-```
-
-`*.jks` and `key.properties` are already ignored by `android/.gitignore`.
+For a local signed build, set `ANDROID_KEYSTORE_PATH` to the release keystore and provide the three companion variables to the build process. The Gradle configuration also supports an ignored `android/key.properties` file.
 
 ## 7. Verification status
 

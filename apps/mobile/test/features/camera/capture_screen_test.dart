@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -790,15 +791,22 @@ void main() {
     expect(lastPhoto().journeyId, 'j2');
   });
 
-  testWidgets('library pick is flagged as from library (FR-C3)', (
+  testWidgets('library pick is dated when the picker returns (FR-C3)', (
     tester,
   ) async {
+    final picker = _PendingPicker();
+    gallery = picker;
     await pump(tester);
     await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+    await tester.pump();
+    expect(picker.calls, 1);
+    await tester.pump(const Duration(seconds: 2));
+    final pickedAt = clock.now().toUtc();
+    picker.resultGate.complete('/tmp/library.jpg');
     await tester.pumpAndSettle();
-    expect(gallery.calls, 1);
     expect(lastPhoto().fromLibrary, isTrue);
     expect(lastPhoto().path, '/tmp/library.jpg');
+    expect(lastPhoto().capturedAt, pickedAt);
   });
 
   testWidgets(

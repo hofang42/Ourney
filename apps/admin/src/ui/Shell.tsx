@@ -150,7 +150,7 @@ export function AdminAuthGuard({
       setStep('otp')
       setOtpSentInfo(true)
     } catch (err) {
-      console.debug('[OurneyAdmin Auth Error] signInWithOtp', err)
+      console.debug('[OurneyAdmin Auth Error] signInWithOtp')
       setAuthError({ kind: 'rpc', err })
     } finally {
       setSubmitting(false)
@@ -168,7 +168,7 @@ export function AdminAuthGuard({
       setOtpSentInfo(false)
       await verifyAdminSession()
     } catch (err) {
-      console.debug('[OurneyAdmin Auth Error] verifyOtp', err)
+      console.debug('[OurneyAdmin Auth Error] verifyOtp')
       setAuthError({ kind: 'rpc', err })
     } finally {
       setSubmitting(false)

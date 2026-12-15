@@ -68,7 +68,7 @@ void main() {
     await h.go(tester, '/profile/settings');
     await tapKey(tester, 'settings-reminders');
     expect(h.location, '/reminders');
-    const enable = 'reminders-enable-new-1';
+    const enable = 'reminders-enable-notifications';
 
     expect(
       tester.widget<UiSwitchRow>(keyOf('reminders-toggle-new-1')).value,

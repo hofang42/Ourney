@@ -51,9 +51,9 @@ final reminderDeviceTimezoneProvider = FutureProvider<String>((ref) async {
 /// pending reminder notifications with it (FR-G1, FR-G2).
 ///
 /// Call [reschedule] on app start/resume and after every check-in, journey
-/// change or settings change. Calls are serialised; failures (data layer not
-/// wired, plugin missing, offline) are logged and leave the previous
-/// schedule in place.
+/// change or settings change. A data read failure keeps the last confirmed
+/// schedule. During native replacement, requests can already have changed
+/// even if the gateway later reports an error.
 class ReminderScheduler {
   ReminderScheduler(this._ref);
 
@@ -227,6 +227,9 @@ class ReminderScheduler {
       } else {
         body = l10n.reminders_notifBody(p.journeyTitle);
       }
+      // The receiver may apply a write even when its acknowledgement fails.
+      // Publishing resumes only after the entire replacement succeeds.
+      _lastSchedule.value = null;
       await gateway.schedule(
         NotificationRequest(
           id: kReminderIdBase + i,
@@ -250,7 +253,10 @@ class ReminderScheduler {
     final pending = await gateway.pendingIds();
     for (final id in pending.where(_isReminderId)) {
       if (_stopped) return false;
-      if (!used.contains(id)) await gateway.cancel(id);
+      if (!used.contains(id)) {
+        _lastSchedule.value = null;
+        await gateway.cancel(id);
+      }
     }
     return true;
   }
@@ -376,14 +382,12 @@ class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
     _bannerTimer?.cancel();
     _bannerTimer = null;
     if (!mounted || !_foreground) return;
-    final planned =
-        _plannedListenable.value?.notifications ??
-        const <PlannedNotification>[];
-    if (planned.isEmpty) return;
+    final schedule = _plannedListenable.value;
+    if (schedule == null || schedule.notifications.isEmpty) return;
     final now = ref.read(remindersClockProvider).now().toUtc();
     final cutoff = afterUtc != null && afterUtc.isAfter(now) ? afterUtc : now;
     PlannedNotification? next;
-    for (final p in planned) {
+    for (final p in schedule.notifications) {
       final matches = afterUtc != null
           ? p.fireAt.isAfter(cutoff)
           : !p.fireAt.isBefore(cutoff);
@@ -397,12 +401,19 @@ class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
     final target = next;
     _bannerTimer = Timer(
       delay.isNegative ? Duration.zero : delay,
-      () => unawaited(_showBannerFor(target)),
+      () => unawaited(_showBannerFor(target, schedule)),
     );
   }
 
-  Future<void> _showBannerFor(PlannedNotification p) async {
-    if (!mounted || !_foreground) return;
+  Future<void> _showBannerFor(
+    PlannedNotification p,
+    _ReminderSchedule schedule,
+  ) async {
+    // An already fired timer can still be reading the journey or timezone
+    // when a replacement starts.
+    bool isCurrent() =>
+        mounted && _foreground && identical(_plannedListenable.value, schedule);
+    if (!isCurrent()) return;
     var skinId = 'quiet';
     var day = 1;
     var name = p.journeyTitle;
@@ -413,7 +424,7 @@ class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
           .watchActive()
           .first
           .timeout(_readTimeout);
-      if (!mounted) return;
+      if (!isCurrent()) return;
       final now = ref.read(remindersClockProvider).now();
       Journey? journey;
       for (final j in activeJourneys) {
@@ -435,10 +446,10 @@ class _ReminderLifecycleHookState extends ConsumerState<ReminderLifecycleHook>
       final computedDay = journey.startDate.daysUntil(p.journeyDate) + 1;
       if (computedDay > 0) day = computedDay;
     } on Object {
-      if (!mounted) return;
+      if (!isCurrent()) return;
     }
     final deadline = await _deadlineFor(journeyTimezone, p.journeyDate);
-    if (!mounted || !_foreground) return;
+    if (!isCurrent()) return;
     final banner = ReminderBannerData(
       journeyId: p.journeyId,
       journeyName: name,

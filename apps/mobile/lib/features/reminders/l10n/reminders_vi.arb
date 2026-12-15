@@ -4,7 +4,7 @@
   "@reminders_title": {
     "description": "Title of the reminders feature's main screen."
   },
-  "reminders_intro": "Chọn giờ nhắc cho từng hành trình. Ourney chỉ nhắc vào những ngày bạn chưa check-in.",
+  "reminders_intro": "Chọn giờ nhắc hằng ngày cho từng hành trình.",
   "@reminders_intro": {
     "description": "Short explanation at the top of the reminders screen."
   },
@@ -12,7 +12,7 @@
   "@reminders_journeysHeader": {
     "description": "Section header above the per-journey reminder list."
   },
-  "reminders_toggleLabel": "Nhắc cho {journey}",
+  "reminders_toggleLabel": "Nhắc hằng ngày cho {journey}",
   "@reminders_toggleLabel": {
     "description": "Accessibility label of the on/off switch of one journey's reminder.",
     "placeholders": {
@@ -32,7 +32,7 @@
       }
     }
   },
-  "reminders_timeOff": "Đang tắt",
+  "reminders_timeOff": "Nhắc hằng ngày đang tắt",
   "@reminders_timeOff": {
     "description": "Subtitle of a journey whose reminder is off."
   },
@@ -50,13 +50,25 @@
   "@reminders_pickTimeHelp": {
     "description": "Help text at the top of the time picker dialog."
   },
-  "reminders_previewDevice": "Lần nhắc tới ({date}): {time} trên máy này",
+  "reminders_previewDevice": "Lần nhắc hằng ngày tới ({date}): {time} trên máy này",
   "@reminders_previewDevice": {
-    "description": "Next scheduled reminder, with its date and time on this device.",
+    "description": "Next scheduled daily reminder, with its date and time on this device.",
     "placeholders": {
       "date": { "type": "String" },
       "time": { "type": "String" }
     }
+  },
+  "reminders_previewEveningDevice": "Lần nhắc chụp ảnh buổi tối tới ({date}): {time} trên máy này",
+  "@reminders_previewEveningDevice": {
+    "description": "Next scheduled evening photo reminder in device-local time.",
+    "placeholders": {
+      "date": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
+  "reminders_previewEveningNone": "Chưa có lịch nhắc chụp ảnh buổi tối cho hành trình này.",
+  "@reminders_previewEveningNone": {
+    "description": "Daily reminders are off and the applied plan has no evening reminder for this journey."
   },
   "reminders_previewJourney": "{device} · {time} giờ hành trình",
   "@reminders_previewJourney": {
@@ -86,7 +98,11 @@
   "@reminders_streakAlertTitle": {
     "description": "Title of the switch for the 21:00 streak-about-to-break alert."
   },
-  "reminders_streakAlertSubtitle": "Nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp.",
+  "reminders_eveningPermissionBody": "Bật thông báo để nhận lời nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp.",
+  "@reminders_eveningPermissionBody": {
+    "description": "Rationale after an eligible check-in when only the evening alert is enabled."
+  },
+  "reminders_streakAlertSubtitle": "Nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp. Lời nhắc này hoạt động cả khi tắt nhắc hằng ngày.",
   "@reminders_streakAlertSubtitle": {
     "description": "Subtitle of the streak alert switch."
   },

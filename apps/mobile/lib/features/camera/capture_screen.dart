@@ -639,7 +639,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
         unawaited(files.discard([raw]));
         return;
       }
-      capturedPath = await drafts.retainCameraPhoto(raw);
+      capturedPath = await drafts.retainPhoto(raw);
       if (!ownsCapture()) {
         unawaited(files.discard([capturedPath]));
         return;

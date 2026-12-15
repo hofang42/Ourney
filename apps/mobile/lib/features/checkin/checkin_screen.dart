@@ -152,14 +152,14 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     final photo = _activePhoto;
     if (state == AppLifecycleState.paused &&
         photo != null &&
-        !_posting &&
         _outcome == null &&
         !_discardDraftOnExit &&
         !_workPaused &&
         _canSaveDraft &&
         _ownsEditor &&
         _savedDrafts.ownsPhoto(photo)) {
-      // Android may reclaim the process without disposing the open editor.
+      // A paused process can be reclaimed even while a post is compressing.
+      // A successful post removes this checkpoint.
       try {
         _savedDrafts.checkpoint(_draftFor(photo));
       } on FileSystemException {
@@ -307,23 +307,44 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
       _retaking = false;
       _replacing = true;
     });
+    await _replacePhoto(
+      original,
+      shot.path,
+      capturedAt: shot.capturedAt,
+      frontCamera: shot.frontCamera,
+    );
+  }
+
+  Future<void> _replacePhoto(
+    CapturedPhoto original,
+    String path, {
+    required DateTime capturedAt,
+    bool frontCamera = false,
+    bool fromLibrary = false,
+  }) async {
+    final keepDraft = !fromLibrary || _savedDrafts.ownsPhoto(original);
     String? retained;
     try {
-      retained = await _savedDrafts.retainCameraPhoto(shot.path);
+      retained = keepDraft ? await _savedDrafts.retainPhoto(path) : path;
       if (!mounted ||
           !_ownsEditor ||
+          _posting ||
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
       final replacement = CapturedPhoto(
         journeyId: original.journeyId,
         path: retained,
-        capturedAt: shot.capturedAt,
-        frontCamera: shot.frontCamera,
+        capturedAt: capturedAt,
+        frontCamera: frontCamera,
+        fromLibrary: fromLibrary,
+        libraryOwner: fromLibrary ? original.libraryOwner : null,
         initialMetricValue: original.initialMetricValue,
       );
       // A cold resume must see the new manifest before the old file is released.
-      _savedDrafts.checkpoint(_draftFor(replacement), replacing: original);
+      if (keepDraft) {
+        _savedDrafts.checkpoint(_draftFor(replacement), replacing: original);
+      }
       _overridePhoto = replacement;
       retained = null;
       unawaited(_drafts.discard([original.path]));
@@ -418,37 +439,29 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   Future<void> _repickFromLibrary(CapturedPhoto current) async {
     if (_posting || _replacing || !_ownsEditor) return;
     setState(() => _replacing = true);
-    final String? picked;
     try {
-      picked = await ref.read(galleryPickerProvider).pickPhoto();
+      final picked = await ref.read(galleryPickerProvider).pickPhoto();
+      if (picked == null || picked == current.path) return;
+      if (!mounted ||
+          !_ownsEditor ||
+          _posting ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        unawaited(_drafts.discard([picked]));
+        return;
+      }
+      await _replacePhoto(
+        current,
+        picked,
+        capturedAt: ref.read(checkinClockProvider).nowUtc(),
+        fromLibrary: true,
+      );
     } on Object {
       if (mounted && _ownsEditor) {
         showUiToast(context, CheckinL10n.of(context).checkin_errorPhoto);
       }
-      return;
     } finally {
-      if (mounted) setState(() => _replacing = false);
+      if (mounted && _replacing) setState(() => _replacing = false);
     }
-    if (picked == null || picked == current.path) return;
-    if (!mounted ||
-        !_ownsEditor ||
-        _posting ||
-        ModalRoute.of(context)?.isCurrent != true) {
-      unawaited(_drafts.discard([picked]));
-      return;
-    }
-    final path = picked;
-    _savedDrafts.finish(current);
-    unawaited(_drafts.discard([current.path]));
-    _overridePhoto = CapturedPhoto(
-      journeyId: current.journeyId,
-      path: path,
-      capturedAt: ref.read(checkinClockProvider).nowUtc(),
-      fromLibrary: true,
-      libraryOwner: current.libraryOwner,
-      initialMetricValue: current.initialMetricValue,
-    );
-    _returnToPreview(CheckinL10n.of(context).checkin_photoReplaced);
   }
 
   void _rejectValidation(String message, {GlobalKey? targetKey}) {
@@ -549,12 +562,13 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
       // Today is done: skip its reminder, move the 21:00 alert (FR-G1/G2).
       unawaited(rescheduleReminders(ref));
       unawaited(syncWidgetsNow(ref));
-      // V2: the first check-in offers notifications once, so the 21:00
-      // streak alert (on by default) can reach the person (bug #7).
-      final offer = offerReminderPermission(
+      final offer = offerCheckInReminderPermission(
         context,
         ref,
-        time: reminderOfferTime(ref, journey.id),
+        journey,
+        checkIns: [...mine, outcome.checkIn],
+        now: poster.clock.nowUtc(),
+        membership: ref.read(myMembershipProvider(journey.id)).value,
       );
       setState(() {
         _outcome = outcome;
@@ -783,6 +797,12 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     final ui = context.ui;
     final style = uiStyleForSkin(personaSkinOf(journey));
     final missingDraftPhoto = _savedDrafts.photoIsMissing(photo);
+    final libraryDay =
+        photo.fromLibrary && !missingDraftPhoto && _endedJourney == null
+        ? ref
+              .watch(checkinClockProvider)
+              .localDate(photo.capturedAt, journey.timezone)
+        : null;
     final count = _caption.text.runes.length;
     final membership = ref.watch(myMembershipProvider(journey.id)).value;
     final hideMetric =
@@ -940,6 +960,26 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
               liveRegion: true,
               child: Text(l10n.checkin_draftPhotoMissing),
             ),
+          if (libraryDay != null) ...[
+            Text(
+              l10n.checkin_libraryDay(
+                MaterialLocalizations.of(context).formatShortDate(
+                  DateTime.utc(
+                    libraryDay.year,
+                    libraryDay.month,
+                    libraryDay.day,
+                  ),
+                ),
+              ),
+              textAlign: TextAlign.center,
+              style: UiText.body(
+                size: 14,
+                weight: FontWeight.w600,
+                color: ui.ink,
+              ),
+            ),
+            const SizedBox(height: UiSpace.sm),
+          ],
           if (_endedJourney != null) ...[
             Semantics(liveRegion: true, child: Text(l10n.checkin_errorEnded)),
             if (!photo.fromLibrary)
@@ -1069,6 +1109,15 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
               },
             ),
           ),
+          if (libraryDay != null) ...[
+            const SizedBox(height: UiSpace.sm),
+            Text(
+              l10n.checkin_libraryImportHint(
+                JourneysL10n.of(context).journeys_retell,
+              ),
+              style: UiText.body(size: 14, color: ui.inkMuted),
+            ),
+          ],
           if (metricLabel != null) ...[
             const SizedBox(height: UiSpace.lg),
             KeyedSubtree(
@@ -1155,7 +1204,15 @@ class _PhotoPreview extends StatelessWidget {
     // Large text leaves little room: the photo shrinks to 45% of the usable
     // height so the caption and fields stay in reach (the form scrolls).
     final big = mq.textScaler.scale(16) / 16 > 1.35;
-    final height = (available * (big ? 0.45 : 0.55)).clamp(0.0, 520.0);
+    // Leave a line for the library date without pushing the caption off
+    // compact screens. A large screen still gets the full-size preview.
+    final dateSpace = photo.fromLibrary
+        ? mq.textScaler.scale(14) * 1.5 + UiSpace.sm
+        : 0.0;
+    final height = (available * (big ? 0.45 : 0.55) - dateSpace).clamp(
+      0.0,
+      520.0,
+    );
     return Center(
       child: LayoutBuilder(
         builder: (context, box) => ConstrainedBox(

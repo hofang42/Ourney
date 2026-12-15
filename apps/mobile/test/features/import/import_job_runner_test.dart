@@ -1121,6 +1121,80 @@ void main() {
     expect((await store.get('j1'))!.complete, isTrue);
   });
 
+  test(
+    'a job saved while the sweep opens its directory keeps its originals',
+    () async {
+      final sweepStarted = Completer<void>();
+      final allowSweep = Completer<void>();
+      final files = LocalImportFiles(
+        rootOf: () async {
+          if (!sweepStarted.isCompleted) {
+            sweepStarted.complete();
+            await allowSweep.future;
+          }
+          return env.jobs;
+        },
+        tempOf: () async => env.picker,
+      );
+      final runner = env.runner(store, with_: files);
+      final sweep = runner.sweepOrphans();
+      await sweepStarted.future;
+      final job = env.job('late', photos: 1);
+      await runner.enqueue(job);
+      env.createFailure = const OurneyException(OurneyErrorCode.invalid);
+      await runner.run(job.id);
+      final kept = File((await store.get(job.id))!.photos.single.sourcePath!);
+      expect(kept.existsSync(), isTrue);
+      expect(env.exists(job.photos.single.sourcePath!), isFalse);
+      allowSweep.complete();
+      await sweep;
+      expect(kept.existsSync(), isTrue, reason: 'a stored job owns this file');
+    },
+  );
+
+  test(
+    'a reopened editor keeps its originals after a failed save and sweep',
+    () async {
+      final runner = env.runner(store, with_: env.movingFiles);
+      final job = env.job('editing', photos: 2);
+      env.createFailure = const OurneyException(OurneyErrorCode.invalid);
+      await runner.enqueue(job);
+      await runner.run(job.id);
+      final editing = (await runner.reopen(job.id))!;
+      final retry = buildImportJob(
+        id: editing.id,
+        ownerId: editing.ownerId,
+        title: 'Corrected title',
+        type: importTypes.first,
+        layout: 'memory',
+        continues: false,
+        timezone: testTz,
+        now: testNow,
+        photos: await Future.wait(editing.photos.map(restoreDraftPhoto)),
+      );
+      final originals = retry.photos.map((p) => File(p.sourcePath!)).toList();
+      expect(job.photos.any((p) => env.exists(p.sourcePath!)), isFalse);
+      await db.customStatement(
+        'CREATE TRIGGER fail_save BEFORE INSERT ON import_jobs '
+        "BEGIN SELECT RAISE(ABORT, 'forced save failure'); END",
+      );
+      await expectLater(runner.enqueue(retry), throwsA(anything));
+      expect(await store.get(retry.id), isNull);
+      await runner.sweepOrphans();
+      for (final original in originals) {
+        expect(original.existsSync(), isTrue, reason: 'editor still owns it');
+        expect(original.readAsBytesSync(), [1, 2, 3]);
+      }
+      await db.customStatement('DROP TRIGGER fail_save');
+      env.createFailure = null;
+      await runner.enqueue(retry);
+      await runner.run(retry.id);
+      expect((await store.get(retry.id))!.complete, isTrue);
+      expect(env.checkIns.keys, retry.photos.map((p) => p.id));
+      expect(env.submitCalls, 2);
+    },
+  );
+
   test('the database keeps the whole job', () async {
     await env.runner(store).enqueue(env.job('j1', photos: 2));
     await store.setPaused('j1', paused: true);

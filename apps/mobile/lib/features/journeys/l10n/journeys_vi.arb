@@ -2349,10 +2349,26 @@
   "journeys_type_workout": "Tập luyện",
   "journeys_type_custom": "Tự đặt",
   "journeys_captionSearch": "Tìm trong hành trình",
-  "journeys_captionKeywords": "Từ khóa trong chú thích",
-  "journeys_captionExample": "Ví dụ: mẹ nấu canh chua",
-  "journeys_captionScope": "Tìm trong chú thích ảnh của hành trình này đã tải về thiết bị.",
-  "journeys_captionNone": "Hành trình này chưa có chú thích trên thiết bị.",
+  "journeys_captionKeywords": "Từ khóa",
+  "journeys_captionExample": "Ví dụ: Đà Lạt",
+  "journeys_captionScope": "Tìm trong chú thích ảnh và các địa điểm, món ăn bạn đã ghi. Chỉ tìm trong dữ liệu đã tải về máy.",
+  "journeys_captionNone": "Chưa có chú thích, địa điểm hay món ăn nào để tìm trên thiết bị này.",
+  "journeys_searchPlace": "Địa điểm: {value}",
+  "@journeys_searchPlace": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "journeys_searchDish": "Món ăn: {value}",
+  "@journeys_searchDish": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "journeys_captionNoMatch": "Không tìm thấy ảnh khớp. Thử từ khóa khác.",
   "journeys_captionNoAccess": "Bạn không thể xem ảnh của hành trình này.",
   "journeys_listSearch": "Tìm hành trình",

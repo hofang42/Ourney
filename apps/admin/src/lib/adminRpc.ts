@@ -734,7 +734,7 @@ export async function handleRpcError(
   fnName?: string,
   lang: Lang = getCurrentLang(),
 ): Promise<string> {
-  console.debug('[OurneyAdmin RPC Error]', fnName ?? 'rpc', err)
+  console.debug('[OurneyAdmin RPC Error]', fnName ?? 'rpc')
   await verifySessionAfterError(err, fnName)
   return formatAdminError(err, lang)
 }
@@ -827,7 +827,7 @@ export const adminApi = {
     return {
       timezone: raw?.timezone ?? p_tz,
       days: Number(raw?.days ?? p_days),
-      generated_at: raw?.generated_at ?? new Date().toISOString(),
+      generated_at: raw?.generated_at ?? '',
       alerts: {
         open_reports: Number(raw?.alerts?.open_reports ?? 0),
         open_blocks: Number(raw?.alerts?.open_blocks ?? 0),

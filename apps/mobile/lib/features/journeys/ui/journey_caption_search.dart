@@ -15,11 +15,18 @@ import '../l10n/generated/journeys_localizations.dart';
 import 'journey_photo.dart';
 import 'journey_style.dart';
 
-typedef _Caption = ({CheckIn photo, String folded, int dayIndex, int dayCount});
+typedef _SearchPhoto = ({
+  CheckIn photo,
+  String folded,
+  String? place,
+  String? dish,
+  int dayIndex,
+  int dayCount,
+});
 
-/// Index only the current viewer's openable, captioned photos. Rebuild on
+/// Index only the current viewer's openable photos. Rebuild on
 /// history or permission changes, independently of typing in the field.
-final _captions = Provider.autoDispose.family<List<_Caption>, String>((
+final _photoIndex = Provider.autoDispose.family<List<_SearchPhoto>, String>((
   ref,
   id,
 ) {
@@ -27,6 +34,9 @@ final _captions = Provider.autoDispose.family<List<_Caption>, String>((
   if (photos == null) return const [];
   final progress = ref.watch(journeyTimelineIndexProvider(id))?.progress;
   if (progress == null) return const [];
+  // The visibility provider has already verified this membership. A visible
+  // shared caption does not make another person's details searchable.
+  final viewer = ref.watch(myMembershipProvider(id)).value?.userId;
   final byDay = <LocalDate, List<CheckIn>>{};
   for (final photo in photos.values) {
     final day = photo.localDate;
@@ -37,23 +47,28 @@ final _captions = Provider.autoDispose.family<List<_Caption>, String>((
     (byDay[day] ??= []).add(photo);
   }
   final dates = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
-  final captions = <_Caption>[];
+  final entries = <_SearchPhoto>[];
   for (final date in dates) {
     final day = byDay[date]!..sort(compareCheckIns);
-    // Number all openable photos before filtering captions or reversing the list.
+    // Number all openable photos before filtering matches or reversing the list.
     for (var i = day.length - 1; i >= 0; i--) {
       final photo = day[i];
-      final caption = photo.caption?.trim();
-      if (caption == null || caption.isEmpty) continue;
-      captions.add((
+      final own = photo.userId == viewer;
+      final place = own ? photo.extras.place?.trim() : null;
+      final dish = own ? photo.extras.dish?.trim() : null;
+      final folded = foldSearchText([?photo.caption, ?place, ?dish].join(' '));
+      if (folded.isEmpty) continue;
+      entries.add((
         photo: photo,
-        folded: foldSearchText(caption),
+        place: place,
+        dish: dish,
+        folded: folded,
         dayIndex: i + 1,
         dayCount: day.length,
       ));
     }
   }
-  return captions;
+  return entries;
 });
 
 class JourneyCaptionSearch extends ConsumerStatefulWidget {
@@ -80,8 +95,8 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
 
   Future<void> _openPhoto(BuildContext rowContext, CheckIn photo) async {
     final query = _query.text;
-    final captions = _captions(widget.journeyId);
-    final before = ref.read(captions);
+    final entries = _photoIndex(widget.journeyId);
+    final before = ref.read(entries);
     final row = rowContext.findRenderObject()!;
     final inset = _rowOffset(row) - _scroll.offset;
     FocusScope.of(context).unfocus();
@@ -90,7 +105,7 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
     );
     if (!mounted ||
         _query.text != query ||
-        identical(ref.read(captions), before)) {
+        identical(ref.read(entries), before)) {
       return;
     }
     setState(() {
@@ -108,7 +123,7 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
         position.minScrollExtent,
         position.maxScrollExtent,
       );
-      // A jump can lay out previously unmeasured captions. Recheck their
+      // A jump can lay out previously unmeasured rows. Recheck their
       // actual extents after layout, stopping once the row settles.
       if ((position.pixels - target).abs() < 0.5) return;
       _scroll.jumpTo(target);
@@ -148,12 +163,12 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
     final l10n = JourneysL10n.of(context);
     final app = AppLocalizations.of(context);
     final history = ref.watch(visibleJourneyPhotosProvider(id));
-    final captions = ref.watch(_captions(id));
+    final entries = ref.watch(_photoIndex(id));
     final query = _query.text;
     final words = searchWords(query);
     final results = [
       if (words.isNotEmpty)
-        for (final entry in captions)
+        for (final entry in entries)
           if (words.every(entry.folded.contains)) entry,
     ];
     // Withholding rows during an access check shrinks the scroll extent.
@@ -193,7 +208,7 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
       status = app.common_errorGeneric;
     } else if (history.asData?.value == null) {
       status = l10n.journeys_captionNoAccess;
-    } else if (captions.isEmpty) {
+    } else if (entries.isEmpty) {
       status = l10n.journeys_captionNone;
     } else if (words.isEmpty) {
       status = null;
@@ -202,8 +217,16 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
           ? l10n.journeys_captionNoMatch
           : l10n.journeys_timelinePhotoCount(results.length);
     }
-    Widget resultRow(_Caption entry) {
+    Widget resultRow(_SearchPhoto entry) {
       final photo = entry.photo;
+      final details = [
+        if (photo.caption?.trim() case final caption? when caption.isNotEmpty)
+          caption,
+        if (entry.place case final place? when place.isNotEmpty)
+          l10n.journeys_searchPlace(place),
+        if (entry.dish case final dish? when dish.isNotEmpty)
+          l10n.journeys_searchDish(dish),
+      ].join(' · ');
       const side = 56.0;
       return Builder(
         builder: (rowContext) => UiRow(
@@ -214,18 +237,36 @@ class _JourneyCaptionSearchState extends ConsumerState<JourneyCaptionSearch> {
               borderRadius: BorderRadius.circular(UiRadius.otp),
               child: SizedBox.square(
                 dimension: side,
-                child: JourneyPhoto(
-                  checkIn: photo,
-                  cacheWidth: (side * MediaQuery.devicePixelRatioOf(context))
-                      .ceil(),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    JourneyPhoto(
+                      checkIn: photo,
+                      cacheWidth:
+                          (side * MediaQuery.devicePixelRatioOf(context))
+                              .ceil(),
+                    ),
+                    if (entry.dayCount > 1)
+                      Align(
+                        alignment: AlignmentDirectional.bottomEnd,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Badge(
+                            backgroundColor: context.ui.surface,
+                            textColor: context.ui.ink,
+                            label: Text('${entry.dayIndex}/${entry.dayCount}'),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
           ),
           subtitle: Text(
-            photo.caption!,
+            details,
             semanticsLabel: entry.dayCount > 1
-                ? '${l10n.journeys_compareOrdinal(entry.dayIndex, entry.dayCount)} · ${photo.caption!}'
+                ? '${l10n.journeys_compareOrdinal(entry.dayIndex, entry.dayCount)} · $details'
                 : null,
             style: UiText.body(size: 14, height: 1.4, color: context.ui.ink),
           ),

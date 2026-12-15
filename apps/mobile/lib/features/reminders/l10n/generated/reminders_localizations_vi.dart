@@ -13,15 +13,14 @@ class RemindersL10nVi extends RemindersL10n {
   String get reminders_title => 'nhắc nhở.';
 
   @override
-  String get reminders_intro =>
-      'Chọn giờ nhắc cho từng hành trình. Ourney chỉ nhắc vào những ngày bạn chưa check-in.';
+  String get reminders_intro => 'Chọn giờ nhắc hằng ngày cho từng hành trình.';
 
   @override
   String get reminders_journeysHeader => 'hành trình';
 
   @override
   String reminders_toggleLabel(String journey) {
-    return 'Nhắc cho $journey';
+    return 'Nhắc hằng ngày cho $journey';
   }
 
   @override
@@ -30,7 +29,7 @@ class RemindersL10nVi extends RemindersL10n {
   }
 
   @override
-  String get reminders_timeOff => 'Đang tắt';
+  String get reminders_timeOff => 'Nhắc hằng ngày đang tắt';
 
   @override
   String reminders_changeTime(String time) {
@@ -42,8 +41,17 @@ class RemindersL10nVi extends RemindersL10n {
 
   @override
   String reminders_previewDevice(String date, String time) {
-    return 'Lần nhắc tới ($date): $time trên máy này';
+    return 'Lần nhắc hằng ngày tới ($date): $time trên máy này';
   }
+
+  @override
+  String reminders_previewEveningDevice(String date, String time) {
+    return 'Lần nhắc chụp ảnh buổi tối tới ($date): $time trên máy này';
+  }
+
+  @override
+  String get reminders_previewEveningNone =>
+      'Chưa có lịch nhắc chụp ảnh buổi tối cho hành trình này.';
 
   @override
   String reminders_previewJourney(String device, String time) {
@@ -70,8 +78,12 @@ class RemindersL10nVi extends RemindersL10n {
   String get reminders_streakAlertTitle => 'Nhắc chụp ảnh buổi tối';
 
   @override
+  String get reminders_eveningPermissionBody =>
+      'Bật thông báo để nhận lời nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp.';
+
+  @override
   String get reminders_streakAlertSubtitle =>
-      'Nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp.';
+      'Nhắc lúc 21:00 theo giờ hành trình nếu hôm qua bạn đã chụp ảnh và hôm nay chưa chụp. Lời nhắc này hoạt động cả khi tắt nhắc hằng ngày.';
 
   @override
   String get reminders_emptyTitle => 'Chưa có hành trình nào';

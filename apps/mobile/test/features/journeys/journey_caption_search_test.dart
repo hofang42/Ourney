@@ -31,9 +31,92 @@ Future<void> _search(WidgetTester t, String query) async {
 }
 
 void main() {
+  final locales = ValueVariant<Locale>({
+    const Locale('vi'),
+    const Locale('en'),
+  });
   testWidgets(
-    'same-day caption matches have distinct accessible photo numbers',
+    'own place and dish are searchable without repeating them in captions',
     (t) async {
+      final locale = locales.currentValue!;
+      final vi = locale.languageCode == 'vi';
+      final journey = testJourney();
+      final lake = testCheckIn(
+        journey.id,
+        testToday,
+        hour: 1,
+        extras: const CheckInExtras(place: '  Đà Lạt  '),
+      );
+      final meal = testCheckIn(
+        journey.id,
+        testToday,
+        hour: 3,
+        caption: 'Mẹ nấu',
+        extras: const CheckInExtras(dish: 'Canh chua'),
+      );
+      final h = await pumpJourneys(
+        t,
+        locale: locale,
+        journeys: FakeJourneyRepository(
+          journeys: [journey],
+          memberships: {journey.id: testMembership(journey)},
+        ),
+        checkIns: FakeCheckInRepository([
+          meal,
+          lake,
+          testCheckIn(
+            journey.id,
+            testToday,
+            extras: const CheckInExtras(place: '   ', mood: 'Đà Lạt'),
+          ),
+          viewerPhoto(
+            id: 'unavailable',
+            moderated: true,
+            extras: const CheckInExtras(place: 'Đà Lạt'),
+          ),
+        ]),
+        location: JourneysPaths.search(journey.id),
+      );
+      await _search(t, 'LAT da');
+      expect(find.text(vi ? '1 ảnh' : '1 photo'), findsOneWidget);
+      final place = vi ? 'Địa điểm: Đà Lạt' : 'Place: Đà Lạt';
+      expect(find.text(place), findsOneWidget);
+      expect(t.getSemantics(_result(lake)).label, contains(place));
+      expect(find.text('1/3'), findsOneWidget);
+      await t.tap(_result(lake));
+      await t.pumpAndSettle();
+      expect(
+        t
+            .widget<JourneyPhoto>(
+              find.byKey(const ValueKey('journey-day-photo')),
+            )
+            .checkIn
+            .id,
+        lake.id,
+      );
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(_field).controller!.text, 'LAT da');
+      h.container.read(hiddenCheckInIdsProvider.notifier).hide(lake.id);
+      await t.pumpAndSettle();
+      expect(_result(lake), findsNothing);
+      await _search(t, 'me CHUA');
+      expect(_result(meal), findsOneWidget);
+      final dish = vi ? 'Món ăn: Canh chua' : 'Dish: Canh chua';
+      expect(find.textContaining(dish), findsOneWidget);
+      final label = t.getSemantics(_result(meal)).label;
+      expect(label, contains('Mẹ nấu'));
+      expect(label, contains(dish));
+      await _search(t, 'chua lat');
+      expect(_result(meal), findsNothing);
+    },
+    variant: locales,
+  );
+
+  testWidgets(
+    'same-day caption matches have distinct visible and accessible photo numbers',
+    (t) async {
+      final locale = locales.currentValue!;
       final j = testJourney();
       const caption = 'Mẹ nấu canh chua';
       final first = testCheckIn(j.id, testToday, hour: 1, caption: caption);
@@ -48,19 +131,20 @@ void main() {
         ),
         checkIns: FakeCheckInRepository([last, hidden, blank, first]),
         location: JourneysPaths.search(j.id),
+        locale: locale,
       );
       h.container.read(hiddenCheckInIdsProvider.notifier).hide(hidden.id);
       await _search(t, 'CANH CHUA');
-      expect(find.text('2 ảnh'), findsOneWidget);
-      final firstLabel = t.getSemantics(_result(first)).label;
-      final lastLabel = t.getSemantics(_result(last)).label;
-      expect(firstLabel, isNot(lastLabel));
-      expect(firstLabel, contains('Ảnh 1 trong số 3'));
-      expect(lastLabel, contains('Ảnh 3 trong số 3'));
-      for (final photo in [first, last]) {
+      final vi = locale.languageCode == 'vi';
+      expect(find.text(vi ? '2 ảnh' : '2 photos'), findsOneWidget);
+      for (final (photo, number) in [(first, 1), (last, 3)]) {
+        final ordinal = vi ? 'Ảnh $number trong số 3' : 'Photo $number of 3';
+        final visibleLabel = find.text('$number/3');
+        expect(visibleLabel, findsOneWidget);
         final node = t.getSemantics(_result(photo));
+        expect(ordinal.allMatches(node.label), hasLength(1));
         expect(node.label, contains(caption));
-        t.semantics.tap(find.semantics.byPredicate((n) => n.id == node.id));
+        await t.tap(visibleLabel);
         await t.pumpAndSettle();
         expect(
           t
@@ -76,6 +160,7 @@ void main() {
         expect(t.widget<TextField>(_field).controller!.text, 'CANH CHUA');
       }
     },
+    variant: locales,
   );
 
   test(
@@ -413,7 +498,13 @@ void main() {
       await t.tap(_result(shown));
       await t.pumpAndSettle();
       // The blank photo is openable; the moderated same-day photo is not.
-      expect(find.text('2/2'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('journey-day-viewer')),
+          matching: find.text('2/2'),
+        ),
+        findsOneWidget,
+      );
       h.container.read(hiddenCheckInIdsProvider.notifier).hide(shown.id);
       await t.pumpAndSettle();
       expect(
@@ -423,7 +514,9 @@ void main() {
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(
-        find.text('This journey has no captions on this device yet.'),
+        find.text(
+          'No captions, places or dishes to search on this device yet.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Soup'), findsNothing);
@@ -461,6 +554,7 @@ void main() {
         user: 'u2',
         date: date,
         caption: 'Soup too',
+        extras: const CheckInExtras(dish: 'Private ravioli'),
       );
       // Only this historical ID is still visible through the server policy.
       final access = Completer<Set<String>>();
@@ -519,8 +613,11 @@ void main() {
       await t.tap(find.text('Retry'));
       await t.pumpAndSettle();
       expect(find.text('2 photos'), findsOneWidget);
+      await _search(t, 'ravioli');
+      expect(_result(other), findsNothing);
       await _search(t, 'soup too');
       expect(_result(other), findsOneWidget);
+      expect(t.getSemantics(_result(other)).label, isNot(contains('ravioli')));
       await _search(t, 'soup');
       expect(attempts, 2);
       await t.tap(_result(other));
