@@ -3,10 +3,14 @@ part of 'checkin_drafts.dart';
 /// A small manifest per journey beside the original camera photo. Store only
 /// a relative filename so a changed application-support path is harmless.
 class CheckinDraftStorage {
-  CheckinDraftStorage(Directory root, this.userId)
-    : _dir = Directory(p.join(root.path, _key(userId)));
+  CheckinDraftStorage(Directory root, this.userId, {String? libraryOwner})
+    : _libraryOwner = libraryOwner ?? userId,
+      _dir = Directory(p.join(root.path, _key(userId)));
 
   final String userId;
+  // Local-only data has a private account UUID, while gallery routes use
+  // the 'local' session owner. Derive it from the active session on every read.
+  final String _libraryOwner;
   final Directory _dir;
   static String _key(String id) => base64Url.encode(utf8.encode(id));
   File _manifest(String journey) =>
@@ -77,7 +81,7 @@ class CheckinDraftStorage {
           journeyId: journey,
           path: p.join(_dir.path, name),
           fromLibrary: row['fromLibrary'] == true,
-          libraryOwner: row['fromLibrary'] == true ? userId : null,
+          libraryOwner: row['fromLibrary'] == true ? _libraryOwner : null,
           frontCamera: row['frontCamera'] == true,
           capturedAt: DateTime.parse(row['capturedAt'] as String),
           initialMetricValue: (row['initialMetricValue'] as num?)?.toDouble(),

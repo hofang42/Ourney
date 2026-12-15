@@ -1213,6 +1213,9 @@ class _PhotoPreview extends StatelessWidget {
       0.0,
       520.0,
     );
+    // At large text sizes the action and source label can use the space beside
+    // the photo. Keep the portrait crop and the height reserved for the caption.
+    final widenFrame = photo.fromLibrary && mq.textScaler.scale(14) > 14;
     return Center(
       child: LayoutBuilder(
         builder: (context, box) => ConstrainedBox(
@@ -1220,7 +1223,9 @@ class _PhotoPreview extends StatelessWidget {
             maxHeight: math.min(height, box.maxWidth * 4 / 3),
           ),
           child: AspectRatio(
-            aspectRatio: 3 / 4,
+            aspectRatio: widenFrame && height > 0
+                ? math.max(3 / 4, box.maxWidth / height)
+                : 3 / 4,
             child: UiHero(
               tag: UiHeroTags.capturePhoto(photo.path),
               borderRadiusBegin: BorderRadius.circular(UiRadius.viewfinder),
@@ -1237,15 +1242,20 @@ class _PhotoPreview extends StatelessWidget {
                         child: Semantics(
                           image: true,
                           label: l10n.checkin_photoSemantics,
-                          child: Image.file(
-                            File(photo.path),
-                            fit: BoxFit.cover,
-                            cacheWidth: 1080,
-                            errorBuilder: (_, _, _) => const OurneyIcon(
-                              name: 'image',
-                              flat: true,
-                              color: UiCamera.onPhoto,
-                              size: 48,
+                          child: Center(
+                            child: AspectRatio(
+                              aspectRatio: 3 / 4,
+                              child: Image.file(
+                                File(photo.path),
+                                fit: BoxFit.cover,
+                                cacheWidth: 1080,
+                                errorBuilder: (_, _, _) => const OurneyIcon(
+                                  name: 'image',
+                                  flat: true,
+                                  color: UiCamera.onPhoto,
+                                  size: 48,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -1311,7 +1321,7 @@ class _PhotoPreview extends StatelessWidget {
                                     photo.fromLibrary
                                         ? l10n.checkin_chooseAnother
                                         : l10n.checkin_retake,
-                                    maxLines: 1,
+                                    maxLines: widenFrame ? 2 : 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: UiText.body(
                                       size: 14,

@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -81,6 +82,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            val flag = Base64.getEncoder().encodeToString("OURNEY_DEV_SHARE=true".toByteArray())
+            val enabled = providers.gradleProperty("dart-defines").orNull.orEmpty().split(',').contains(flag)
+            manifestPlaceholders["devShareEnabled"] = enabled
+            manifestPlaceholders["devShareLaunchMode"] = if (enabled) "singleTask" else "singleTop"
+            if (enabled) applicationIdSuffix = ".devshare"
+        }
         release {
             // Uses release signing from key.properties / env when configured;
             // falls back to debug signing only for local `flutter run --release`.

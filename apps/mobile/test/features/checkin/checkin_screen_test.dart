@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -809,6 +811,87 @@ void main() {
     expect(compressor.sources.single, '/tmp/lib-repicked.jpg');
     expect(checkIns.submitted.single.capturedAt, testNowUtc);
     await finishSuccess(tester);
+  });
+
+  group('library preview labels on compact phones', () {
+    setUpAll(() async {
+      final loader = FontLoader(UiFonts.body);
+      for (final weight in ['Regular', 'SemiBold', 'Bold']) {
+        loader.addFont(
+          rootBundle.load('assets/fonts/BeVietnamPro-$weight.ttf'),
+        );
+      }
+      await loader.load();
+    });
+
+    for (final locale in [const Locale('vi'), const Locale('en')]) {
+      for (final scale in [1.0, 1.35, 2.0]) {
+        testWidgets('renders complete labels at $scale ($locale)', (
+          tester,
+        ) async {
+          tester.view
+            ..devicePixelRatio = 1
+            ..physicalSize = const Size(320, 568)
+            ..padding = const FakeViewPadding(top: 59, bottom: 34);
+          addTearDown(tester.view.reset);
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await pump(
+            tester,
+            locale: locale,
+            extra: CapturedPhoto(
+              journeyId: 'j1',
+              path: '/tmp/library.jpg',
+              capturedAt: testNowUtc,
+              fromLibrary: true,
+            ),
+          );
+
+          final clipped = <String>[];
+          for (final key in ['checkin-from-library', 'checkin-retake']) {
+            final label = find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(Text),
+            );
+            if (tester.renderObject<RenderParagraph>(label).didExceedMaxLines) {
+              clipped.add(tester.widget<Text>(label).data!);
+            }
+          }
+          expect(clipped, isEmpty);
+          final source = find.byKey(const ValueKey('checkin-from-library'));
+          final replace = find.byKey(const ValueKey('checkin-retake'));
+          expect(
+            tester.getBottomLeft(source).dy,
+            lessThanOrEqualTo(tester.getTopLeft(replace).dy),
+          );
+          expect(replace.hitTestable(), findsOneWidget);
+          final preview = find.descendant(
+            of: find.byKey(const ValueKey('checkin-compose-idle')),
+            matching: find.byType(Image),
+          );
+          final size = tester.getSize(preview);
+          expect(size.width / size.height, closeTo(3 / 4, 0.001));
+          final caption = find.byKey(const ValueKey('checkin-caption'));
+          expect(tester.getTopLeft(caption).dy, lessThan(568 - 120));
+          await tester.tapAt(tester.getTopLeft(caption) + const Offset(12, 8));
+          tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+          await tester.pumpAndSettle();
+          expect(tester.testTextInput.isVisible, isTrue);
+          tester.testTextInput.enterText('Compact screen draft');
+          await tester.pump();
+          final post = find.byKey(const ValueKey('checkin-post'));
+          expect(post.hitTestable(), findsOneWidget);
+          expect(tester.getBottomLeft(post).dy, lessThanOrEqualTo(568 - 240));
+          tester.view.resetViewInsets();
+          await tester.pumpAndSettle();
+          expect(replace, findsOneWidget);
+          await tester.tap(post);
+          await tester.pumpAndSettle();
+          expect(checkIns.submitted.single.caption, 'Compact screen draft');
+          await finishSuccess(tester);
+        });
+      }
+    }
   });
 
   for (final locale in [const Locale('vi'), const Locale('en')]) {
