@@ -364,6 +364,25 @@ class _UiStreakNumberState extends State<UiStreakNumber>
     super.dispose();
   }
 
+  double _rollWidth(BuildContext context, TextStyle style) {
+    final effective = DefaultTextStyle.of(context).style.merge(style);
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    double width(int n) => TextPainter.computeWidth(
+      text: TextSpan(
+        text: '$n',
+        style: MediaQuery.boldTextOf(context)
+            ? effective.merge(const TextStyle(fontWeight: FontWeight.bold))
+            : effective,
+      ),
+      textScaler: scaler,
+      textDirection: direction,
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: 1,
+    ).ceilToDouble();
+    return math.max(width(_fromValue), width(widget.value));
+  }
+
   double _flameScaleFor(double localT, bool isGentle) {
     if (localT <= 0.0 || localT >= 1.0) return 1.0;
     if (isGentle) {
@@ -429,7 +448,11 @@ class _UiStreakNumberState extends State<UiStreakNumber>
             },
           );
 
-    final Widget numberWidget = animateNow && _fromValue != widget.value
+    // The outgoing digit can be wider than the incoming one (6 -> 7).
+    // Reserve the width of both even after UiCountRoll drops the old glyph.
+    // Measure only when there really are two values, never on animation ticks.
+    final changes = _fromValue != widget.value;
+    final Widget numberWidget = animateNow && changes
         ? UiCountRoll(
             value: widget.value,
             initialValue: _fromValue,
@@ -452,7 +475,13 @@ class _UiStreakNumberState extends State<UiStreakNumber>
           textBaseline: TextBaseline.alphabetic,
           children: [
             flameWidget,
-            numberWidget,
+            if (changes)
+              SizedBox(
+                width: _rollWidth(context, numberStyle),
+                child: Center(widthFactor: 1, child: numberWidget),
+              )
+            else
+              numberWidget,
             const SizedBox(width: 8),
             Text(widget.unit, style: UiText.body(size: 16, color: ui.inkMuted)),
           ],

@@ -17,6 +17,7 @@ import 'package:ourney/features/camera/capture_services.dart'
 import 'package:ourney/features/checkin/checkin_progress.dart';
 import 'package:ourney/features/checkin/checkin_receipt.dart';
 import 'package:ourney/features/checkin/checkin_success.dart';
+import 'package:ourney/ui/ui.dart' show OurneyIcon;
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/test_helpers.dart' show testPrefs;
@@ -70,6 +71,101 @@ void main() {
       await loader.load();
     }
   });
+  for (final day in [1, 7, 30, 60]) {
+    for (final large in [false, true]) {
+      testWidgets(
+        'streak and heading hold their position on day $day, large=$large',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = large
+              ? const Size(320, 568)
+              : const Size(390, 844);
+          tester.platformDispatcher.textScaleFactorTestValue = large ? 2 : 1;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          final milestone = switch (day) {
+            1 => null,
+            7 => Milestone.sevenDays,
+            30 => Milestone.thirtyDays,
+            _ => Milestone.completed,
+          };
+          final journey = testJourney(
+            start: testToday.addDays(1 - day),
+            durationDays: 60,
+          );
+          final outcome = CheckInOutcome(
+            checkIn: testCheckIn(testToday),
+            firstEntry: day == 1,
+            streakBefore: day - 1,
+            streakAfter: day,
+            milestone: milestone,
+          );
+          Widget host({bool invite = false}) => ProviderScope(
+            child: _app(
+              CheckinSuccessView(
+                journey: journey,
+                outcome: outcome,
+                haptics: false,
+                onDone: () {},
+                onShare: () {},
+                onReminder: invite ? () {} : null,
+              ),
+              locale: const Locale('vi'),
+            ),
+          );
+          await tester.pumpWidget(host());
+          final row = find.byKey(const ValueKey('checkin-streak'));
+          final flame = find
+              .descendant(of: row, matching: find.byType(OurneyIcon))
+              .first;
+          final unit = find
+              .descendant(of: row, matching: find.byType(Text))
+              .last;
+          final headline = find
+              .byWidgetPredicate(
+                (w) => w is Semantics && w.properties.header == true,
+              )
+              .first;
+          final badge = find.byKey(const ValueKey('checkin-seal-art'));
+          if (milestone == Milestone.completed) {
+            expect(find.text('Về đích rồi!'), findsOneWidget);
+          }
+          final anchors = [flame, unit, headline, badge];
+          final start = anchors.map(tester.getCenter).toList();
+          var elapsed = 0;
+          for (final ms in [180, 320, 540, 699, 700, 701, 960, 1600]) {
+            await tester.pump(Duration(milliseconds: ms - elapsed));
+            elapsed = ms;
+            if (day == 1 && ms == 320) {
+              await tester.pumpWidget(host(invite: true));
+            }
+            for (var i = 0; i < anchors.length; i++) {
+              expect(
+                (tester.getCenter(anchors[i]) - start[i]).distance,
+                lessThan(.01),
+                reason: 'anchor $i moved at $ms ms',
+              );
+            }
+          }
+          expect(
+            find.byKey(ValueKey('seal-${milestone?.name ?? "first"}')),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: row, matching: find.text('$day')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('checkin-done')).hitTestable(),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+          await tester.pumpAndSettle();
+        },
+      );
+    }
+  }
+
   for (final reduced in [false, true]) {
     testWidgets('orange check draws once, reduced motion = $reduced', (
       tester,
@@ -112,6 +208,13 @@ void main() {
       double scale() => tester.widget<Transform>(seal).transform.storage[0];
       final origin = tester.getCenter(seal);
       final action = tester.getRect(done);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('checkin-streak')),
+          matching: find.text('0'),
+        ),
+        findsNothing,
+      );
       expect(scale(), closeTo(reduced ? 1 : .86, .001));
       await tester.pump(const Duration(milliseconds: 280));
       expect(scale(), closeTo(reduced ? 1 : 1.07, .001));
