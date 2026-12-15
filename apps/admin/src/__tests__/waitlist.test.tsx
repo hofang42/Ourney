@@ -24,6 +24,162 @@ describe('WaitlistPage, Per-Row Resend Feedback (UX-11), and CSV Protection', ()
     )
   })
 
+  function openWaitlist() {
+    render(
+      <MemoryRouter>
+        <I18nProvider initialLang="en">
+          <WaitlistPage admin={SQL_FIXTURE_OWNER} />
+        </I18nProvider>
+      </MemoryRouter>,
+    )
+    return userEvent.setup()
+  }
+
+  it('hides the previous recipients and pagination while filtering and after failure, then retries only the list', async () => {
+    let fail!: () => void
+    const list = vi.mocked(adminApi.listWaitlist)
+      .mockResolvedValueOnce({ ...SQL_FIXTURE_WAITLIST_LIST, total: 51 })
+      .mockImplementationOnce(() => new Promise((_, reject) => {
+        fail = () => reject(new Error('list unavailable'))
+      }))
+      .mockResolvedValueOnce({ total: 0, items: [] })
+    const user = openWaitlist()
+    await screen.findByRole('button', { name: /Resend retry\.me/ })
+    expect(screen.getByRole('navigation')).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox'), 'x')
+    expect(screen.queryByText('retry.me@example.com')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^(Resend|Delete) / })).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.getByText(/Loading waitlist/)).toBeInTheDocument()
+    await act(async () => fail())
+    expect(screen.queryByText(/No waitlist entries/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^(Resend|Delete) / })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Retry list' }))
+    await screen.findByText(/No waitlist entries/)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ p_search: 'x', p_offset: 0 }))
+    expect(adminApi.waitlistSummary).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows entries before the summary resolves and retries a failed summary without refreshing entries', async () => {
+    let fail!: () => void
+    vi.mocked(adminApi.waitlistSummary).mockImplementationOnce(() =>
+      new Promise((_, reject) => { fail = () => reject(new Error('statistics unavailable')) }),
+    )
+    const user = openWaitlist()
+    await screen.findByText('retry.me@example.com')
+    expect(screen.getByText(/Loading waitlist statistics/)).toBeInTheDocument()
+    await act(async () => fail())
+    expect(screen.getByRole('alert')).toHaveTextContent(/Could not load waitlist statistics/)
+    expect(screen.getByRole('button', { name: /Resend retry\.me/ })).toBeEnabled()
+    screen.getByRole('button', { name: 'Retry statistics' }).focus()
+    await user.keyboard('{Enter}')
+    await screen.findByText('VI: 1090')
+    expect(screen.getByRole('region', { name: 'Waitlist statistics' })).toHaveFocus()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(adminApi.listWaitlist).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns to the last valid page after deleting the only entry on page two', async () => {
+    const [first, last] = SQL_FIXTURE_WAITLIST_LIST.items
+    const remove = vi.spyOn(adminApi, 'deleteWaitlistEntry').mockResolvedValue()
+    const list = vi.mocked(adminApi.listWaitlist).mockImplementation(async ({ p_offset }) => {
+      const deleted = remove.mock.calls.length !== 0
+      return { total: deleted ? 50 : 51, items: p_offset === 50 ? (deleted ? [] : [last]) : [first] }
+    })
+    const user = openWaitlist()
+    await user.click(await screen.findByRole('button', { name: 'Next' }))
+    await user.click(await screen.findByRole('button', { name: /Delete retry\.me/ }))
+    await user.click(screen.getByRole('button', { name: /Confirm Delete/ }))
+    await screen.findByText(first.email)
+    expect(screen.queryByText(last.email)).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(remove).toHaveBeenCalledWith(last.id, expect.any(String))
+    expect(list.mock.calls.map(([query]) => query.p_offset)).toEqual([0, 50, 50, 0])
+    expect(adminApi.waitlistSummary).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the failed filter when the last failed entry on the second page is resent', async () => {
+    const last = SQL_FIXTURE_WAITLIST_LIST.items[1]
+    const first = { ...last, id: 'first', email: 'first@example.com' }
+    const action = vi.spyOn(adminApi, 'invokeAdminAction').mockResolvedValue({
+      ok: true, attempted: 1, sent: 1, failed: 0, errors: [],
+    })
+    vi.mocked(adminApi.listWaitlist).mockImplementation(async ({ p_mail_status, p_offset }) => {
+      if (p_mail_status !== 'failed') return { total: 0, items: [] }
+      const sent = action.mock.calls.length > 0
+      return { total: sent ? 50 : 51, items: p_offset === 50 ? (sent ? [] : [last]) : [first] }
+    })
+    const user = openWaitlist()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter mail status' }), 'failed')
+    await user.click(await screen.findByRole('button', { name: 'Next' }))
+    await user.click(await screen.findByRole('button', { name: /Resend retry\.me/ }))
+    await screen.findByText(first.email)
+    expect(screen.getByRole('combobox', { name: 'Filter mail status' })).toHaveValue('failed')
+    expect(screen.queryByText(last.email)).toBeNull()
+    expect(action).toHaveBeenCalledTimes(1)
+    expect(action).toHaveBeenCalledWith({ action: 'waitlist_resend', waitlist_id: last.id })
+    expect(adminApi.waitlistSummary).toHaveBeenCalledTimes(2)
+  })
+
+  it('disables conflicting row actions while resending and drops the old recipient if refresh fails', async () => {
+    const [a, b] = SQL_FIXTURE_WAITLIST_LIST.items
+    const entries = [b, { ...b, id: a.id, email: a.email }]
+    let finish!: () => void
+    const send = vi.spyOn(adminApi, 'invokeAdminAction').mockImplementationOnce(
+      () => new Promise(resolve => {
+        finish = () => resolve({ ok: true, attempted: 1, sent: 1, failed: 0, errors: [] })
+      }),
+    )
+    const remove = vi.spyOn(adminApi, 'deleteWaitlistEntry').mockResolvedValue()
+    vi.mocked(adminApi.listWaitlist)
+      .mockResolvedValueOnce({ total: 2, items: entries })
+      .mockRejectedValueOnce(new Error('list unavailable'))
+      .mockResolvedValueOnce({ total: 1, items: [a] })
+    const user = openWaitlist()
+    await user.click(await screen.findByRole('button', { name: /Resend retry\.me/ }))
+    const other = screen.getByRole('button', { name: /Resend minh/ })
+    expect(other).toBeDisabled()
+    const openDelete = screen.getByRole('button', { name: /Delete retry\.me/ })
+    expect(openDelete).toBeDisabled()
+    await user.click(openDelete)
+    await user.click(other)
+    expect(send).toHaveBeenCalledTimes(1)
+    await act(async () => finish())
+    await user.click(await screen.findByRole('button', { name: 'Retry list' }))
+    await screen.findByText(a.email)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByText(b.email)).toBeNull()
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('keeps keyboard focus on the table region across pending pages, failures and retry', async () => {
+    let rejectPage!: () => void
+    vi.mocked(adminApi.listWaitlist)
+      .mockResolvedValueOnce({ ...SQL_FIXTURE_WAITLIST_LIST, total: 51 })
+      .mockImplementationOnce(() => new Promise((_, reject) => {
+        rejectPage = () => reject(new Error('list unavailable'))
+      }))
+      .mockResolvedValueOnce({ total: 51, items: [SQL_FIXTURE_WAITLIST_LIST.items[1]] })
+    const user = openWaitlist()
+    const next = await screen.findByRole('button', { name: 'Next' })
+    next.focus()
+    await user.keyboard('{Enter}')
+    const region = screen.getByRole('region', { name: 'Waitlist results' })
+    expect(region).toHaveFocus()
+    expect(region).toHaveAttribute('aria-busy', 'true')
+    await act(async () => rejectPage())
+    expect(region).toHaveFocus()
+    const retry = await screen.findByRole('button', { name: 'Retry list' })
+    retry.focus()
+    await user.keyboard('{Enter}')
+    await screen.findByText('retry.me@example.com')
+    expect(region).toHaveFocus()
+    expect(region).toHaveAttribute('aria-busy', 'false')
+    expect(screen.getByText('Showing 51–51 of 51')).toBeInTheDocument()
+  })
+
   it.each([false, true])('keeps the current search when a stale request completes (failure=%s)', async (failure) => {
     let finish!: () => void
     vi.mocked(adminApi.listWaitlist).mockImplementation(async (query) => {

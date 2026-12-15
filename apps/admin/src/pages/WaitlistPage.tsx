@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   adminApi,
@@ -40,15 +40,12 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
   const [offset, setOffset] = useState(0)
 
   const [summary, setSummary] = useState<WaitlistSummary | null>(null)
-  const [total, setTotal] = useState(0)
-  const [rows, setRows] = useState<WaitlistRow[]>([])
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [warnMsg, setWarnMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [failedRows, setFailedRows] = useState<Record<string, string>>({})
   const [resendingId, setResendingId] = useState<string | null>(null)
   const [bulkRetrying, setBulkRetrying] = useState(false)
-  const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<WaitlistRow | null>(null)
   const [deleteReason, setDeleteReason] = useState('')
@@ -57,40 +54,81 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
     setErrorMsg(null)
   }, [search, langFilter, platformFilter, mailFilter, convertedFilter])
 
-  const [listError, setListError] = useState<string | null>(null)
+  const [summaryError, setSummaryError] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
+  const [listRetry, retryList] = useState(0)
+  const [summaryRetry, retrySummary] = useState(0)
+
+  // The summary covers all signups. Only mutations affect both requests.
   useEffect(() => {
     let current = true
-    setLoading(true)
-    setListError(null)
+    setSummary(null)
+    setSummaryError(null)
     void (async () => {
       try {
-        const [sum, listRes] = await Promise.all([
-          adminApi.waitlistSummary(30),
-          adminApi.listWaitlist({
-            p_search: search,
-            p_lang: langFilter,
-            p_platform: platformFilter,
-            p_mail_status: mailFilter,
-            p_converted: convertedFilter,
-            p_limit: PAGE_LIMIT,
-            p_offset: offset,
-          }),
-        ])
-        if (!current) return
-        setSummary(sum)
-        setTotal(listRes.total)
-        setRows(listRes.items)
+        const result = await adminApi.waitlistSummary(30)
+        if (current) setSummary(result)
       } catch (err) {
         if (!current) return
-        const msg = await handleRpcError(err, 'list_waitlist', lang)
-        if (current) setListError(msg)
-      } finally {
-        if (current) setLoading(false)
+        const message = await handleRpcError(err, 'waitlist_summary', lang)
+        if (current) setSummaryError(message)
       }
     })()
     return () => { current = false }
-  }, [search, langFilter, platformFilter, mailFilter, convertedFilter, offset, revision, lang])
+  }, [revision, summaryRetry, lang])
+
+  // Hide previous actions in the very render that changes the filter, even
+  // before React runs the effect that issues the next request.
+  const query = useMemo(() => ({
+    params: {
+      p_search: search,
+      p_lang: langFilter,
+      p_platform: platformFilter,
+      p_mail_status: mailFilter,
+      p_converted: convertedFilter,
+      p_limit: PAGE_LIMIT,
+      p_offset: offset,
+    },
+    lang, revision, listRetry,
+  }), [search, langFilter, platformFilter, mailFilter, convertedFilter, offset, lang, revision, listRetry])
+  const [result, setResult] = useState<{
+    query: typeof query
+    rows: WaitlistRow[]
+    total: number
+    error: string | null
+  } | null>(null)
+  const currentResult = result?.query === query ? result : null
+  const loading = !currentResult
+  const rows = currentResult?.rows ?? []
+  const total = currentResult?.total ?? 0
+  const listError = currentResult?.error
+  const summaryRef = useRef<HTMLElement>(null)
+  const resultsRef = useRef<HTMLDivElement>(null)
+  const rowActionPending = bulkRetrying || resendingId !== null || deleting
+  const canConfirmDelete = !rowActionPending && rows.some(
+    row => row.id === deleteTarget?.id && row.email === deleteTarget.email,
+  )
+
+  useEffect(() => {
+    let current = true
+    void (async () => {
+      try {
+        const response = await adminApi.listWaitlist(query.params)
+        if (!current) return
+        const lastOffset = Math.floor(Math.max(0, response.total - 1) / PAGE_LIMIT) * PAGE_LIMIT
+        if (query.params.p_offset > lastOffset) {
+          setOffset(lastOffset)
+          return
+        }
+        setResult({ query, rows: response.items, total: response.total, error: null })
+      } catch (err) {
+        if (!current) return
+        const error = await handleRpcError(err, 'list_waitlist', query.lang)
+        if (current) setResult({ query, rows: [], total: 0, error })
+      }
+    })()
+    return () => { current = false }
+  }, [query])
 
   const handleExportCsv = async () => {
     setErrorMsg(null)
@@ -120,7 +158,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
   }
 
   const handleResendRow = async (id: string) => {
-    if (resendingId || bulkRetrying) return
+    if (rowActionPending || deleteTarget) return
     setResendingId(id)
     setErrorMsg(null)
     setWarnMsg(null)
@@ -187,7 +225,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
   }
 
   const handleBulkRetryFailed = async () => {
-    if (bulkRetrying || resendingId) return
+    if (rowActionPending || deleteTarget) return
     setBulkRetrying(true)
     setErrorMsg(null)
     setWarnMsg(null)
@@ -270,7 +308,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
   }
 
   const handleConfirmDelete = async () => {
-    if (!deleteTarget || deleting) return
+    if (!deleteTarget || !canConfirmDelete) return
     setDeleting(true)
     setErrorMsg(null)
     try {
@@ -314,7 +352,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
           <button
             type="button"
             className="btn btn-warn"
-            disabled={bulkRetrying || resendingId !== null}
+            disabled={rowActionPending || !!deleteTarget}
             onClick={() => void handleBulkRetryFailed()}
           >
             <OIcon name="refresh" size={18} />
@@ -336,9 +374,9 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
         </div>
       </div>
 
-      {(errorMsg || listError) && !deleteTarget && (
+      {errorMsg && !deleteTarget && (
         <div className="status-banner error" role="alert">
-          <span>{errorMsg || listError}</span>
+          <span>{errorMsg}</span>
         </div>
       )}
 
@@ -354,69 +392,93 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
         </div>
       )}
 
-      {summary && (
-        <div className="kpi-grid">
-          <div className="kpi-card">
-            <span className="kpi-label">
-              {t('Tổng đăng ký', 'Total Signups')}
-            </span>
-            <div className="kpi-value">{summary.total}</div>
-            <div className="kpi-sub">
-              <span className="badge badge-primary">
-                +{summary.new_7d} ({t('7 ngày', '7d')})
-              </span>
-              <span>VI: {summary.lang_vi}</span>
-              <span>EN: {summary.lang_en}</span>
-            </div>
+      <section
+        aria-label={t('Thống kê danh sách chờ', 'Waitlist statistics')}
+        ref={summaryRef}
+        tabIndex={-1}
+      >
+        {summaryError ? (
+          <div className="status-banner error" role="alert">
+            <span>{t('Chưa tải được thống kê danh sách chờ.', 'Could not load waitlist statistics.')} {summaryError}</span>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                summaryRef.current?.focus()
+                retrySummary(n => n + 1)
+              }}
+            >
+              {t('Thử lại thống kê', 'Retry statistics')}
+            </button>
           </div>
+        ) : !summary && (
+          <p role="status">{t('Đang tải thống kê danh sách chờ…', 'Loading waitlist statistics…')}</p>
+        )}
 
-          <div className="kpi-card">
-            <span className="kpi-label">
-              {t('Phân bổ thiết bị', 'Platform Split')}
-            </span>
-            <div className="kpi-value">
-              iOS {summary.ios_only} / Android {summary.android_only}
-            </div>
-            <div className="kpi-sub">
-              <span>
-                {t('Cả hai:', 'Both:')} {summary.both_platforms}
+        {summary && (
+          <div className="kpi-grid">
+            <div className="kpi-card">
+              <span className="kpi-label">
+                {t('Tổng đăng ký', 'Total Signups')}
               </span>
-            </div>
-          </div>
-
-          <div className="kpi-card">
-            <span className="kpi-label">
-              {t('Trạng thái Email xác nhận', 'Confirmation Emails')}
-            </span>
-            <div className="kpi-value">{summary.mail_sent}</div>
-            <div className="kpi-sub">
-              <span className="badge badge-danger">
-                {t('Lỗi:', 'Failed:')} {summary.mail_failed}
-              </span>
-              <span>
-                {t('Chờ:', 'Pending:')} {summary.mail_unsent}
-              </span>
-            </div>
-          </div>
-
-          <div className="kpi-card">
-            <span className="kpi-label">
-              {t('Đã tạo tài khoản App', 'Converted to App')}
-            </span>
-            <div className="kpi-value">{summary.converted_count}</div>
-            <div className="kpi-sub">
-              <span>
-                {t('Đang chờ:', 'Waiting:')} {summary.waiting_count}
-              </span>
-              {summary.by_source.slice(0, 2).map((s) => (
-                <span key={s.source} className="badge">
-                  {formatWaitlistSource(s.source, lang)}: {s.count}
+              <div className="kpi-value">{summary.total}</div>
+              <div className="kpi-sub">
+                <span className="badge badge-primary">
+                  +{summary.new_7d} ({t('7 ngày', '7d')})
                 </span>
-              ))}
+                <span>VI: {summary.lang_vi}</span>
+                <span>EN: {summary.lang_en}</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <span className="kpi-label">
+                {t('Phân bổ thiết bị', 'Platform Split')}
+              </span>
+              <div className="kpi-value">
+                iOS {summary.ios_only} / Android {summary.android_only}
+              </div>
+              <div className="kpi-sub">
+                <span>
+                  {t('Cả hai:', 'Both:')} {summary.both_platforms}
+                </span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <span className="kpi-label">
+                {t('Trạng thái Email xác nhận', 'Confirmation Emails')}
+              </span>
+              <div className="kpi-value">{summary.mail_sent}</div>
+              <div className="kpi-sub">
+                <span className="badge badge-danger">
+                  {t('Lỗi:', 'Failed:')} {summary.mail_failed}
+                </span>
+                <span>
+                  {t('Chờ:', 'Pending:')} {summary.mail_unsent}
+                </span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <span className="kpi-label">
+                {t('Đã tạo tài khoản App', 'Converted to App')}
+              </span>
+              <div className="kpi-value">{summary.converted_count}</div>
+              <div className="kpi-sub">
+                <span>
+                  {t('Đang chờ:', 'Waiting:')} {summary.waiting_count}
+                </span>
+                {summary.by_source.slice(0, 2).map((s) => (
+                  <span key={s.source} className="badge">
+                    {formatWaitlistSource(s.source, lang)}: {s.count}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </section>
 
       <div className="filter-bar">
         <input
@@ -501,7 +563,30 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
         </select>
       </div>
 
-      <div className="table-wrap">
+      {listError && (
+        <div className="status-banner error" role="alert">
+          <span>{t('Chưa tải được danh sách chờ.', 'Could not load the waitlist.')} {listError}</span>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              resultsRef.current?.focus()
+              retryList(n => n + 1)
+            }}
+          >
+            {t('Thử lại danh sách', 'Retry list')}
+          </button>
+        </div>
+      )}
+
+      <div
+        className="table-wrap"
+        ref={resultsRef}
+        role="region"
+        tabIndex={-1}
+        aria-label={t('Kết quả danh sách chờ', 'Waitlist results')}
+        aria-busy={loading}
+      >
         <table className="data-table">
           <thead>
             <tr>
@@ -514,8 +599,8 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
               <th>{t('Thao tác', 'Actions')}</th>
             </tr>
           </thead>
-          <tbody>
-            {loading && rows.length === 0 ? (
+          <tbody aria-live="polite" aria-relevant="additions text">
+            {loading ? (
               <tr>
                 <td colSpan={7} style={{ textAlign: 'center', padding: 28 }}>
                   {t(
@@ -524,7 +609,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
                   )}
                 </td>
               </tr>
-            ) : rows.length === 0 ? (
+            ) : listError ? null : rows.length === 0 ? (
               <tr>
                 <td colSpan={7} style={{ textAlign: 'center', padding: 28 }}>
                   {t(
@@ -629,7 +714,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
                         <button
                           type="button"
                           className="btn"
-                          disabled={resendingId === r.id || bulkRetrying}
+                          disabled={rowActionPending || !!deleteTarget}
                           aria-label={`${t('Gửi lại', 'Resend')} ${r.email}`}
                           onClick={() => void handleResendRow(r.id)}
                         >
@@ -641,7 +726,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
                         <button
                           type="button"
                           className="btn btn-danger"
-                          disabled={deleting}
+                          disabled={rowActionPending}
                           aria-label={`${t('Xóa', 'Delete')} ${r.email}`}
                           onClick={() => {
                             setErrorMsg(null)
@@ -662,12 +747,17 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
         </table>
       </div>
 
-      <PaginationBar
-        total={total}
-        limit={PAGE_LIMIT}
-        offset={offset}
-        onChangeOffset={setOffset}
-      />
+      {!loading && !listError && (
+        <PaginationBar
+          total={total}
+          limit={PAGE_LIMIT}
+          offset={offset}
+          onChangeOffset={next => {
+            resultsRef.current?.focus()
+            setOffset(next)
+          }}
+        />
+      )}
 
       {deleteTarget && (
         <AccessibleModal
@@ -728,7 +818,7 @@ export function WaitlistPage({ admin }: { admin: AdminIdentity }) {
             <button
               type="button"
               className="btn btn-danger"
-              disabled={deleting}
+              disabled={!canConfirmDelete}
               onClick={() => void handleConfirmDelete()}
             >
               {t('Xác nhận xóa', 'Confirm Delete')}
