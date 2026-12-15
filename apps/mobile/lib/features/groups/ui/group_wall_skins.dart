@@ -16,10 +16,23 @@ String? _todayTime(GroupMemberEntry e) {
   return e.photoIsToday && p != null ? _hm(p.capturedAt) : null;
 }
 
-List<GroupMemberEntry> _allEntries(GroupTodayView v) => [
-  ...v.done,
-  ...v.pending,
-];
+List<GroupMemberEntry> _wallEntries(
+  GroupTodayView view, {
+  required bool byName,
+}) {
+  final entries = [...view.done, ...view.pending];
+  if (byName) {
+    entries.sort((a, b) {
+      final byDisplayName = a.member.displayName.toLowerCase().compareTo(
+        b.member.displayName.toLowerCase(),
+      );
+      return byDisplayName == 0
+          ? a.member.userId.compareTo(b.member.userId)
+          : byDisplayName;
+    });
+  }
+  return entries;
+}
 
 /// Chooses the wall for [skinId] (`quiet`, `squad`, `memory`, `couple`,
 /// `flexer`, `minimal`).
@@ -67,7 +80,10 @@ class _SquadWall extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SharedStreak(view: view),
+        if (perms.journey.whenProgress)
+          UiListHeading(title: l10n.groups_previewMembers)
+        else
+          _SharedStreak(view: view),
         const SizedBox(height: 4),
         Text(
           l10n.groups_wallUpdated(_hm(now)),
@@ -147,12 +163,8 @@ class _QuietWallState extends ConsumerState<_QuietWall> {
   Widget build(BuildContext context) {
     final l10n = GroupsL10n.of(context);
     final ui = context.ui;
-    final entries = _allEntries(widget.view)
-      ..sort(
-        (a, b) => a.member.displayName.toLowerCase().compareTo(
-          b.member.displayName.toLowerCase(),
-        ),
-      );
+    final daily = !widget.perms.journey.whenProgress;
+    final entries = _wallEntries(widget.view, byName: true);
     return Column(
       key: const ValueKey('group-wall-quiet'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,7 +172,7 @@ class _QuietWallState extends ConsumerState<_QuietWall> {
         Semantics(
           header: true,
           child: Text(
-            l10n.groups_quietTitle,
+            daily ? l10n.groups_quietTitle : l10n.groups_previewMembers,
             key: const ValueKey('group-today-header'),
             style: UiText.heading(
               font: 'Space Grotesk',
@@ -170,18 +182,22 @@ class _QuietWallState extends ConsumerState<_QuietWall> {
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          l10n.groups_quietIntro,
-          style: UiText.muted(color: ui.inkMuted, size: 14),
-        ),
+        if (daily) ...[
+          const SizedBox(height: 4),
+          Text(
+            l10n.groups_quietIntro,
+            style: UiText.muted(color: ui.inkMuted, size: 14),
+          ),
+        ],
         const SizedBox(height: UiSpace.lg),
         for (final e in entries) _row(context, e, l10n, ui),
-        const SizedBox(height: UiSpace.md),
-        Text(
-          l10n.groups_quietFooter,
-          style: UiText.muted(color: ui.inkMuted, size: 13),
-        ),
+        if (daily) ...[
+          const SizedBox(height: UiSpace.md),
+          Text(
+            l10n.groups_quietFooter,
+            style: UiText.muted(color: ui.inkMuted, size: 13),
+          ),
+        ],
       ],
     );
   }
@@ -230,61 +246,63 @@ class _QuietWallState extends ConsumerState<_QuietWall> {
                         color: ui.ink,
                       ),
                     ),
-                    Row(
-                      key: ValueKey('group-member-status-$id'),
-                      children: [
-                        OurneyIcon(
-                          name: time == null ? 'clock' : 'check',
-                          size: 14,
-                          flat: true,
-                          color: ui.inkMuted,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            time == null
-                                ? l10n.groups_quietNotYet
-                                : l10n.groups_quietDone(time),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: UiText.body(
-                              size: 12,
-                              height: 1.4,
-                              color: ui.inkMuted,
+                    if (!widget.perms.journey.whenProgress) ...[
+                      Row(
+                        key: ValueKey('group-member-status-$id'),
+                        children: [
+                          OurneyIcon(
+                            name: time == null ? 'clock' : 'check',
+                            size: 14,
+                            flat: true,
+                            color: ui.inkMuted,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              time == null
+                                  ? l10n.groups_quietNotYet
+                                  : l10n.groups_quietDone(time),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: UiText.body(
+                                size: 12,
+                                height: 1.4,
+                                color: ui.inkMuted,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        for (var i = 0; i < 7; i++)
-                          Container(
-                            width: 8,
-                            height: 8,
-                            margin: const EdgeInsets.only(right: 3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: i < count ? ui.ink : Colors.transparent,
-                              border: Border.all(color: ui.inkMuted),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 7; i++)
+                            Container(
+                              width: 8,
+                              height: 8,
+                              margin: const EdgeInsets.only(right: 3),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i < count ? ui.ink : Colors.transparent,
+                                border: Border.all(color: ui.inkMuted),
+                              ),
+                            ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              l10n.groups_quietSteady(count),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: UiText.body(
+                                size: 11,
+                                height: 1.4,
+                                color: ui.inkMuted,
+                              ),
                             ),
                           ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            l10n.groups_quietSteady(count),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: UiText.body(
-                              size: 11,
-                              height: 1.4,
-                              color: ui.inkMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -316,7 +334,11 @@ class _QuietWallState extends ConsumerState<_QuietWall> {
                   child: GroupPhoto(
                     key: ValueKey('group-member-photo-$id'),
                     checkIn: photo,
-                    dimmed: !e.photoIsToday,
+                    dimmed:
+                        !widget.perms.journey.whenProgress && !e.photoIsToday,
+                    semanticLabel: widget.perms.journey.whenProgress && visible
+                        ? l10n.groups_photoBy(e.member.displayName)
+                        : null,
                   ),
                 ),
               ),
@@ -343,7 +365,7 @@ class _FilmFrame extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ui = context.ui;
-    final photo = entry.photo;
+    final photo = entry.photoIsToday ? entry.photo : null;
     final id = entry.member.userId;
     // The menu sits on the ink-coloured film strip: draw it in the page
     // background colour so it reads in light and dark.
@@ -377,7 +399,7 @@ class _FilmFrame extends ConsumerWidget {
           const SizedBox(height: 6),
           SizedBox(
             height: 170,
-            child: photo == null || !entry.photoIsToday
+            child: photo == null
                 ? Container(
                     key: ValueKey('group-member-nophoto-$id'),
                     decoration: BoxDecoration(
@@ -387,6 +409,10 @@ class _FilmFrame extends ConsumerWidget {
                 : GroupPhoto(
                     key: ValueKey('group-member-photo-$id'),
                     checkIn: photo,
+                    semanticLabel: perms.journey.whenProgress
+                        ? GroupsL10n.of(context)
+                              .groups_photoBy(entry.member.displayName)
+                        : null,
                   ),
           ),
           const SizedBox(height: 6),
@@ -408,7 +434,7 @@ class _FilmFrame extends ConsumerWidget {
               ?menu,
             ],
           ),
-          if (photo != null && entry.photoIsToday)
+          if (photo != null)
             ReactionBar(
               checkInId: photo.id,
               enabled: perms.isActive && !entry.isMe,
@@ -438,7 +464,9 @@ class _MemoryWall extends StatelessWidget {
         Semantics(
           header: true,
           child: Text(
-            l10n.groups_memoryTitle(view.doneCount, view.memberCount),
+            perms.journey.whenProgress
+                ? l10n.groups_previewMembers
+                : l10n.groups_memoryTitle(view.doneCount, view.memberCount),
             key: const ValueKey('group-today-header'),
             style: UiText.heading(
               font: 'Space Grotesk',
@@ -449,11 +477,13 @@ class _MemoryWall extends StatelessWidget {
           ),
         ),
         const SizedBox(height: UiSpace.lg),
-        for (final e in _allEntries(view))
+        for (final e in _wallEntries(view, byName: perms.journey.whenProgress))
           _FilmFrame(
             entry: e,
             perms: perms,
-            caption: _todayTime(e) == null
+            caption: perms.journey.whenProgress
+                ? e.member.displayName
+                : _todayTime(e) == null
                 ? l10n.groups_memoryMissing(e.member.displayName.toUpperCase())
                 : l10n.groups_memoryFrame(
                     e.member.displayName.toUpperCase(),
@@ -476,7 +506,8 @@ class _CoupleWall extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = GroupsL10n.of(context);
     final ui = context.ui;
-    final entries = _allEntries(view).take(2).toList();
+    final progress = perms.journey.whenProgress;
+    final entries = _wallEntries(view, byName: progress).take(2);
     return Column(
       key: const ValueKey('group-wall-couple'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -484,7 +515,7 @@ class _CoupleWall extends ConsumerWidget {
         Semantics(
           header: true,
           child: Text(
-            l10n.groups_coupleTitle,
+            progress ? l10n.groups_previewMembers : l10n.groups_coupleTitle,
             key: const ValueKey('group-today-header'),
             style: UiText.heading(
               font: 'Space Grotesk',
@@ -560,7 +591,9 @@ class _CoupleWall extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                !e.checkedInToday
+                perms.journey.whenProgress
+                    ? name
+                    : !e.checkedInToday
                     ? l10n.groups_coupleWaiting(name)
                     : time == null
                     ? l10n.groups_coupleCheckedIn(name)
@@ -572,7 +605,9 @@ class _CoupleWall extends ConsumerWidget {
                   size: 13,
                   weight: FontWeight.w800,
                   height: 1.4,
-                  color: e.checkedInToday ? ui.ink : ui.inkMuted,
+                  color: perms.journey.whenProgress || e.checkedInToday
+                      ? ui.ink
+                      : ui.inkMuted,
                 ),
               ),
             ),
@@ -614,7 +649,9 @@ class _RunnerWall extends ConsumerWidget {
     final l10n = GroupsL10n.of(context);
     final ui = context.ui;
     final isRun = _isRunning;
-    final title = flexer
+    final title = perms.journey.whenProgress
+        ? l10n.groups_previewMembers
+        : flexer
         ? (isRun
               ? l10n.groups_flexerTitle(view.doneCount, view.memberCount)
               : l10n.groups_flexerTrainedTitle(
@@ -640,8 +677,8 @@ class _RunnerWall extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: UiSpace.lg),
-        for (final e in view.done) _row(context, ref, e, l10n, ui, true),
-        for (final e in view.pending) _row(context, ref, e, l10n, ui, false),
+        for (final e in _wallEntries(view, byName: perms.journey.whenProgress))
+          _row(context, ref, e, l10n, ui),
       ],
     );
   }
@@ -652,10 +689,11 @@ class _RunnerWall extends ConsumerWidget {
     GroupMemberEntry e,
     GroupsL10n l10n,
     OurneyUi ui,
-    bool done,
   ) {
+    final done = e.checkedInToday;
+    final daily = !perms.journey.whenProgress;
     final id = e.member.userId;
-    final photo = e.photo;
+    final photo = done && e.photoIsToday ? e.photo : null;
     final time = _todayTime(e);
     final name = e.member.displayName.toUpperCase();
     final km = flexer && done && e.photoIsToday ? e.photo?.extras.km : null;
@@ -720,31 +758,32 @@ class _RunnerWall extends ConsumerWidget {
                     ?menu,
                   ],
                 ),
-                Row(
-                  key: ValueKey('group-member-status-$id'),
-                  children: [
-                    if (done && flexer)
-                      OurneyIcon(
-                        name: 'check',
-                        size: 14,
-                        flat: true,
-                        color: ui.ink,
-                      ),
-                    if (done && flexer) const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        status,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: UiText.body(
-                          size: 12,
-                          height: 1.4,
-                          color: done ? ui.ink : ui.inkMuted,
+                if (daily)
+                  Row(
+                    key: ValueKey('group-member-status-$id'),
+                    children: [
+                      if (done && flexer)
+                        OurneyIcon(
+                          name: 'check',
+                          size: 14,
+                          flat: true,
+                          color: ui.ink,
+                        ),
+                      if (done && flexer) const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          status,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: UiText.body(
+                            size: 12,
+                            height: 1.4,
+                            color: done ? ui.ink : ui.inkMuted,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
                 if (stat != null)
                   Text(
                     stat,
@@ -755,7 +794,7 @@ class _RunnerWall extends ConsumerWidget {
                       color: ui.accentText,
                     ),
                   ),
-                if (done && photo != null && e.photoIsToday)
+                if (photo != null)
                   ReactionBar(
                     checkInId: photo.id,
                     enabled: perms.isActive && !e.isMe,
@@ -763,7 +802,7 @@ class _RunnerWall extends ConsumerWidget {
               ],
             ),
           ),
-          if (done && photo != null && e.photoIsToday) ...[
+          if (photo != null) ...[
             const SizedBox(width: UiSpace.sm),
             SizedBox(
               width: 72,
@@ -773,6 +812,9 @@ class _RunnerWall extends ConsumerWidget {
                 child: GroupPhoto(
                   key: ValueKey('group-member-photo-$id'),
                   checkIn: photo,
+                  semanticLabel: daily
+                      ? null
+                      : l10n.groups_photoBy(e.member.displayName),
                 ),
               ),
             ),

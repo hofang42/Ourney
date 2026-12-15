@@ -99,6 +99,7 @@ void main() {
 
         await post();
         expect(keyOf('notification-sheet'), findsNothing);
+        expect(keyOf('checkin-reminder-invite'), findsNothing);
         expect(prefs.getBool(ReminderPrefs.promptOffered), isNull);
         expect(gateway.requests, 0);
         expect(checkIns.existing.single.journeyId, first.id);
@@ -113,6 +114,11 @@ void main() {
           first.id,
           eligible.id,
         ]);
+        expect(keyOf('notification-sheet'), findsNothing);
+        expect(prefs.getBool(ReminderPrefs.promptOffered), isNull);
+        expect(gateway.requests, 0);
+        await tester.tap(keyOf('checkin-reminder-invite'));
+        await tester.pumpAndSettle();
         expect(keyOf('notification-sheet'), findsOneWidget);
         if (evening) {
           expect(find.text('Evening photo reminder'), findsOneWidget);

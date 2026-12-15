@@ -2,6 +2,8 @@
   "checkin_draftSaveFailed": "Draft available this session only · tap to reopen",
   "checkin_draftPhotoMissing": "The draft photo is missing. You can still copy your caption or discard the draft from the camera.",
   "@@locale": "en",
+  "checkin_firstEntry": "Your first check-in",
+  "checkin_receiptSaved": "Photo saved",
   "checkin_title": "Check-in",
   "checkin_photoSemantics": "Check-in photo",
   "checkin_fromLibrary": "From library",

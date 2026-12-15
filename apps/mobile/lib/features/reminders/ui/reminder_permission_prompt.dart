@@ -66,16 +66,16 @@ Future<bool> offerReminderPermission(
   );
   if (!allow || !context.mounted) return false;
   final permission = await requestReminderPermission(ref);
-  // Not awaited: callers wait for the answer (the check-in success screen
-  // holds its auto-close on it), not for the schedule to be rebuilt.
   unawaited(scheduler.reschedule());
   return permission == NotificationPermission.granted;
 }
 
-/// An eligible check-in can introduce the journey's daily time or the
-/// independent evening reminder. Skipping leaves the one-time offer available.
-Future<bool> offerCheckInReminderPermission(
-  BuildContext context,
+/// A null time denotes the conditional evening reminder in journey time.
+typedef CheckInReminderOffer = ({ReminderTime? time});
+
+/// Prepare an invitation without marking it seen or opening a dialog. Only
+/// the person's explicit tap calls [offerReminderPermission].
+Future<CheckInReminderOffer?> checkInReminderOffer(
   WidgetRef ref,
   Journey journey, {
   required Iterable<CheckIn> checkIns,
@@ -83,25 +83,25 @@ Future<bool> offerCheckInReminderPermission(
   required Membership? membership,
 }) async {
   if (journey.status != JourneyStatus.active || journey.whenProgress) {
-    return false;
+    return null;
   }
   final time = ref
       .read(reminderSettingsProvider.notifier)
       .ofJourney(journey)
       .activeTime;
   final evening = ref.read(streakAlertsEnabledProvider);
-  if (time == null && !evening) return false;
+  if (time == null && !evening) return null;
   final prefs = ref.read(sharedPreferencesProvider);
   if ((prefs.getBool(ReminderPrefs.permissionAsked) ?? false) ||
       (prefs.getBool(ReminderPrefs.promptOffered) ?? false)) {
-    return false;
+    return null;
   }
 
   // The device zone only affects a configured daily time.
   final zone = time == null
       ? journey.timezone
       : await ref.read(reminderDeviceTimezoneProvider.future);
-  if (!context.mounted) return false;
+  if (!ref.context.mounted) return null;
   final input = JourneyReminderInput.fromJourney(
     journey,
     reminderTime: time,
@@ -119,7 +119,9 @@ Future<bool> offerCheckInReminderPermission(
     journeys: [input],
     streakAlerts: evening,
   );
-  if (planned.isEmpty) return false;
+  if (planned.isEmpty) return null;
   final daily = planned.any((n) => n.kind == PlannedKind.reminder);
-  return offerReminderPermission(context, ref, time: daily ? time : null);
+  final gateway = ref.read(notificationGatewayProvider);
+  if (await gateway.isPermissionGranted()) return null;
+  return (time: daily ? time : null);
 }

@@ -97,7 +97,7 @@ class CheckInPoster {
     required Journey journey,
     required Membership? membership,
     required CapturedPhoto photo,
-    required List<CheckIn> mine,
+    required List<CheckIn>? mine,
     String? caption,
     double? metricValue,
     CheckInExtras extras = CheckInExtras.empty,
@@ -112,11 +112,12 @@ class CheckInPoster {
     }
     final day = dayOf(journey, photo);
     final today = clock.today(journey.timezone);
+    final earlier = mine ?? const <CheckIn>[];
     final dates = [
-      for (final c in mine)
+      for (final c in earlier)
         if (countsTowardStreak(journey, c)) c.localDate,
     ];
-    final photoOfDay = mine.where((c) => c.localDate == day).length + 1;
+    final photoOfDay = earlier.where((c) => c.localDate == day).length + 1;
     final before = memberStreak(
       journey: journey,
       membership: membership,
@@ -174,12 +175,16 @@ class CheckInPoster {
       streakBefore: before.current,
       streakAfter: after.current,
       photoOfDay: photoOfDay,
-      milestone: detectMilestone(
-        journey: journey,
-        before: before,
-        after: after,
-        extraPhoto: photoOfDay > 1,
-      ),
+      firstEntry:
+          mine != null && dates.isEmpty && countsTowardStreak(journey, saved),
+      milestone: mine == null
+          ? null
+          : detectMilestone(
+              journey: journey,
+              before: before,
+              after: after,
+              extraPhoto: dates.contains(saved.localDate),
+            ),
     );
   }
 }

@@ -13,7 +13,7 @@ import 'package:ourney/app/account_reset.dart';
 import 'package:ourney/app/config.dart';
 import 'package:ourney/app/providers.dart';
 import 'package:ourney/data/data_providers.dart'
-    show deadJourneyUploadsProvider;
+    show deadJourneyUploadsProvider, pendingGroupPhotoProvider;
 import 'package:ourney/data/dead_uploads.dart' show DeadUpload;
 import 'package:ourney/features/camera/camera_session.dart';
 import 'package:ourney/features/camera/capture_services.dart'
@@ -21,7 +21,7 @@ import 'package:ourney/features/camera/capture_services.dart'
 import 'package:ourney/features/checkin/captured_photo.dart';
 import 'package:ourney/features/checkin/checkin_clock.dart';
 import 'package:ourney/features/checkin/checkin_controller.dart'
-    show checkinJourneyProvider;
+    show checkinJourneyProvider, myCheckInsProvider;
 import 'package:ourney/features/checkin/checkin_drafts.dart';
 import 'package:ourney/features/checkin/checkin_success.dart';
 import 'package:ourney/features/checkin/photo_compressor.dart';
@@ -689,7 +689,7 @@ void main() {
     expect(draft.metricValue, isNull);
 
     expect(find.byKey(const ValueKey('checkin-success')), findsOneWidget);
-    expect(find.text('Đã lưu ảnh ngày 16'), findsOneWidget);
+    expect(find.text('Ảnh đầu tiên của bạn'), findsOneWidget);
     expect(find.text('Chỉ mình bạn xem được ảnh này.'), findsOneWidget);
     expect(find.byKey(const ValueKey('checkin-milestone')), findsNothing);
 
@@ -706,6 +706,13 @@ void main() {
         overrides: [notificationGatewayProvider.overrideWithValue(gateway)],
       );
       await tapPost(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('notification-sheet')), findsNothing);
+      final invite = find.byKey(const ValueKey('checkin-reminder-invite'));
+      expect(invite.hitTestable(), findsOneWidget);
+      expect(gateway.requests, 0);
+      await tester.pump(CheckinSuccessView.autoCloseDelay * 3);
+      await tester.tap(invite);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('notification-sheet')), findsOneWidget);
 
@@ -732,6 +739,8 @@ void main() {
       );
       await tapPost(tester);
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('checkin-reminder-invite')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('notification-turn-on')));
       await tester.pumpAndSettle();
       expect(gateway.requests, 1);
@@ -749,22 +758,274 @@ void main() {
     });
   });
 
-  testWidgets('streak goes +1 on success (FR-C8)', (tester) async {
+  testWidgets('ordinary third day returns to capture with a save receipt', (
+    tester,
+  ) async {
     checkIns.existing.addAll([
       testCheckIn(const LocalDate(2026, 10, 14)),
       testCheckIn(const LocalDate(2026, 10, 15)),
     ]);
     await pump(tester);
     await tapPost(tester);
-    final view = tester.widget<CheckinSuccessView>(
-      find.byType(CheckinSuccessView),
-    );
-    expect(view.haptics, isTrue);
-    final streak = tester.widget<UiStreakNumber>(find.byType(UiStreakNumber));
-    expect(streak.value, 3);
-    expect(find.byKey(const ValueKey('checkin-streak')), findsOneWidget);
-    await finishSuccess(tester);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('stub-capture')), findsOneWidget);
+    expect(find.byType(CheckinSuccessView), findsNothing);
+    expect(find.byKey(const ValueKey('checkin-save-receipt')), findsOneWidget);
+    expect(find.text('Chỉ mình bạn xem được ảnh này.'), findsOneWidget);
   });
+
+  testWidgets('return after a missed week receives an ordinary save receipt', (
+    tester,
+  ) async {
+    checkIns.existing.add(testCheckIn(testToday.addDays(-9)));
+    await pump(tester);
+    await tapPost(tester);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('stub-capture')), findsOneWidget);
+    expect(find.byType(CheckinSuccessView), findsNothing);
+    expect(find.byKey(const ValueKey('checkin-save-receipt')), findsOneWidget);
+  });
+
+  testWidgets(
+    'pending ordinary group receipt keeps withdrawal reachable after returning',
+    (tester) async {
+      journeys = FakeJourneyRepository(
+        journeys: [
+          testJourney(
+            kind: JourneyKind.group,
+            visibility: JourneyVisibility.group,
+          ),
+        ],
+      );
+      checkIns.existing.add(testCheckIn(testToday.addDays(-1)));
+      await pump(
+        tester,
+        config: testBackendConfig,
+        locale: const Locale('en'),
+        overrides: [
+          currentUserIdProvider.overrideWithValue('me'),
+          pendingGroupPhotoProvider('new-1')
+              .overrideWith((_) => Stream.value(true)),
+        ],
+      );
+      await tapPost(tester);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 12));
+      expect(find.byKey(const ValueKey('stub-capture')), findsOneWidget);
+      expect(find.byType(CheckinSuccessView), findsNothing);
+      expect(find.textContaining('saved on this device'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Cancel sending'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Keep a private draft'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'upload acknowledgement retires the ordinary pending group receipt',
+    (tester) async {
+      final history = StreamController<List<CheckIn>>.broadcast();
+      addTearDown(history.close);
+      final prior = testCheckIn(testToday.addDays(-1));
+      journeys = FakeJourneyRepository(
+        journeys: [testJourney(kind: JourneyKind.group)],
+      );
+      await pump(
+        tester,
+        config: testBackendConfig,
+        locale: const Locale('en'),
+        overrides: [
+          currentUserIdProvider.overrideWithValue('me'),
+          myCheckInsProvider('j1').overrideWith((_) async* {
+            yield [prior];
+            yield* history.stream;
+          }),
+          pendingGroupPhotoProvider('new-1')
+              .overrideWith((_) => Stream.value(true)),
+        ],
+      );
+      await tapPost(tester);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 12));
+      expect(find.bySemanticsLabel('Cancel sending'), findsOneWidget);
+      history.add([prior, testCheckIn(testToday, id: 'new-1', uploaded: true)]);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Cancel sending'), findsNothing);
+      expect(find.text('Photo sent to your squad.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('checkin-save-receipt')), findsNothing);
+    },
+  );
+
+  for (final earlierDays in [0, 6]) {
+    testWidgets(
+      'when-progress day ${earlierDays + 1} never shows a daily streak',
+      (tester) async {
+        journeys = FakeJourneyRepository(
+          journeys: [
+            testJourney().copyWith(dna: {'cadence': 'progress'}),
+          ],
+        );
+        checkIns.existing.addAll([
+          for (var i = 1; i <= earlierDays; i++)
+            testCheckIn(testToday.addDays(-i)),
+        ]);
+        await pump(tester);
+        await tapPost(tester);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('checkin-streak')), findsNothing);
+        expect(find.byKey(const ValueKey('checkin-milestone')), findsNothing);
+        if (earlierDays == 0) {
+          expect(find.text('Ảnh đầu tiên của bạn'), findsOneWidget);
+          await finishSuccess(tester);
+        } else {
+          expect(find.byKey(const ValueKey('stub-capture')), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('checkin-save-receipt')),
+            findsOneWidget,
+          );
+        }
+      },
+    );
+  }
+
+  testWidgets('a later photo never interrupts capture to ask for reminders', (
+    tester,
+  ) async {
+    final gateway = FakeNotificationGateway();
+    checkIns.existing.add(testCheckIn(testToday.addDays(-1)));
+    await pump(
+      tester,
+      overrides: [notificationGatewayProvider.overrideWithValue(gateway)],
+    );
+    await tapPost(tester);
+    await tester.pumpAndSettle();
+    expect(checkIns.submitted, hasLength(1));
+    expect(find.byKey(const ValueKey('notification-sheet')), findsNothing);
+    expect(find.byKey(const ValueKey('stub-capture')), findsOneWidget);
+    expect(find.byKey(const ValueKey('checkin-save-receipt')), findsOneWidget);
+    expect(gateway.requests, 0);
+  });
+
+  testWidgets('Done skips the invitation without an OS prompt', (tester) async {
+    final gateway = FakeNotificationGateway();
+    await pump(
+      tester,
+      overrides: [notificationGatewayProvider.overrideWithValue(gateway)],
+    );
+    await tapPost(tester);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('checkin-reminder-invite')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('checkin-done')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.byKey(const ValueKey('stub-capture')), findsOneWidget);
+    expect(find.byKey(const ValueKey('notification-sheet')), findsNothing);
+    expect(checkIns.submitted, hasLength(1));
+    expect(gateway.requests, 0);
+  });
+
+  testWidgets(
+    'a covering route survives a saved ordinary photo until dismissal',
+    (tester) async {
+      final pending = _PendingCompressor();
+      compressor = pending;
+      checkIns.existing.add(testCheckIn(testToday.addDays(-1)));
+      await pump(tester);
+      await tapPost(tester);
+      final editor = tester.element(find.byKey(const ValueKey('checkin-post')));
+      final overlay = showDialog<void>(
+        context: editor,
+        builder: (ctx) => AlertDialog(
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Dismiss overlay'),
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      pending.gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Dismiss overlay'), findsOneWidget);
+      expect(checkIns.submitted, hasLength(1));
+      await tester.tap(find.text('Dismiss overlay'));
+      await tester.pumpAndSettle();
+      await overlay;
+      expect(checkIns.submitted, hasLength(1));
+      expect(find.byKey(const ValueKey('stub-capture')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('checkin-save-receipt')),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'imported library entry today does not consume the live seventh day',
+    (tester) async {
+      final j = testJourney();
+      journeys = FakeJourneyRepository(
+        journeys: [
+          Journey(
+            id: j.id,
+            ownerId: j.ownerId,
+            kind: j.kind,
+            templateId: j.templateId,
+            title: j.title,
+            emoji: j.emoji,
+            startDate: testToday.addDays(-12),
+            timezone: j.timezone,
+            visibility: j.visibility,
+            status: j.status,
+            origin: JourneyOrigin.imported,
+          ),
+        ],
+      );
+      for (var i = 1; i <= 6; i++) {
+        checkIns.existing.add(testCheckIn(testToday.addDays(-i)));
+      }
+      final a = testCheckIn(testToday);
+      checkIns.existing.add(
+        CheckIn(
+          id: 'lib',
+          journeyId: a.journeyId,
+          userId: a.userId,
+          localDate: a.localDate,
+          capturedAt: a.capturedAt,
+          photoPath: a.photoPath,
+          thumbPath: a.thumbPath,
+          fromLibrary: true,
+        ),
+      );
+      await pump(tester, prefsValues: {ReminderPrefs.permissionAsked: true});
+      await tapPost(tester);
+      await tester.pumpAndSettle();
+      expect(checkIns.submitted, hasLength(1));
+      expect(
+        find.byKey(const ValueKey('checkin-milestone')),
+        findsOneWidget,
+        reason: 'first streak-eligible entry today completes seventh day',
+      );
+      await tester.tap(find.byKey(const ValueKey('checkin-done')));
+      await tester.pumpAndSettle();
+      checkIns.existing.add(testCheckIn(testToday));
+      await pump(tester, prefsValues: {ReminderPrefs.permissionAsked: true});
+      await tapPost(tester);
+      await tester.pumpAndSettle();
+      expect(checkIns.submitted, hasLength(2));
+      expect(find.byKey(const ValueKey('stub-capture')), findsOneWidget);
+      expect(find.byType(CheckinSuccessView), findsNothing);
+    },
+  );
 
   testWidgets('empty caption is sent as null', (tester) async {
     await pump(tester);
@@ -895,85 +1156,86 @@ void main() {
   });
 
   for (final locale in [const Locale('vi'), const Locale('en')]) {
-    testWidgets('library day survives caption editing and a later post ($locale)', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(320, 640);
-      addTearDown(tester.view.reset);
-      tester.platformDispatcher.textScaleFactorTestValue = 1.75;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    testWidgets(
+      'library day survives caption editing and a later post ($locale)',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 640);
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 1.75;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      // Oct 14 in UTC, Oct 15 in the journey, Oct 16 when posted.
-      final pickedAt = DateTime.utc(2026, 10, 14, 17, 5);
-      await pump(
-        tester,
-        locale: locale,
-        extra: CapturedPhoto(
-          journeyId: 'j1',
-          path: '/tmp/library.jpg',
-          fromLibrary: true,
-          capturedAt: pickedAt,
-        ),
-        clock: _JourneyClock(),
-      );
-      final material = MaterialLocalizations.of(
-        tester.element(find.byKey(const ValueKey('checkin-screen'))),
-      );
-      final date = material.formatShortDate(DateTime(2026, 10, 15));
-      final importLabel = locale.languageCode == 'vi'
-          ? 'Kể lại hành trình đã qua'
-          : 'Retell a past journey';
-      final notice = find.textContaining(date);
-      expect(notice, findsOneWidget);
-      final hint = find.textContaining(importLabel);
-      expect(hint, findsOneWidget);
-      expect(tester.getTopLeft(notice).dy, greaterThanOrEqualTo(0));
-      expect(
-        tester.getBottomLeft(notice).dy,
-        lessThan(
-          tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
-        ),
-      );
-      expect(
-        find.bySemanticsLabel(RegExp(RegExp.escape(date))),
-        findsOneWidget,
-      );
+        // Oct 14 in UTC, Oct 15 in the journey, Oct 16 when posted.
+        final pickedAt = DateTime.utc(2026, 10, 14, 17, 5);
+        await pump(
+          tester,
+          locale: locale,
+          extra: CapturedPhoto(
+            journeyId: 'j1',
+            path: '/tmp/library.jpg',
+            fromLibrary: true,
+            capturedAt: pickedAt,
+          ),
+          clock: _JourneyClock(),
+        );
+        final material = MaterialLocalizations.of(
+          tester.element(find.byKey(const ValueKey('checkin-screen'))),
+        );
+        final date = material.formatShortDate(DateTime(2026, 10, 15));
+        final importLabel = locale.languageCode == 'vi'
+            ? 'Kể lại hành trình đã qua'
+            : 'Retell a past journey';
+        final notice = find.textContaining(date);
+        expect(notice, findsOneWidget);
+        final hint = find.textContaining(importLabel);
+        expect(hint, findsOneWidget);
+        expect(tester.getTopLeft(notice).dy, greaterThanOrEqualTo(0));
+        expect(
+          tester.getBottomLeft(notice).dy,
+          lessThan(
+            tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
+          ),
+        );
+        expect(
+          find.bySemanticsLabel(RegExp(RegExp.escape(date))),
+          findsOneWidget,
+        );
 
-      final caption = find.byKey(const ValueKey('checkin-caption'));
-      await tester.ensureVisible(caption);
-      await tester.enterText(caption, 'My old photo');
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('checkin-photo-thumb')),
-        findsOneWidget,
-      );
-      await tester.ensureVisible(hint);
-      expect(
-        tester.getBottomLeft(hint).dy,
-        lessThanOrEqualTo(
-          tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
-        ),
-      );
-      await tester.ensureVisible(notice);
-      final noticeBounds = tester.getRect(notice);
-      expect(noticeBounds.top, greaterThanOrEqualTo(0));
-      expect(
-        noticeBounds.bottom,
-        lessThanOrEqualTo(
-          tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      await tapPost(tester);
-      final outcome = tester.widget<CheckinSuccessView>(
-        find.byType(CheckinSuccessView),
-      ).outcome;
-      expect(outcome.checkIn.localDate, const LocalDate(2026, 10, 15));
-      expect(outcome.checkIn.capturedAt, pickedAt);
-      expect(outcome.checkIn.caption, 'My old photo');
-      await finishSuccess(tester);
-    });
+        final caption = find.byKey(const ValueKey('checkin-caption'));
+        await tester.ensureVisible(caption);
+        await tester.enterText(caption, 'My old photo');
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('checkin-photo-thumb')),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(hint);
+        expect(
+          tester.getBottomLeft(hint).dy,
+          lessThanOrEqualTo(
+            tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
+          ),
+        );
+        await tester.ensureVisible(notice);
+        final noticeBounds = tester.getRect(notice);
+        expect(noticeBounds.top, greaterThanOrEqualTo(0));
+        expect(
+          noticeBounds.bottom,
+          lessThanOrEqualTo(
+            tester.getTopLeft(find.byKey(const ValueKey('checkin-post'))).dy,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        await tapPost(tester);
+        final outcome = tester
+            .widget<CheckinSuccessView>(find.byType(CheckinSuccessView))
+            .outcome;
+        expect(outcome.checkIn.localDate, const LocalDate(2026, 10, 15));
+        expect(outcome.checkIn.capturedAt, pickedAt);
+        expect(outcome.checkIn.caption, 'My old photo');
+        await finishSuccess(tester);
+      },
+    );
   }
 
   testWidgets(
@@ -1839,42 +2101,43 @@ void main() {
       expect(checkIns.submitted, isEmpty);
     });
 
-    testWidgets('a late shutter from before pause leaves the next retake pending', (
-      tester,
-    ) async {
-      final camera = _PendingShot();
-      final interrupted = camera.result;
-      late FakeDraftFiles files;
-      await pump(
-        tester,
-        overrides: [
-          cameraSessionFactoryProvider.overrideWithValue(() => camera),
-        ],
-        before: (c) => files = c.read(draftFilesProvider) as FakeDraftFiles,
-      );
-      final shutter = find.byKey(const ValueKey('retake-shutter'));
-      await tester.tap(find.byKey(const ValueKey('checkin-retake')));
-      await tester.pumpAndSettle();
-      await tester.tap(shutter);
-      await tester.pump(const Duration(seconds: 6));
-      backgroundAndReturn(tester);
-      await tester.pumpAndSettle();
-      camera.result = Completer<String>();
-      expect(tester.widget<UiShutter>(shutter).onPressed, isNotNull);
-      await tester.tap(shutter);
-      interrupted.complete('/tmp/interrupted.jpg');
-      await tester.pump(const Duration(seconds: 5));
-      expect(files.discarded, ['/tmp/interrupted.jpg']);
-      expect(tester.widget<UiShutter>(shutter).onPressed, isNull);
-      expect(find.byKey(const ValueKey('retake-accept')), findsNothing);
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('checkin-post')), findsOneWidget);
-      camera.result.complete(photo.path);
-      await tester.pumpAndSettle();
-      expect(files.discarded, ['/tmp/interrupted.jpg']);
-      expect(checkIns.submitted, isEmpty);
-    });
+    testWidgets(
+      'a late shutter from before pause leaves the next retake pending',
+      (tester) async {
+        final camera = _PendingShot();
+        final interrupted = camera.result;
+        late FakeDraftFiles files;
+        await pump(
+          tester,
+          overrides: [
+            cameraSessionFactoryProvider.overrideWithValue(() => camera),
+          ],
+          before: (c) => files = c.read(draftFilesProvider) as FakeDraftFiles,
+        );
+        final shutter = find.byKey(const ValueKey('retake-shutter'));
+        await tester.tap(find.byKey(const ValueKey('checkin-retake')));
+        await tester.pumpAndSettle();
+        await tester.tap(shutter);
+        await tester.pump(const Duration(seconds: 6));
+        backgroundAndReturn(tester);
+        await tester.pumpAndSettle();
+        camera.result = Completer<String>();
+        expect(tester.widget<UiShutter>(shutter).onPressed, isNotNull);
+        await tester.tap(shutter);
+        interrupted.complete('/tmp/interrupted.jpg');
+        await tester.pump(const Duration(seconds: 5));
+        expect(files.discarded, ['/tmp/interrupted.jpg']);
+        expect(tester.widget<UiShutter>(shutter).onPressed, isNull);
+        expect(find.byKey(const ValueKey('retake-accept')), findsNothing);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('checkin-post')), findsOneWidget);
+        camera.result.complete(photo.path);
+        await tester.pumpAndSettle();
+        expect(files.discarded, ['/tmp/interrupted.jpg']);
+        expect(checkIns.submitted, isEmpty);
+      },
+    );
 
     for (final result in [
       'cancel',
@@ -1935,7 +2198,10 @@ void main() {
             await tester.pump(const Duration(seconds: 10));
             await tester.pumpAndSettle();
             expect(find.byKey(const ValueKey('checkin-post')), findsOneWidget);
-            expect(find.text('Chụp ảnh mất quá nhiều thời gian.'), findsOneWidget);
+            expect(
+              find.text('Chụp ảnh mất quá nhiều thời gian.'),
+              findsOneWidget,
+            );
             (camera as _PendingShot).result.complete('/tmp/replacement.jpg');
           } else if (result == 'back') {
             await tester.binding.handlePopRoute();

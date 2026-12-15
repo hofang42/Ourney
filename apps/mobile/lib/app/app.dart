@@ -243,8 +243,8 @@ class _OurneyAppState extends ConsumerState<OurneyApp> {
 ///
 /// First launch ([returning] false): stickers, ransom-note wordmark and a
 /// tagline that rotates every 1.2s; it holds for 2.4s and a tap skips ahead.
-/// Returning person: wordmark and spinner for 650ms. Reduced motion keeps the
-/// full slogan and removes the rotation and fades.
+/// Returning users see only the short fade. Reduced motion keeps the first
+/// launch slogan static and uses the shorter fade for both paths.
 class _SplashGate extends StatefulWidget {
   const _SplashGate({
     required this.returning,
@@ -264,7 +264,7 @@ class _SplashGateState extends State<_SplashGate>
     with SingleTickerProviderStateMixin {
   static const _taglineEvery = 1200;
 
-  late final int _holdMs = widget.returning ? 650 : 2400;
+  late final int _holdMs = widget.returning ? 0 : 2400;
   late final int _normalFadeMs = widget.returning ? 200 : 300;
   int _fadeMs = 300;
   bool _reduced = false;

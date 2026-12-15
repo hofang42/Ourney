@@ -42,6 +42,12 @@ void main() {
       expect(afterRun(open, 30), isNull);
     });
 
+    test('when-progress cadence has no daily streak milestones', () {
+      final occasional = open.copyWith(dna: {'cadence': 'progress'});
+      expect(afterRun(occasional, 6), isNull);
+      expect(afterRun(occasional, 29), isNull);
+    });
+
     test('first check-in is not a milestone', () {
       expect(afterRun(open, 0), isNull);
     });
@@ -121,6 +127,26 @@ void main() {
       expect(
         poster.photoOfDay(journey, late, [testCheckIn(testToday.addDays(-1))]),
         1,
+      );
+    });
+
+    test('only known empty history qualifies as a first check-in', () async {
+      Future<CheckInOutcome> submit(List<CheckIn>? mine) => poster.post(
+        journey: journey,
+        membership: null,
+        photo: CapturedPhoto(
+          journeyId: journey.id,
+          path: '/x.jpg',
+          capturedAt: testNowUtc,
+        ),
+        mine: mine,
+      );
+      expect((await submit(null)).celebrates, isFalse);
+      expect((await submit([])).celebrates, isTrue);
+      expect((await submit([testCheckIn(testToday)])).celebrates, isFalse);
+      expect(
+        (await submit([testCheckIn(testToday.addDays(-9))])).celebrates,
+        isFalse,
       );
     });
 

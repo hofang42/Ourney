@@ -36,6 +36,7 @@ import 'checkin_clock.dart' show checkinClockProvider;
 import 'checkin_controller.dart';
 import 'checkin_drafts.dart';
 import 'checkin_progress.dart';
+import 'checkin_receipt.dart';
 import 'checkin_success.dart';
 import 'l10n/generated/checkin_localizations.dart';
 import 'photo_compressor.dart';
@@ -87,6 +88,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
   bool _metricHintShown = false;
   final _metricFocus = FocusNode();
   CheckInOutcome? _outcome;
+  Journey? _receiptJourney;
+  bool _receiptReady = false;
   CapturedPhoto? _overridePhoto;
   final _metricKey = GlobalKey();
   final _extrasKey = GlobalKey();
@@ -103,9 +106,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     extras: _extras.draft,
   );
 
-  /// The first-check-in notification offer; the success view waits for it
-  /// before closing by itself (B-B2).
-  Future<void>? _permissionOffer;
+  CheckInReminderOffer? _reminderOffer;
+  bool _openingReminder = false;
 
   @override
   void initState() {
@@ -423,16 +425,16 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     return double.tryParse(t);
   }
 
-  Future<List<CheckIn>> _mine(String journeyId) async {
+  Future<List<CheckIn>?> _mine(String journeyId) async {
     final current = ref.read(myCheckInsProvider(journeyId));
-    if (current.hasValue) return current.requireValue;
+    if (current.asData case final data?) return data.value;
     try {
       return await ref
           .read(myCheckInsProvider(journeyId).future)
           .timeout(const Duration(seconds: 2));
     } on Object {
-      // Unknown: the repository upserts anyway (a retake replaces today's).
-      return const [];
+      // Saving still works offline, but unknown history cannot prove a first.
+      return null;
     }
   }
 
@@ -562,18 +564,34 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
       // Today is done: skip its reminder, move the 21:00 alert (FR-G1/G2).
       unawaited(rescheduleReminders(ref));
       unawaited(syncWidgetsNow(ref));
-      final offer = offerCheckInReminderPermission(
-        context,
-        ref,
-        journey,
-        checkIns: [...mine, outcome.checkIn],
-        now: poster.clock.nowUtc(),
-        membership: ref.read(myMembershipProvider(journey.id)).value,
-      );
       setState(() {
         _outcome = outcome;
-        _permissionOffer = offer;
+        if (!outcome.celebrates) {
+          _receiptJourney = journey;
+          _receiptReady = true;
+        }
       });
+      if (!outcome.celebrates) {
+        _returnWithReceipt();
+      } else if (outcome.firstEntry && outcome.milestone == null) {
+        try {
+          final offer = await checkInReminderOffer(
+            ref,
+            journey,
+            checkIns: [...?mine, outcome.checkIn],
+            now: poster.clock.nowUtc(),
+            membership: ref.read(myMembershipProvider(journey.id)).value,
+          );
+          if (offer != null &&
+              mounted &&
+              _ownsEditor &&
+              ModalRoute.isCurrentOf(context) == true) {
+            setState(() => _reminderOffer = offer);
+          }
+        } on Object {
+          // Permission checks are optional, including on unsupported platforms.
+        }
+      }
     } on CheckInPostException catch (e) {
       if (!mounted || !_ownsEditor) return;
       if (e.failure == CheckInFailure.ended) {
@@ -601,6 +619,38 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     }
   }
 
+  Future<void> _openReminder() async {
+    final offer = _reminderOffer;
+    if (offer == null || _openingReminder || !_ownsEditor) return;
+    setState(() => _openingReminder = true);
+    try {
+      await offerReminderPermission(context, ref, time: offer.time);
+    } on Object {
+      // A reminder failure cannot undo the saved photo.
+    } finally {
+      if (mounted) {
+        setState(() {
+          _openingReminder = false;
+          _reminderOffer = null;
+        });
+      }
+    }
+  }
+
+  void _returnWithReceipt() {
+    final journey = _receiptJourney;
+    if (!mounted ||
+        !_ownsEditor ||
+        !_receiptReady ||
+        journey == null ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    _receiptReady = false;
+    showCheckinSaveReceipt(context, journey: journey, outcome: _outcome!);
+    _close();
+  }
+
   @override
   Widget build(BuildContext context) {
     // Keeps OurneyHaptics.enabled in sync with the user's toggle.
@@ -625,7 +675,19 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
     }
 
     final outcome = _outcome;
-    if (outcome != null) {
+    if (outcome != null && (outcome.celebrates || _receiptReady)) {
+      if (!outcome.celebrates) {
+        // ModalRoute updates this dependency when a covering dialog closes.
+        // A frame queued before another dialog opens rechecks the route.
+        if (ModalRoute.isCurrentOf(context) == true && _receiptReady) {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _returnWithReceipt(),
+          );
+        }
+        return UiScaffold(
+          child: Center(child: Text(l10n.checkin_receiptSaved)),
+        );
+      }
       return CheckinSuccessView(
         key: const ValueKey('checkin-success'),
         outcome: outcome,
@@ -633,7 +695,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen>
         haptics: haptics,
         onDone: _close,
         onShare: () => _openShare(photo.journeyId),
-        holdAutoClose: _permissionOffer,
+        onReminder: _reminderOffer == null ? null : _openReminder,
+        openingReminder: _openingReminder,
       );
     }
 

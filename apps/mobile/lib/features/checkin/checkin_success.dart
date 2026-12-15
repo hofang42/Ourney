@@ -11,16 +11,15 @@ import 'package:intl/intl.dart';
 import 'package:ourney_core/ourney_core.dart';
 
 import '../../app/providers.dart' show appConfigProvider;
-import '../../data/data_providers.dart'
-    show deadJourneyUploadsProvider, pendingGroupPhotoProvider;
-import '../../data/group_daily_checkins_provider.dart' show isCoupleGroup;
+import '../../data/data_providers.dart' show pendingGroupPhotoProvider;
 import '../../l10n/generated/app_localizations.dart';
 import '../../personas/persona_contract.dart' show personaSkinOf;
 import '../../ui/ui.dart';
 import '../groups/ui/group_photo.dart';
-import 'checkin_audience.dart';
-import 'checkin_controller.dart' show myCheckInsProvider;
+import '../reminders/l10n/generated/reminders_localizations.dart';
 import 'checkin_progress.dart';
+import 'checkin_receipt.dart';
+import 'checkin_seal.dart';
 import 'l10n/generated/checkin_localizations.dart';
 import 'pending_photo_action.dart';
 
@@ -36,7 +35,8 @@ class CheckinSuccessView extends ConsumerStatefulWidget {
     required this.haptics,
     required this.onDone,
     required this.onShare,
-    this.holdAutoClose,
+    this.onReminder,
+    this.openingReminder = false,
     this.journey,
     super.key,
   });
@@ -47,10 +47,10 @@ class CheckinSuccessView extends ConsumerStatefulWidget {
   final VoidCallback onDone;
   final VoidCallback onShare;
 
-  /// The plain success state closes [autoCloseDelay] after this completes
-  /// (B-B2): the notification offer opened on top of this screen must not
-  /// be popped by the auto-close, nor the screen while the OS asks.
-  final Future<void>? holdAutoClose;
+  /// Give people time to read an optional reminder invitation. The timer
+  /// resumes only after the sheet and the OS have both answered.
+  final VoidCallback? onReminder;
+  final bool openingReminder;
 
   /// How long the plain (no milestone) success state stays on screen.
   static const autoCloseDelay = Duration(milliseconds: 1800);
@@ -62,7 +62,6 @@ class CheckinSuccessView extends ConsumerStatefulWidget {
 class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
     with SingleTickerProviderStateMixin {
   Timer? _autoClose;
-  bool _waitingToArmAutoClose = false;
   bool _started = false;
   bool _confettiStarted = false;
   bool _confettiStopped = false;
@@ -70,11 +69,10 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
   bool _milestoneSecondBeatFired = false;
   int _particleIndex = 0;
 
-  late final AnimationController _timelineCtrl = AnimationController(
-    vsync: this,
-    duration: UiMotion.confetti,
-  )..addListener(_onTimelineTick)
-   ..addStatusListener(_onTimelineStatus);
+  late final AnimationController _timelineCtrl =
+      AnimationController(vsync: this, duration: UiMotion.confetti)
+        ..addListener(_onTimelineTick)
+        ..addStatusListener(_onTimelineStatus);
 
   late final Animation<double> _ctaOpacity = _timelineCtrl.drive(
     CurveTween(
@@ -98,61 +96,33 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
 
   late final Animation<double> _memoryDevelopAnim = _timelineCtrl.drive(
     CurveTween(
-      curve: const Interval(
-        0.0,
-        1100 / 1600,
-        curve: UiCurves.easeOutStrong,
-      ),
+      curve: const Interval(0.0, 1100 / 1600, curve: UiCurves.easeOutStrong),
     ),
   );
   late final Animation<double> _memoryOpacity = _timelineCtrl.drive(
     Tween<double>(begin: 0.35, end: 1.0).chain(
       CurveTween(
-        curve: const Interval(
-          0.0,
-          1100 / 1600,
-          curve: UiCurves.easeOutStrong,
-        ),
+        curve: const Interval(0.0, 1100 / 1600, curve: UiCurves.easeOutStrong),
       ),
     ),
   );
 
   late final Animation<double> _squadTrophyAnim = _timelineCtrl.drive(
     CurveTween(
-      curve: const Interval(
-        0.0,
-        620 / 1600,
-        curve: UiCurves.stampDecel,
-      ),
-    ),
-  );
-
-  late final Animation<double> _minimalDotAnim = _timelineCtrl.drive(
-    CurveTween(
-      curve: const Interval(
-        0.0,
-        380 / 1600,
-        curve: UiCurves.easeOutStrong,
-      ),
+      curve: const Interval(0.0, 620 / 1600, curve: UiCurves.stampDecel),
     ),
   );
 
   late final Animation<double> _defaultMarkAnim = _timelineCtrl.drive(
     CurveTween(
-      curve: const Interval(
-        0.0,
-        220 / 1600,
-        curve: UiCurves.easeOutStrong,
-      ),
+      curve: const Interval(0.0, 220 / 1600, curve: UiCurves.easeOutStrong),
     ),
   );
 
   ConfettiController? _confettiCtrl;
 
-  ConfettiController _ensureConfettiController() =>
-      _confettiCtrl ??= ConfettiController(
-        duration: const Duration(seconds: 10),
-      );
+  ConfettiController _ensureConfettiController() => _confettiCtrl ??=
+      ConfettiController(duration: const Duration(seconds: 10));
 
   static final SpringSimulation _quietSealSim = SpringSimulation(
     UiSprings.gentle,
@@ -200,14 +170,13 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
       _timelineCtrl.stop();
       _timelineCtrl.value = 1.0;
     }
-    if (MediaQuery.accessibleNavigationOf(context)) {
-      _autoClose?.cancel();
-      _autoClose = null;
-    } else if (widget.outcome.milestone == null &&
-        _autoClose == null &&
-        !_waitingToArmAutoClose) {
-      unawaited(_armAutoClose());
-    }
+    _syncAutoClose();
+  }
+
+  @override
+  void didUpdateWidget(CheckinSuccessView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncAutoClose();
   }
 
   void _onTimelineTick() {
@@ -254,18 +223,15 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
       !widget.outcome.checkIn.uploaded &&
       !ref.read(appConfigProvider).localOnly;
 
-  Future<void> _armAutoClose() async {
-    _waitingToArmAutoClose = true;
-    final hold = widget.holdAutoClose;
-    if (hold != null) {
-      try {
-        await hold;
-      } on Object {
-        // The offer never throws; close anyway if it somehow does.
-      }
+  void _syncAutoClose() {
+    if (MediaQuery.accessibleNavigationOf(context) ||
+        widget.outcome.milestone != null ||
+        widget.onReminder != null) {
+      _autoClose?.cancel();
+      _autoClose = null;
+      return;
     }
-    _waitingToArmAutoClose = false;
-    if (!mounted || MediaQuery.accessibleNavigationOf(context)) return;
+    if (_autoClose != null) return;
     _autoClose = Timer(CheckinSuccessView.autoCloseDelay, () {
       // Leave a pending receipt on screen so the person can review or withdraw it.
       if (_pendingGroup) {
@@ -350,56 +316,6 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
           );
   }
 
-  String _deliveryMessage(
-    CheckinL10n l10n,
-    Journey? journey,
-    CheckIn saved, {
-    required bool canSync,
-  }) {
-    final group = journey?.kind == JourneyKind.group;
-    final couple = journey != null && isCoupleGroup(journey);
-    if (canSync && !saved.uploaded) {
-      final uploaded = ref.watch(
-        myCheckInsProvider(saved.journeyId).select(
-          (result) => result.value?.any((c) => c.id == saved.id && c.uploaded),
-        ),
-      );
-      if (uploaded != true) {
-        final failed = ref.watch(
-          deadJourneyUploadsProvider(saved.journeyId).select(
-            (result) => result.value?.any((item) => item.checkInId == saved.id),
-          ),
-        );
-        if (failed == true) return l10n.checkin_done_uploadFailed;
-        if (couple) return l10n.checkin_done_pendingCouple;
-        return group
-            ? l10n.checkin_done_pendingGroup
-            : l10n.checkin_done_pending;
-      }
-    }
-
-    final audience = watchCheckinAudience(ref, journey);
-    if (canSync && group) {
-      if (couple) {
-        return switch (audience) {
-          CheckinAudience.futureMembers =>
-            l10n.checkin_done_coupleFutureMembers,
-          _ => l10n.checkin_done_coupleSent,
-        };
-      }
-      return switch (audience) {
-        CheckinAudience.couple => l10n.checkin_done_coupleSent,
-        CheckinAudience.futureMembers => l10n.checkin_done_futureMembers,
-        _ => l10n.checkin_done_sharedSquad,
-      };
-    }
-    return switch (audience) {
-      CheckinAudience.private => l10n.checkin_done_savedPrivate,
-      CheckinAudience.shared when canSync => l10n.checkin_done_sharedLink,
-      _ => l10n.checkin_done_saved,
-    };
-  }
-
   Widget _content(BuildContext context) {
     final l10n = CheckinL10n.of(context);
     final common = AppLocalizations.of(context);
@@ -416,23 +332,22 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
     final milestone = outcome.milestone;
     // Figma Done screens: a per-skin hero, the streak, one calm line.
     final showStreak =
-        journey?.origin != JourneyOrigin.imported || outcome.streakAfter > 0;
-    final headline = showStreak
+        journey?.whenProgress != true &&
+        (journey?.origin != JourneyOrigin.imported || outcome.streakAfter > 0);
+    final headline = outcome.firstEntry && milestone == null
+        ? l10n.checkin_firstEntry
+        : showStreak
         ? _headline(l10n, skin, day ?? 1, outcome.streakAfter)
-        : l10n.checkin_chainKept(day ?? 1);
-    final canSync = !ref.watch(appConfigProvider).localOnly;
-    final deliveryMessage = _deliveryMessage(
+        : milestoneTitle ?? l10n.checkin_chainKept(day ?? 1);
+    final deliveryMessage = checkinDeliveryMessage(
+      ref,
       l10n,
       journey,
       outcome.checkIn,
-      canSync: canSync,
     );
     final message = outcome.extraPhoto
         ? l10n.checkin_photoAdded(outcome.photoOfDay)
-        : milestoneTitle == null
-        ? null
-        : l10n.checkin_milestoneMessage;
-    final showDeliveryMessage = message == null || canSync;
+        : null;
     final shout = skin == 'flexer' || skin == 'minimal';
 
     final shareButton = milestoneTitle == null
@@ -478,9 +393,101 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
             ),
           );
 
+    final content = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _hero(context, l10n, skin, day, milestone, reduced),
+        const SizedBox(height: UiSpace.lg),
+        Semantics(
+          header: true,
+          child: Text(
+            headline,
+            key: milestoneTitle == null
+                ? null
+                : const ValueKey('checkin-milestone'),
+            textAlign: TextAlign.center,
+            style: skin == 'squad' || shout
+                ? UiText.h1(color: ui.ink, size: 40)
+                : UiText.h1(color: ui.ink, size: 36),
+          ),
+        ),
+        const SizedBox(height: UiSpace.md),
+        if (showStreak)
+          KeyedSubtree(
+            key: const ValueKey('checkin-streak'),
+            child: UiStreakNumber(
+              value: outcome.streakAfter,
+              size: 96,
+              initialValue: outcome.extraPhoto || outcome.firstEntry
+                  ? outcome.streakAfter
+                  : outcome.streakBefore,
+              skinId: skin,
+              animate: !outcome.extraPhoto,
+              haptics:
+                  widget.haptics && milestone == null && !outcome.extraPhoto,
+              unit: l10n.checkin_daysUnit(outcome.streakAfter),
+              semanticLabel: common.streak_semantics(outcome.streakAfter),
+            ),
+          ),
+        const SizedBox(height: UiSpace.sm),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: UiSpace.xl),
+          child: Column(
+            children: [
+              if (message != null)
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: UiText.muted(color: ui.inkMuted, size: 16),
+                ),
+              if (message != null) const SizedBox(height: UiSpace.xs),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  deliveryMessage,
+                  textAlign: TextAlign.center,
+                  style: UiText.muted(color: ui.inkMuted, size: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Eligibility can arrive after the first frame. Keep the actual
+        // localized button's footprint without exposing an inactive action.
+        if (outcome.firstEntry && milestone == null)
+          Visibility(
+            visible: widget.onReminder != null,
+            maintainState: true,
+            maintainAnimation: true,
+            maintainSize: true,
+            child: TextButton.icon(
+              key: widget.onReminder == null
+                  ? null
+                  : const ValueKey('checkin-reminder-invite'),
+              onPressed: widget.openingReminder ? null : widget.onReminder,
+              icon: const Icon(Icons.notifications_outlined),
+              label: Text(
+                RemindersL10n.of(context).reminders_enableNotifications,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        if (skin == null) ...[
+          const SizedBox(height: UiSpace.lg),
+          _MiniCalendar(
+            checkIn: outcome.checkIn,
+            streak: outcome.streakAfter,
+            stamp: null,
+          ),
+        ],
+      ],
+    );
+
     final scaffold = UiScaffold(
       key: const ValueKey('checkin-success-screen'),
-      padTop: 40,
+      scroll: false,
+      padTop: UiSpace.lg,
+      padBottom: UiSpace.lg,
       bottom: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -497,73 +504,13 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
           ),
         ),
       ),
-      child: Column(
-        children: [
-          _hero(context, l10n, skin, day, milestone, reduced),
-          const SizedBox(height: UiSpace.lg),
-          Semantics(
-            header: true,
-            child: Text(
-              headline,
-              key: milestoneTitle == null
-                  ? null
-                  : const ValueKey('checkin-milestone'),
-              textAlign: TextAlign.center,
-              style: skin == 'squad' || shout
-                  ? UiText.h2(color: ui.ink)
-                  : UiText.h1(color: ui.ink),
-            ),
+      child: LayoutBuilder(
+        builder: (_, viewport) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: viewport.maxHeight),
+            child: content,
           ),
-          const SizedBox(height: UiSpace.md),
-          if (showStreak) KeyedSubtree(
-            key: const ValueKey('checkin-streak'),
-            child: UiStreakNumber(
-              value: outcome.streakAfter,
-              initialValue: outcome.extraPhoto
-                  ? outcome.streakAfter
-                  : outcome.streakBefore,
-              skinId: skin,
-              animate: !outcome.extraPhoto,
-              haptics:
-                  widget.haptics && milestone == null && !outcome.extraPhoto,
-              unit: l10n.checkin_daysUnit(outcome.streakAfter),
-              semanticLabel: common.streak_semantics(outcome.streakAfter),
-            ),
-          ),
-          const SizedBox(height: UiSpace.sm),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: UiSpace.xl),
-            child: Column(
-              children: [
-                if (message != null)
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: UiText.muted(color: ui.inkMuted, size: 16),
-                  ),
-                if (message != null && showDeliveryMessage)
-                  const SizedBox(height: UiSpace.xs),
-                if (showDeliveryMessage)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      deliveryMessage,
-                      textAlign: TextAlign.center,
-                      style: UiText.muted(color: ui.inkMuted, size: 16),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (skin == null) ...[
-            const SizedBox(height: UiSpace.lg),
-            _MiniCalendar(
-              checkIn: outcome.checkIn,
-              streak: outcome.streakAfter,
-              stamp: null,
-            ),
-          ],
-        ],
+        ),
       ),
     );
 
@@ -671,6 +618,7 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
             ? l10n.checkin_done_flexerWeek
             : l10n.checkin_done_flexerFinish;
       case 'minimal':
+        if (m == Milestone.completed) return l10n.checkin_milestoneFinish;
         return m == null
             ? l10n.checkin_done_minimalDone
             : m == Milestone.sevenDays
@@ -722,8 +670,9 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
     final outcome = widget.outcome;
     final celebrateHeroHaptics =
         widget.haptics && milestone == null && !outcome.extraPhoto;
-    final sealSim =
-        (skin == 'quiet' || skin == 'minimal') ? _quietSealSim : _bouncySealSim;
+    final sealSim = (skin == 'quiet' || skin == 'minimal')
+        ? _quietSealSim
+        : _bouncySealSim;
 
     final starRow = Row(
       key: const ValueKey('checkin-milestone-banner'),
@@ -814,12 +763,7 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
                 ),
               ),
               const SizedBox(width: 6),
-              OurneyIcon(
-                name: 'check',
-                size: 18,
-                color: ui.ink,
-                flat: true,
-              ),
+              OurneyIcon(name: 'check', size: 18, color: ui.ink, flat: true),
             ],
           ),
         );
@@ -1160,43 +1104,9 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
           ],
         );
       case 'minimal':
-        final dot = Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            color: ui.accent,
-            shape: BoxShape.circle,
-          ),
-        );
-        return Column(
-          children: [
-            ...confettiRow,
-            if (reduced)
-              KeyedSubtree(
-                key: const ValueKey('checkin-minimal-dot'),
-                child: dot,
-              )
-            else
-              FadeTransition(
-                opacity: _minimalDotAnim,
-                child: AnimatedBuilder(
-                  animation: _minimalDotAnim,
-                  child: dot,
-                  builder: (context, child) {
-                    final scale = lerpDouble(
-                      0.86,
-                      1.0,
-                      _minimalDotAnim.value,
-                    )!;
-                    return Transform.scale(
-                      key: const ValueKey('checkin-minimal-dot'),
-                      scale: scale,
-                      child: child,
-                    );
-                  },
-                ),
-              ),
-          ],
+        return CheckinSeal(
+          milestone: milestone,
+          animation: reduced ? kAlwaysCompleteAnimation : _timelineCtrl,
         );
       default:
         const mark = UiSuccessMark();

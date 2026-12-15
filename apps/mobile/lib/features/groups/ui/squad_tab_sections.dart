@@ -7,6 +7,7 @@ import 'package:ourney_core/ourney_core.dart';
 import '../../../app/app_routes.dart';
 import '../../../app/providers.dart';
 import '../../../ui/ui.dart';
+import '../../journeys/l10n/generated/journeys_localizations.dart';
 import '../../journeys/ui/journey_actions.dart';
 import '../data/groups_providers.dart';
 import '../domain/invite_code.dart';
@@ -129,18 +130,26 @@ class _SquadJoinInlineState extends State<SquadJoinInline> {
 /// V2 `.groups-today`: one overview card per group with the day's
 /// check-ins, an avatar row (checked time or "not yet") and a member sheet.
 class SquadTodayStrip extends StatelessWidget {
-  const SquadTodayStrip({required this.groups, super.key});
+  const SquadTodayStrip({required this.groups, this.buildCard, super.key});
 
   final List<Journey> groups;
+  final Widget Function(Journey, int index)? buildCard;
 
   @override
   Widget build(BuildContext context) {
     final l10n = GroupsL10n.of(context);
     // Ended groups cannot take check-ins any more: keep them out of "Today"
     // (C-B13).
+    var index = 0;
+    Widget card(Journey g) =>
+        buildCard?.call(g, index++) ?? SquadTodayCard(journey: g);
     final active = [
       for (final g in groups)
-        if (g.status == JourneyStatus.active) g,
+        if (g.status == JourneyStatus.active && !g.whenProgress) g,
+    ];
+    final occasional = [
+      for (final g in groups)
+        if (g.status == JourneyStatus.active && g.whenProgress) g,
     ];
     final finished = [
       for (final g in groups)
@@ -150,13 +159,16 @@ class SquadTodayStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (active.isNotEmpty) UiListHeading(title: l10n.groups_todayHeading),
-        for (final g in active) SquadTodayCard(journey: g),
+        for (final g in active) card(g),
+        if (occasional.isNotEmpty)
+          UiListHeading(title: JourneysL10n.of(context).journeys_whenProgress),
+        for (final g in occasional) card(g),
         if (finished.isNotEmpty) ...[
           UiListHeading(
             key: const ValueKey('squad-finished-heading'),
             title: l10n.groups_finishedSection,
           ),
-          for (final g in finished) SquadTodayCard(journey: g),
+          for (final g in finished) card(g),
         ],
       ],
     );
@@ -188,10 +200,9 @@ class SquadTodayCard extends ConsumerWidget {
     final l10n = GroupsL10n.of(context);
     final ui = context.ui;
     final blocked = ref.watch(groupBlockedIdsProvider).asData?.value ?? {};
+    final roster = ref.watch(groupTodayProvider(journey.id)).asData?.value;
     final members = [
-      for (final m
-          in ref.watch(groupTodayProvider(journey.id)).asData?.value ??
-              const <MemberToday>[])
+      for (final m in roster ?? const <MemberToday>[])
         if (!blocked.contains(m.userId)) m,
     ];
     final done = members.where((m) => m.checkedIn).length;
@@ -199,10 +210,12 @@ class SquadTodayCard extends ConsumerWidget {
     final shown = members.take(maxShown).toList();
     final status = journey.status != JourneyStatus.active
         ? l10n.groups_statusEnded
-        : l10n.groups_checkedInCount(
-            done,
-            members.isEmpty ? 0 : members.length,
-          );
+        : journey.whenProgress
+        ? (roster == null ? null : l10n.groups_memberCount(members.length))
+        : l10n.groups_checkedInCount(done, members.length);
+    final openLabel = journey.whenProgress
+        ? l10n.groups_openSquad(journey.title)
+        : l10n.groups_openTodayOf(journey.title);
     // The whole card is one pressable (sticker press, button semantics named
     // after the group, >= 48dp): not just the title text. Member chips keep
     // their own nested hit areas, which win over the card.
@@ -215,7 +228,7 @@ class SquadTodayCard extends ConsumerWidget {
         radius: UiRadius.card,
         shadowOffset: UiShadow.small,
         onPressed: () => context.push(GroupsPaths.today(journey.id)),
-        semanticLabel: '${l10n.groups_openTodayOf(journey.title)}, $status',
+        semanticLabel: status == null ? openLabel : '$openLabel, $status',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -246,14 +259,15 @@ class SquadTodayCard extends ConsumerWidget {
                                 color: ui.ink,
                               ),
                             ),
-                            Text(
-                              status,
-                              style: UiText.body(
-                                size: 12,
-                                height: 1.4,
-                                color: ui.inkMuted,
+                            if (status != null)
+                              Text(
+                                status,
+                                style: UiText.body(
+                                  size: 12,
+                                  height: 1.4,
+                                  color: ui.inkMuted,
+                                ),
                               ),
-                            ),
                           ],
                         ),
                       ),
@@ -323,7 +337,9 @@ class _MemberChip extends ConsumerWidget {
     final checked = member.checkedIn;
     final shot = member.todayCheckIn;
     // A reported photo (L7) still counts, without its time.
-    final caption = shot != null
+    final caption = journey.whenProgress
+        ? member.displayName
+        : shot != null
         ? _hhmm(shot.capturedAt)
         : checked
         ? l10n.groups_statusDone
@@ -333,7 +349,9 @@ class _MemberChip extends ConsumerWidget {
     return UiPressable(
       key: ValueKey('squad-member-${member.userId}'),
       onPressed: () => showSquadMemberSheet(context, journey, member),
-      semanticLabel: '${member.displayName}, $caption',
+      semanticLabel: journey.whenProgress
+          ? member.displayName
+          : '${member.displayName}, $caption',
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(UiRadius.input),
       minSize: const Size(UiSize.tap, UiSize.tap),
@@ -343,7 +361,7 @@ class _MemberChip extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Opacity(
-              opacity: checked ? 1 : 0.55,
+              opacity: journey.whenProgress || checked ? 1 : 0.55,
               child: UiAvatar(
                 name: member.displayName,
                 colorIndex: UiAvatar.indexFor(member.userId),
@@ -355,13 +373,15 @@ class _MemberChip extends ConsumerWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                OurneyIcon(
-                  name: checked ? 'check' : 'clock',
-                  size: 12,
-                  flat: true,
-                  color: checked ? ui.ink : ui.inkMuted,
-                ),
-                const SizedBox(width: 2),
+                if (!journey.whenProgress) ...[
+                  OurneyIcon(
+                    name: checked ? 'check' : 'clock',
+                    size: 12,
+                    flat: true,
+                    color: checked ? ui.ink : ui.inkMuted,
+                  ),
+                  const SizedBox(width: 2),
+                ],
                 Flexible(
                   child: Text(
                     caption,
@@ -370,7 +390,9 @@ class _MemberChip extends ConsumerWidget {
                     style: UiText.body(
                       size: 11,
                       height: 1.3,
-                      color: checked ? ui.ink : ui.inkMuted,
+                      color: journey.whenProgress || checked
+                          ? ui.ink
+                          : ui.inkMuted,
                     ),
                   ),
                 ),
@@ -454,76 +476,78 @@ class _MemberSheet extends ConsumerWidget {
               textAlign: TextAlign.center,
               style: UiText.muted(color: ui.inkMuted, size: 14),
             ),
-          const SizedBox(height: UiSpace.sm),
-          Wrap(
-            key: const ValueKey('squad-member-status'),
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: UiSpace.md,
-            runSpacing: UiSpace.xs,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  OurneyIcon(
-                    name: checked ? 'check-circle' : 'clock',
-                    size: 16,
-                    flat: true,
-                    color: checked ? ui.success : ui.inkMuted,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      switch (member.todayCheckIn) {
-                        final shot? => l10n.groups_memberCheckedAt(
-                          _hhmm(shot.capturedAt),
-                        ),
-                        null when checked => l10n.groups_doneSection,
-                        null when journey.status != JourneyStatus.active =>
-                          l10n.groups_statusEnded,
-                        null => l10n.groups_memberNotYetToday,
-                      },
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: UiText.body(
-                        size: 13,
-                        weight: FontWeight.w600,
-                        height: 1.4,
-                        color: checked ? ui.ink : ui.inkMuted,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (member.currentStreak > 0)
+          if (!journey.whenProgress) ...[
+            const SizedBox(height: UiSpace.sm),
+            Wrap(
+              key: const ValueKey('squad-member-status'),
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: UiSpace.md,
+              runSpacing: UiSpace.xs,
+              children: [
                 Row(
-                  key: const ValueKey('squad-member-streak'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const OurneyIcon(name: 'flame', size: 16),
-                    const SizedBox(width: 4),
+                    OurneyIcon(
+                      name: checked ? 'check-circle' : 'clock',
+                      size: 16,
+                      flat: true,
+                      color: checked ? ui.success : ui.inkMuted,
+                    ),
+                    const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        l10n.groups_memberStreak(member.currentStreak),
-                        maxLines: 1,
+                        switch (member.todayCheckIn) {
+                          final shot? => l10n.groups_memberCheckedAt(
+                            _hhmm(shot.capturedAt),
+                          ),
+                          null when checked => l10n.groups_doneSection,
+                          null when journey.status != JourneyStatus.active =>
+                            l10n.groups_statusEnded,
+                          null => l10n.groups_memberNotYetToday,
+                        },
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: UiText.body(
                           size: 13,
-                          weight: FontWeight.w700,
+                          weight: FontWeight.w600,
                           height: 1.4,
-                          color: ui.ink,
+                          color: checked ? ui.ink : ui.inkMuted,
                         ),
                       ),
                     ),
                   ],
                 ),
-            ],
-          ),
+                if (member.currentStreak > 0)
+                  Row(
+                    key: const ValueKey('squad-member-streak'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const OurneyIcon(name: 'flame', size: 16),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          l10n.groups_memberStreak(member.currentStreak),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: UiText.body(
+                            size: 13,
+                            weight: FontWeight.w700,
+                            height: 1.4,
+                            color: ui.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: UiSpace.xl),
           if (isMe)
             journey.status != JourneyStatus.active
                 ? const SizedBox.shrink()
-                : checked
+                : journey.whenProgress || checked
                 ? UiButton.secondary(
                     key: const ValueKey('squad-member-checkin'),
                     glyph: const OurneyIcon(name: 'camera', flat: true),

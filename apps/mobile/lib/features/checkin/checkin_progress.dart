@@ -40,7 +40,7 @@ Milestone? detectMilestone({
     final duration = journey.durationDays!;
     return before.completed < duration ? milestone : null;
   }
-  return milestone;
+  return journey.whenProgress ? null : milestone;
 }
 
 /// What the success screen shows after [CheckInRepository.submit].
@@ -50,6 +50,7 @@ class CheckInOutcome {
     required this.streakBefore,
     required this.streakAfter,
     this.photoOfDay = 1,
+    this.firstEntry = false,
     this.milestone,
   });
 
@@ -61,6 +62,13 @@ class CheckInOutcome {
   /// day). Extra same-day photos only get "Đã thêm ảnh thứ N" (FR-C8).
   final int photoOfDay;
 
-  bool get extraPhoto => photoOfDay > 1;
+  /// Same-day additions can still be the first qualifying live shot after an
+  /// imported library photo. Only an ordinary addition uses extra-photo copy.
+  bool get extraPhoto => photoOfDay > 1 && !celebrates;
+
+  /// The first non-imported entry in a known member history.
+  final bool firstEntry;
   final Milestone? milestone;
+
+  bool get celebrates => firstEntry || milestone != null;
 }

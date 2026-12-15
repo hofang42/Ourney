@@ -104,6 +104,8 @@ class ShareCardContent {
     int? photoCount,
   }) {
     final core = buildShareCard(journey, streak);
+    final useActiveDays =
+        journey.whenProgress || journey.origin == JourneyOrigin.imported;
     var effectiveDay = dayNumber;
     if (journey.status != JourneyStatus.active &&
         journey.durationDays == null) {
@@ -124,12 +126,10 @@ class ShareCardContent {
       headline = ShareCardHeadline.day;
       value = effectiveDay;
     } else {
-      value = journey.origin == JourneyOrigin.imported
-          ? streak.completed
-          : core.headlineNumber;
+      value = useActiveDays ? streak.completed : core.headlineNumber;
       headline = core.milestone == Milestone.completed
           ? ShareCardHeadline.finished
-          : journey.origin != JourneyOrigin.imported && streak.current > 0
+          : !useActiveDays && streak.current > 0
           ? ShareCardHeadline.streak
           : ShareCardHeadline.checkedIn;
     }
@@ -189,7 +189,9 @@ class ShareCardContent {
       headline: headline,
       number: value,
       totalDays: journey.durationDays,
-      milestone: core.milestone,
+      milestone: journey.whenProgress && core.milestone != Milestone.completed
+          ? null
+          : core.milestone,
       blurPhoto:
           core.blurPhoto ||
           blurPhotosOnShare ||

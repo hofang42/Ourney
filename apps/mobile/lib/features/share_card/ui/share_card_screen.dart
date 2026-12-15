@@ -272,7 +272,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
       streak: progress.summary,
       dayNumber: effectiveDayNumber,
       checkIns: checkIns,
-      number: _number,
+      number: journey.whenProgress ? ShareCardNumber.streak : _number,
       forceHideMetric: privacyUnknown || (widget.initialHideMetric ?? false),
       weightNumbersOptIn:
           widget.weightNumbersOptIn &&
@@ -680,7 +680,8 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
                 ],
                 const SizedBox(height: UiSpace.xl),
                 _SectionLabel(l10n.share_card_moreOptions),
-                if (journey.origin != JourneyOrigin.imported &&
+                if (!journey.whenProgress &&
+                    journey.origin != JourneyOrigin.imported &&
                     skinId != 'memory' &&
                     skinId != 'couple') ...[
                   _SectionLabel(l10n.share_card_numberLabel),

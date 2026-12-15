@@ -1,5 +1,11 @@
 {
   "@@locale": "en",
+  "groups_memberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "groups_openSquad": "Open squad: {name}",
+  "groups_endedPhotos": "This journey has ended. You can still view the photos.",
+  "groups_endPhotosMessage": "Nobody can add photos after that. Everyone can still view the photos already shared.",
+  "groups_wallLoadError": "Couldn’t load the squad.",
+  "groups_photoBy": "Photo by {name}",
   "groups_openPhotoBy": "Open photo by {name}",
   "groups_title": "Squad",
   "groups_screenTitle": "squad.",

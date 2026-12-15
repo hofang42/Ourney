@@ -525,7 +525,9 @@ class _QuietCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     ctx.wrappedTitle ??
-                        ctx.l10n.share_card_steadyDays(c.number),
+                        (c.headline == ShareCardHeadline.checkedIn
+                            ? ctx.l10n.share_card_activeDays(c.number)
+                            : ctx.l10n.share_card_steadyDays(c.number)),
                     key: ctx.wrapped
                         ? ctx.titleKey
                         : const ValueKey('share-card-caption'),
