@@ -72,6 +72,128 @@ describe('JourneysPage, AuditPage, and SettingsPage', () => {
     )
   })
 
+  it.each(['success', 'error'])('keeps the filtered journey list after an obsolete page returns %s', async (outcome) => {
+    const [group, solo] = SQL_FIXTURE_JOURNEYS_LIST.items
+    let finishPage!: () => void
+    vi.spyOn(adminApi, 'journeyStats').mockResolvedValue(SQL_FIXTURE_JOURNEY_STATS)
+    const list = vi.spyOn(adminApi, 'listJourneys').mockImplementation(async (query) => {
+      if (query.p_offset === 50) {
+        return new Promise((resolve, reject) => {
+          finishPage = () => outcome === 'success'
+            ? resolve({ total: 101, items: [group] })
+            : reject(new Error('Obsolete page'))
+        })
+      }
+      return query.p_kind === 'solo'
+        ? { total: 1, items: [solo] }
+        : { total: 101, items: [group] }
+    })
+
+    render(<I18nProvider initialLang="en"><JourneysPage /></I18nProvider>)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Next' }))
+    await user.selectOptions(screen.getByLabelText('Journey kind'), 'solo')
+    await screen.findByText(solo.id)
+    await act(async () => { finishPage() })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByText(solo.id)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Revoke Link ' + group.id })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'List pagination' })).not.toBeInTheDocument()
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ p_kind: 'solo', p_offset: 0 }))
+  })
+
+  it('hides previous journey actions while a search is pending and retries the failed search', async () => {
+    const [previous, current] = SQL_FIXTURE_JOURNEYS_LIST.items
+    let rejectSearch!: (error: Error) => void
+    vi.spyOn(adminApi, 'journeyStats').mockResolvedValue(SQL_FIXTURE_JOURNEY_STATS)
+    const list = vi.spyOn(adminApi, 'listJourneys')
+      .mockResolvedValueOnce({ total: 101, items: [previous] })
+      .mockImplementationOnce(() => new Promise((_, reject) => { rejectSearch = reject }))
+      .mockResolvedValueOnce({ total: 1, items: [current] })
+
+    render(<I18nProvider initialLang="en"><JourneysPage /></I18nProvider>)
+    await screen.findByText(previous.id)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: current.id } })
+    expect(screen.queryByRole('button', { name: 'Revoke Link ' + previous.id })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'List pagination' })).not.toBeInTheDocument()
+    expect(screen.getByText('Loading journeys...')).toBeInTheDocument()
+    await act(async () => { rejectSearch(new Error('Network error')) })
+
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText('No journeys match the current filters.')).not.toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }))
+    await screen.findByText(current.id)
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ p_search: current.id, p_offset: 0 }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps journey browsing available while statistics load, fail and retry', async () => {
+    const [first, next] = SQL_FIXTURE_JOURNEYS_LIST.items
+    let rejectStats!: (error: Error) => void
+    const stats = vi.spyOn(adminApi, 'journeyStats')
+      .mockImplementationOnce(() => new Promise((_, reject) => { rejectStats = reject }))
+      .mockResolvedValue(SQL_FIXTURE_JOURNEY_STATS)
+    const list = vi.spyOn(adminApi, 'listJourneys').mockImplementation(async (query) => ({
+      total: 51,
+      items: query.p_offset === 50 ? [next] : [first],
+    }))
+    render(<I18nProvider initialLang="en"><JourneysPage /></I18nProvider>)
+    const user = userEvent.setup()
+    await screen.findByText(first.id)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await screen.findByText(next.id)
+    await act(async () => { rejectStats(new Error('Network error')) })
+    expect(screen.getByText(next.id)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Retry journey statistics' }))
+    await screen.findByText('612 / 144 / 39')
+    expect(screen.getByText(next.id)).toBeInTheDocument()
+    expect(list).toHaveBeenCalledTimes(2)
+    expect(stats).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each([[51, 0], [101, 50], [52, 50]])(
+    'after revoking a link among %i public journeys, shows the valid page at offset %i',
+    async (count, expectedOffset) => {
+      const pageSize = 50
+      let rows = Array.from({ length: count }, (_, index) => ({
+        ...SQL_FIXTURE_JOURNEYS_LIST.items[0],
+        id: `public-${index + 1}`,
+      }))
+      vi.spyOn(adminApi, 'journeyStats').mockResolvedValue(SQL_FIXTURE_JOURNEY_STATS)
+      const list = vi.spyOn(adminApi, 'listJourneys').mockImplementation(async (query) => {
+        const offset = query.p_offset ?? 0
+        return { total: rows.length, items: rows.slice(offset, offset + pageSize) }
+      })
+      vi.spyOn(adminApi, 'revokeJourneyPublicLink').mockImplementation(async (id) => {
+        rows = rows.filter((row) => row.id !== id)
+      })
+      render(<I18nProvider initialLang="en"><JourneysPage /></I18nProvider>)
+      await screen.findByText(rows[0].id)
+      fireEvent.click(screen.getByText('Public Links Only'))
+      await waitFor(() => expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ p_public_only: true })))
+      for (let offset = pageSize; offset < count; offset += pageSize) {
+        fireEvent.click(await screen.findByText('Next'))
+        await screen.findByText(rows[offset].id)
+      }
+      const lastPage = Math.floor((count - 1) / pageSize) * pageSize
+      fireEvent.click(screen.getByLabelText('Revoke Link ' + rows[lastPage].id))
+      fireEvent.change(screen.getByPlaceholderText(/Public link reported for abuse/i), { target: { value: 'Test reason' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm Revoke' }))
+      await waitFor(() => expect(rows).toHaveLength(count - 1))
+      await screen.findByText(rows[expectedOffset].id)
+      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ p_public_only: true, p_offset: expectedOffset }))
+      expect(screen.queryByText('No journeys match the current filters.')).not.toBeInTheDocument()
+      if (expectedOffset === 0) {
+        expect(screen.queryByRole('navigation', { name: 'List pagination' })).not.toBeInTheDocument()
+      } else {
+        await screen.findByText(`Showing ${expectedOffset + 1}–${rows.length} of ${rows.length}`)
+      }
+    },
+  )
+
   it.each(['success', 'error'])('keeps the filtered audit page and its cursor after an obsolete %s', async (result) => {
     const [older, current] = SQL_FIXTURE_AUDIT_LIST.items
     let finishOlder!: () => void

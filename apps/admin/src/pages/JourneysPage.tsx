@@ -35,39 +35,64 @@ export function JourneysPage() {
   const [submitting, setSubmitting] = useState(false)
   const [bannerMsg, setBannerMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [listError, setListError] = useState<string | null>(null)
+  const [revision, refreshList] = useState(0)
+  const [statsError, setStatsError] = useState<string | null>(null)
+  const [statsRevision, refreshStats] = useState(0)
 
-  const loadData = async (nextOffset = offset) => {
+  useEffect(() => {
+    let current = true
+    setStats(null)
+    setStatsError(null)
+    void (async () => {
+      try {
+        const result = await adminApi.journeyStats()
+        if (current) setStats(result)
+      } catch (err) {
+        if (!current) return
+        const message = await handleRpcError(err, 'journey_stats', lang)
+        if (current) setStatsError(message)
+      }
+    })()
+    return () => { current = false }
+  }, [statsRevision, lang])
+
+  useEffect(() => {
+    let current = true
     setLoading(true)
-    setErrorMsg(null)
-    try {
-      const [st, listRes] = await Promise.all([
-        adminApi.journeyStats(),
-        adminApi.listJourneys({
+    setListError(null)
+    setRows([])
+    setTotal(0)
+    void (async () => {
+      try {
+        const listRes = await adminApi.listJourneys({
           p_search: search,
           p_kind: kindFilter,
           p_template: templateFilter,
           p_status: statusFilter,
           p_public_only: publicOnly,
           p_limit: PAGE_LIMIT,
-          p_offset: nextOffset,
-        }),
-      ])
-      setStats(st)
-      setTotal(listRes.total)
-      setRows(listRes.items)
-    } catch (err) {
-      const msg = await handleRpcError(err, 'list_journeys', lang)
-      setErrorMsg(msg)
-    } finally {
+          p_offset: offset,
+        })
+        if (!current) return
+        const lastOffset = Math.floor(Math.max(0, listRes.total - 1) / PAGE_LIMIT) * PAGE_LIMIT
+        if (offset > lastOffset) {
+          setOffset(lastOffset)
+          return
+        }
+        setTotal(listRes.total)
+        setRows(listRes.items)
+      } catch (err) {
+        if (!current) return
+        const msg = await handleRpcError(err, 'list_journeys', lang)
+        if (!current) return
+        setListError(msg)
+      }
       setLoading(false)
-    }
-  }
+    })()
 
-  useEffect(() => {
-    setOffset(0)
-    void loadData(0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, kindFilter, templateFilter, statusFilter, publicOnly])
+    return () => { current = false }
+  }, [search, kindFilter, templateFilter, statusFilter, publicOnly, offset, revision, lang])
 
   const handleConfirmRevoke = async () => {
     if (!revokeTarget || submitting) return
@@ -93,7 +118,8 @@ export function JourneysPage() {
       )
       setRevokeTarget(null)
       setRevokeReason('')
-      await loadData(offset)
+      refreshList((n) => n + 1)
+      refreshStats((n) => n + 1)
     } catch (err) {
       const msg = await handleRpcError(err, 'revoke_journey_public_link', lang)
       setErrorMsg(msg)
@@ -127,10 +153,30 @@ export function JourneysPage() {
         </div>
       )}
 
+      {listError && (
+        <div className="status-banner error" role="alert">
+          <span>{listError}</span>
+          <button className="btn" onClick={() => refreshList((n) => n + 1)}>
+            {t('Thử lại', 'Retry')}
+          </button>
+        </div>
+      )}
+
       {bannerMsg && (
         <div className="status-banner success" role="status">
           <span>{bannerMsg}</span>
         </div>
+      )}
+
+      {statsError ? (
+        <div className="status-banner error" role="alert">
+          <span>{t('Chưa tải được thống kê hành trình.', 'Could not load journey statistics.')} {statsError}</span>
+          <button className="btn" onClick={() => refreshStats((n) => n + 1)}>
+            {t('Thử lại thống kê hành trình', 'Retry journey statistics')}
+          </button>
+        </div>
+      ) : !stats && (
+        <p role="status">{t('Đang tải thống kê hành trình...', 'Loading journey statistics...')}</p>
       )}
 
       {stats && (
@@ -187,14 +233,20 @@ export function JourneysPage() {
             'Search owner @username or Journey ID...',
           )}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setSearch(e.target.value)
+          }}
         />
 
         <select
           aria-label={t('Loại hành trình', 'Journey kind')}
           className="select"
           value={kindFilter}
-          onChange={(e) => setKindFilter(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setKindFilter(e.target.value)
+          }}
         >
           <option value="all">{t('Mọi loại', 'All kinds')}</option>
           <option value="solo">{formatJourneyKind('solo', lang)}</option>
@@ -206,7 +258,10 @@ export function JourneysPage() {
           aria-label={t('Mẫu giao diện', 'Persona template')}
           className="select"
           value={templateFilter}
-          onChange={(e) => setTemplateFilter(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setTemplateFilter(e.target.value)
+          }}
         >
           <option value="all">{t('Mọi mẫu giao diện', 'All templates')}</option>
           <option value="weight_loss">
@@ -233,7 +288,10 @@ export function JourneysPage() {
           aria-label={t('Trạng thái hành trình', 'Journey status')}
           className="select"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setOffset(0)
+            setStatusFilter(e.target.value)
+          }}
         >
           <option value="all">{t('Mọi trạng thái', 'All statuses')}</option>
           <option value="active">{formatJourneyStatus('active', lang)}</option>
@@ -247,7 +305,10 @@ export function JourneysPage() {
           type="button"
           aria-pressed={publicOnly}
           className={`btn ${publicOnly ? 'btn-primary' : ''}`}
-          onClick={() => setPublicOnly((prev) => !prev)}
+          onClick={() => {
+            setOffset(0)
+            setPublicOnly((prev) => !prev)
+          }}
         >
           <OIcon name="share" size={18} />
           <span>
@@ -274,7 +335,7 @@ export function JourneysPage() {
             </tr>
           </thead>
           <tbody>
-            {loading && rows.length === 0 ? (
+            {loading ? (
               <tr>
                 <td colSpan={6} style={{ textAlign: 'center', padding: 28 }}>
                   {t(
@@ -283,7 +344,7 @@ export function JourneysPage() {
                   )}
                 </td>
               </tr>
-            ) : rows.length === 0 ? (
+            ) : listError ? null : rows.length === 0 ? (
               <tr>
                 <td colSpan={6} style={{ textAlign: 'center', padding: 28 }}>
                   {t(
@@ -380,15 +441,14 @@ export function JourneysPage() {
         </table>
       </div>
 
-      <PaginationBar
-        total={total}
-        limit={PAGE_LIMIT}
-        offset={offset}
-        onChangeOffset={(next) => {
-          setOffset(next)
-          void loadData(next)
-        }}
-      />
+      {!loading && !listError && (
+        <PaginationBar
+          total={total}
+          limit={PAGE_LIMIT}
+          offset={offset}
+          onChangeOffset={setOffset}
+        />
+      )}
 
       {revokeTarget && (
         <AccessibleModal

@@ -409,14 +409,17 @@ describe('FeatureRequestsPage', () => {
     await user.click(screen.getByRole('tab', { name: /Merged Duplicates/i }))
     expect(visSelect).toBeDisabled()
     expect(visSelect).toHaveValue('merged')
+    let releaseDetail!: (value: typeof currentDetail) => void
+    const pendingDetail = new Promise<typeof currentDetail>((resolve) => { releaseDetail = resolve })
+    detailSpy.mockReturnValueOnce(pendingDetail)
     await user.click(screen.getByRole('tab', { name: /All Active/i }))
     expect(visSelect).not.toBeDisabled()
 
     // F-15: Save status = 'in_progress' and a new reply, then Hide Request must preserve 'in_progress' and new reply
-    await user.selectOptions(
-      screen.getByLabelText(/Select roadmap status/i),
-      'in_progress',
-    )
+    expect(screen.queryByLabelText(/Select roadmap status/i)).not.toBeInTheDocument()
+    releaseDetail(currentDetail)
+    const statusSelect = await screen.findByLabelText(/Select roadmap status/i)
+    await user.selectOptions(statusSelect, 'in_progress')
     const replyInput = screen.getByLabelText(/Official Ourney Public Reply/i)
     await user.clear(replyInput)
     await user.type(replyInput, 'Shipped in beta build 42')
