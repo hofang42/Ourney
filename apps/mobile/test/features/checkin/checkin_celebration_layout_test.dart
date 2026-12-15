@@ -70,6 +70,72 @@ void main() {
       await loader.load();
     }
   });
+  for (final reduced in [false, true]) {
+    testWidgets('orange check draws once, reduced motion = $reduced', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(
+            disableAnimations: reduced,
+            accessibleNavigation: true,
+          );
+      addTearDown(tester.view.reset);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      var closed = 0;
+      final journey = testJourney(start: testToday);
+      Widget host({bool invite = false}) => ProviderScope(
+        child: _app(
+          CheckinSuccessView(
+            journey: journey,
+            outcome: CheckInOutcome(
+              checkIn: testCheckIn(testToday),
+              firstEntry: true,
+              streakBefore: 0,
+              streakAfter: 1,
+            ),
+            haptics: false,
+            onDone: () => closed++,
+            onShare: () {},
+            onReminder: invite ? () {} : null,
+          ),
+          locale: const Locale('vi'),
+          brightness: Brightness.dark,
+        ),
+      );
+      await tester.pumpWidget(host());
+      final seal = find.byKey(const ValueKey('checkin-minimal-dot'));
+      final done = find.byKey(const ValueKey('checkin-done'));
+      double scale() => tester.widget<Transform>(seal).transform.storage[0];
+      final origin = tester.getCenter(seal);
+      final action = tester.getRect(done);
+      expect(scale(), closeTo(reduced ? 1 : .86, .001));
+      await tester.pump(const Duration(milliseconds: 280));
+      expect(scale(), closeTo(reduced ? 1 : 1.07, .001));
+      expect(tester.getCenter(seal), origin);
+      // The existing CTA slides up by 6 dp on entry. The seal must not
+      // shift its hit target beyond that transition.
+      expect(tester.getRect(done).contains(action.center), isTrue);
+      expect(done.hitTestable(), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(scale(), closeTo(reduced ? 1 : .98, .001));
+      await tester.pump(const Duration(milliseconds: 550));
+      expect(scale(), closeTo(1, .001));
+      await tester.pumpWidget(host(invite: true));
+      await tester.pump(const Duration(milliseconds: 280));
+      expect(scale(), closeTo(1, .001));
+      await tester.pumpAndSettle();
+      expect(tester.binding.transientCallbackCount, 0);
+      expect(done.hitTestable(), findsOneWidget);
+      await tester.tap(done);
+      expect(closed, 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final sample in [
     (
       first: true,
@@ -244,8 +310,11 @@ void main() {
       final labelRect = tester.getRect(label);
       expect(labelRect.top, greaterThanOrEqualTo(0));
       expect(labelRect.bottom, lessThan(844));
-      expect(label.hitTestable(), findsOneWidget,
-          reason: 'The receipt label must paint inside the viewport: $labelRect');
+      expect(
+        label.hitTestable(),
+        findsOneWidget,
+        reason: 'The receipt label must paint inside the viewport: $labelRect',
+      );
       expect(find.text('Only you can see this one.'), findsOneWidget);
       expect(find.byType(CheckinSuccessView), findsNothing);
       final receipt = tester.getRect(find.byType(MaterialBanner));

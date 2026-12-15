@@ -112,12 +112,6 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
     ),
   );
 
-  late final Animation<double> _minimalDotAnim = _timelineCtrl.drive(
-    CurveTween(
-      curve: const Interval(0.0, 380 / 1600, curve: UiCurves.easeOutStrong),
-    ),
-  );
-
   late final Animation<double> _defaultMarkAnim = _timelineCtrl.drive(
     CurveTween(
       curve: const Interval(0.0, 220 / 1600, curve: UiCurves.easeOutStrong),
@@ -1098,49 +1092,12 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
           ],
         );
       case 'minimal':
-        final dot = Container(
-          width: 120,
-          height: 120,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: ui.accent,
-            shape: BoxShape.circle,
-            border: Border.all(color: ui.ink, width: 3),
-            boxShadow: ui.hardShadow(),
-          ),
-          child: ExcludeSemantics(
-            child: OurneyIcon(
-              name: 'check',
-              flat: true,
-              size: 70,
-              color: ui.onAccent,
-            ),
-          ),
-        );
         return Column(
           children: [
             ...confettiRow,
-            if (reduced)
-              KeyedSubtree(
-                key: const ValueKey('checkin-minimal-dot'),
-                child: dot,
-              )
-            else
-              FadeTransition(
-                opacity: _minimalDotAnim,
-                child: AnimatedBuilder(
-                  animation: _minimalDotAnim,
-                  child: dot,
-                  builder: (context, child) {
-                    final scale = lerpDouble(0.86, 1.0, _minimalDotAnim.value)!;
-                    return Transform.scale(
-                      key: const ValueKey('checkin-minimal-dot'),
-                      scale: scale,
-                      child: child,
-                    );
-                  },
-                ),
-              ),
+            _CheckinSeal(
+              animation: reduced ? kAlwaysCompleteAnimation : _timelineCtrl,
+            ),
           ],
         );
       default:
@@ -1159,6 +1116,168 @@ class _CheckinSuccessViewState extends ConsumerState<CheckinSuccessView>
         );
     }
   }
+}
+
+/// Share the success timeline so a rebuild, such as an invitation becoming
+/// available, can't start a second celebration.
+class _CheckinSeal extends StatelessWidget {
+  const _CheckinSeal({required this.animation});
+
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    final ui = context.ui;
+    final decoration = BoxDecoration(
+      color: ui.accent,
+      shape: BoxShape.circle,
+      border: Border.all(color: ui.ink, width: 3),
+      boxShadow: ui.hardShadow(),
+    );
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        key: const ValueKey('checkin-seal-art'),
+        child: AnimatedBuilder(
+          animation: animation,
+          builder: (context, _) {
+            final ms = animation.value * UiMotion.confetti.inMilliseconds;
+            double phase(double start, double end) =>
+                ((ms - start) / (end - start)).clamp(0.0, 1.0);
+            final scale =
+                0.86 +
+                0.21 * Curves.easeInOut.transform(phase(0, 280)) -
+                0.09 * Curves.easeOut.transform(phase(280, 420)) +
+                0.02 * Curves.easeInOut.transform(phase(420, 540));
+            return CustomPaint(
+              painter: _SealSparks(
+                progress: phase(390, 920),
+                accent: ui.accent,
+                ink: ui.ink,
+              ),
+              child: SizedBox(
+                width: 196,
+                height: 144,
+                child: Center(
+                  child: Transform.scale(
+                    key: const ValueKey('checkin-minimal-dot'),
+                    scale: scale,
+                    child: Container(
+                      width: 120,
+                      height: 120,
+                      alignment: Alignment.center,
+                      decoration: decoration,
+                      child: CustomPaint(
+                        size: const Size.square(68),
+                        painter: _SealTick(
+                          progress: Curves.easeInOut.transform(phase(125, 505)),
+                          color: ui.onAccent,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _SealTick extends CustomPainter {
+  const _SealTick({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+    final a = Offset(size.width * .12, size.height * .50);
+    final b = Offset(size.width * .39, size.height * .76);
+    final c = Offset(size.width * .88, size.height * .23);
+    // Spend time in proportion to the two stroke lengths. This keeps the
+    // pen moving through the bend without a pause or a second round cap.
+    final first = (b - a).distance;
+    final length = progress * (first + (c - b).distance);
+    final tick = Path()..moveTo(a.dx, a.dy);
+    if (length <= first) {
+      final end = Offset.lerp(a, b, length / first)!;
+      tick.lineTo(end.dx, end.dy);
+    } else {
+      final end = Offset.lerp(b, c, (length - first) / (c - b).distance)!;
+      tick
+        ..lineTo(b.dx, b.dy)
+        ..lineTo(end.dx, end.dy);
+    }
+    canvas.drawPath(
+      tick,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = size.width * .105,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SealTick old) =>
+      old.progress != progress || old.color != color;
+}
+
+/// Four short rays and two hand-drawn glints, confined to the sticker's
+/// margins so they cannot cover the heading or milestone row.
+class _SealSparks extends CustomPainter {
+  const _SealSparks({
+    required this.progress,
+    required this.accent,
+    required this.ink,
+  });
+
+  final double progress;
+  final Color accent;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0 || progress >= 1) return;
+    final travel = Curves.easeOutCubic.transform(progress);
+    final strength = math.sin(math.pi * progress);
+    final ray = Paint()
+      ..color = accent.withValues(alpha: strength)
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    final glint = Paint()..color = ink.withValues(alpha: strength);
+    final center = size.center(Offset.zero);
+    for (final sign in [-1.0, 1.0]) {
+      for (final angle in [-.12, .60]) {
+        final direction = Offset(math.cos(angle), math.sin(angle)) * sign;
+        final start = center + direction * (63 + travel * 16);
+        canvas.drawLine(start, start + direction * (13 * strength), ray);
+      }
+      final point = center + Offset(56 + travel * 14, -36 - travel * 12) * sign;
+      final r = 9 * strength;
+      canvas.save();
+      canvas.translate(point.dx, point.dy);
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, -r)
+          ..quadraticBezierTo(r * .1, -r * .1, r, 0)
+          ..quadraticBezierTo(r * .1, r * .1, 0, r)
+          ..quadraticBezierTo(-r * .1, r * .1, -r, 0)
+          ..quadraticBezierTo(-r * .1, -r * .1, 0, -r)
+          ..close(),
+        glint,
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SealSparks old) =>
+      old.progress != progress || old.accent != accent || old.ink != ink;
 }
 
 /// Calm breathing emerald dots behind the `quiet` celebration seal.
