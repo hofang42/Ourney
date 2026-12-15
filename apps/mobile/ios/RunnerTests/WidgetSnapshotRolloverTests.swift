@@ -5,6 +5,54 @@ import XCTest
 
 final class WidgetSnapshotRolloverTests: XCTestCase {
 
+  func testJourneyWidgetHintsMatchCameraDestinationEvenAfterTodaysPhoto() {
+    for checkedIn in [true, false] {
+      for daily in [true, false] {
+        var item = WidgetJourneyItem(id: "pinned", title: "Album", showStreak: daily, checkedInToday: checkedIn)
+        item.photoDayCount = daily ? nil : 3
+        let phase: OurneyTimePhase = checkedIn ? .completed : .daytime
+        let card = OurneyJourneyCardState.ready(item)
+        XCTAssertEqual(card.tapURL.absoluteString, "ourney://capture?journeyId=pinned")
+        for (locale, action) in [("vi", "Chạm hai lần để mở máy ảnh."), ("en", "Double tap to open camera.")] {
+          let today = WidgetL10n.todayVoiceOverLabel(journey: item, phase: phase, locale: locale)
+          let streak = WidgetL10n.streakVoiceOverLabel(journey: item, phase: phase, locale: locale)
+          XCTAssertTrue(today.hasSuffix(action))
+          XCTAssertTrue(streak.hasSuffix(action))
+        }
+      }
+    }
+  }
+
+  func testRetoldPhotoDaysMatchStreakCardAndAnnouncement() throws {
+    let json = """
+    {"id":"retold","title":"Album","showStreak":false,"currentStreak":2,
+     "photoDayCount":3,"midnightRolloverUtc":"2026-11-24T17:00:00Z"}
+    """
+    let decoder = JSONDecoder()
+    let item = try decoder.decode(WidgetJourneyItem.self, from: Data(json.utf8))
+    let nextDay = try XCTUnwrap(WidgetDateParser.parseISO8601("2026-11-24T17:05:00Z"))
+    XCTAssertEqual(item.evaluated(at: nextDay).streakCardPhotoDays, 3)
+    XCTAssertEqual(WidgetL10n.photoDaysLabel(1, locale: "en"), "1 day with photos")
+    XCTAssertEqual(WidgetL10n.photoDaysLabel(0, locale: "vi"), "0 ngày có ảnh")
+    for (locale, phrase) in [("vi", "3 ngày có ảnh"), ("en", "3 days with photos")] {
+      let text = WidgetL10n.streakVoiceOverLabel(
+        journey: item, phase: item.phase(at: nextDay), locale: locale
+      )
+      XCTAssertTrue(text.contains(phrase))
+      XCTAssertFalse(text.contains("day streak"))
+      XCTAssertFalse(text.contains("chuỗi"))
+    }
+    let legacy = try decoder.decode(WidgetJourneyItem.self, from: Data(#"{"id":"old","showStreak":false}"#.utf8))
+    XCTAssertNil(legacy.streakCardPhotoDays)
+    var daily = item
+    daily.showStreak = true
+    XCTAssertNil(daily.streakCardPhotoDays)
+    XCTAssertEqual(
+      WidgetL10n.streakVoiceOverLabel(journey: daily, phase: daily.phase(at: nextDay), locale: "en"),
+      WidgetL10n.todayVoiceOverLabel(journey: daily, phase: daily.phase(at: nextDay), locale: "en")
+    )
+  }
+
   func testRetoldLibraryPhotoDoesNotPreserveCameraStreakAtMidnight() throws {
     let json = """
     {"id":"retold", "currentStreak":1, "bestStreak":1,

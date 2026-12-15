@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +60,7 @@ void main() {
     String location = '/capture',
     bool compose = false,
     DraftFiles? draftFiles,
+    AppSettingsOpener? settingsOpener,
     Locale locale = const Locale('vi'),
     List<Override> overrides = const [],
   }) async {
@@ -74,7 +76,7 @@ void main() {
         checkinClockProvider.overrideWithValue(FakeCheckinClock()),
         cameraSessionFactoryProvider.overrideWithValue(() => camera),
         galleryPickerProvider.overrideWithValue(gallery),
-        appSettingsOpenerProvider.overrideWithValue(settings),
+        appSettingsOpenerProvider.overrideWithValue(settingsOpener ?? settings),
         ...overrides,
       ],
     );
@@ -892,6 +894,167 @@ void main() {
   });
 
   group('permission', () {
+    void returnFromBackground(WidgetTester tester) {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    }
+
+    void mockCameraAccess(
+      WidgetTester tester,
+      FutureOr<String> Function() status, {
+      bool grantOnly = false,
+    }) {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(PlatformSettingsOpener.channel, (
+        call,
+      ) async {
+        return switch (call.method) {
+          'cameraPermissionStatus' when !grantOnly => await status(),
+          'cameraGranted' => await status() == 'granted',
+          _ => throw MissingPluginException(),
+        };
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(
+          PlatformSettingsOpener.channel,
+          null,
+        ),
+      );
+    }
+
+    testWidgets(
+      'iOS refreshes restriction and denial before the next capture',
+      (tester) async {
+        var status = 'restricted';
+        mockCameraAccess(tester, () => status);
+        camera.failure = CameraFailure.restricted;
+        await pump(
+          tester,
+          location: '/capture?journeyId=j2',
+          settingsOpener: const PlatformSettingsOpener(),
+        );
+        final restricted = find.byKey(const ValueKey('capture-restricted'));
+        final settings = find.byKey(const ValueKey('capture-open-settings'));
+        expect(restricted, findsOneWidget);
+        expect(settings, findsNothing);
+
+        status = 'denied';
+        returnFromBackground(tester);
+        await tester.pumpAndSettle();
+        expect(settings, findsOneWidget);
+        expect(restricted, findsNothing);
+        expect(camera.starts, 1);
+
+        status = 'restricted';
+        returnFromBackground(tester);
+        await tester.pumpAndSettle();
+        expect(restricted, findsOneWidget);
+        expect(settings, findsNothing);
+        expect(camera.starts, 1);
+
+        status = 'granted';
+        camera.failure = null;
+        returnFromBackground(tester);
+        await tester.pumpAndSettle();
+        expect(camera.starts, 2);
+        await tester.tap(find.byKey(const ValueKey('capture-shutter')));
+        await tester.pumpAndSettle();
+        expect(camera.pictures, 1);
+        expect(lastPhoto().journeyId, 'j2');
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+    );
+
+    testWidgets(
+      'iOS waits for an explicit permission request after a restriction lifts',
+      (tester) async {
+        mockCameraAccess(tester, () => 'notDetermined');
+        camera.failure = CameraFailure.restricted;
+        await pump(tester, settingsOpener: const PlatformSettingsOpener());
+        returnFromBackground(tester);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('capture-pre-prompt')),
+          findsOneWidget,
+        );
+        returnFromBackground(tester);
+        await tester.pumpAndSettle();
+        expect(camera.starts, 1);
+        camera.failure = CameraFailure.permissionDenied;
+        final allow = find.text('Cho phép camera');
+        await tester.ensureVisible(allow);
+        await tester.tap(allow);
+        await tester.pumpAndSettle();
+        expect(camera.starts, 2);
+        expect(find.byKey(const ValueKey('capture-denied')), findsOneWidget);
+        camera.failure = null;
+        final retry = find.byKey(const ValueKey('capture-retry'));
+        await tester.ensureVisible(retry);
+        await tester.tap(retry);
+        await tester.pumpAndSettle();
+        expect(camera.starts, 3);
+        expect(find.byKey(const ValueKey('fake-preview')), findsOneWidget);
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+    );
+
+    testWidgets('an older grant reply cannot replace a newer iOS restriction', (
+      tester,
+    ) async {
+      final first = Completer<String>();
+      var reads = 0;
+      mockCameraAccess(
+        tester,
+        () => ++reads == 1 ? first.future : 'restricted',
+      );
+      camera.failure = CameraFailure.permissionDenied;
+      await pump(tester, settingsOpener: const PlatformSettingsOpener());
+      returnFromBackground(tester);
+      await tester.pump();
+      returnFromBackground(tester);
+      await tester.pumpAndSettle();
+      expect(reads, 2);
+      first.complete('granted');
+      await tester.pumpAndSettle();
+      expect(camera.starts, 1);
+      expect(find.byKey(const ValueKey('capture-restricted')), findsOneWidget);
+      expect(find.byKey(const ValueKey('capture-open-settings')), findsNothing);
+    }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+
+    testWidgets(
+      'grant-only hosts preserve denial controls and recover on grant',
+      (tester) async {
+        var status = 'denied';
+        mockCameraAccess(tester, () => status, grantOnly: true);
+        camera.failure = CameraFailure.permissionDenied;
+        await pump(tester, settingsOpener: const PlatformSettingsOpener());
+        returnFromBackground(tester);
+        await tester.pumpAndSettle();
+        expect(camera.starts, 1);
+        expect(
+          find.byKey(const ValueKey('capture-open-settings')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('capture-retry')), findsOneWidget);
+
+        camera.failure = null;
+        status = 'granted';
+        returnFromBackground(tester);
+        await tester.pumpAndSettle();
+        expect(camera.starts, 2);
+        expect(find.byKey(const ValueKey('fake-preview')), findsOneWidget);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
     testWidgets('first launch shows the pre-prompt before the OS prompt', (
       tester,
     ) async {

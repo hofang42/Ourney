@@ -154,6 +154,7 @@ class WidgetJourneyItem {
     required this.currentStreak,
     required this.bestStreak,
     this.showStreak = true,
+    this.photoDayCount,
     this.streakCheckedInToday,
     required this.checkedInToday,
     required this.atRisk,
@@ -181,6 +182,7 @@ class WidgetJourneyItem {
   final int currentStreak;
   final int bestStreak;
   final bool showStreak;
+  final int? photoDayCount;
   final bool? streakCheckedInToday;
   final bool checkedInToday;
   final bool atRisk;
@@ -213,6 +215,7 @@ class WidgetJourneyItem {
     'currentStreak': currentStreak,
     'bestStreak': bestStreak,
     'showStreak': showStreak,
+    if (!showStreak && photoDayCount != null) 'photoDayCount': photoDayCount,
     'streakCheckedInToday': streakCheckedInToday ?? checkedInToday,
     'checkedInToday': checkedInToday,
     'atRisk': atRisk,
@@ -828,6 +831,9 @@ abstract final class WidgetSnapshotBuilder {
             currentStreak: summary.current,
             bestStreak: summary.best,
             showStreak: progress.showStreak,
+            photoDayCount: progress.showStreak
+                ? null
+                : progress.checkInsByDate.length,
             streakCheckedInToday: input.myCheckIns.any(
               (c) => c.localDate == today && countsTowardStreak(j, c),
             ),

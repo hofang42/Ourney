@@ -163,6 +163,20 @@ private struct StreakSmallCardView: View {
           }
 
           Spacer(minLength: 0)
+        } else if let days = journey.streakCardPhotoDays {
+          VStack(alignment: .leading, spacing: 0) {
+            Text("\(days)")
+              .font(OurneyWidgetFont.display(32, weight: .bold))
+              .foregroundColor(theme.ink)
+              .lineLimit(1)
+              .minimumScaleFactor(0.7)
+              .ourneyWidgetAccentable()
+            Text(WidgetL10n.photoDaysLabel(days, locale: locale))
+              .font(OurneyWidgetFont.body(11, bold: true))
+              .foregroundColor(theme.inkMuted)
+              .lineLimit(2)
+              .minimumScaleFactor(0.8)
+          }
         }
       }
 
@@ -173,7 +187,7 @@ private struct StreakSmallCardView: View {
     }
     .accessibilityElement(children: .combine)
     .accessibilityLabel(
-      WidgetL10n.todayVoiceOverLabel(journey: journey, phase: phase, locale: locale)
+      WidgetL10n.streakVoiceOverLabel(journey: journey, phase: phase, locale: locale)
     )
   }
 }

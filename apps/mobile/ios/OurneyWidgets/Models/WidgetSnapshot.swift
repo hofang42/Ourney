@@ -516,6 +516,14 @@ public struct WidgetJourneyItem: Codable, Equatable, Identifiable {
   public var currentStreak: Int
   public var bestStreak: Int
   public var showStreak: Bool
+  public var photoDayCount: Int?
+
+  // Old v1 payloads have no total. The seven-day strip is not a lifetime count.
+  public var streakCardPhotoDays: Int? {
+    guard !showStreak, let count = photoDayCount, count >= 0 else { return nil }
+    return count
+  }
+
   public var streakCheckedInToday: Bool
   public var checkedInToday: Bool
   public var atRisk: Bool
@@ -612,6 +620,7 @@ public struct WidgetJourneyItem: Codable, Equatable, Identifiable {
     case currentStreak
     case bestStreak
     case showStreak
+    case photoDayCount
     case streakCheckedInToday
     case checkedInToday
     case atRisk
@@ -641,6 +650,7 @@ public struct WidgetJourneyItem: Codable, Equatable, Identifiable {
     self.currentStreak = try c.decodeIfPresent(Int.self, forKey: .currentStreak) ?? 0
     self.bestStreak = try c.decodeIfPresent(Int.self, forKey: .bestStreak) ?? 0
     self.showStreak = try c.decodeIfPresent(Bool.self, forKey: .showStreak) ?? true
+    self.photoDayCount = try c.decodeIfPresent(Int.self, forKey: .photoDayCount)
     self.checkedInToday = try c.decodeIfPresent(Bool.self, forKey: .checkedInToday) ?? false
     self.streakCheckedInToday = try c.decodeIfPresent(Bool.self, forKey: .streakCheckedInToday) ?? self.checkedInToday
     self.atRisk = try c.decodeIfPresent(Bool.self, forKey: .atRisk) ?? false
