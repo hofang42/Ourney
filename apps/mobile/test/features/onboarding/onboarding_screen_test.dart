@@ -72,6 +72,24 @@ void main() {
       );
     });
 
+    testWidgets('a returning user can interact after the short fade', (
+      tester,
+    ) async {
+      final container = await pumpOurneyApp(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const OurneyApp(),
+        ),
+      );
+      await tester.pump();
+      expect(byKey('ui-splash'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 240));
+      expect(byKey('ui-splash'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('the gate rotates taglines, then fades out', (tester) async {
       await pumpUnsettled(tester);
       expect(find.text('Góp tấm hình,'), findsOneWidget);

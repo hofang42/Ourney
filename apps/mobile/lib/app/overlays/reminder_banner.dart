@@ -196,6 +196,15 @@ class _ReminderBannerState extends State<ReminderBanner>
         ? l.reminderBanner_appName
         : data.journeyName;
     final reduced = UiMotion.reduced(context);
+    final availableHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).vertical -
+        MediaQuery.paddingOf(context).vertical;
+    // On short viewports leave room for the camera controls and any save
+    // receipt. Long messages can be scrolled horizontally in the compact row.
+    final compact =
+        availableHeight < 600 ||
+        MediaQuery.textScalerOf(context).scale(14) >= 21;
     _syncCurvedAnimation();
     final anim = _anim;
     final curved = _curved!;
@@ -205,7 +214,7 @@ class _ReminderBannerState extends State<ReminderBanner>
       liveRegion: true,
       label: '${l.reminderBanner_appName}, $title, $body',
       child: Container(
-        constraints: const BoxConstraints(minHeight: 104),
+        constraints: BoxConstraints(minHeight: compact ? 48 : 104),
         decoration: BoxDecoration(
           color: ReminderBanner._card,
           borderRadius: BorderRadius.circular(20),
@@ -227,9 +236,13 @@ class _ReminderBannerState extends State<ReminderBanner>
                 borderRadius: BorderRadius.circular(20),
                 onTap: widget.onOpen,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(13, 13, 8, 12),
+                  padding: compact
+                      ? const EdgeInsets.fromLTRB(8, 5, 4, 5)
+                      : const EdgeInsets.fromLTRB(13, 13, 8, 12),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: compact
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: 38,
@@ -249,58 +262,71 @@ class _ReminderBannerState extends State<ReminderBanner>
                       const SizedBox(width: 10),
                       Expanded(
                         child: ExcludeSemantics(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text.rich(
-                                TextSpan(
+                          child: compact
+                              ? SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Text(
+                                    '$title · $body',
+                                    style: UiText.body(
+                                      size: 14,
+                                      weight: FontWeight.w800,
+                                      height: 1.3,
+                                      color: ReminderBanner._text,
+                                    ),
+                                  ),
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    TextSpan(
-                                      text: l.reminderBanner_appName,
+                                    Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: l.reminderBanner_appName,
+                                            style: UiText.body(
+                                              size: 12,
+                                              weight: FontWeight.w800,
+                                              height: 1.3,
+                                              color: ReminderBanner._text,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: '  ${l.reminderBanner_now}',
+                                            style: UiText.body(
+                                              size: 12,
+                                              weight: FontWeight.w500,
+                                              height: 1.3,
+                                              color: ReminderBanner._muted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: UiText.body(
-                                        size: 12,
+                                        size: 14,
                                         weight: FontWeight.w800,
                                         height: 1.3,
                                         color: ReminderBanner._text,
                                       ),
                                     ),
-                                    TextSpan(
-                                      text: '  ${l.reminderBanner_now}',
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      body,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
                                       style: UiText.body(
-                                        size: 12,
-                                        weight: FontWeight.w500,
-                                        height: 1.3,
-                                        color: ReminderBanner._muted,
+                                        size: 13,
+                                        height: 1.35,
+                                        color: ReminderBanner._text,
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: UiText.body(
-                                  size: 14,
-                                  weight: FontWeight.w800,
-                                  height: 1.3,
-                                  color: ReminderBanner._text,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                body,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: UiText.body(
-                                  size: 13,
-                                  height: 1.35,
-                                  color: ReminderBanner._text,
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                     ],
@@ -378,7 +404,7 @@ class _ReminderBannerState extends State<ReminderBanner>
   }
 }
 
-/// Overlays the in-app banner at the top of [child] while
+/// Reserves space above [child] for the in-app banner while
 /// [reminderBannerProvider] holds a value, and drives the `160ms` upward
 /// (`-16dp`) exit animation before unmounting the banner on dismiss. Place it
 /// inside the app's `MaterialApp.builder` (needs Directionality and
@@ -480,30 +506,44 @@ class _ReminderBannerHostState extends ConsumerState<ReminderBannerHost>
     });
 
     final activeData = _displayedData;
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        widget.child,
         if (activeData != null)
-          Positioned(
-            top: MediaQuery.paddingOf(context).top + 10,
-            left: 10,
-            right: 10,
-            child: IgnorePointer(
-              ignoring: liveData == null,
-              child: ReminderBanner(
-                data: activeData,
-                animation: _ctrl,
-                onOpen: () {
-                  if (ref.read(reminderBannerProvider) == null) return;
-                  final journeyId = activeData.journeyId;
-                  _handleDismiss();
-                  widget.onOpenJourneyCamera(journeyId);
-                },
-                onDismiss: _handleDismiss,
-                onSwipeDismissed: _handleSwipeDismiss,
+          ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: IgnorePointer(
+                  ignoring: liveData == null,
+                  child: ReminderBanner(
+                    data: activeData,
+                    animation: _ctrl,
+                    onOpen: () {
+                      if (ref.read(reminderBannerProvider) == null) return;
+                      final journeyId = activeData.journeyId;
+                      _handleDismiss();
+                      widget.onOpenJourneyCamera(journeyId);
+                    },
+                    onDismiss: _handleDismiss,
+                    onSwipeDismissed: _handleSwipeDismiss,
+                  ),
+                ),
               ),
             ),
           ),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: activeData != null,
+            child: widget.child,
+          ),
+        ),
       ],
     );
   }
