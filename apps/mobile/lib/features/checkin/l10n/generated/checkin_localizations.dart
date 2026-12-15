@@ -110,6 +110,18 @@ abstract class CheckinL10n {
   /// **'Không tìm thấy ảnh nháp. Bạn vẫn có thể sao chép chú thích hoặc quay về camera để bỏ nháp.'**
   String get checkin_draftPhotoMissing;
 
+  /// No description provided for @checkin_firstEntry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh đầu tiên của bạn'**
+  String get checkin_firstEntry;
+
+  /// No description provided for @checkin_receiptSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu ảnh'**
+  String get checkin_receiptSaved;
+
   /// Title of the checkin feature's main screen.
   ///
   /// In vi, this message translates to:

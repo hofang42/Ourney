@@ -18,6 +18,12 @@ class CheckinL10nEn extends CheckinL10n {
       'The draft photo is missing. You can still copy your caption or discard the draft from the camera.';
 
   @override
+  String get checkin_firstEntry => 'Your first check-in';
+
+  @override
+  String get checkin_receiptSaved => 'Photo saved';
+
+  @override
   String get checkin_title => 'Check-in';
 
   @override

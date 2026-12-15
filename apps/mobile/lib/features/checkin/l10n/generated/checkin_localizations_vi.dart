@@ -18,6 +18,12 @@ class CheckinL10nVi extends CheckinL10n {
       'Không tìm thấy ảnh nháp. Bạn vẫn có thể sao chép chú thích hoặc quay về camera để bỏ nháp.';
 
   @override
+  String get checkin_firstEntry => 'Ảnh đầu tiên của bạn';
+
+  @override
+  String get checkin_receiptSaved => 'Đã lưu ảnh';
+
+  @override
   String get checkin_title => 'Check-in';
 
   @override
