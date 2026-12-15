@@ -120,6 +120,41 @@ void main() {
     });
   }
 
+  for (final progress in [true, false]) {
+    testWidgets('Flexer share preview follows progress cadence $progress', (
+      tester,
+    ) async {
+      final j = testJourney().copyWith(
+        layout: PersonaSkinId.aestheticFlexer,
+        dna: progress ? {'cadence': 'progress'} : {},
+      );
+      await pumpShare(
+        tester,
+        journey: j,
+        locale: const Locale('en'),
+        checkIns: [
+          for (final day in [10, 12, 14, 15])
+            testCheckIn(j.id, LocalDate(2026, 10, day)),
+        ],
+      );
+      final card = tester.widget<ShareCard>(find.byType(ShareCard).first);
+      expect(
+        card.content.headline,
+        progress ? ShareCardHeadline.checkedIn : ShareCardHeadline.streak,
+      );
+      expect(card.content.completedDays, 4);
+      expect(card.content.number, progress ? 4 : 2);
+      expect(
+        _key('share-card-number-mode'),
+        progress ? findsNothing : findsOneWidget,
+      );
+      expect(
+        tester.widget<Text>(_key('share-card-number').first).data,
+        progress ? '4' : '2',
+      );
+    });
+  }
+
   testWidgets('retold journeys hide the streak number selector', (
     tester,
   ) async {

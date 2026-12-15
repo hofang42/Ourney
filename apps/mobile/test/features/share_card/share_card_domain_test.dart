@@ -123,6 +123,27 @@ void main() {
       expect(c.emoji, '💪');
     });
 
+    test(
+      'progress-only cards count active days and skip streak milestones',
+      () {
+        final j = testJourney().copyWith(dna: {'cadence': 'progress'});
+        final card = _content(j, streak: _streak(current: 7, completed: 9));
+        expect(card.headline, ShareCardHeadline.checkedIn);
+        expect(card.number, 9);
+        expect(card.milestone, isNull);
+        final complete = _content(
+          j,
+          streak: _streak(current: 7, completed: 14),
+        );
+        expect(complete.headline, ShareCardHeadline.finished);
+        expect(complete.milestone, Milestone.completed);
+        expect(complete.number, 14);
+        final wrapped = _content(j, number: ShareCardNumber.day, dayNumber: 12);
+        expect(wrapped.headline, ShareCardHeadline.day);
+        expect(wrapped.number, 12);
+      },
+    );
+
     test('no live streak -> checked-in days', () {
       final c = _content(testJourney(), streak: _streak(completed: 4));
       expect(c.headline, ShareCardHeadline.checkedIn);
